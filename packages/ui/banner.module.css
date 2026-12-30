@@ -6,12 +6,13 @@
   .banner {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-8) var(--sp-12);
+    gap: var(--sp-8) var(--sp-16);
     align-items: center;
     min-height: var(--sp-40);
     padding: var(--sp-4) calc(var(--sp-4) + var(--sp-2)) var(--sp-4) calc(var(--sp-12) + var(--sp-2));
     border-radius: var(--radius-control);
     font-size: var(--fs-14);
+    line-height: calc(20 / 14);
   }
 
   /* A tone: its ground, its words, and its buttons' white, words and pressed fill. */
@@ -48,28 +49,27 @@
 
     display: flex;
     flex: 1 1 var(--local-words);
-    gap: var(--sp-8);
+    flex-wrap: wrap;
+    gap: 0 var(--sp-8);
     align-items: center;
     justify-content: center;
     min-width: 0;
   }
 
-  .words {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--sp-8);
-    justify-content: center;
-    min-width: 0;
-  }
-
-  .words > p {
-    min-width: 0;
+  .said > p {
+    max-width: 100%;
     margin: 0;
     overflow-wrap: anywhere;
   }
 
+  /* In the room the first of the words keep before them, so it never stands apart from them, on however many lines. */
   .icon {
     flex: none;
+    margin-right: calc(-1 * var(--icon-sm) - var(--sp-8));
+  }
+
+  .icon + p {
+    padding-left: calc(var(--icon-sm) + var(--sp-8));
   }
 
   /* Words with no title before them. */
@@ -91,30 +91,32 @@
     gap: var(--sp-8);
   }
 
+  /* On a phone the icon has a column of its own, and all else, a button beneath the words too, begins where they do. */
   @media (max-width: 600px) {
     .banner {
-      padding: var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-12);
+      padding: var(--sp-8) var(--sp-8) var(--sp-8) calc(var(--sp-12) + var(--icon-sm) + var(--sp-8));
     }
 
-    /* The icon beside the first of the words, and the rest beneath them. */
     .said {
+      --local-words: 7.5rem;
+
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0 var(--sp-8);
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .words {
-      display: contents;
+    .icon,
+    .icon + p {
+      grid-area: 1 / 1;
+      padding: 0;
     }
 
-    .words > p {
-      grid-column: 2;
+    .icon {
+      margin: 0 0 0 calc(-1 * var(--icon-sm) - var(--sp-8));
     }
 
-    /* Two buttons, on a line of their own, begin where the words do. */
+    /* Two buttons take a line of their own. */
     .action:has(> :nth-child(2)) {
       flex-basis: 100%;
-      padding-left: calc(var(--icon-sm) + var(--sp-8));
     }
   }
 }

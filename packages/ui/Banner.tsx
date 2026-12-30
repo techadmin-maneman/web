@@ -36,10 +36,8 @@ export function Banner({
     <div className={typeLook("caption", classes(styles.banner, styles[tone], className))} data-ground={GROUND[tone]}>
       <div className={styles.said} role={role}>
         <Icon className={styles.icon} d={icon} size="sm" />
-        <div className={styles.words}>
-          {title !== undefined && <p className={strong}>{title}</p>}
-          {children !== undefined && <p className={title === undefined ? styles.alone : undefined}>{children}</p>}
-        </div>
+        {title !== undefined && <p className={strong}>{title}</p>}
+        {children !== undefined && <p className={title === undefined ? styles.alone : undefined}>{children}</p>}
       </div>
       {action !== undefined && <div className={styles.action}>{action}</div>}
     </div>
