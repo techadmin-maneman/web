@@ -284,17 +284,22 @@ it("keeps every other setting where another voice is chosen, in that voice's own
   expect(talk).toEqual(taskOf(specOf({ voice: "sia" })).task_config);
 });
 
-it("has no two answers that fit a yes to a call back with a time in it", async () => {
-  answers["GET /agent/agent-1/extraction-categories"] = () => Response.json({ categories: [] });
-  answers["POST /dispositions/"] = () => Response.json({ message: "ok", id: "d" }, { status: 201 });
-  const changes = await agents.resultChanges("agent-1", specOf());
-  for (const { run } of changes.state === "done" ? changes.value : []) await run();
-  type Asked = { name: string; objective_options?: { value: string; condition: string }[] };
-  const result = sent.map(({ body }) => body as Asked | null).find((body) => body?.name === "result");
-  const means = (value: string) => result?.objective_options?.find((each) => each.value === value)?.condition;
-  expect(means("asked_for_person")).toMatch(/said yes to a call back from our team, whatever time they gave for it$/);
-  expect(means("call_later")).toMatch(/and did not say yes to a call back from our team$/);
-});
+it.each(["service_due", "calls_to_us"])(
+  "has one answer that fits a yes to a call back, with a time or none: %s",
+  async (kind) => {
+    const made = agentOf(kind, { ...SHAPE, voice: "asha" }, [], CALL_RULES);
+    if (made.state !== "made") throw new Error(made.state);
+    answers["GET /agent/agent-1/extraction-categories"] = () => Response.json({ categories: [] });
+    answers["POST /dispositions/"] = () => Response.json({ message: "ok", id: "d" }, { status: 201 });
+    const changes = await agents.resultChanges("agent-1", made.spec);
+    for (const { run } of changes.state === "done" ? changes.value : []) await run();
+    type Asked = { name: string; objective_options?: { value: string; condition: string }[] };
+    const result = sent.map(({ body }) => body as Asked | null).find((body) => body?.name === "result");
+    const means = (value: string) => result?.objective_options?.find((each) => each.value === value)?.condition;
+    expect(means("asked_for_person")).toMatch(/said yes to a call back from our team, whatever time they gave for it$/);
+    expect(means("call_later")).toMatch(/and did not say yes to a call back from our team$/);
+  },
+);
 
 it("has a voice and a model for each of ours, and says one agent the same way twice", () => {
   const all = VOICES.flatMap((voice) => MODELS.map((model) => agents.carries(specOf({ voice, model }))));

@@ -92,8 +92,10 @@ const RESULTS: Readonly<Record<(typeof SAID_RESULTS)[number], string>> = {
 const RESULTS_TO_US: typeof RESULTS = {
   ...RESULTS,
   wrong_number: "They said they had not meant to call us",
-  asked_for_person: "They asked to speak to a person, or to book, move or cancel a visit",
-  call_later: "They asked to be called at another time",
+  asked_for_person:
+    "They asked to speak to a person, or to book, move or cancel a visit, " +
+    "or said yes to a call back from our team, whatever time they gave for it",
+  call_later: "They asked to be called at another time, and did not say yes to a call back from our team",
 };
 
 const WHO: Readonly<Record<Spoke | "not_known", string>> = {
