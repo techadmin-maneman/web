@@ -32,12 +32,13 @@ export function visitWords(books: Books, person: string): string {
     `- Give ${acts} the "day" and the "time" of a time you were given, just as they were written.`,
     `- Before that, ask once, in these very words: "${ON_CALL_LINE.says}" Give "messages" only where they answered.`,
     `- Say a visit is booked or moved only where the answer is ${done}. Never say so by your own judgement, and never that a time is held for them.`,
-    "",
-    "What each answer means:",
-    demos && !moves && '- "times" with no "visit": free times for a demo. Offer them.',
+    demos && moves && "",
     demos &&
       moves &&
-      `- "times" or "not_free" with no "visit": free times for a demo. If they asked to move a visit, say first that you cannot see one to come, and offer these only if they want a demo. Else, ${person}`,
+      `If they asked to move a visit and ${FREE_TIMES} gives "times", "not_free", "need_pincode" or "not_served" with no "visit", say first that you cannot see one to come, and ask if they want a demo. Go on with that answer only if they do. Else, ${person}`,
+    "",
+    "What each answer means:",
+    demos && '- "times" with no "visit": free times for a demo. Offer them.',
     moves &&
       `- "times" with a "visit": they have that visit to come. Say when it is, and ask if it is the one they want to move, before you offer a time. Then use ${MOVE_VISIT} alone. If they want a visit for somebody else, ${person}`,
     `- "not_free": that time, or all of that day, is not free. Offer the ones you are given${moves ? ', to move their visit where there is a "visit"' : ""}.`,
@@ -48,7 +49,7 @@ export function visitWords(books: Books, person: string): string {
       `- "not_served": we do not come to their area yet. Say so, that maneman.in is where to ask to be told, and that our team will hear of it too.`,
     `- "has_visit": they have a visit to come, at the time in "visit". If that is the time they asked for, it is there already. Else ${moves ? "offer to move it." : person}`,
     moves &&
-      `- "no_visit": you cannot see a visit of theirs to come. Say only that, never that they have none, and ${demos ? `use ${FREE_TIMES}: offer a demo only where it gives "times".` : person}`,
+      `- "no_visit": you cannot see a visit of theirs to come. Say only that, never that they have none, and ${demos ? `ask if they want a demo. Use ${FREE_TIMES} only if they do. Else, ${person}` : person}`,
     moves &&
       `- "late": to move the visit in "visit" now has a charge, so nothing was moved. Say when that visit is, that there is a charge and never how much, and ${person}`,
     `- ${done}: it is done. Say the day and the time in "visit". Where "messages" is "yes", WhatsApp confirms it; where "no", say no message will come.`,
