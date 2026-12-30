@@ -256,7 +256,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
 
 /** The kit as last read, and what is done about it. */
 export function KitBody({ kit, onKit }: { readonly kit: Kit; readonly onKit: (fresh: Kit) => void }) {
-  const { offline } = useSession();
+  const { noNetwork: offline } = useSession();
   // What became of what left the list of what is on its way: said where they were, each time anew.
   const [said, setSaid] = useState<{ readonly words: string; readonly times: number } | null>(null);
   // A kit write that went through: the kit as it now stands.
