@@ -101,7 +101,7 @@
     "astro": "7.4.12",
     "docx": "9.9.0",
     "eslint": "10.12.0",
-    "eslint-plugin-jsx-a11y-x": "0.2.0",
+    "eslint-plugin-jsx-a11y-x": "0.2.1",
     "eslint-plugin-react-hooks": "7.1.1",
     "fake-indexeddb": "6.2.7",
     "jiti": "2.7.0",
