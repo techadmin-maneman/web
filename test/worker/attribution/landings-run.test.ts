@@ -228,26 +228,31 @@ it.each(SEEDS)("lose and double nothing where reports and answers are lost (seed
 
 const ALL_WELL = ["answered"] as const;
 const SOME_LOST = ["answered", "answered", "unsent", "unanswered", "spent"] as const;
+/** A second report lost takes a page shown late and a lost answer together, so those runs are more, and shorter. */
+const RUNS = [
+  ...SEEDS.map((seed) => ({ seed, fates: ALL_WELL, steps: 14 })),
+  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((seed) => ({ seed, fates: SOME_LOST, steps: 12 })),
+];
 
-it.each(SEEDS.flatMap((seed) => [ALL_WELL, SOME_LOST].map((fates) => ({ seed, fates }))))(
+it.each(RUNS)(
   "keep a landing as seen exactly where its ad's page was on screen (seed $seed, $fates)",
-  async ({ seed, fates }) => {
+  async ({ seed, fates, steps }) => {
     const next = seeded(seed * 1009);
     const seen = new Set<string>();
     fate = () => fates[next(fates.length)] ?? "answered";
-    for (let step = 0; step < 20; step += 1) {
+    for (let step = 0; step < steps; step += 1) {
       const path = ADS[next(ADS.length)] ?? "/";
       const click = clickOf(attributionFrom(new URL(path, HOME), "", "")) ?? "";
-      const becomes = (["visible", "hidden", "hidden", "shown late"] as const)[next(4)];
+      const becomes = (["visible", "hidden", "shown late", "shown late"] as const)[next(4)];
       await newHour();
       open(path, becomes === "visible" ? "visible" : "hidden");
-      if (next(2) === 0) await settled();
+      if (next(3) !== 0) await settled();
       if (becomes === "shown late") {
         page.visibility = "visible";
         page.target.dispatchEvent(new Event("visibilitychange"));
       }
       if (becomes === "visible" || becomes === "shown late") seen.add(click);
-      if (next(3) === 0) page.target.dispatchEvent(new Event("pagehide"));
+      if (next(4) === 0) page.target.dispatchEvent(new Event("pagehide"));
       await settled();
     }
 
