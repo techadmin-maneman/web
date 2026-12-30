@@ -36958,7 +36958,129 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Stock"];
+                        "application/json": {
+                            consumables: {
+                                code: string;
+                                name: string;
+                                unit: string;
+                                /** @description What it is bought and sent in: bottle, pack. */
+                                sku: string;
+                                /** @description How many of its unit one SKU holds. */
+                                sku_size: number;
+                                /** @description No longer offered, and still held somewhere. */
+                                retired: boolean;
+                                /** @description A technicians' tool, whose pieces are each labelled. */
+                                tool: boolean;
+                                /** @description A hair system, whose pieces are each labelled. */
+                                hair_system: boolean;
+                                reorder_kit: number | null;
+                                reorder_central: number | null;
+                                reorder_store: number | null;
+                            }[];
+                            /** @description Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally. */
+                            places: {
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                                /** @description A kit's is its technician's name. */
+                                name: string;
+                                /** @description The place it hangs from; null for the warehouse. */
+                                parent_id: string | null;
+                                zone: string | null;
+                                city: string | null;
+                                /** @description Open; a kit is open while its technician is. */
+                                active: boolean;
+                                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
+                                delivery_address: string | null;
+                            }[];
+                            /** @description The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address. */
+                            other_places: {
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                                /** @description A kit's is its technician's name. */
+                                name: string;
+                                /** @description The place it hangs from; null for the warehouse. */
+                                parent_id: string | null;
+                                zone: string | null;
+                                city: string | null;
+                                /** @description Open; a kit is open while its technician is. */
+                                active: boolean;
+                                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
+                                delivery_address: string | null;
+                            }[];
+                            holdings: {
+                                consumable_code: string;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                place_id: string;
+                                /** @description The sum of the place's rows; below nought is a gap. */
+                                quantity: number;
+                                /** @description At or below the level for its kind of place. */
+                                low: boolean;
+                                /** @description When it was last counted there. */
+                                counted_at: string | null;
+                                /** @description Of its pieces there, those reserved to a client's custom order. */
+                                reserved: number;
+                                /** @description Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair. */
+                                free: number;
+                                /** @description The lots the place holds some of, soonest to expire first. */
+                                lots: {
+                                    id: string;
+                                    /** @description The supplier's lot, or R- and the day it was received. */
+                                    lot_code: string;
+                                    expires_on: string | null;
+                                    quantity: number;
+                                    /** @description Of it, what may be sent to a visit. */
+                                    free: number;
+                                }[];
+                            }[];
+                            /** @description The latest movements, newest first. */
+                            movements: {
+                                /** Format: date-time */
+                                at: string;
+                                consumable_code: string;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                place_id: string;
+                                /** @description Into the place, positive; out of it, negative. */
+                                quantity: number;
+                                /** @enum {string} */
+                                reason: "received" | "transferred" | "used" | "counted" | "written_off";
+                                /** @description Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use. */
+                                by: string;
+                                note: string | null;
+                            }[];
+                            /** Format: date */
+                            today: string;
+                            /** @description How many days before it expires a lot is listed as expiring, as ops set it. */
+                            expiry_warning_days: number;
+                            max_quantity: number;
+                            /** @description Transfers on their way, the oldest first: those either end of which is within reach. */
+                            in_transit: {
+                                id: string;
+                                consumable_code: string;
+                                quantity: number;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                from: string;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                to: string;
+                                /** Format: date-time */
+                                sent_at: string;
+                                sent_by: string;
+                            }[];
+                            /** @description The places the caller may record movements at, of those they see; null where they reach every place. */
+                            recordable_places: string[] | null;
+                            /** @description The zones a hub may be for. */
+                            zones: string[];
+                            /** @description The active cities a stockroom may be in. */
+                            cities: string[];
+                            /**
+                             * @description Given where this closed the place: active true opens it again, as its Undo does.
+                             * @enum {boolean}
+                             */
+                            undo?: true;
+                        };
                     };
                 };
                 /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */

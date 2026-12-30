@@ -13,6 +13,8 @@ let job: Working;
 let now: Date;
 let supplier: string;
 let partner: string;
+let hub: string;
+let room: string;
 
 type Body = Record<string, unknown>;
 const send = async (path: string, body?: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") => {
@@ -36,7 +38,9 @@ interface Thing {
   readonly putBack: (undo: unknown) => Promise<{ status: number; body: Body }>;
   /** What a colleague makes of it once it is off, so that it can no longer go back. */
   readonly changed: () => Promise<unknown>;
-  /** The actions its two entries bear. */
+  /** What its Undo is then told, where that is not that it has been changed since. */
+  readonly late?: readonly [status: number, code: string];
+  /** The actions its two entries bear, with what `active` became where one action does both. */
   readonly entries: readonly [off: string, back: string];
 }
 
@@ -61,6 +65,14 @@ const bare = async (sent: ReturnType<typeof send>) => {
 };
 
 const THINGS: Record<string, Thing> = {
+  "a stock place closed": {
+    stands: () => rowOf("SELECT name, parent_id, active, delivery_address FROM stock_places WHERE id = ?1", room),
+    takeOff: async () => (await send(`/api/stock/places/${room}`, { active: false })).body.undo,
+    putBack: (undo) => send(`/api/stock/places/${room}`, { active: undo }),
+    changed: () => send(`/api/stock/places/${hub}`, { active: false }),
+    late: [400, "invalid_request"],
+    entries: ["stock.place_change 0", "stock.place_change 1"],
+  },
   "a client's link tag taken off": {
     stands: () => rowOf("SELECT tagged_link_id, tagged_channel FROM person_attribution WHERE person_id = ?1", PERSON),
     takeOff: async () => (await send(`${TAG}/take-off`)).body.undo,
@@ -154,7 +166,9 @@ Object.assign(THINGS, PRICES);
 const entriesOf = async ({ entries }: Thing): Promise<number[]> =>
   Promise.all(
     entries.map(async (action) => {
-      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = ?1")
+      const row = await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM audit_log WHERE ?1 IN (action, action || ' ' || json_extract(detail, '$.active'))",
+      )
         .bind(action)
         .first<{ n: number }>();
       return row?.n ?? 0;
@@ -189,6 +203,12 @@ beforeEach(async () => {
   await send(`/api/suppliers/${supplier}/items`, ITEM);
   for (const path of ["/api/prices", CITY])
     for (const price of [{ ...PRICE, valid_from: "2026-09-25" }, PRICE]) await send(path, price);
+  const addPlace = async (place: Record<string, string>) => {
+    const { places } = (await send("/api/stock/places", place)).body as { places: { id: string; name: string }[] };
+    return places.find(({ name }) => name === place.name)?.id ?? "";
+  };
+  hub = await addPlace({ kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
+  room = await addPlace({ kind: "stockroom", name: "Gurgaon stockroom", parent_id: hub, city: "Gurgaon" });
   const terms = { name: "Looks Salon", friend_visits: 2, valid_days: 180, commission: 150_000, discount_code: null };
   partner = ((await send("/api/referral-channels", terms)).body.channels as { id: string }[])[0]?.id ?? "";
 });
@@ -218,7 +238,7 @@ describe.each(Object.entries(THINGS))("%s", (_, thing) => {
     await thing.changed();
     const [stands, entries] = [await thing.stands(), await entriesOf(thing)];
     const late = await thing.putBack(undo);
-    expect([late.status, codeOf(late)]).toEqual([409, "not_changeable"]);
+    expect([late.status, codeOf(late)]).toEqual(thing.late ?? [409, "not_changeable"]);
     expect(await thing.stands()).toEqual(stands);
     expect(await entriesOf(thing)).toEqual(entries);
   });

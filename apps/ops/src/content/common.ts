@@ -53,6 +53,7 @@ const NOT_BACK = "It can’t be put back now.";
 export const PUT_BACK = {
   not_found: NOT_BACK,
   not_changeable: NOT_BACK,
+  invalid_request: NOT_BACK,
   not_permitted: NOT_PERMITTED,
   offline: OFFLINE,
   // A second try is safe, as one that is back already stays as it is.

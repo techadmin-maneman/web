@@ -8,7 +8,9 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { markDatabase, request } from "../helpers.ts";
+import { changePlace } from "../../../src/domain/inventory/stock-places.ts";
+import { racedBy } from "../booking/raced-db.ts";
+import { markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { type Stock } from "./stock-fixtures.ts";
 
@@ -130,6 +132,43 @@ describe("the tree", () => {
     expect((await change(id, { active: true })).status).toBe(200);
     expect((await stock()).places.find((place) => place.id === id)?.active).toBe(true);
     expect((await errorOf(await change("central", { active: false }))).fields).toEqual(["active"]);
+  });
+
+  describe("changed as another changes it", () => {
+    const WRITTEN = { actor: { kind: "staff", id: "ops@maneman.test" }, requestId: "r", now: NOW } as const;
+    const raced = (by: () => Promise<unknown>) => racedBy(by, "UPDATE stock_places");
+    const placeOf = (id: string) =>
+      env.DB.prepare("SELECT name, active FROM stock_places WHERE id = ?1").bind(id).first();
+
+    it("stays closed where it is renamed by who read it open, and open where it was closed", async () => {
+      const id = await room();
+      const closes = raced(() => change(id, { active: false }));
+      expect(await changePlace(closes, id, { name: "Sector 44 room" }, WRITTEN)).toMatchObject({ ok: true });
+      expect(await placeOf(id)).toEqual({ name: "Sector 44 room", active: 0 });
+      const opens = raced(() => change(id, { active: true }));
+      expect(await changePlace(opens, id, { name: "Sector 45 room" }, WRITTEN)).toMatchObject({ ok: true });
+      expect(await placeOf(id)).toEqual({ name: "Sector 45 room", active: 1 });
+    });
+
+    it("stays open where something comes into it, or a place opens under it, as it closes", async () => {
+      const hub = await added({ kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
+      const refused = { ok: false, code: "invalid_request", fields: ["active"] };
+      const under = raced(() => added({ kind: "stockroom", name: "Delhi stockroom", parent_id: hub, city: "Delhi" }));
+      expect(await changePlace(under, hub, { active: false }, WRITTEN)).toEqual(refused);
+      const id = await room();
+      const filled = raced(() => sendAndReceive(5, "central", id));
+      expect(await changePlace(filled, id, { active: false }, WRITTEN)).toEqual(refused);
+      expect([await placeOf(hub), await placeOf(id)]).toMatchObject([{ active: 1 }, { active: 1 }]);
+    });
+
+    it("stays closed where the place above it closes as it opens", async () => {
+      const hub = await added({ kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
+      const id = await added({ kind: "stockroom", name: "Delhi stockroom", parent_id: hub, city: "Delhi" });
+      await change(id, { active: false });
+      const closes = raced(() => change(hub, { active: false }));
+      expect(await changePlace(closes, id, { active: true }, WRITTEN)).toMatchObject({ ok: false, fields: ["active"] });
+      expect([await placeOf(hub), await placeOf(id)]).toMatchObject([{ active: 0 }, { active: 0 }]);
+    });
   });
 
   it("gives the warehouse the letterhead's delivery address, which is changed on the letterhead", async () => {

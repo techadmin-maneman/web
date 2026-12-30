@@ -10,6 +10,7 @@ import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { reachBinding } from "../clients/places.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { auditStatement, type AuditEntry, type Written, opsEntry } from "../platform/audit.ts";
+import { auditIfChanged } from "../platform/put-back.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 /** A place, by its ID: the warehouse is WAREHOUSE and a kit its technician's ID. */
@@ -135,7 +136,8 @@ export function historyWithin<Line>(
 
 type PlaceAdded = { readonly ok: true; readonly id: Place } | Refusal<"invalid_request">;
 
-export type PlaceChanged = PlaceAdded | Refusal<"not_found">;
+/** `closed` where this change is what closed it. */
+export type PlaceChanged = (PlaceAdded & { readonly closed?: boolean }) | Refusal<"not_found">;
 
 /** A place another may hang from: open, and higher up the tree than `kind`. */
 async function parentFor(db: D1Database, parentId: Place, kind: PlaceKind): Promise<StockPlace | null> {
@@ -250,12 +252,7 @@ async function refusedFields(db: D1Database, place: StockPlace, change: PlaceCha
   if (moved && (place.kind === "warehouse" || (await parentFor(db, change.parentId ?? "", place.kind)) === null)) {
     fields.push("parent_id");
   }
-  const closing = change.active === false && place.active;
-  if (closing && !(await mayClose(db, place))) fields.push("active");
-  else if (closing) {
-    const coming = await stillComing(db, place.id);
-    if (coming !== null) fields.push("active", coming);
-  }
+  if (change.active === false && place.active) fields.push(...(await keptOpen(db, place)));
   const reopened = change.active === true && !place.active;
   if (reopened && (place.kind === "kit" || (await parentFor(db, place.parentId ?? "", place.kind)) === null)) {
     fields.push("active");
@@ -268,25 +265,27 @@ async function refusedFields(db: D1Database, place: StockPlace, change: PlaceCha
   return fields;
 }
 
-/** A hub or a stockroom closes once it holds nothing and no open place hangs from it; a kit closes with its technician. */
-async function mayClose(db: D1Database, place: StockPlace): Promise<boolean> {
-  if (place.kind === "warehouse" || place.kind === "kit") return false;
-  const busy = await db
-    .prepare(
-      `SELECT 1 WHERE EXISTS (SELECT 1 FROM consumables c CROSS JOIN stock_balances b ON b.consumable_code = c.code
-                              WHERE b.place = ?1 AND b.quantity <> 0)
-         OR EXISTS (SELECT 1 FROM stock_places p LEFT JOIN technicians t ON t.id = p.technician_id
-                    WHERE p.parent_id = ?1 AND p.active = 1 AND COALESCE(t.active, 1) = 1)`,
-    )
-    .bind(place.id)
-    .first();
-  return busy === null;
+/** Whether the place ?1 holds anything, or an open place hangs from it. */
+const IN_USE = `(EXISTS (SELECT 1 FROM consumables c CROSS JOIN stock_balances b ON b.consumable_code = c.code
+                         WHERE b.place = ?1 AND b.quantity <> 0)
+    OR EXISTS (SELECT 1 FROM stock_places p LEFT JOIN technicians t ON t.id = p.technician_id
+               WHERE p.parent_id = ?1 AND p.active = 1 AND COALESCE(t.active, 1) = 1))`;
+
+/**
+ * What keeps a place open, as the fields a close is refused by; none where it may close. A hub or a stockroom closes once
+ * nothing is in it, under it or on its way there; a kit closes with its technician.
+ */
+async function keptOpen(db: D1Database, place: StockPlace): Promise<string[]> {
+  if (place.kind === "warehouse" || place.kind === "kit") return ["active"];
+  if ((await db.prepare(`SELECT 1 WHERE ${IN_USE}`).bind(place.id).first()) !== null) return ["active"];
+  const coming = await stillComing(db, place.id);
+  return coming === null ? [] : ["active", coming];
 }
 
 /**
  * A place renamed, moved under another, closed or opened again, or a hub's or a stockroom's delivery address set; a kit
  * only moved. A place an order still waits to be delivered to keeps its address and stays open, as does one a transfer is
- * on its way to.
+ * on its way to. Only what the change names is written, so a rename never undoes another's close.
  */
 export async function changePlace(
   db: D1Database,
@@ -298,56 +297,64 @@ export async function changePlace(
   if (place === null) return refusal("not_found");
   const fields = await refusedFields(db, place, change);
   if (fields.length > 0) return refusal("invalid_request", fields);
-  const name = change.name ?? (place.kind === "kit" ? null : place.name);
-  const parentId = change.parentId ?? place.parentId;
-  const active = place.kind === "kit" ? 1 : Number(change.active ?? place.active);
-  const address = change.deliveryAddress === undefined ? place.deliveryAddress : change.deliveryAddress;
-  const closing = active === 0 && place.active;
-  const emptying = address === null && place.deliveryAddress !== null;
-  const audit = auditStatement(
-    db,
-    entry("stock.place_change", id, written, {
-      renamed: name !== null && name !== place.name,
-      parent_id: parentId,
-      active,
-      addressed: address !== place.deliveryAddress,
-    }),
-    written.now,
-  );
+  const { name, parentId, deliveryAddress: address } = change;
+  const active = change.active === place.active ? undefined : change.active;
+  if ([name, parentId, address, active].every((each) => each === undefined)) return { ok: true, id };
+  const audit = entry("stock.place_change", id, written, {
+    renamed: name !== undefined && name !== place.name,
+    parent_id: parentId ?? place.parentId,
+    active: Number(active ?? place.active),
+    addressed: address !== undefined && address !== place.deliveryAddress,
+  });
   try {
-    await db.batch([placeWrite(db, { id, name, parentId, active, address }, { closing, emptying }), audit]);
+    const [made] = await db.batch([
+      placeWrite(db, id, { name, parentId, address, active }, address === null && place.deliveryAddress !== null),
+      auditIfChanged(db, audit, written.now),
+    ]);
+    // Closed or opened by another since it was read: what is left of the change is made of the place as it now stands.
+    if (made?.meta.changes !== 1) return await changePlace(db, id, change, written);
   } catch (error) {
-    // An order was drafted, or a transfer sent, to the place after it was read: the write left it neither open nor
+    // Something came to the place, or the one above it closed, after it was read: the write left it neither open nor
     // closed, which fails the batch whole, and nothing is written.
     if (!failedNotNullOn(error, "stock_places.active")) throw error;
-    if (!closing) return refusal("invalid_request", ["delivery_address"]);
-    return refusal("invalid_request", ["active", (await stillComing(db, id)) ?? "awaited"]);
+    if (active === undefined) return refusal("invalid_request", ["delivery_address"]);
+    const why = active ? [] : await keptOpen(db, place);
+    return refusal("invalid_request", why.length === 0 ? ["active"] : why);
   }
-  return { ok: true, id };
+  return { ok: true, id, closed: active === false };
 }
 
 /**
- * The place's new values. Where it closes or loses its address, it holds to no order awaiting it as it is written, and
- * where it closes, to no transfer on its way: one since `stillComing` read them leaves `active` unset and fails the batch.
+ * What the change names, `active` only where it turns. As it is written, a place that closes or loses its address holds to
+ * no order awaiting it, one that closes to nothing in it, under it or on its way, and one that opens to an open place
+ * above it: what came since those were read leaves `active` unset and fails the batch.
  */
 function placeWrite(
   db: D1Database,
-  to: {
-    readonly id: Place;
-    readonly name: string | null;
-    readonly parentId: string | null;
-    readonly active: number;
-    readonly address: string | null;
-  },
-  { closing, emptying }: { readonly closing: boolean; readonly emptying: boolean },
+  id: Place,
+  to: Pick<PlaceChange, "name" | "parentId" | "active"> & { readonly address: string | null | undefined },
+  emptying: boolean,
 ): D1PreparedStatement {
+  const active = to.active === undefined ? null : Number(to.active);
   return db
     .prepare(
-      `UPDATE stock_places SET name = ?2, parent_id = ?3, delivery_address = ?5,
-         active = CASE WHEN ?6 = 1 AND EXISTS (SELECT 1 FROM purchase_orders WHERE delivery_place_id = ?1
+      `UPDATE stock_places SET name = COALESCE(?2, name), parent_id = COALESCE(?3, parent_id),
+         delivery_address = CASE WHEN ?6 = 1 THEN ?5 ELSE delivery_address END,
+         active = CASE WHEN (?4 = 0 OR ?7 = 1) AND EXISTS (SELECT 1 FROM purchase_orders WHERE delivery_place_id = ?1
                          AND state IN ('drafted', 'approved', 'sent', 'part_received')) THEN NULL
-                       WHEN ?7 = 1 AND ${comingTo("?1")} THEN NULL ELSE ?4 END
-       WHERE id = ?1`,
+                       WHEN ?4 = 0 AND (${comingTo("?1")} OR ${IN_USE}) THEN NULL
+                       WHEN ?4 = 1 AND NOT EXISTS (SELECT 1 FROM stock_places up
+                         WHERE up.id = COALESCE(?3, stock_places.parent_id) AND up.active = 1) THEN NULL
+                       ELSE COALESCE(?4, active) END
+       WHERE id = ?1 AND (?4 IS NULL OR active <> ?4)`,
     )
-    .bind(to.id, to.name, to.parentId, to.active, to.address, Number(closing || emptying), Number(closing));
+    .bind(
+      id,
+      to.name ?? null,
+      to.parentId ?? null,
+      active,
+      to.address ?? null,
+      Number(to.address !== undefined),
+      Number(emptying),
+    );
 }

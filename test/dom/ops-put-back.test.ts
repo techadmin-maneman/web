@@ -222,7 +222,7 @@ async function draw(each: Case): Promise<void> {
       if (method !== "GET") {
         sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
       }
-      return isRefused ? refused("not_permitted", 403) : api(each, url, method);
+      return isRefused ? refused("internal_error", 500) : api(each, url, method);
     }),
   );
   await act(async () => {

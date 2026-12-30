@@ -34,9 +34,6 @@ export const stockPlaces = {
   closing: {
     open: "Close place",
     label: (name: string) => keptWhole(`Close ${name}`),
-    warning: (name: string) => keptWhole(`Close ${name}? Nothing can be sent to it.`),
-    confirm: "Close",
-    sending: "Closing…",
     /** Closing a place an order is still to arrive at. */
     awaited: "An order is due here. Keep it open.",
     /** Closing a place a transfer is on its way to. */

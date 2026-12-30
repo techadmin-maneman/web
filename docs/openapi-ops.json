@@ -114237,7 +114237,531 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Stock"
+                  "type": "object",
+                  "properties": {
+                    "consumables": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string"
+                          },
+                          "sku": {
+                            "type": "string",
+                            "description": "What it is bought and sent in: bottle, pack."
+                          },
+                          "sku_size": {
+                            "type": "integer",
+                            "description": "How many of its unit one SKU holds."
+                          },
+                          "retired": {
+                            "type": "boolean",
+                            "description": "No longer offered, and still held somewhere."
+                          },
+                          "tool": {
+                            "type": "boolean",
+                            "description": "A technicians' tool, whose pieces are each labelled."
+                          },
+                          "hair_system": {
+                            "type": "boolean",
+                            "description": "A hair system, whose pieces are each labelled."
+                          },
+                          "reorder_kit": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reorder_central": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reorder_store": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "unit",
+                          "sku",
+                          "sku_size",
+                          "retired",
+                          "tool",
+                          "hair_system",
+                          "reorder_kit",
+                          "reorder_central",
+                          "reorder_store"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "warehouse",
+                              "hub",
+                              "stockroom",
+                              "kit"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A kit's is its technician's name."
+                          },
+                          "parent_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The place it hangs from; null for the warehouse."
+                          },
+                          "zone": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
+                            "type": "boolean",
+                            "description": "Open; a kit is open while its technician is."
+                          },
+                          "delivery_address": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "parent_id",
+                          "zone",
+                          "city",
+                          "active",
+                          "delivery_address"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally."
+                    },
+                    "other_places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "warehouse",
+                              "hub",
+                              "stockroom",
+                              "kit"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "A kit's is its technician's name."
+                          },
+                          "parent_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The place it hangs from; null for the warehouse."
+                          },
+                          "zone": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
+                            "type": "boolean",
+                            "description": "Open; a kit is open while its technician is."
+                          },
+                          "delivery_address": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "parent_id",
+                          "zone",
+                          "city",
+                          "active",
+                          "delivery_address"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address."
+                    },
+                    "holdings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "consumable_code": {
+                            "type": "string"
+                          },
+                          "place_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "description": "The sum of the place's rows; below nought is a gap."
+                          },
+                          "low": {
+                            "type": "boolean",
+                            "description": "At or below the level for its kind of place."
+                          },
+                          "counted_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When it was last counted there."
+                          },
+                          "reserved": {
+                            "type": "integer",
+                            "description": "Of its pieces there, those reserved to a client's custom order."
+                          },
+                          "free": {
+                            "type": "integer",
+                            "description": "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair."
+                          },
+                          "lots": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "lot_code": {
+                                  "type": "string",
+                                  "description": "The supplier's lot, or R- and the day it was received."
+                                },
+                                "expires_on": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "free": {
+                                  "type": "integer",
+                                  "description": "Of it, what may be sent to a visit."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "lot_code",
+                                "expires_on",
+                                "quantity",
+                                "free"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "The lots the place holds some of, soonest to expire first."
+                          }
+                        },
+                        "required": [
+                          "consumable_code",
+                          "place_id",
+                          "quantity",
+                          "low",
+                          "counted_at",
+                          "reserved",
+                          "free",
+                          "lots"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "movements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "consumable_code": {
+                            "type": "string"
+                          },
+                          "place_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "description": "Into the place, positive; out of it, negative."
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "received",
+                              "transferred",
+                              "used",
+                              "counted",
+                              "written_off"
+                            ]
+                          },
+                          "by": {
+                            "type": "string",
+                            "description": "Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use."
+                          },
+                          "note": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "consumable_code",
+                          "place_id",
+                          "quantity",
+                          "reason",
+                          "by",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The latest movements, newest first."
+                    },
+                    "today": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "expiry_warning_days": {
+                      "type": "integer",
+                      "description": "How many days before it expires a lot is listed as expiring, as ops set it."
+                    },
+                    "max_quantity": {
+                      "type": "integer"
+                    },
+                    "in_transit": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "consumable_code": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          },
+                          "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                          },
+                          "to": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                          },
+                          "sent_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "sent_by": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "consumable_code",
+                          "quantity",
+                          "from",
+                          "to",
+                          "sent_at",
+                          "sent_by"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Transfers on their way, the oldest first: those either end of which is within reach."
+                    },
+                    "recordable_places": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+                      },
+                      "description": "The places the caller may record movements at, of those they see; null where they reach every place."
+                    },
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The zones a hub may be for."
+                    },
+                    "cities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The active cities a stockroom may be in."
+                    },
+                    "undo": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Given where this closed the place: active true opens it again, as its Undo does."
+                    }
+                  },
+                  "required": [
+                    "consumables",
+                    "places",
+                    "other_places",
+                    "holdings",
+                    "movements",
+                    "today",
+                    "expiry_warning_days",
+                    "max_quantity",
+                    "in_transit",
+                    "recordable_places",
+                    "zones",
+                    "cities"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }

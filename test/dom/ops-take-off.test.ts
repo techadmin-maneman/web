@@ -5,7 +5,7 @@
 import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { putBack, saveFresh, type Partners } from "../../apps/ops/src/api.ts";
+import { putBack, saveFresh, type Partners, type Stock } from "../../apps/ops/src/api.ts";
 import { CityPrices } from "../../apps/ops/src/cities/CityPrices.tsx";
 import type { Cities } from "../../apps/ops/src/cities/types.ts";
 import { FoundUs } from "../../apps/ops/src/clients/FoundUs.tsx";
@@ -15,16 +15,19 @@ import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { partners as partnersCopy } from "../../apps/ops/src/content/partners.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
+import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { HairSystems } from "../../apps/ops/src/packages/HairSystems.tsx";
 import { PackageFoot } from "../../apps/ops/src/packages/PackageFoot.tsx";
 import type { Packages } from "../../apps/ops/src/packages/packages-api.ts";
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import { PartnerRecord } from "../../apps/ops/src/referrals/PartnerRecord.tsx";
+import { PlacesPanel } from "../../apps/ops/src/stock/PlacesPanel.tsx";
 import type { Suppliers } from "../../apps/ops/src/suppliers/suppliers-api.ts";
 import { SupplierItems } from "../../apps/ops/src/suppliers/SupplierItems.tsx";
 import { SupplierRecord } from "../../apps/ops/src/suppliers/SupplierRecord.tsx";
 import { PACKAGES, PRICE_ROWS } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
+import { ROOM, withRoom } from "../../e2e/ops/stock-fixtures.ts";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { SAID } from "../../packages/ui/words.ts";
@@ -123,6 +126,13 @@ const linksToTag = {
   ],
 };
 
+/** Stock with the room, which leaves the list as it closes. */
+const stockWith = (isOn: boolean): Stock => ({
+  ...withRoom,
+  places: withRoom.places.filter(({ id }) => isOn || id !== ROOM),
+});
+const ROOM_NAME = "Gurgaon stockroom";
+
 /** Gives the page its list, as its own read after an Undo does. */
 let readsAgain: (next: unknown) => void = nothing;
 /** A page that keeps the list it was last given, as each screen's own load does. */
@@ -158,6 +168,8 @@ interface Case {
   readonly backAnswers: unknown;
   /** 200 where none is given. */
   readonly backStatus?: number;
+  /** How an Undo that comes too late is refused, where not as changed since. */
+  readonly late?: readonly [code: string, status: number];
 }
 
 const DAY = { from: "2027-09-22", was: null };
@@ -166,6 +178,15 @@ const supplierPage = { retired_at: null, items: [ITEM] };
 const spec = packagesCopy.hairSystems.spec(PATCH);
 
 const CASES: readonly Case[] = [
+  {
+    what: "a stock place",
+    draws: () => page(stockWith(true), (now, onChanged) => createElement(PlacesPanel, { stock: now, onChanged })),
+    ...{ opens: stockPlaces.open(ROOM_NAME), press: stockPlaces.closing.label(ROOM_NAME) },
+    ...{ says: stockPlaces.closed, named: ROOM_NAME, list: "/api/stock", listed: stockWith },
+    ...{ off: `/api/stock/places/${ROOM}`, answers: stockWith(false), took: { undo: true } },
+    ...{ back: `/api/stock/places/${ROOM}`, sends: { active: true }, backAnswers: stockWith(true) },
+    late: ["invalid_request", 400],
+  },
   {
     what: "a client's link tag",
     draws: () => createElement(FoundUs, { clientId: ID, name: "Rohit Malhotra" }),
@@ -316,7 +337,7 @@ function api(each: Case, path: string, init: RequestInit): Response | Promise<Re
   sent.push({ path, body, key: new Headers(init.headers).get("Idempotency-Key") });
   const answer = next.shift();
   if (answer !== undefined) return answer();
-  if (path === each.back && (each.back !== each.off || body?.paused === false)) {
+  if (path === each.back && (each.back !== each.off || body?.paused === false || body?.active === true)) {
     isOn = true;
     return each.backAnswers === null
       ? reply(null)
@@ -396,7 +417,7 @@ describe.each(CASES)("$what taken off", (each) => {
   it("that can't be put back now is said by its name", async () => {
     await draw(each);
     await press(each.press);
-    next = [() => no("not_changeable", 409)];
+    next = [() => no(...(each.late ?? (["not_changeable", 409] as const)))];
     await press(SAID.undo);
     expect(said()).toContain(plain(PUT_BACK.not_changeable));
     expect(said()).toContain(plain(each.named));
@@ -471,7 +492,7 @@ it("a package a colleague had retired from another day is said by that day", asy
 
 it("a tag a colleague had taken off already is said, though its drawer has gone, with no Undo", async () => {
   const each = caseOf("a client's link tag");
-  const refresh = vi.fn<(said: string) => void>();
+  const refresh = vi.fn<(said: string | null) => void>();
   await draw({ ...each, draws: () => createElement(PageRefresh.Provider, { value: refresh }, each.draws()) });
   isOn = false;
   next = [() => no("not_found", 404)];
@@ -492,6 +513,36 @@ it("a tag's drawer goes with it, and stays where the tag was refused", async () 
   await press(each.press);
   expect(document.querySelector("dialog")).toBeNull();
   await press(SAID.undo);
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+it.each([
+  [["active"], stockPlaces.errors.active],
+  [["active", "awaited"], stockPlaces.closing.awaited],
+  [["active", "in_transit"], stockPlaces.closing.in_transit],
+])("a place refused by %j says so by its name, with no second try", async (fields, words) => {
+  const each = caseOf("a stock place");
+  await draw(each);
+  next = [() => Response.json({ error: { code: "invalid_request", request_id: "r", fields } }, { status: 400 })];
+  await press(each.press);
+  expect(said()).toContain(plain(`${ROOM_NAME}: ${words}`));
+  expect(button(SAID.again)).toBeUndefined();
+  expect(button(each.press)).toBeDefined();
+});
+
+it("a place's record goes as it closes, which Undo does not open again; under a closed one it stays off", async () => {
+  const each = caseOf("a stock place");
+  await draw(each);
+  await press(each.press);
+  expect(document.querySelector("dialog")).toBeNull();
+  next = [() => no("invalid_request", 400)];
+  await press(SAID.undo);
+  expect(said()).toContain(plain(`${ROOM_NAME}: ${PUT_BACK.invalid_request}`));
+  expect(button(SAID.again)).toBeUndefined();
+  act(() => {
+    readsAgain(stockWith(true));
+  });
+  expect(button(stockPlaces.open(ROOM_NAME))).toBeDefined();
   expect(document.querySelector("dialog")).toBeNull();
 });
 
