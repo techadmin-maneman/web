@@ -5,12 +5,15 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { api, type Job } from "../api.ts";
 import { job as jobCopy, reference, reschedule as copy } from "../content.ts";
+import { Reasons } from "../frame/Needed.tsx";
 import { useHolds } from "../lib/still.ts";
 import { stamp } from "../lib/when.ts";
 import { useSession } from "../session.ts";
@@ -27,13 +30,11 @@ const REASONS = ["client_asked", "running_late", "kit_problem"] as const satisfi
 type Problem = "closed" | "gone" | { readonly requestId: string | null };
 
 function Refused({ problem }: { readonly problem: Problem }) {
-  if (problem === "closed") return <p className={typeLook("secondary", styles.failed)}>{copy.closed}</p>;
-  if (problem === "gone") return <p className={typeLook("secondary", styles.failed)}>{copy.gone}</p>;
+  if (problem === "closed" || problem === "gone") return <Refusal said={copy[problem]} />;
   return (
-    <>
-      <p className={typeLook("secondary", styles.failed)}>{copy.failed}</p>
+    <Refusal said={copy.failed}>
       {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
-    </>
+    </Refusal>
   );
 }
 
@@ -55,7 +56,8 @@ function RescheduleSheet(props: {
   readonly onClose: () => void;
 }) {
   const { reason, problem, busy, isChanged } = props;
-  const { offline } = useSession();
+  const { noNetwork } = useSession();
+  const missing = useMissing({ why: reason === null ? "" : null });
   return (
     <Sheet
       title={copy.open}
@@ -65,18 +67,18 @@ function RescheduleSheet(props: {
           variant="primary"
           size="action"
           busy={busy}
-          disabled={offline || isChanged || reason === null}
-          onClick={() => {
+          disabled={noNetwork || isChanged}
+          onClick={missing.press(() => {
             if (reason !== null) props.onSend(reason);
-          }}
+          })}
         >
-          {offline ? copy.needsSignal : copy.send}
+          {copy.send}
         </Button>
       }
       onClose={props.onClose}
     >
       <div className={styles.panel}>
-        <div className={styles.reasons} role="group" aria-label={copy.why}>
+        <Reasons why={copy.why} isMissed={missing.at("why") !== null}>
           {REASONS.map((each) => (
             <ToggleButton
               key={each}
@@ -89,17 +91,9 @@ function RescheduleSheet(props: {
               {copy.reasons[each]}
             </ToggleButton>
           ))}
-        </div>
-        {isChanged && (
-          <p className={typeLook("secondary", styles.failed)} role="status">
-            {jobCopy.changed.title}
-          </p>
-        )}
-        {problem !== null && (
-          <div role="alert">
-            <Refused problem={problem} />
-          </div>
-        )}
+        </Reasons>
+        {isChanged && <Refusal said={jobCopy.changed.title} />}
+        {problem !== null && !isChanged && <Refused problem={problem} />}
       </div>
     </Sheet>
   );
@@ -143,8 +137,7 @@ export function Reschedule({ job, sheets }: { readonly job: Job; readonly sheets
     <>
       <Button
         variant="secondary"
-        size="small"
-        inRow
+        size="control"
         className={styles.ask}
         onClick={() => {
           setOpen(true);
@@ -152,11 +145,7 @@ export function Reschedule({ job, sheets }: { readonly job: Job; readonly sheets
       >
         {copy.open}
       </Button>
-      {!open && problem !== null && (
-        <div role="alert">
-          <Refused problem={problem} />
-        </div>
-      )}
+      {!open && problem !== null && <Refused problem={problem} />}
       {open && (
         <RescheduleSheet
           reason={reason}

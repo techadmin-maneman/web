@@ -31,6 +31,11 @@
   padding: 0 clamp(var(--sp-8), 50% - var(--fs-16) * 6.5, var(--screen-gutter));
 }
 
+/* A card's one row, as tall as the row: its own room is the card's. */
+.rowAlone {
+  margin-block: calc(-1 * var(--sp-16));
+}
+
 /* A grey screen's whole list on its way, or not come: its shape and its failure white on the grey, as wide as a card. */
 .unread {
   --place-inset: var(--screen-gutter);
@@ -106,4 +111,58 @@
 
 .unloadedOps {
   margin: var(--sp-28) var(--sp-20) 0;
+}
+
+/* What an ending still needs (./Needed.tsx): pills that wrap, and rows on a line each. */
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
+.needs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.needed {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  padding: var(--sp-12) 0;
+  border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+/* The thing's name in the ink, its state quieter. */
+.neededName {
+  color: var(--ui-text);
+}
+
+.neededWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.neededState {
+  color: var(--ui-text-soft);
+}
+
+[data-missing] > .reasons > button {
+  border-color: var(--ui-error);
+}
+
+[data-missing] .neededState {
+  color: var(--ui-error);
+}
+
+/* Two or three ways on, or out, side by side in equal boxes; one above another where a word has no room. */
+.boxes {
+  --control-pad: var(--sp-8);
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--fs-16) * 6.25), 1fr));
+  gap: var(--sp-8);
 }

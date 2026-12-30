@@ -73,9 +73,8 @@ export function TellClient({ job, sheets }: { job: Job; sheets: SheetNews }) {
         <p className={typeLook("secondary", styles.said)}>{copy.tell.noWhatsApp(who)}</p>
       )}
       {last !== undefined && client?.whatsapp !== false && (
-        <p className={typeLook("secondary", styles.said)} role="status">
-          {copy.tell.sent(last.words)}
-        </p>
+        // Read out as it goes by the message at the foot (./TellNext.tsx), so not again here.
+        <p className={typeLook("secondary", styles.said)}>{copy.tell.sent(last.words)}</p>
       )}
       {open && who !== null && (
         <TellNext

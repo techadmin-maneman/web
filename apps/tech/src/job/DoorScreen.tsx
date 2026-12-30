@@ -1,23 +1,27 @@
 // At the door (docs/prompts/tech-redesign.md, "At the door"; docs/decisions/0243-job-and-the-door.md): once checked in,
 // the no-show's wait on the API's clock with its brass bar, and what a no-show needs: the WhatsApp delivered, a call
-// made, a photograph of the door, each offered until it is done. Close as no-show waits for all of them and asks first,
-// since it can bring the client a charge. Start visit is the screen's one action.
+// made, a photograph of the door, each offered until it is done. Close as no-show waits for the wait; pressed with a call
+// or photograph missing it goes to that, and it asks first, since it can bring the client a charge. Start visit is the screen's one action.
 
 import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { ProgressLine } from "@maneman/ui/Progress";
+import { Refusal } from "@maneman/ui/Refusal";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { StepMark } from "@maneman/ui/StepMark";
 import { Toast } from "@maneman/ui/Toast";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
 import { firstNameOf } from "@rules/lib/names.ts";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Job } from "../api.ts";
 import { OnePhoto } from "../camera/index.ts";
 import { notHome as copy, job as jobCopy } from "../content.ts";
+import frame from "../frame/frame.module.css";
+import { Needed } from "../frame/Needed.tsx";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { callLink } from "../lib/navigate.ts";
@@ -121,7 +125,7 @@ function waitLine(job: Job, wait: Wait, offline: boolean): string {
 function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; known: string }) {
   const { offline } = useSession();
   return (
-    <section className={styles.wait}>
+    <Card as="section">
       <p className={typeLook("secondary", classes(strong, styles.waitingFor))}>{copy.door.waitingFor(who)}</p>
       <p className={styles.timer}>
         <span className={styles.elapsed}>{countdown(wait.elapsed)}</span>
@@ -131,21 +135,7 @@ function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; k
       <p className={typeLook("secondary", styles.line)} role="status">
         {waitLine(job, wait, offline)}
       </p>
-    </section>
-  );
-}
-
-/** One thing a no-show needs: done or not, what is known of it, and the way to do it. */
-function Needed(props: { done: boolean; title: string; state: string; action?: ReactNode }) {
-  return (
-    <li className={styles.needed}>
-      <StepMark state={props.done ? "done" : "todo"} />
-      <span className={styles.neededWords}>
-        <span className={typeLook("secondary", classes(strong, styles.neededTitle))}>{props.title}</span>
-        <span className={typeLook("secondary", styles.neededState)}>{props.state}</span>
-      </span>
-      {props.action}
-    </li>
+    </Card>
   );
 }
 
@@ -154,17 +144,20 @@ function NeededList(props: {
   who: string;
   calledAt: number | null;
   photographedAt: number | null;
+  /** Whether a press of Close as no-show found it not done. */
+  isMissed: (what: "call" | "photo") => boolean;
   onCalled: () => void;
   onTake: () => void;
 }) {
   const { job, who, calledAt, photographedAt } = props;
   const whatsApp = whatsAppState(job.reminder);
   return (
-    <ul className={styles.list}>
+    <ul className={frame.needs}>
       <Needed done={whatsApp.done} title={copy.door.whatsApp(who)} state={whatsApp.state} />
       {job.client !== null && (
         <Needed
           done={calledAt !== null}
+          isMissed={props.isMissed("call")}
           title={copy.door.call(who)}
           state={calledAt === null ? copy.door.notCalled : copy.door.called}
           action={
@@ -174,6 +167,7 @@ function NeededList(props: {
                 size="control"
                 href={callLink(job.client.mobile)}
                 aria-label={copy.door.call(who)}
+                tabIndex={0} // so a press that finds it missing brings the keyboard here (@maneman/ui/marked)
                 onClick={() => {
                   void keepCalled(job.id).then(props.onCalled);
                 }}
@@ -186,6 +180,7 @@ function NeededList(props: {
       )}
       <Needed
         done={photographedAt !== null}
+        isMissed={props.isMissed("photo")}
         title={copy.door.photo}
         state={photographedAt === null ? copy.door.notTaken : copy.door.taken(timeOf(photographedAt))}
         action={
@@ -200,43 +195,42 @@ function NeededList(props: {
   );
 }
 
-/** Beside Close as no-show: what it still waits on, the wait and then the call and the door's photograph; none once it can. */
-function closeHelperOf(wait: Wait, called: boolean, photographed: boolean): string | null {
-  if (!wait.over) return copy.door.waitFirst;
-  if (!called || !photographed) return copy.door.evidenceFirst;
-  return null;
-}
-
-/** The note for ops, Close as no-show with what it waits on, and the question before it closes. */
-function CloseNoShow(props: {
+/** What a no-show needs, the note for ops, and Close as no-show, which asks first once the call and photograph are there. */
+function NoShow(props: {
   job: Job;
   who: string;
-  ready: boolean;
-  helper: string | null;
+  door: ReturnType<typeof useDoor>;
   /** The API refused the last close as too early. */
   isEarly: boolean;
+  isClosing: boolean;
+  onTake: () => void;
+  onClose: (note: string) => void;
   onSheet: OnSheet;
 }) {
-  const { job, who, ready, helper } = props;
+  const { job, who, door, isClosing } = props;
+  const { wait, calledAt, photographedAt } = door;
+  const { noNetwork } = useSession();
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
   useHolds(confirming, props.onSheet);
-  const [busy, once] = useOneAtATime();
-  // The no-show is the outbox's from here: whether the API refused it as early is its to remember.
-  const close = () =>
-    void once(async () => {
-      setConfirming(false);
-      await queue("no_show", job.id, note.trim() === "" ? {} : { note: note.trim() }, job.starts_at);
-      await replay();
-      // The phone's clock ran ahead of ours: nothing was recorded, and the wait goes on.
-      if (refusedAsEarly(await events(), job.id)) return;
-      await keepClosed(job.id);
-      go(`/jobs/${job.id}/done`);
-    });
-  const prepaid = job.badge === "prepaid";
+  const missing = useMissing({
+    call: job.client === null || calledAt !== null ? null : "",
+    photo: photographedAt === null ? "" : null,
+  });
   return (
-    <>
-      <Field label={copy.door.note}>
+    <Card as="section" labelledBy="door-needed">
+      <SectionHead stands="plain" title={copy.door.needed} id="door-needed" />
+      <NeededList
+        key={door.known}
+        job={job}
+        who={who}
+        calledAt={calledAt}
+        photographedAt={photographedAt}
+        isMissed={(what) => missing.at(what) !== null}
+        onCalled={door.again}
+        onTake={props.onTake}
+      />
+      <Field label={copy.door.note} className={styles.note}>
         {(control) => (
           <TextArea
             {...control}
@@ -248,41 +242,54 @@ function CloseNoShow(props: {
           />
         )}
       </Field>
-      <div className={styles.close}>
-        {helper !== null && <p className={typeLook("secondary", styles.closeHelper)}>{helper}</p>}
-        <Button
-          variant="secondary"
-          tone="danger"
-          size="control"
-          disabled={!ready || busy}
-          onClick={() => {
-            setConfirming(true);
-          }}
-        >
-          {copy.door.close}
-        </Button>
-      </div>
-      {props.isEarly && (
-        <p className={typeLook("secondary", classes(strong, styles.early))} role="alert">
-          {copy.door.early}
-        </p>
-      )}
+      {props.isEarly && wait.over && <Refusal className={styles.early} said={copy.door.early} />}
+      <Button
+        variant="secondary"
+        tone="danger"
+        size="action"
+        className={styles.close}
+        disabled={!wait.over || noNetwork}
+        busy={isClosing}
+        onClick={missing.press(() => {
+          setConfirming(true);
+        })}
+      >
+        {copy.door.close}
+      </Button>
       {confirming && (
         <ConfirmSheet
           act="no-show.close"
           tone="danger"
           title={copy.confirm.title}
-          body={prepaid ? copy.confirm.prepaid(who) : undefined}
+          body={job.badge === "prepaid" ? copy.confirm.prepaid(who) : undefined}
           yes={copy.confirm.yes}
           no={copy.confirm.no}
-          onYes={close}
+          onYes={() => {
+            setConfirming(false);
+            props.onClose(note.trim());
+          }}
           onNo={() => {
             setConfirming(false);
           }}
         />
       )}
-    </>
+    </Card>
   );
+}
+
+/** Closes the job as a no-show: the outbox's from here, whether the API refused it as early included. */
+function useClose(job: Job) {
+  const [isClosing, once] = useOneAtATime();
+  const close = (note: string) =>
+    void once(async () => {
+      await queue("no_show", job.id, note === "" ? {} : { note }, job.starts_at);
+      await replay();
+      // The phone's clock ran ahead of ours: nothing was recorded, and the wait goes on.
+      if (refusedAsEarly(await events(), job.id)) return;
+      await keepClosed(job.id);
+      go(`/jobs/${job.id}/done`);
+    });
+  return [isClosing, close] as const;
 }
 
 /** When the technician checked in: the card's, or the tap still on its way. */
@@ -348,7 +355,7 @@ function AtTheDoor(props: {
   const known = newest.loaded.state === "loaded" ? newest.loaded.value : job;
   const away = useAway(known, newest.queued, props.isCovered);
   const door = useDoor(job, queued);
-  const { wait, calledAt, photographedAt } = door;
+  const [isClosing, close] = useClose(job);
   const [shooting, setShooting] = useState(false);
   useHolds(shooting, onSheet);
   // How far the check-in that brought them here was measured, said once over the door.
@@ -357,9 +364,6 @@ function AtTheDoor(props: {
 
   if (away) return null;
   const who = job.client === null ? copy.door.theClient : firstNameOf(job.client.name);
-  const called = job.client === null || calledAt !== null;
-  const photographed = photographedAt !== null;
-  const ready = wait.over && called && photographed;
   const at = checkedInAt(job, queued);
   const start = () =>
     void once(async () => {
@@ -371,37 +375,30 @@ function AtTheDoor(props: {
     <CardFrame
       title={copy.door.title}
       sub={at === null ? nameOf(job) : copy.door.checkedIn(nameOf(job), timeOf(at))}
+      ground="page"
       back={`/jobs/${job.id}`}
       safety={job.id}
       foot={
-        <Button variant="primary" size="action" busy={starting} onClick={start}>
+        <Button variant="primary" size="action" busy={starting} settling={isClosing} onClick={start}>
           {jobCopy.start}
         </Button>
       }
     >
-      <Timer job={job} wait={wait} who={who} known={door.known} />
-      <section className={styles.section} aria-labelledby="door-needed">
-        <SectionHead title={copy.door.needed} id="door-needed" />
-        <NeededList
-          key={door.known}
+      <div className={frame.cards}>
+        <Timer job={job} wait={door.wait} who={who} known={door.known} />
+        <NoShow
           job={job}
           who={who}
-          calledAt={calledAt}
-          photographedAt={photographedAt}
-          onCalled={door.again}
+          door={door}
+          isEarly={refusedAsEarly(queued, job.id)}
+          isClosing={isClosing}
           onTake={() => {
             setShooting(true);
           }}
-        />
-        <CloseNoShow
-          job={job}
-          who={who}
-          ready={ready}
-          helper={closeHelperOf(wait, called, photographed)}
-          isEarly={refusedAsEarly(queued, job.id)}
+          onClose={close}
           onSheet={onSheet}
         />
-      </section>
+      </div>
       {arrived !== undefined && <Toast>{copy.door.arrived(arrived === null ? null : metres(arrived))}</Toast>}
       {/* Over the screen, so what was typed for ops stays while the photograph is taken. */}
       {shooting && (

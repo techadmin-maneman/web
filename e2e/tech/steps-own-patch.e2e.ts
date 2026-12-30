@@ -169,12 +169,14 @@ test.describe("a patch that can’t be serviced", () => {
     const fake = await onTheService(page, ACCEPTED);
     await page.getByRole("button", { name: copy.action }).click();
     await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
-    await expect(sheetOf(page).getByText(copy.photoFirst)).toBeVisible();
-    await expect(closeOf(page)).toBeDisabled();
+    await closeOf(page).click();
+    await expect(sheetOf(page).locator("[data-missing]")).toHaveText(new RegExp(copy.photo));
+    await expect(sheetOf(page).getByRole("button", { name: copy.take, exact: true })).toBeFocused();
+    expect(writesTo(fake, "outcome")).toEqual([]);
     expect(await axeViolations(page)).toEqual([]);
 
     await takeIt(page);
-    await expect(sheetOf(page).getByText(copy.photoFirst)).toHaveCount(0);
+    await expect(sheetOf(page).locator("[data-missing]")).toHaveCount(0);
     await closeOf(page).click();
     const question = sheetOf(page).last();
     await expect(question).toContainText(copy.body.prepaid);
@@ -232,9 +234,9 @@ test.describe("a patch that can’t be serviced", () => {
       fake.badge = badge;
       await openTheService(page, fake, ACCEPTED);
       await page.getByRole("button", { name: copy.action }).click();
-      // What they get back, where they get anything, then what the close waits for.
+      // What they get back, where they get anything.
       const back = badge === "credit" ? [copy.body.credit] : [];
-      await expect(sheetOf(page).locator("p")).toHaveText([...back, copy.photoFirst]);
+      await expect(sheetOf(page).locator("p")).toHaveText(back);
       await takeIt(page);
       await sheetOf(page).getByRole("button", { name: copy.close[badge] }).click();
       // What they get back is asked first; free, there is nothing to ask.

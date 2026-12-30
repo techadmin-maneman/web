@@ -1,14 +1,16 @@
 // "Can't fit today" (docs/decisions/0270-the-design-checks-api-side.md), as the prototype draws it: a button beneath the
-// scanner, then a light sheet asking why, from the reasons ops keep, and the close off until one is picked. The fit
+// scanner, then a light sheet asking why, from the reasons ops keep; a close pressed with none marks them. The fit
 // closes as not fitted from here, and ops are given its refit to book. A card kept before the list reached the phone
 // has none to offer, and closes with no reason, as it did.
 
 import { Button } from "@maneman/ui/Button";
 import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { useId, useState } from "react";
+import { useMissing } from "@maneman/ui/useMissing";
+import { useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
+import { Reasons } from "../frame/Needed.tsx";
 import { sayKnown } from "../lang/index.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -22,10 +24,10 @@ function CannotFitSheet(props: {
   readonly onClose: (reason: string | null) => Promise<void>;
   readonly onCancel: () => void;
 }) {
-  const whyId = useId();
   const [reason, setReason] = useState<string | null>(null);
   const [busy, keep] = useSheetKeeps(props.onCancel);
   const asks = props.reasons.length > 0;
+  const missing = useMissing({ why: asks && reason === null ? "" : null });
   return (
     <Sheet
       title={copy.title}
@@ -35,9 +37,8 @@ function CannotFitSheet(props: {
         <Button
           variant="primary"
           size="action"
-          disabled={asks && reason === null}
           busy={busy}
-          onClick={() => void keep(() => props.onClose(reason))}
+          onClick={missing.press(() => keep(() => props.onClose(reason)))}
         >
           {copy.close}
         </Button>
@@ -47,10 +48,10 @@ function CannotFitSheet(props: {
       <div className={styles.panel}>
         {asks && (
           <>
-            <p className={typeLook("secondary", classes(strong, styles.why))} id={whyId}>
+            <p className={typeLook("secondary", classes(strong, styles.why))} aria-hidden="true">
               {copy.why}
             </p>
-            <div className={styles.reasons} role="group" aria-labelledby={whyId}>
+            <Reasons why={copy.why} isMissed={missing.at("why") !== null}>
               {props.reasons.map((each) => (
                 <ToggleButton
                   key={each.id}
@@ -63,10 +64,9 @@ function CannotFitSheet(props: {
                   {sayKnown(each.label)}
                 </ToggleButton>
               ))}
-            </div>
+            </Reasons>
           </>
         )}
-        {asks && reason === null && <p className={typeLook("secondary", styles.missing)}>{copy.pickFirst}</p>}
       </div>
     </Sheet>
   );
@@ -85,8 +85,7 @@ export function CannotFit({
     <>
       <Button
         variant="secondary"
-        size="small"
-        inRow
+        size="control"
         onClick={() => {
           setAsking(true);
         }}

@@ -558,8 +558,6 @@ export const notHome = localised({
     notTaken: "Not taken",
     take: "Take",
     note: "Note for ops (optional)",
-    waitFirst: "Available when the wait ends",
-    evidenceFirst: "Call and take the door photo first",
     close: "Close as no-show",
     theClient: "the client",
   },
@@ -712,8 +710,6 @@ export const steps = localised({
     },
     /** Where a demo changed into the service has its payment link out, not paid. */
     linkCloses: "The payment link closes too.",
-    /** Above the close while it waits for the photograph. */
-    photoFirst: "Take a photo of the hair patch first",
     close: {
       prepaid: "Close and refund",
       credit: "Close visit",
@@ -828,8 +824,6 @@ export const steps = localised({
       title: "Can’t fit today",
       why: "Why?",
       close: "Close and tell ops",
-      /** Above the close while it waits for a reason, as a step's foot says what is missing. */
-      pickFirst: "Pick a reason",
       dismiss: "Close",
     },
     /**
@@ -1538,7 +1532,6 @@ export const reschedule = localised({
   reasonsAfter: { client_asked: "client asked", running_late: "running late", kit_problem: "kit problem" },
   send: "Send to ops",
   close: "Close",
-  needsSignal: "Needs signal",
   failed: "That didn’t reach ops. Try again.",
   closed: "This visit is closed or called off.",
   gone: "This visit isn’t yours any more.",

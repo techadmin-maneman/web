@@ -1,17 +1,4 @@
-/* What ./JobScreen.tsx draws above the job: a change ops made under the phone, and where the job stands. */
-
-.changed {
-  margin: var(--sp-20) var(--screen-gutter);
-  width: auto;
-}
-
-.state {
-  margin: 0;
-  padding: var(--sp-12) var(--screen-gutter);
-  background: var(--ui-tint);
-  color: inherit;
-}
-
+/* The way to all the visit's steps, in the card that says where the job stands (./JobScreen.tsx): its foot. */
 .plan {
-  margin: var(--sp-8) var(--screen-gutter) 0;
+  margin-bottom: calc(-1 * var(--sp-16));
 }

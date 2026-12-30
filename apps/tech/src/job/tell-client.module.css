@@ -13,8 +13,9 @@
 .tile {
   flex-direction: column;
   gap: var(--sp-4);
-  min-height: var(--sp-64);
+  min-height: calc(var(--sp-64) + var(--sp-8));
   padding-inline: var(--sp-4);
+  border-radius: var(--radius-card);
   font-size: var(--fs-15);
 }
 

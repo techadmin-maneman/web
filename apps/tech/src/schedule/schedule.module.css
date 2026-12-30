@@ -66,10 +66,6 @@
 }
 
 /* A screen inside the job's frame, whose body keeps no gutter of its own. */
-.page {
-  padding: 0 var(--screen-gutter);
-}
-
 .day {
   padding: 0 var(--screen-gutter);
 }
@@ -95,13 +91,8 @@
   color: var(--ui-text-soft);
 }
 
-.facts {
-  margin-top: var(--sp-16);
-}
-
-/* Beneath the facts, as far from their last rule as How this visit is done's rule stands beneath it: midway between. */
 .note {
-  margin: var(--sp-20) 0 0;
+  margin: var(--sp-12) 0 0;
   color: var(--ui-text-soft);
 }
 

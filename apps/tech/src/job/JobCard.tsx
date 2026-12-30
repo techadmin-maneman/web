@@ -5,6 +5,7 @@
 // client until the day before, so the job says when they open.
 
 import { GLYPHS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -16,6 +17,7 @@ import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useId, useState } from "react";
 import type { HairProfile, Job } from "../api.ts";
 import { badges, job as copy, options as optionsCopy, profile as profileCopy } from "../content.ts";
+import frame from "../frame/frame.module.css";
 import { theirs } from "../lang/index.ts";
 import { todayInIndia, where } from "../lib/when.ts";
 import { keptDay } from "../store/jobs.ts";
@@ -113,10 +115,6 @@ function answersOf({ type, profile }: Job): Block | null {
   return { title: copy.fromClient, meta: plainDate(todayInIndia(new Date(profile.recorded_at))), lines };
 }
 
-function Rows({ lines }: { lines: readonly Line[] }) {
-  return <DescriptionList items={lines.map((line) => ({ term: line.key, details: line.value }))} />;
-}
-
 /** The drive to the job, its minutes and km, from the day's list the phone keeps; null where it does not know it. */
 function useDrive(job: Job): Drive {
   const read = useCallback(async () => {
@@ -159,10 +157,15 @@ function ClientBlock({ block }: { block: Block | null }) {
   const titleId = useId();
   if (block === null || block.lines.length === 0) return null;
   return (
-    <section className={styles.section} aria-labelledby={titleId}>
-      <SectionHead title={block.title} id={titleId} {...(block.meta === null ? {} : { end: block.meta })} />
-      <Rows lines={block.lines} />
-    </section>
+    <Card as="section" labelledBy={titleId}>
+      <SectionHead
+        stands="plain"
+        title={block.title}
+        id={titleId}
+        {...(block.meta === null ? {} : { end: block.meta })}
+      />
+      <DescriptionList items={block.lines.map((line) => ({ term: line.key, details: line.value }))} />
+    </Card>
   );
 }
 
@@ -171,11 +174,11 @@ export function JobCard({ job, sheets }: { job: Job; sheets: SheetNews }) {
     // A past visit's card has locked again, and opens no more: only one to come opens, at its hour.
     const past = job.day === "past";
     return (
-      <section className={styles.locked}>
+      <Card>
         <p className={typeLook("card", styles.lockedTitle)}>{past ? copy.locked.pastTitle : copy.locked.title}</p>
         {!past && <p className={typeLook("secondary", styles.lockedBody)}>{copy.locked.opens(job.unlocks_at)}</p>}
         <p className={typeLook("body", styles.sector)}>{where(job.sector)}</p>
-      </section>
+      </Card>
     );
   }
   const client = job.client;
@@ -183,7 +186,7 @@ export function JobCard({ job, sheets }: { job: Job; sheets: SheetNews }) {
   const landmark = job.address.landmark?.trim() ?? "";
   return (
     <>
-      <section className={styles.place}>
+      <Card>
         <p className={typeLook("card", styles.address)}>{addressLine(job.address)}</p>
         <DriveLine job={job} />
         {landmark !== "" && <p className={typeLook("secondary", styles.landmark)}>{landmark}</p>}
@@ -196,14 +199,16 @@ export function JobCard({ job, sheets }: { job: Job; sheets: SheetNews }) {
         )}
         <TellClient job={job} sheets={sheets} />
         <Reschedule job={job} sheets={sheets} />
-      </section>
+      </Card>
       <ClientRecord job={job} />
       <ClientBlock block={answersOf(job)} />
       <ClientBlock block={blockOf(job)} />
       {job.type === "consultation" && (
-        <ListRows className={styles.rowList}>
-          <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} />
-        </ListRows>
+        <Card>
+          <ListRows className={frame.rowAlone}>
+            <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} />
+          </ListRows>
+        </Card>
       )}
       {/* Last, as the prototype orders the card: the way the visit is done, its steps counted. */}
       {job.type !== null && <HowDone to={`/guides/${job.type}`} steps={screensOf(job).length} />}

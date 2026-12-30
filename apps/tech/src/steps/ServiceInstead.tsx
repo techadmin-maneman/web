@@ -111,9 +111,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
     <>
       <Button
         variant="secondary"
-        size="small"
-        inRow
-        className={styles.action}
+        size="control"
         busy={busy}
         busyLabel={said === null ? copy.checking : undefined}
         onClick={() => void open()}
