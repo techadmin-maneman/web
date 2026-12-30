@@ -91,7 +91,13 @@ export function PhoneSearch({ boxed = false }: { readonly boxed?: boolean }) {
   useSlash(open);
   return (
     <>
-      <IconButton d={VERBS.search} className={boxed ? styles.box : undefined} label={shell.search} onClick={open} />
+      <IconButton
+        d={VERBS.search}
+        edged={boxed}
+        className={boxed ? styles.box : undefined}
+        label={shell.search}
+        onClick={open}
+      />
       {Opened !== null && (
         <Suspense fallback={null}>
           <Opened onClose={close} />

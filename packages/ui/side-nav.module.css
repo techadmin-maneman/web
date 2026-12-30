@@ -22,7 +22,7 @@
     gap: var(--sp-12);
     box-sizing: border-box;
     min-height: var(--header-h);
-    padding: var(--sp-8) calc(var(--sp-20) + var(--sp-2)) 0;
+    padding: var(--sp-8) var(--sp-12) 0 calc(var(--sp-20) + var(--sp-2));
     color: var(--nav-text-current);
   }
 
@@ -78,6 +78,7 @@
   .account.account {
     --initials-ground: var(--nav-current);
     --initials-text: var(--nav-text-current);
+    --panel-width: calc(var(--nav-width) - var(--sp-20)); /* inside the column, as its button is */
 
     display: flex;
     width: 100%;
@@ -134,7 +135,8 @@
     color: var(--nav-text-current);
   }
 
-  .item[aria-current] {
+  .item[aria-current],
+  .subItem[aria-current="page"] {
     font-weight: var(--weight-semibold);
   }
 
@@ -208,7 +210,6 @@
   /* The one block is its entry's. */
   .subItem[aria-current="page"] {
     color: var(--nav-text-current);
-    font-weight: var(--weight-medium);
   }
 
   .subItem:focus-visible {

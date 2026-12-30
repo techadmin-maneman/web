@@ -69,13 +69,12 @@
     .words {
       display: block;
       padding-top: calc((var(--tap) - 1lh) / 2);
-      font-size: clamp(var(--fs-18), 100cqi / (var(--local-letters) * 0.58), var(--fs-28));
-      line-height: calc(34 / 28);
+      font-size: clamp(var(--fs-18), 100cqi / (var(--local-letters) * 0.58), var(--type-page-size));
       overflow-wrap: break-word;
     }
 
     .number > .words {
-      font-size: min(var(--fs-28), 100cqi / (var(--local-letters) * 0.58));
+      font-size: min(var(--type-page-size), 100cqi / (var(--local-letters) * 0.58));
     }
 
     /* Beneath a line of its own, it starts under that line, which is level with them. */
@@ -143,18 +142,18 @@
       /* What its longest word takes at the smallest the title is set, with a mark before it, past the room the line has
          left: any at all, and the title's line is the one beneath what stands at the right, and the whole of it. */
       --local-past: calc(
-        (var(--local-letters) * 0.58 * var(--local-least) + var(--local-mark) + var(--page-head-right) - 100cqi) * 999
+        (var(--local-letters) * 0.58 * var(--local-least) + var(--local-mark) + var(--page-head-held) - 100cqi) * 999
       );
       --local-least: var(--fs-18);
       --local-mark: 0px;
-      --local-taken: clamp(0px, var(--local-past), var(--page-head-right));
-      --local-beneath: clamp(0px, var(--local-past), min(var(--page-head-right), var(--touch) + var(--sp-4)));
-      --page-head-room: calc(var(--page-head-right) - var(--local-taken));
+      --local-taken: clamp(0px, var(--local-past), var(--page-head-held));
+      --local-beneath: clamp(0px, var(--local-past), min(var(--page-head-held), var(--touch) + var(--sp-4)));
+      --page-head-right: calc(var(--page-head-held) - var(--local-taken));
 
       align-items: flex-start;
       column-gap: var(--sp-8);
       padding-top: var(--local-beneath);
-      padding-right: var(--page-head-room);
+      padding-right: var(--page-head-right);
     }
 
     .row:has(> .lead > :not(.heading)) {
@@ -198,8 +197,8 @@
     }
 
     .row:has(> .actions > * > :is(a, button) ~ :is(a, button)) > .actions {
-      flex: 0 0 calc(100% + var(--page-head-room));
-      margin-right: calc(var(--page-head-room) * -1);
+      flex: 0 0 calc(100% + var(--page-head-right));
+      margin-right: calc(var(--page-head-right) * -1);
     }
 
     /* A number read out whole keeps its line: the action stands beneath it. */
@@ -207,15 +206,15 @@
       flex-wrap: wrap;
 
       > .actions {
-        flex: 0 0 calc(100% + var(--page-head-room));
-        margin-right: calc(var(--page-head-room) * -1);
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
       }
     }
 
     .meta,
     .under {
-      flex: 0 0 calc(100% + var(--page-head-room));
-      margin-right: calc(var(--page-head-room) * -1);
+      flex: 0 0 calc(100% + var(--page-head-right));
+      margin-right: calc(var(--page-head-right) * -1);
     }
   }
 
@@ -223,8 +222,8 @@
   @media (max-width: 600px) {
     @container page-heading (width < 7rem) {
       .beside {
-        flex: 0 0 calc(100% + var(--page-head-room));
-        margin-right: calc(var(--page-head-room) * -1);
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
       }
     }
   }
@@ -236,8 +235,8 @@
       flex-wrap: wrap;
 
       > .actions {
-        flex: 0 0 calc(100% + var(--page-head-room));
-        margin-right: calc(var(--page-head-room) * -1);
+        flex: 0 0 calc(100% + var(--page-head-right));
+        margin-right: calc(var(--page-head-right) * -1);
       }
     }
   }
@@ -249,8 +248,8 @@
         flex-wrap: wrap;
 
         > .actions {
-          flex: 0 0 calc(100% + var(--page-head-room));
-          margin-right: calc(var(--page-head-room) * -1);
+          flex: 0 0 calc(100% + var(--page-head-right));
+          margin-right: calc(var(--page-head-right) * -1);
         }
       }
     }
@@ -275,7 +274,7 @@
       .title {
         container-type: inline-size;
         grid-area: 1 / 1;
-        min-width: min(100%, var(--local-letters) * 0.58 * var(--fs-28));
+        min-width: min(100%, var(--local-letters) * 0.58 * var(--type-page-size));
       }
 
       > .actions {

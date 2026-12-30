@@ -40,6 +40,8 @@
 }
 
 .city {
+  --panel-least: var(--ops-city);
+
   flex-shrink: 0;
   width: var(--ops-city);
 }
@@ -233,7 +235,8 @@
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */
   .head,
   .flushHead {
-    --page-head-right: calc(var(--touch) * 2 + var(--sp-8) * 2);
+    --page-head-held: calc(var(--touch) * 2 + var(--sp-24));
+    --icon-least: var(--touch);
   }
 
   .chips {

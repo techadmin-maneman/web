@@ -114,8 +114,8 @@
     }
 
     .button.iconOnly {
-      min-width: var(--tap);
-      min-height: var(--tap);
+      min-width: var(--icon-least, var(--tap));
+      min-height: var(--icon-least, var(--tap));
       user-select: none;
     }
   }

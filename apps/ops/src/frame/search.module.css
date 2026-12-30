@@ -2,8 +2,7 @@
 
 .box {
   --icon-button-ground: var(--ui-box);
-
-  border-radius: var(--radius-control);
+  --icon-button-edge: transparent;
 }
 
 .sheet {

@@ -28,7 +28,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/ops/src/discount-codes": 3,
   "apps/ops/src/dispatch": 91,
   "apps/ops/src/driving": 1,
-  "apps/ops/src/frame": 17,
+  "apps/ops/src/frame": 16,
   "apps/ops/src/funnel": 1,
   "apps/ops/src/grievances": 6,
   "apps/ops/src/items": 1,
@@ -163,5 +163,5 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // The boxes a code is typed in.
   "packages/ui/code-field.module.css": ["--fs-22"],
   // A page's title with one very long word, or a number, in it.
-  "packages/ui/page-header.module.css": ["--fs-18", "--fs-28"],
+  "packages/ui/page-header.module.css": ["--fs-18"],
 };

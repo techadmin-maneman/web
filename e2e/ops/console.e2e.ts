@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, DISCOUNT_CODES, fails, json, SETTINGS, TASKS, TASKS_READ_ON, TECHNICIANS } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
+import { stock as stockCopy } from "../../apps/ops/src/content/stock.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
 const VIEWS_SETTINGS = rolesOf([{ department: "admin", level: "view", geography: "national", place: null }]);
@@ -244,6 +245,44 @@ test("signs out through Access, where Access stands in front", async ({ page }) 
     "href",
     "/cdn-cgi/access/logout",
   );
+});
+
+test("draws the frame at its approved weights and widths at a desk", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/stock");
+  const menu = navigation(page);
+  await expect(menu.locator("li > span").nth(1)).toHaveCSS("font-weight", "600");
+  await expect(menu.getByRole("link", { name: opsCopy.shell.sections.stock, exact: true })).toHaveCSS(
+    "font-weight",
+    "600",
+  );
+  const bar = page.getByRole("banner");
+  const crumbs = bar.getByRole("navigation", { name: opsCopy.shell.crumbs });
+  await expect(crumbs.getByRole("listitem").last()).toHaveCSS("font-weight", "500");
+  // Each menu is as wide as its button, where its words fit.
+  for (const [button, width] of [
+    [bar.getByRole("button", { name: opsCopy.tables.allCities }), 152],
+    [menu.locator("button[aria-expanded]").last(), 212],
+  ] as const) {
+    await button.click();
+    const panel = page.locator("[popover]:popover-open:not([data-leaving])");
+    await expect.poll(async () => (await panel.boundingBox())?.width).toBe(width);
+    expect((await button.boundingBox())?.width).toBe(width);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+  }
+});
+
+test("draws a phone's head at its approved sizes, its search edged in forced colours", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/stock");
+  await expect(heading(page, opsCopy.shell.sections.stock).locator("> span")).toHaveCSS("font-size", "24px");
+  const icon = page.getByRole("main").getByRole("button", { name: stockCopy.upload.title });
+  await expect.poll(async () => await icon.boundingBox()).toMatchObject({ width: 48, height: 48 });
+  await page.emulateMedia({ forcedColors: "active" });
+  const search = page.getByRole("button", { name: opsCopy.shell.search });
+  await expect(search).toHaveCSS("border-top-width", "1px");
+  await expect(search).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
 });
 
 test("keeps a long address inside the account's sheet, at twice the text on the narrowest phone", async ({ page }) => {

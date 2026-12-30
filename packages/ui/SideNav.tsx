@@ -20,7 +20,7 @@ import { Initials } from "./Initials.tsx";
 import { Popover } from "./Popover.tsx";
 import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./side-nav.module.css";
 
 /** Words in the navigation's head that fold away with the names: the app's own name beside its mark. */
@@ -65,7 +65,7 @@ export function NavGroup({ label, children }: { readonly label?: string | undefi
   return (
     <li className={styles.group}>
       {label !== undefined && (
-        <span className={typeLook("caption", styles.groupLabel)} id={id}>
+        <span className={typeLook("caption", classes(strong, styles.groupLabel))} id={id}>
           {label}
         </span>
       )}
