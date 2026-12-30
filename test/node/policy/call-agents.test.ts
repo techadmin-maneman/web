@@ -177,6 +177,17 @@ describe("the visits on a call", () => {
       expect(wordsFor(books)).toMatch(/"no_visit": you cannot see[^\n]*never that they have none/);
   });
 
+  it("give a next step where no time can be seen, a day is full, or a move has a charge", () => {
+    for (const books of ["demo", "move", "both"] as const) {
+      expect(wordsFor(books)).toMatch(
+        /"not_yet", no answer or an error from free_times: say you cannot see our free times just now, and ask once more\. With none again, offer/,
+      );
+      expect(wordsFor(books)).toContain('"not_free": that time, or all of that day, is not free.');
+    }
+    for (const books of ["move", "both"] as const)
+      expect(wordsFor(books)).toMatch(/"late": to move the visit in "visit"[^\n]*Say when that visit is/);
+  });
+
   it("never have it say that what was not answered has failed", () => {
     for (const books of ["demo", "move", "both"] as const)
       expect(wordsFor(books)).toMatch(
