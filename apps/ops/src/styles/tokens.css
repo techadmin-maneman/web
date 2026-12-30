@@ -157,6 +157,8 @@
   --initials-text: var(--ui-title);
   /* A client's way from lead to active: steps 4 px high with round ends, their names in 12 px. */
   --progress-line: var(--sp-4);
+  /* A day to book on holds three lines, which its square alone leaves no room above or beneath. */
+  --strip-day-pad: var(--sp-4);
   /* A meter, amber where it is behind. */
   --meter-accent: var(--status-warning);
   --visit-replacement-ground: var(--status-warning-wash);

@@ -6,6 +6,14 @@ import type { components } from "../api-schema.ts";
 
 type ActivityAction = components["schemas"]["ActivityEntry"]["action"];
 
+/** What staff looked at of one client, by the call that read it: any other reads as their record opened. */
+export const CLIENT_LOOKS: Readonly<Record<string, string>> = {
+  "GET /api/activity": "opened the activity for {name}",
+  "GET /api/conversations": "opened the messages with {name}",
+  "GET /api/tasks": "opened the tasks for {name}",
+  "GET /api/visits/availability": "opened the visit times for {name}",
+};
+
 /** What staff did, by the call the console made. */
 export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "DELETE /api/cities/{name}": "deleted a city",

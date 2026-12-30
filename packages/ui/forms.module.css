@@ -7,6 +7,14 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* A row of fields at its widest: no wider than a form runs, unless the app stands them side by side. */
+    --fields-max: var(--measure-form);
+  }
+}
+
 @layer ui {
   .screen {
     display: flex;

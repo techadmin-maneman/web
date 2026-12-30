@@ -37,6 +37,7 @@ import { EDITING, review } from "../../packages/ui/words.ts";
 import { HAIR_PROFILE } from "../../e2e/ops/fixtures/clients.ts";
 import { PRICE_ROWS, QC_POINTS, SERVICE_AREA, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -442,6 +443,20 @@ describe("a record sent whole is put back whole", () => {
       based_on: JUST_MADE,
       history: { skin_and_allergies: latest.history.skin_and_allergies },
     });
+  });
+
+  it("a hair profile whose save got no answer is said to be unconfirmed, never to have failed", async () => {
+    reply = () => HAIR_PROFILE;
+    await show(createElement(HairProfile, { clientId: "c1" }));
+    reply = () => {
+      throw new TypeError("lost");
+    };
+    await press(`${EDITING.change} ${clients.profile.rows.skin_and_allergies}`);
+    type(0, "None known");
+    await press(clients.profile.save);
+    expect(sent).toHaveLength(1);
+    expect(document.body.textContent).toContain(UNCONFIRMED);
+    expect(document.body.textContent).not.toContain(clients.profile.failed);
   });
 
   it("a technician's hours, each day at its own times", async () => {

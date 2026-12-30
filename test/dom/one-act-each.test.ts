@@ -27,11 +27,11 @@ import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
 import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";
 import { NumberChangesScreen } from "../../apps/ops/src/number-changes/NumberChangesScreen.tsx";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
-import { contractChecked } from "./contract-fetch.ts";
+import { contractChecked, spoiltOnItsWay } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
-import { states, withoutRetry } from "../../packages/ui/words.ts";
+import { DISMISS, LEAVING, states, withoutRetry } from "../../packages/ui/words.ts";
 
 vi.mock("../../apps/app/src/issues/RaisePhotos.tsx", () => ({ small: (file: File) => Promise.resolve(file) }));
 
@@ -232,33 +232,69 @@ it("keeps the note begun while a reply was on its way", async () => {
   expect(hook.current().text).toBe("Prefers mornings");
 });
 
-it.each(["taken", "refused"])("keeps the note taken up since open, the one before it %s", async (how) => {
-  const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
-  const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
+it.each(["taken", "refused"])(
+  "holds a note's drawer while its change is on its way, %s with nothing typed lost",
+  async (how) => {
+    const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
+    const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
+    act(() => {
+      root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+    });
+    await answer("notes", Response.json({ notes }));
+    await press(staffNotes.change);
+    const box = () => document.querySelector<HTMLTextAreaElement>("dialog[open] textarea");
+    expect(page.querySelector("ul textarea")).toBeNull();
+    expect(box()?.value).toBe("Parks at the back");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), "Parks by the gate");
+      box()?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    out = [];
+    await press(staffNotes.save);
+    await press(DISMISS.cancel);
+    expect(box()?.value).toBe("Parks by the gate");
+    const changed = [note(ID(3), "Parks by the gate"), notes[1]];
+    await answer("notes", how === "taken" ? Response.json({ notes: changed }, { status: 201 }) : REFUSED());
+    if (how === "taken") {
+      expect(box()).toBeNull();
+      expect(document.querySelector("[data-messages]")?.textContent).toContain("Saved");
+      expect(page.textContent).toContain("Parks by the gate");
+      return;
+    }
+    expect(box()?.value).toBe("Parks by the gate");
+    await press(DISMISS.cancel);
+    expect(document.body.textContent).toContain(LEAVING.asks.changing);
+    expect(box()?.value).toBe("Parks by the gate");
+  },
+);
+
+it.each([
+  { how: "whose answer never came", first: () => spoiltOnItsWay(502) },
+  {
+    how: "that failed once written",
+    first: () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }),
+  },
+])("holds the box of a note's change $how, and never says somebody else made it", async ({ first }) => {
+  const note = { id: ID(1), body: "Parks at the back", written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" };
   act(() => {
     root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
   });
-  await answer("notes", Response.json({ notes }));
+  await answer("notes", Response.json({ notes: [note] }));
   await press(staffNotes.change);
-  const box = page.querySelector("textarea");
+  const box = () => document.querySelector<HTMLTextAreaElement>("dialog[open] textarea");
   act(() => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "Parks by the gate");
-    box?.dispatchEvent(new Event("input", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), "Parks by the gate");
+    box()?.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  out = [];
-  await press(staffNotes.save);
-  await press(staffNotes.change);
-  expect(page.querySelector("textarea")?.value).toBe("Has a dog");
-  await answer("notes", how === "taken" ? Response.json({ notes }, { status: 201 }) : REFUSED());
-  expect(page.querySelector("textarea")?.value).toBe("Has a dog");
-  const said = document.querySelector("[data-messages]")?.textContent ?? "";
-  expect(said).toContain(
-    how === "taken" ? "Saved" : withoutRetry(`Parks at the back: ${staffNotes.errors.unknown}`, states.retry),
-  );
-  if (how === "taken") return;
-  // Taken up again, it holds what was typed.
-  await press(staffNotes.change);
-  expect(page.querySelector("textarea")?.value).toBe("Parks by the gate");
+  const superseded = Response.json({ error: { code: "superseded", request_id: "r" } }, { status: 409 });
+  for (const reply of [first(), superseded]) {
+    out = [];
+    await press(staffNotes.save);
+    await answer("notes", reply);
+    expect([box()?.value, box()?.disabled]).toEqual(["Parks by the gate", true]);
+    expect(document.body.textContent).toContain(staffNotes.errors.unconfirmed);
+    expect(document.body.textContent).not.toContain(staffNotes.errors.superseded);
+  }
 });
 
 const CLIENT = "22000000-0000-4000-8000-000000000030";

@@ -172,6 +172,21 @@ describe("what is not written", () => {
     ]);
   });
 
+  it("names the client whose messages, tasks or activity are read, and nobody where the whole list is", async () => {
+    const lists = ["/api/conversations", "/api/tasks", "/api/activity"];
+    for (const list of lists) {
+      await request(opsAs("lead@maneman.in"), `${list}?person=${CLIENT}`);
+      await request(opsAs("lead@maneman.in"), list);
+    }
+
+    expect((await calls()).map((row) => [row.subject_kind, row.subject_id, row.detail.path])).toEqual(
+      lists.flatMap((list) => [
+        ["person", CLIENT, list],
+        [null, null, list],
+      ]),
+    );
+  });
+
   it("writes each client's record opened, each member of staff's look, and every change", async () => {
     await request(opsAs("care@maneman.in"), `/api/clients/${CLIENT}`);
     await request(opsAs("care@maneman.in"), `/api/clients/${OTHER_CLIENT}`);

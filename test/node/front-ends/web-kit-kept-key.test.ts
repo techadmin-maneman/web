@@ -1,0 +1,54 @@
+// The key a lost write keeps (packages/web-kit/api.ts), where the same write goes out twice at once and another between
+// them: whichever of the two is answered first, the lost one is sent again under its own.
+
+import { afterEach, expect, it, vi } from "vitest";
+import { createClient } from "../../../packages/web-kit/api.ts";
+
+interface Paths {
+  "/api/auth/otp": {
+    parameters: { query?: never; header?: never; path?: never; cookie?: never };
+    post: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: { content: { "application/json": { mobile: string } } };
+      responses: {
+        202: { headers: Record<string, unknown>; content: { "application/json": { challenge_id: string } } };
+      };
+    };
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it.each([
+  { order: "before the later one is answered", first: [0, 2] },
+  { order: "after the later one is answered", first: [2, 0] },
+])("lost $order keeps its key, which the same one sent since does not take", async ({ first }) => {
+  const keys: (string | null)[] = [];
+  const ends: ((lost: boolean) => void)[] = [];
+  vi.stubGlobal(
+    "fetch",
+    (_url: string, init: RequestInit) =>
+      new Promise<Response>((give, lose) => {
+        keys.push(new Headers(init.headers).get("Idempotency-Key"));
+        ends.push((lost) => {
+          if (lost) lose(new TypeError("lost"));
+          else give(Response.json({ challenge_id: "c" }, { status: 202 }));
+        });
+      }),
+  );
+  const api = createClient<Paths, "not_found">({ keyWrites: true });
+  const press = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
+  const out = [press("9810000001"), press("9810000002"), press("9810000001")];
+  ends[1]?.(false);
+  for (const nth of first) {
+    ends[nth]?.(nth === 0);
+    await out[nth];
+  }
+  const again = press("9810000001");
+  ends[3]?.(false);
+  await again;
+  const [lost, , later, sentAgain] = keys;
+  expect([sentAgain === lost, later === lost]).toEqual([true, false]);
+});

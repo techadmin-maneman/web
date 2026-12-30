@@ -32,6 +32,8 @@ const LIGHT = new Map([
   ...aliases("packages/ui/base.css", ":root"),
   ...aliases("packages/ui/side-nav.module.css", ":root"),
   ...aliases("packages/ui/visit-block.module.css", ":root"),
+  ...aliases("packages/ui/segmented.module.css", ":root"),
+  ...aliases("packages/ui/time-choice.module.css", ":root"),
   // The console's own, last: its panels on white.
   ...aliases("apps/ops/src/styles/tokens.css", ":root"),
 ]);
@@ -85,8 +87,7 @@ const PAIRS = [
   // A count on its pill in the frame, and the signed-in person's address on the open menu's ground.
   ["--nav-count-text", "--nav-count-ground"] as const,
   ["--nav-count-text", "--nav-current"] as const,
-  // The product's name beside the lockup, and a count with some overdue on its pill, in the frame and on the tab bar.
-  ["--nav-product", "--nav-ground"] as const,
+  // A count with some overdue on its pill, in the frame and on the tab bar.
   ["--nav-urgent-text", "--nav-urgent-ground"] as const,
   // A visit's words on its kind's fill on the board (packages/ui/visit-block.module.css).
   ...["--visit-consultation-ground", "--visit-replacement-ground", "--visit-service-ground"].flatMap((ground) => [

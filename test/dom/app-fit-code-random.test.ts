@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { booking, live } from "../../apps/app/src/content.ts";
 import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const LOST = { ok: false, status: 0, code: "offline" };
 const LIST = 2_500_000;
@@ -91,21 +91,13 @@ const start = (code: string | null) => {
   root = createRoot(page);
   read();
 };
-/** What the browser says of a sheet's own history entry comes after the press that closed it, as between two presses. */
-const landed = () =>
-  act(async () => {
-    await new Promise((done) => {
-      setTimeout(done, 2);
-    });
-  });
-
 /** A sheet still open leaves its history entry behind it, whose going would shut the next one's. */
 const stop = async () => {
   act(() => {
     root.unmount();
   });
   page.remove();
-  await landed();
+  await historySettled();
 };
 
 const sheet = () => document.querySelector<HTMLDialogElement>("dialog[open]");
@@ -259,7 +251,7 @@ it("leaves the sheet and the typing be when a Home with another code is drawn, t
   read(true, "OLD");
   expect(sheet()?.querySelector("input")?.value).toBe("ten");
   press(inSheet("Cancel"));
-  await landed();
+  await historySettled();
   expect(sheet()).toBeNull();
   expect(document.activeElement).toBe(cross());
 });
@@ -432,7 +424,7 @@ it("holds in any order of presses, reads and answers", async () => {
         const isRefused = call?.leaves === undefined || (call.leaves !== null && wasOn !== null);
         should.answered(call?.leaves, name === "said" && !isRefused, name === "said");
       }
-      if (before.open && sheet() === null) await landed();
+      if (before.open && sheet() === null) await historySettled();
       const at = `seed ${String(seed)}, ${done.join(" ")}`;
       expect(server.out.length, `${at}: one call at a time`).toBeLessThanOrEqual(1);
       expect(seen(), at).toEqual(should.expected());

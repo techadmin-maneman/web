@@ -2,6 +2,13 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    --stat-min: calc(var(--sp-8) * 17); /* the narrowest a tile in a strip goes */
+  }
+}
+
 @layer ui {
   .tile {
     display: flex;

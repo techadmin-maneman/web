@@ -48,6 +48,7 @@ export const clientAlerts = {
   by: (name: string, date: string) => keptWhole(`${name} · ${date}`),
   atVisit: (name: string) => keptWhole(`${name} at a visit`),
   errors: {
+    unconfirmed: UNCONFIRMED,
     not_permitted: NOT_PERMITTED,
     invalid_request: "Write an alert.",
     /** Said on the box an empty alert was refused on. */
