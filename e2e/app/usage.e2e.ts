@@ -4,7 +4,7 @@
 // actions it is told of are each checked where the e2e that drives them already reaches the outcome.
 
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 import { USAGE_SETTLE_MS } from "../../packages/web-kit/usage.ts";
 import { usageChunkOf } from "../../packages/web-kit/usage-chunk.ts";
 import { login, profile, profileMenu, titles } from "../../apps/app/src/content.ts";
@@ -28,12 +28,14 @@ test.describe.configure({ timeout: 90_000 });
 /** Longer than PostHog gathers events, or a recording, before it sends them. */
 const FLUSH_MS = 4_000;
 
-/** The key the next Home the page is given carries. */
+/** The key of the next Home the page is given that carries one: a client not measured is given none. */
 async function nextKey(page: Page): Promise<string> {
-  const me = await page.waitForResponse((response) => new URL(response.url()).pathname === "/api/me" && response.ok());
-  const { person_key: key } = (await me.json()) as { person_key: string | null };
-  if (key === null) throw new Error("Home handed out no key");
-  return key;
+  const keyOf = async (response: Response) => ((await response.json()) as { person_key: string | null }).person_key;
+  const me = await page.waitForResponse(
+    async (response) =>
+      new URL(response.url()).pathname === "/api/me" && response.ok() && (await keyOf(response)) !== null,
+  );
+  return (await keyOf(me)) ?? "";
 }
 
 /** The identify that joined the browser to `key`, once PostHog has sent it. */
@@ -121,9 +123,12 @@ test("a client who turned measurement off elsewhere is not measured when the app
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "false");
   await isKept(page);
+  const again = nextKey(page);
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "true");
   await isKept(page);
+  // Joined to the client again before they turn it off elsewhere, not while this page is still being told its key.
+  await identified(usage, await again);
 
   const turnedOff = await page.evaluate(async () => {
     const answer = await fetch("/api/me/usage-measurement", {
