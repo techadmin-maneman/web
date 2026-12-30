@@ -7,7 +7,8 @@ import { Toast } from "@maneman/ui/Toast";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { ACTIONS, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { ACTIONS, CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { usePressed } from "@maneman/ui/usePressed";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -45,7 +46,7 @@ const COLUMNS: readonly Column<CityPrice>[] = [
   { label: copy.columns.city, sort: (price) => price.city, choice: (price) => price.city, width: "short" },
   { label: copy.columns.service, sort: serviceOf, choice: (price) => itemName(price.item) },
   { label: copy.columns.price, sort: (price) => price.amount, figure: true, width: "amount" },
-  { label: copy.columns.gst, sort: (price) => price.gst_percent, figure: true, width: "count" },
+  { label: copy.columns.gst, sort: (price) => price.gst_percent, figure: true, width: "count", givesWay: "third" },
   { label: copy.columns.from, sort: (price) => price.valid_from, width: "short" },
 ];
 
@@ -89,8 +90,13 @@ function PriceTable({ cities, taking, shows }: { cities: Cities; taking: Taking;
               <tr key={keyOf(price)}>
                 <RowHead>{price.city}</RowHead>
                 <td>{serviceOf(price)}</td>
-                <td className={FIGURE}>{rupees(price.amount)}</td>
-                <td className={FIGURE}>{price.gst_percent}%</td>
+                <td className={FIGURE}>
+                  {rupees(price.amount)}
+                  <CellDetail once="third" name={copy.columns.gst}>
+                    {price.gst_percent}%
+                  </CellDetail>
+                </td>
+                <td className={classes(FIGURE, givesWay("third"))}>{price.gst_percent}%</td>
                 <td className={styles.day}>{price.in_force ? copy.inForce : plainDay(price.valid_from)}</td>
                 <td className={ACTIONS}>
                   {mayWithdraw && price.valid_from > cities.today && (

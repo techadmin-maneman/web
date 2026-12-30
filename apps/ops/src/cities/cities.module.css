@@ -8,10 +8,14 @@
   margin: 0;
 }
 
-/* A city's long name wraps within its column, and a day's year stands beneath it, where the row has no room. */
-.prices tbody th,
-.day {
+/* A city's long name wraps within its column where the row has no room; a day never does, so where it would the two
+   panels stand one above the other (packages/ui/layout.module.css, splitDesk). */
+.prices tbody th {
   white-space: normal;
+}
+
+.day {
+  white-space: nowrap;
 }
 
 /* A price to come's Withdraw (./CityPrices.tsx): half a page's table gives a column the least it can take, and a button

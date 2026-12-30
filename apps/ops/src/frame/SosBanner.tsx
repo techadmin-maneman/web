@@ -4,11 +4,11 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { RefusedPress } from "@maneman/ui/Refusal";
+import { hush, say, type Said } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { mapLink } from "@rules/policy/safety.ts";
 import { api, type OpenSos } from "../api.ts";
 import { PUT_BACK } from "../content/common.ts";
@@ -23,13 +23,18 @@ const READ_EVERY_MS = 30_000;
 
 function OneSos({ sos, mayHandle, onRead }: { sos: OpenSos; mayHandle: boolean; onRead: () => void }) {
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<string | null>(null);
-  const handle = () =>
+  // Said here and not by RefusedPress, which the first load of every page would then carry.
+  const refused = useRef<Said | null>(null);
+  const handle = (): Promise<void> =>
     once(async () => {
-      setRefused(null);
+      if (refused.current !== null) hush(refused.current);
       const answer = await api.sosHandled(sos.id);
       // Gone from the open ones: somebody else has handled it. An Undo's words name no page to look at, and this has none.
-      if (!answer.ok && answer.code !== "not_found") setRefused(errorText(PUT_BACK, answer));
+      if (!answer.ok && answer.code !== "not_found") {
+        const words = `${sos.technician.name}: ${errorText(PUT_BACK, answer)}`;
+        const again = answer.code === "not_permitted" ? undefined : () => void handle();
+        refused.current = say({ words, tone: "failed", again });
+      }
       onRead();
     });
   return (
@@ -63,7 +68,6 @@ function OneSos({ sos, mayHandle, onRead }: { sos: OpenSos; mayHandle: boolean; 
           </Button>
         )}
       </div>
-      <RefusedPress row={sos.technician.name} said={refused} again={() => void handle()} />
     </div>
   );
 }
