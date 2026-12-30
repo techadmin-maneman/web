@@ -6,6 +6,7 @@ import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
 import { tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { plainSpaces } from "../../packages/web-kit/kept-whole.ts";
 
 // A visit paid for that FSM has not taken yet, as while FSM refuses it and it waits for ops
 // (docs/decisions/0095-a-booking-fsm-refuses-is-held.md): Home neither says it is booked nor that the money is gone,
@@ -226,10 +227,9 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
   await expect(
     home.getByText(appCopy.home.owed.line("Mane Man Natural hair patch", "Rs. 45,000"), { exact: true }),
   ).toBeVisible();
-  await expect(home.getByRole("link", { name: newTabLink(appCopy.home.owed.pay("Rs. 45,000")) })).toHaveAttribute(
-    "href",
-    owed.url,
-  );
+  await expect(
+    home.getByRole("link", { name: newTabLink(plainSpaces(appCopy.home.owed.pay("Rs. 45,000"))) }),
+  ).toHaveAttribute("href", owed.url);
 
   const payments = await page.evaluate(async () => (await fetch("/api/payments")).json() as Promise<object>);
   await page.route("**/api/payments", (route) => route.fulfill({ json: { ...payments, owed: [owed] } }));
