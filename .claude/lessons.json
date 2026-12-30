@@ -10281,6 +10281,36 @@
    "added": "2026-12-30",
    "ref": "test/dom/ui-message-room.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M851",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a page whose own read answers before whoami does, for someone who may only look: no button, view or row's act is drawn and then taken away (useOnceSettled)",
+   "source": "#1241 round 1 (logic)",
+   "added": "2026-12-30",
+   "ref": "test/dom/ops-waiting-viewer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M852",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a part of the frame's bar that comes with a read holds its room until then, and what stands beside it does not move; a list that scrolls on the ink has a thin scroll bar in the menu's colour",
+   "source": "#1241 round 1 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/console.e2e.ts",
+   "automate": "test"
   }
  ]
 }
