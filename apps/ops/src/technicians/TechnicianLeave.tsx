@@ -5,47 +5,31 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
-import { classes } from "@maneman/ui/classes";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { NONE } from "@maneman/ui/calendar-days";
-import { DateRangeField } from "@maneman/ui/DateRange";
-import { DatePicker } from "@maneman/ui/DatePicker";
-import { ChoiceGroup, Field, TextInput } from "@maneman/ui/Field";
-import { RadioWithFields } from "@maneman/ui/RadioWithFields";
-import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
-import { Drawer } from "@maneman/ui/Drawer";
 import { Notice } from "@maneman/ui/Notice";
 import { isFocusFree } from "@maneman/ui/arrival";
 import { say } from "@maneman/ui/say";
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { indiaDate } from "@maneman/web-kit/dates";
-import type { Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { type JobOnLeave, type StandingLeave, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
-import { WAITING_FOR } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
 import { dispatchPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import styles from "./technician-leave.module.css";
-import form from "@maneman/ui/forms.module.css";
-import { Refused, RefusedPress } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { sayKept } from "@maneman/ui/one-undo";
 import { SAID } from "@maneman/ui/words";
-import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
 import { undoOf } from "../lib/put-back.ts";
+import { RecordLeave, type Found } from "./RecordLeave.tsx";
 import { techniciansApi } from "./technicians-api.ts";
-import { TimeField } from "./TechnicianHours.tsx";
-import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
 
 const copy = technicians.leave;
 
@@ -149,204 +133,6 @@ function Period({
       <RefusedPress row={period} said={failed} again={() => void takeBack()} />
       {leave.jobs.length > 0 && <Stranded jobs={leave.jobs} technician={technician} />}
     </li>
-  );
-}
-
-interface Entry {
-  readonly from: string;
-  readonly to: string;
-  readonly note: string;
-  /** Away between two times of one day, rather than for whole days. */
-  readonly partDay: boolean;
-  readonly fromTime: string;
-  readonly toTime: string;
-  /** Its kind, as Frappe HR counts balances. */
-  readonly kind: LeaveKind;
-}
-
-/**
- * When the leave is: whole days, from one to another, or part of one day between two times, both ways in view and the one
- * not chosen at rest. Part of a day keeps the first day chosen and lets go of the last, which it cannot have; days
- * chosen again make it whole days.
- */
-function LeaveWhen({
-  entry,
-  errorAt,
-  onChange: setEntry,
-}: {
-  entry: Entry;
-  errorAt: (box: "day" | "days") => string | null;
-  onChange: (entry: Entry) => void;
-}) {
-  const name = useId();
-  const first = useFocusOnMount<HTMLElement>();
-  const partOfDay = (change: Partial<Entry>) => {
-    setEntry({ ...entry, ...change, partDay: true, to: "" });
-  };
-  return (
-    <ChoiceGroup legend={copy.howLong} legendLook="hidden">
-      <RadioWithFields
-        name={name}
-        label={copy.wholeDays}
-        chosen={!entry.partDay}
-        onChoose={() => {
-          setEntry({ ...entry, partDay: false });
-        }}
-      >
-        <div
-          className={form.fields}
-          ref={(drawn) => {
-            first.current = drawn?.querySelector<HTMLElement>("[data-period] button") ?? null;
-          }}
-        >
-          <DateRangeField
-            className={classes(form.field, styles.leaveDates)}
-            presets={false}
-            error={errorAt("days")}
-            // Part of a day has no period: its day is in its own box.
-            range={entry.partDay ? NONE : { from: entry.from, to: entry.to }}
-            onRange={(days) => {
-              setEntry({ ...entry, ...days, partDay: false });
-            }}
-          />
-        </div>
-      </RadioWithFields>
-      <RadioWithFields
-        name={name}
-        label={copy.partDay}
-        chosen={entry.partDay}
-        onChoose={() => {
-          partOfDay({});
-        }}
-      >
-        <div className={form.fields}>
-          <Field className={form.field} label={copy.day} error={errorAt("day")}>
-            {(control) => (
-              <DatePicker
-                ahead="nearest"
-                {...control}
-                label={copy.day}
-                value={entry.from}
-                onDay={(day) => {
-                  partOfDay({ from: day });
-                }}
-              />
-            )}
-          </Field>
-          <TimeField
-            className={form.field}
-            label={copy.fromTime}
-            value={entry.fromTime}
-            onChange={(fromTime) => {
-              partOfDay({ fromTime });
-            }}
-          />
-          <TimeField
-            className={form.field}
-            label={copy.toTime}
-            value={entry.toTime}
-            start={entry.fromTime}
-            onChange={(toTime) => {
-              partOfDay({ toTime });
-            }}
-          />
-        </div>
-      </RadioWithFields>
-    </ChoiceGroup>
-  );
-}
-
-/** Whether the leave a write answered with is in the list, read again since; null where the list had no answer. */
-type Found = (id: string) => Promise<boolean | null>;
-
-/** Leave recorded for a technician, in a drawer beside their page. */
-function RecordLeave({
-  technician,
-  find,
-  onRecorded,
-  onClose,
-}: {
-  technician: TechnicianSummary;
-  /** Reads the list behind the drawer again. */
-  find: Found;
-  onRecorded: () => void;
-  onClose: () => void;
-}) {
-  const [entry, setEntry] = useState<Entry>({
-    from: "",
-    to: "",
-    note: "",
-    partDay: false,
-    fromTime: "14:00",
-    toTime: "17:00",
-    kind: "casual",
-  });
-  const [sending, once] = useOneAtATime();
-  const [failed, setFailed] = useState<Failure | null>(null);
-  const missing = useMissing({
-    day: entry.partDay && entry.from === "" ? WAITING_FOR.day : null,
-    days: !entry.partDay && (entry.from === "" || entry.to === "") ? WAITING_FOR.days : null,
-  });
-
-  const send = () =>
-    once(async () => {
-      setFailed(null);
-      const note = entry.note.trim();
-      const to = entry.partDay ? entry.from : entry.to;
-      const answer = heardOfAdd(
-        await techniciansApi.recordLeave(technician.id, {
-          from: entry.from,
-          to,
-          note: note === "" ? null : note,
-          times: entry.partDay ? { from: entry.fromTime, to: entry.toTime } : null,
-          kind: entry.kind,
-        }),
-      );
-      if (!answer.ok) {
-        setFailed(answer);
-        // Not waited for: with no signal the drawer would be held until the read gave up too.
-        if (mayBeIn(answer.code)) void find("");
-        return;
-      }
-      // An answer kept from an earlier press may be of leave taken back since. One already ended is never listed.
-      if ((await find(answer.body.id)) === false && to >= indiaDate(new Date().toISOString())) {
-        setFailed({ code: "unconfirmed" });
-        return;
-      }
-      onRecorded();
-    });
-
-  return (
-    <Drawer title={copy.addLabel(technician.name)} busy={sending} onClose={onClose} onSubmit={missing.press(send)}>
-      <LeaveWhen entry={entry} errorAt={missing.at} onChange={setEntry} />
-      <div className={form.fields}>
-        <LeaveKindField
-          className={form.field}
-          value={entry.kind}
-          onChange={(kind) => {
-            setEntry({ ...entry, kind });
-          }}
-        />
-        <Field className={classes(form.field, form.wide)} label={copy.note}>
-          {(control) => (
-            <TextInput
-              {...control}
-              maxLength={200}
-              value={entry.note}
-              onChange={(event) => {
-                setEntry({ ...entry, note: event.target.value });
-              }}
-            />
-          )}
-        </Field>
-      </div>
-      <Refused failed={failed} errors={copy.errors} className={shared.error} />
-      <ActionBar cancel={<CancelButton disabled={sending} onClick={onClose} />}>
-        <Button type="submit" variant="primary" busy={sending} busyLabel={copy.saving}>
-          {copy.save}
-        </Button>
-      </ActionBar>
-    </Drawer>
   );
 }
 

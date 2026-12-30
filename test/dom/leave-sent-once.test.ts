@@ -23,7 +23,7 @@ const sent = vi.hoisted(() => [] as Sent[]);
 /** What the technician's list answers, each time it is read; the last one stands. */
 const lists = vi.hoisted(() => [] as unknown[]);
 /** What the console's list answers. */
-const standing = vi.hoisted(() => ({ now: null as unknown, letGo: 0 }));
+const standing = vi.hoisted((): { now: unknown; letGo: number } => ({ now: null, letGo: 0 }));
 const readList = () => Promise.resolve(lists.length > 1 ? lists.shift() : lists[0]);
 const held = (body: unknown) =>
   new Promise((answer) => {
