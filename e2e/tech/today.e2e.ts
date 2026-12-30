@@ -467,7 +467,9 @@ test("Message on the next job opens the job's own sheet, and sends the client th
 });
 
 // A photo set the API stopped showed only as the sync label's count: the prototype draws it a card of its own.
-test("a photo set the API stopped is a card on Today, opening Pending uploads to send it again", async ({ page }) => {
+test("a photo set the API stopped is said on Today, whose Retry opens Pending uploads to send it again", async ({
+  page,
+}) => {
   await fakeTech(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "3 jobs today" })).toBeVisible();
@@ -481,8 +483,9 @@ test("a photo set the API stopped is a card on Today, opening Pending uploads to
     },
   ]);
   await page.reload();
-  const card = page.getByRole("button").filter({ hasText: techCopy.today.setFailed });
-  await expect(card).toContainText(techCopy.today.setFailedBody("Rohit M.", techCopy.today.toFixSteps.before_photos));
-  await card.click();
+  await expect(page.getByText(techCopy.today.setFailed)).toBeVisible();
+  const whose = techCopy.today.setFailedBody("Rohit M.", techCopy.today.toFixSteps.before_photos);
+  await expect(page.getByText(whose)).toBeVisible();
+  await page.getByRole("button", { name: techCopy.queue.retry, exact: true }).click();
   await expect(page).toHaveURL(/\/waiting$/);
 });

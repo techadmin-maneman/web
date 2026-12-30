@@ -4,8 +4,8 @@
 // opens the Schedule.
 
 import { classes } from "@maneman/ui/classes";
+import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { TextLink } from "@maneman/ui/TextLink";
 import type { JobSummary } from "../api.ts";
@@ -69,6 +69,8 @@ function Row(props: {
           </span>
         </span>
       }
+      wrap
+      metaWraps
       title={<span className={closed ? styles.quiet : undefined}>{props.client ?? kindName(job)}</span>}
       meta={
         <>
@@ -91,8 +93,9 @@ export function LaterToday(props: {
 }) {
   const { jobs, states } = props;
   return (
-    <section className={styles.later} aria-labelledby="today-later">
+    <Card as="section" labelledBy="today-later">
       <SectionHead
+        stands="plain"
         title={props.allDone ? copy.title : copy.later}
         id="today-later"
         end={
@@ -104,7 +107,7 @@ export function LaterToday(props: {
       {jobs.length === 0 ? (
         <p className={typeLook("secondary", styles.none)}>{props.allDone ? copy.nothingBooked : copy.noMore}</p>
       ) : (
-        <ListRows className={styles.rows}>
+        <ListRows>
           {jobs.map((job, index) => (
             <Row
               key={job.id}
@@ -120,7 +123,7 @@ export function LaterToday(props: {
           ))}
         </ListRows>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -138,15 +141,17 @@ export function Tomorrow(props: {
   const [first] = jobs;
   const empty = props.settled ? copy.nothingBooked : copy.comeThisEvening;
   return (
-    <Link className={typeLook("secondary", styles.tomorrow)} to={`/week/${dayAfter(todayInIndia())}`}>
-      <span>
-        <strong>{copy.tomorrow}</strong>
-        {" · "}
-        {first === undefined
-          ? empty
-          : (props.settled ? copy.tomorrowJobs : copy.tomorrowSoFar)(jobs.length, clock(first.starts_at))}
+    <Card to={`/week/${dayAfter(todayInIndia())}`}>
+      <span className={typeLook("secondary", styles.tomorrow)}>
+        <span>
+          <strong>{copy.tomorrow}</strong>
+          {" · "}
+          {first === undefined
+            ? empty
+            : (props.settled ? copy.tomorrowJobs : copy.tomorrowSoFar)(jobs.length, clock(first.starts_at))}
+        </span>
+        <Chevron />
       </span>
-      <Chevron />
-    </Link>
+    </Card>
   );
 }

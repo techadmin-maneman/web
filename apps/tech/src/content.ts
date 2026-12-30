@@ -67,6 +67,7 @@ export const today = localised({
   /** A visit with steps ops sent back, from whatever day, until they are done again (docs/decisions/0246-closed-and-sent-back.md). */
   toFix: (count: number) => (count === 1 ? "Ops couldn’t accept a step" : `Ops couldn’t accept ${String(count)} steps`),
   toFixBody: (who: string, steps: readonly string[]) => `${who} · ${listed(steps)}`,
+  fix: "Fix",
   /** A photo set the API stopped: "Rohit M. · before photos", which opens Pending uploads. */
   setFailed: "Photos didn’t upload",
   setFailedBody: (who: string, set: string) => `${who} · ${set}`,

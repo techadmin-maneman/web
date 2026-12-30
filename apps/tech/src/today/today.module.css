@@ -1,10 +1,15 @@
 /*
- * Today (./TodayScreen.tsx), in the new look (../styles/look.css): the head with the date, the count and the sync
- * label; the problem cards; the next job, its time large; the rest of the day as rows; and tomorrow's line. The
- * prototype's sizes: the count 28, the next job's time 34, its name 20, its lines 15; a row's lines 17 and 14.
+ * Today (./TodayScreen.tsx): the head with the date, the count and the sync label, then its cards on the grey
+ * (../frame/frame.module.css). The prototype's sizes: the next job's time 34, its name 20, its lines 15; a row's lines
+ * 17 and 14.
  */
 
+/* The rows' time column: a 4 px mark and the time 12 px beside it, in em, so it grows with a larger text size rather
+   than break a time over two lines. */
 .screen {
+  --row-lead-width: calc(var(--sp-4) + var(--sp-12) + var(--tech-time-today));
+  --row-lead-align: stretch;
+
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -39,24 +44,30 @@
 
 .count {
   margin: 0;
+  color: var(--ui-title);
 }
 
+/* What needs dealing with first; each act a glove's size on any screen. */
 .problems {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--sp-12);
-  padding: 0 var(--screen-gutter);
 }
 
-.problems:not(:empty) {
-  padding-bottom: var(--sp-16);
+.problems:empty {
+  display: none;
+}
+
+.problems button {
+  min-height: var(--tech-min);
+}
+
+/* The day on its way, or not come: its shape and its failure white on the grey, as wide as a card. */
+.unread {
+  --place-inset: 0;
+  --ui-tint: var(--ui-raised);
 }
 
 /* The next job: its line, its time large, the client, the visit and the place; then its actions. */
-.next {
-  padding: var(--sp-8) var(--screen-gutter) 0;
-}
-
 .nextLink {
   display: flex;
   flex-direction: column;
@@ -77,6 +88,7 @@
 }
 
 .nextTime {
+  color: var(--ui-title);
   font-size: var(--fs-34);
   font-weight: var(--weight-semibold);
   line-height: var(--lh-115);
@@ -88,7 +100,7 @@
 
 .nextWho {
   margin-top: var(--sp-4);
-  color: var(--ui-text);
+  color: var(--ui-title);
 }
 
 .nextWhat {
@@ -119,31 +131,15 @@
   padding-inline: var(--sp-4);
 }
 
-/* Message and Call: icons alone, as wide as they are tall. */
+/* Message and Call: icons alone, as wide as they are tall, and a glove's width on the narrowest phones. */
 .square {
-  flex: 0 0 var(--action-height);
+  flex: 0 0 clamp(var(--tech-min), 100% - 4 * var(--sp-64), var(--action-height));
   padding: 0;
-}
-
-/* The rest of the day: the section's head with Day view, then the rows across the column's width. */
-.later {
-  padding: 0 var(--screen-gutter);
 }
 
 .dayView {
   min-height: var(--tech-min);
-}
-
-/*
- * The rows inside the gutter: a 4 px mark on the gutter's line and the time 12 px beside it, in the prototype's 68 px
- * at 15 px — in em, so it grows with a larger text size rather than break a time over two lines.
- */
-.rows {
-  --row-lead-width: calc(var(--sp-4) + var(--sp-12) + var(--tech-time-today));
-  --row-lead-align: stretch;
-
-  border-bottom: var(--hairline) solid var(--ui-line);
-  line-height: var(--lh-130);
+  margin-top: calc(-1 * var(--sp-8)); /* its reach into the card's own room, so the title keeps its place */
 }
 
 /* The mark beside the time, as tall as the row's words, so the marks break at each row's rule. */
@@ -191,26 +187,15 @@
   color: var(--ui-text-soft);
 }
 
-/* Tomorrow, in a line under a hairline, opening the Schedule. */
+/* Tomorrow, in a line, opening the Schedule. */
 .tomorrow {
   display: flex;
   gap: var(--sp-12);
   align-items: center;
   justify-content: space-between;
-  min-height: var(--tech-min);
-  padding: var(--sp-12) var(--screen-gutter);
   color: var(--ui-text-soft);
-  text-decoration: none;
 }
 
 .tomorrow strong {
   color: var(--ui-text);
-}
-
-/* Drawn inside, since the row runs to the frame's edges, where a ring outside would be cut. */
-.tomorrow:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline-color: var(--focus-colour);
-  outline-offset: var(--focus-inset);
 }

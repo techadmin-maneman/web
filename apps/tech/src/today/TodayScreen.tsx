@@ -1,28 +1,32 @@
 // Today (docs/prompts/tech-redesign.md, "Today"), in the new look (docs/decisions/0239-technician-light-look.md): the
 // date, how many jobs are left, and whether the phone's work has reached us; what needs dealing with first; the next
-// job with the way there; the rest of the day; and tomorrow. Sign out is on Me.
+// job with the way there; the rest of the day; and tomorrow, each a card on the grey. Sign out is on Me. All the cards are
+// drawn from is read here, so the page can stand still beneath a Safety sheet (../lib/still.ts).
 
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
-import { ProblemCard } from "@maneman/ui/ProblemCard";
+import { Notice } from "@maneman/ui/Notice";
 import { useCallback, useEffect, useState, type Ref } from "react";
-import type { JobSummary } from "../api.ts";
+import type { Job, JobSummary, VisitToFix } from "../api.ts";
 import { Bell } from "../alerts/index.ts";
+import frame from "../frame/frame.module.css";
 import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
-import { atRisk as atRiskCopy, changed, titles, today as copy } from "../content.ts";
+import { atRisk as atRiskCopy, changed, queue, titles, today as copy } from "../content.ts";
 import { sayNow } from "../lang/index.ts";
+import { MessageSheet, type Sent } from "../job/index.ts";
 import { rowState } from "../lib/progress.ts";
 import { keepCards, useDay, useNames } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
 import { useScreen } from "../lib/useScreen.ts";
+import { useStill } from "../lib/still.ts";
 import { clock, dayAfter, dayBefore, dayDate, todayInIndia } from "../lib/when.ts";
 import { kindName } from "../lib/kind.ts";
 import { nextOf, titleOf } from "../lib/today.ts";
 import { go } from "../route.ts";
 import { useSession } from "../session.ts";
-import { type Heard, keptStates, keptToFix } from "../store/jobs.ts";
-import type { Queued } from "../store/outbox.ts";
+import { type Heard, keptJob, keptStates, keptToFix } from "../store/jobs.ts";
+import { type Queued, sendAgain, STUCK } from "../store/outbox.ts";
 import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import { LaterToday, Tomorrow } from "./LaterToday.tsx";
@@ -88,73 +92,124 @@ function Head(props: { readonly date: string; readonly title: string; readonly h
   );
 }
 
+type Day = ReturnType<typeof useDay>[0];
+
+const NO_JOBS: readonly JobSummary[] = [];
+const jobsOf = (day: Day): readonly JobSummary[] => (day.state === "loaded" ? day.value : NO_JOBS);
+
+/** The next job's card, for Message and Call; null until the phone has kept that job's own. */
+function useCard(id: string | undefined, round: number): Job | null {
+  const read = useCallback(async () => (id === undefined ? null : ((await keptJob(id)) ?? null)), [id]);
+  const card = valueOr(useAsync(read, round)[0], null);
+  return card?.id === id ? card : null;
+}
+
+/** All Today is drawn from, read again as the app comes back to the front, finds signal, and every few minutes. */
+function useToday(date: string) {
+  const { atRisk } = useSession();
+  const tick = useRefreshTick();
+  const [day, retry] = useDay(date, tick);
+  const [tomorrow] = useDay(dayAfter(date), tick);
+  const [yesterday] = useDay(dayBefore(date));
+  const waiting = useOutbox();
+  const { events, frames, lost } = waiting;
+  const heard = useHeard(waiting);
+  const { names, round } = useKeptCards(day, tomorrow);
+  const keptBack = valueOr(useAsync(keptToFix, day)[0], []);
+  const jobs = jobsOf(day);
+  const states = new Map(jobs.map((job) => [job.id, rowState(job, events, heard.get(job.id))]));
+  const next = nextOf(jobs, states);
+  const card = useCard(next?.id, round);
+  const sentBack = (day.state === "loaded" ? day.sentBack : undefined) ?? keptBack;
+  const unsent = events.length > 0 || frames.some((each) => !isOfPatch(each));
+  const newest = { day, tomorrow, yesterday, events, lost, heard, names, jobs, states, next, card, sentBack };
+  return [{ ...newest, mayLose: atRisk && unsent && !lost }, retry] as const;
+}
+
+type Today = ReturnType<typeof useToday>[0];
+
+const LOADING: Day = { state: "loading" };
+
+/** Nothing read yet, for a page first drawn beneath a Safety sheet. */
+const unread = (today: Today): Today => ({
+  ...today,
+  day: LOADING,
+  tomorrow: LOADING,
+  yesterday: LOADING,
+  events: [],
+  jobs: NO_JOBS,
+  next: undefined,
+  sentBack: [],
+  mayLose: false,
+});
+
 /**
- * The visits ops sent steps back on, from whatever day, as cards at the top until the phone sends the steps again
+ * The visits ops sent steps back on, from whatever day, at the top until the phone sends the steps again
  * (docs/decisions/0246-closed-and-sent-back.md). The list comes with the day's; with no signal, it is the last one kept.
  */
-function ToFix(props: {
-  readonly day: ReturnType<typeof useDay>[0];
-  readonly queued: readonly Queued[];
-  readonly names: ReadonlyMap<string, string>;
-}) {
-  const kept = valueOr(useAsync(keptToFix, props.day)[0], []);
-  const visits = (props.day.state === "loaded" ? props.day.sentBack : undefined) ?? kept;
+function ToFix({
+  visits,
+  events,
+  names,
+}: { readonly visits: readonly VisitToFix[] } & Pick<Today, "events" | "names">) {
   const resent = (id: string, step: string) =>
-    props.queued.some((event) => event.job_id === id && event.kind === step && event.state === "waiting");
+    events.some((event) => event.job_id === id && event.kind === step && event.state === "waiting");
   return visits.flatMap((visit) => {
     const steps = visit.steps.filter((step) => !resent(visit.id, step));
     if (steps.length === 0) return [];
-    const who = props.names.get(visit.id) ?? visit.client_name ?? kindName({ ...visit, one_visit: false });
+    const who = names.get(visit.id) ?? visit.client_name ?? kindName({ ...visit, one_visit: false });
+    const open = () => {
+      go(`/jobs/${visit.id}`);
+    };
     return (
-      <ProblemCard
-        key={visit.id}
-        title={copy.toFix(steps.length)}
-        onOpen={() => {
-          go(`/jobs/${visit.id}`);
-        }}
-      >
+      <Notice key={visit.id} tone="bad" title={copy.toFix(steps.length)} action={{ label: copy.fix, onPress: open }}>
         {copy.toFixBody(
           who,
           steps.map((step) => copy.toFixSteps[step]),
         )}
-      </ProblemCard>
+      </Notice>
     );
   });
 }
 
-/** Each photo set the API stopped, as the prototype draws it: whose and which, opening Pending uploads to send it again. */
-function FailedSets(props: { readonly queued: readonly Queued[]; readonly names: ReadonlyMap<string, string> }) {
-  const failed = props.queued.filter(
-    (event) => isSetWrite(event) && (event.state === "refused" || event.state === "superseded"),
-  );
-  return failed.map((event) => (
-    <ProblemCard
-      key={event.seq}
-      title={copy.setFailed}
-      onOpen={() => {
-        go("/waiting");
-      }}
-    >
-      {copy.setFailedBody(
-        props.names.get(event.job_id) ?? changed.someJob,
-        copy.toFixSteps[event.kind === "after_photos" ? "after_photos" : "before_photos"],
-      )}
-    </ProblemCard>
-  ));
+/** A set sent again where it was stuck at our end; that or any other is then seen, or put right, in Pending uploads. */
+function retrySet(event: Queued): void {
+  if (event.note === STUCK) void sendAgain(event.job_id);
+  go("/waiting");
 }
 
-/** Yesterday's jobs still open, as a card at the top: each can be finished and sent. */
-function LeftOpen(props: {
-  readonly date: string;
-  readonly queued: readonly Queued[];
-  readonly names: ReadonlyMap<string, string>;
-}) {
-  const [yesterday] = useDay(dayBefore(props.date));
-  const jobs = yesterday.state === "loaded" ? stillOpen(yesterday.value, props.queued) : [];
-  return jobs.map((job) => (
-    <ProblemCard
+/** Each photo set the API stopped: whose and which, and Retry, but on a phone that has stopped saving. */
+function FailedSets({ events, names, lost }: Pick<Today, "events" | "names" | "lost">) {
+  const failed = events.filter(
+    (event) => isSetWrite(event) && (event.state === "refused" || event.state === "superseded"),
+  );
+  return failed.map((event) => {
+    const again = () => {
+      retrySet(event);
+    };
+    return (
+      <Notice
+        key={event.seq}
+        tone="bad"
+        title={copy.setFailed}
+        {...(lost ? {} : { action: { label: queue.retry, onPress: again } })}
+      >
+        {copy.setFailedBody(
+          names.get(event.job_id) ?? changed.someJob,
+          copy.toFixSteps[event.kind === "after_photos" ? "after_photos" : "before_photos"],
+        )}
+      </Notice>
+    );
+  });
+}
+
+/** Yesterday's jobs still open, at the top: each can be finished and sent. */
+function LeftOpen({ yesterday, events, names }: Pick<Today, "yesterday" | "events" | "names">) {
+  return stillOpen(jobsOf(yesterday), events).map((job) => (
+    <Notice
       key={job.id}
-      title={copy.leftOpen(clock(job.starts_at), job.client_name ?? props.names.get(job.id) ?? kindName(job))}
+      tone="bad"
+      title={copy.leftOpen(clock(job.starts_at), job.client_name ?? names.get(job.id) ?? kindName(job))}
       onOpen={() => {
         go(`/jobs/${job.id}`);
       }}
@@ -162,74 +217,102 @@ function LeftOpen(props: {
   ));
 }
 
-export function TodayScreen() {
-  const { atRisk } = useSession();
-  const date = todayInIndia();
-  const tick = useRefreshTick();
-  const [day, retry] = useDay(date, tick);
-  const [tomorrow] = useDay(dayAfter(date), tick);
-  const waiting = useOutbox();
-  const heard = useHeard(waiting);
-  const heading = useScreen(titles.today);
-  const { names, round } = useKeptCards(day, tomorrow);
-
-  const jobs = day.state === "loaded" ? day.value : [];
-  const tomorrowJobs = tomorrow.state === "loaded" ? tomorrow.value : [];
-  const stateOf = useCallback(
-    (job: JobSummary) => rowState(job, waiting.events, heard.get(job.id)),
-    [waiting.events, heard],
+/** What needs dealing with first, as the prototype stacks it: a set that didn't upload, then a step ops couldn't accept. */
+function Problems({ today }: { readonly today: Today }) {
+  const { events, names } = today;
+  return (
+    <div className={styles.problems}>
+      <FailedSets events={events} names={names} lost={today.lost} />
+      <ToFix visits={today.sentBack} events={events} names={names} />
+      <LeftOpen yesterday={today.yesterday} events={events} names={names} />
+      {today.mayLose && (
+        <Notice tone="bad" title={atRiskCopy.title}>
+          {atRiskCopy.body}
+        </Notice>
+      )}
+    </div>
   );
-  const states = new Map(jobs.map((job) => [job.id, stateOf(job)]));
-  const next = nextOf(jobs, states);
+}
+
+/** The visit whose client is being told something: its own, whatever job is next by then. */
+interface Telling {
+  readonly job: Job;
+  readonly who: string;
+}
+
+export function TodayScreen() {
+  const date = todayInIndia();
+  const heading = useScreen(titles.today);
+  const [newest, retry] = useToday(date);
+  const today = useStill(newest, unread(newest));
+  const [telling, setTelling] = useState<Telling | null>(null);
+  const [sent, setSent] = useState<Readonly<Partial<Record<string, Sent>>>>({});
+  const { day, tomorrow, events, names, jobs, states, next, heard } = today;
   const rest = jobs.filter((job) => job !== next);
   const after = rest.find(
     (job) => next !== undefined && job.starts_at > next.starts_at && states.get(job.id) !== "closed",
   );
-  const unsentOnPhone = waiting.events.length > 0 || waiting.frames.some((frame) => !isOfPatch(frame));
 
   return (
-    <main className={styles.screen} data-ground="card">
+    <main className={styles.screen}>
       <Head date={date} title={titleOf(jobs, states, day.state === "loaded")} heading={heading} />
 
-      <div className={styles.problems}>
-        {/* As the prototype stacks them: a photo set that didn't upload, then a step ops couldn't accept. */}
-        <FailedSets queued={waiting.events} names={names} />
-        <ToFix day={day} queued={waiting.events} names={names} />
-        <LeftOpen date={date} queued={waiting.events} names={names} />
-        {atRisk && unsentOnPhone && !waiting.lost && (
-          <ProblemCard title={atRiskCopy.title}>{atRiskCopy.body}</ProblemCard>
+      <div className={frame.cards}>
+        <Problems today={today} />
+
+        {day.state !== "loaded" && (
+          <div className={styles.unread}>
+            {day.state === "loading" ? (
+              <Loading />
+            ) : (
+              <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={day.requestId} />
+            )}
+          </div>
         )}
+        {next !== undefined && (
+          <NextJob
+            job={next}
+            state={states.get(next.id) ?? null}
+            client={next.client_name ?? names.get(next.id)}
+            after={after}
+            card={today.card}
+            onMessage={(job, who) => {
+              setTelling({ job, who });
+            }}
+          />
+        )}
+        {day.state === "loaded" && (
+          <LaterToday
+            jobs={rest}
+            allDone={next === undefined}
+            states={states}
+            names={names}
+            queued={events}
+            heard={heard}
+          />
+        )}
+        <Tomorrow
+          jobs={jobsOf(tomorrow)}
+          loaded={tomorrow.state === "loaded"}
+          settled={tomorrow.state !== "loaded" || tomorrow.settled !== false}
+        />
       </div>
 
-      {day.state === "loading" && <Loading />}
-      {day.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={day.requestId} />
-      )}
-
-      {next !== undefined && (
-        <NextJob
-          job={next}
-          state={states.get(next.id) ?? null}
-          client={next.client_name ?? names.get(next.id)}
-          after={after}
-          cards={round}
+      {telling !== null && (
+        <MessageSheet
+          job={telling.job}
+          who={telling.who}
+          sent={sent[telling.job.id] ?? {}}
+          onSent={(preset, words) => {
+            const at = new Date().toISOString();
+            setSent((was) => ({ ...was, [telling.job.id]: { ...was[telling.job.id], [preset]: { words, at } } }));
+            setTelling(null);
+          }}
+          onClose={() => {
+            setTelling(null);
+          }}
         />
       )}
-      {day.state === "loaded" && (
-        <LaterToday
-          jobs={rest}
-          allDone={next === undefined}
-          states={states}
-          names={names}
-          queued={waiting.events}
-          heard={heard}
-        />
-      )}
-      <Tomorrow
-        jobs={tomorrowJobs}
-        loaded={tomorrow.state === "loaded"}
-        settled={tomorrow.state !== "loaded" || tomorrow.settled !== false}
-      />
     </main>
   );
 }
