@@ -11,6 +11,7 @@ import type { Job } from "../api.ts";
 import { job as copy } from "../content.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
 import { useHolds } from "../lib/still.ts";
+import { toldOf } from "../store/told.ts";
 import { typeLook } from "@maneman/ui/type";
 import { type Sent, takesUpdates } from "./MessageSheet.tsx";
 import { TellNext } from "./TellNext.tsx";
@@ -20,7 +21,7 @@ import styles from "./tell-client.module.css";
 export function TellClient({ job, sheets }: { job: Job; sheets: SheetNews }) {
   const [open, setOpen] = useState(false);
   useHolds(open, sheets.onSheet);
-  const [sent, setSent] = useState<Sent>({});
+  const [sent, setSent] = useState<Sent>(() => toldOf(job.id));
   const client = job.client;
   const who = client === null ? null : firstNameOf(client.name);
   const message = client !== null && takesUpdates(job);

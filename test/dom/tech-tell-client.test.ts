@@ -32,6 +32,7 @@ vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
 }));
 
 const { TellClient } = await import("../../apps/tech/src/job/TellClient.tsx");
+const { forgetTold } = await import("../../apps/tech/src/store/told.ts");
 
 const JOB = {
   id: "22222222-2222-4222-8222-222222222221",
@@ -44,6 +45,7 @@ let page: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  forgetTold();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   queued.length = 0;
   kept = Promise.resolve({});
