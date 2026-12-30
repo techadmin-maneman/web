@@ -98,8 +98,8 @@ const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/app/src/App.tsx": "waits before it reads again",
   "apps/app/src/booking/checkout.ts": "gives up on Checkout, or closes it as the time held runs out",
   "apps/app/src/booking/hold-clocks.ts": "lets a time go as it runs out, and reads whether one is paid",
-  "apps/app/src/home/FitApprovalPanel.tsx": "reads Home as a payment lands",
   "apps/app/src/home/LiveCard.tsx": "reads Home while a visit is live",
+  "apps/app/src/home/fit-answers.ts": "reads Home as a payment lands",
   "apps/app/src/photos/PhotoCompare.tsx": "takes away a photograph that has faded",
 };
 

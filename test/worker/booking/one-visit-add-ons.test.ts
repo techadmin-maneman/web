@@ -7,7 +7,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addOnsPaid } from "../../../src/domain/money/add-on-refunds.ts";
-import { clientFitApproval, fitPaid, payForFit } from "../../../src/domain/money/fit-approvals.ts";
+import { clientFitApproval } from "../../../src/domain/money/client-fit-approval.ts";
+import { fitPaid, payForFit } from "../../../src/domain/money/fit-approvals.ts";
 import { amountOff, discounted } from "../../../src/policy/discount-codes.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
@@ -37,6 +38,17 @@ const removedAt = async () =>
       .bind(JOB)
       .all<{ removed_at: string | null }>()
   ).results.map((row) => row.removed_at);
+
+/** The prices before the code: each add-on's as booked, and all of them the listed price to the paisa. */
+function expectListed(approval: Awaited<ReturnType<typeof clientFitApproval>>) {
+  const listed = approval?.add_ons.map((addOn) => addOn.list_price.amount) ?? [];
+  expect(listed).toEqual([80_000, 50_000]);
+  const parts = approval?.list_parts;
+  expect((parts?.hair_system.amount ?? 0) + (parts?.service_visit.amount ?? 0) + 130_000).toBe(
+    approval?.list_price?.amount,
+  );
+  expect(approval?.list_price?.amount).toBe(NATURAL.amount + 130_000);
+}
 
 beforeEach(async () => {
   captureLogs();
@@ -189,6 +201,7 @@ describe("add-ons on a consultation and fit, at the visit", () => {
     const parts = approval?.parts;
     const sold = (prices ?? []).reduce((sum, amount) => sum + amount, 0);
     expect((parts?.hair_system.amount ?? 0) + (parts?.service_visit.amount ?? 0) + sold).toBe(approval?.price?.amount);
+    expectListed(approval);
   });
 
   it("show on the client's approval under a capped code in percent at what the visit costs more with each", async () => {
@@ -218,6 +231,7 @@ describe("add-ons on a consultation and fit, at the visit", () => {
     const visit = { id: JOB, person_id: PERSON, type: "first_fit", tier: NATURAL.tier, one_visit: "fitted" } as const;
     const sold = await addOnsPaid(env.DB, { ...visit, window_start: NOW.toISOString(), service_city: null });
     expect(sold.map((addOn) => addOn.amount)).toEqual(prices);
+    expectListed(approval);
   });
 
   it("show on the client's approval each on its own line, inside the price they pay", async () => {

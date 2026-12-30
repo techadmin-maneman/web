@@ -2,6 +2,26 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* A visit's edge and fill by its kind, on the dispatch board's day and week (./VisitBlock.tsx): a consultation
+       raised on a line, a service visit set back on the control's line, a replacement shaded on the accent. */
+    --visit-fit-edge: var(--ink-line-strong);
+    --visit-fit-ground: var(--ui-strong);
+    --visit-fit-text: var(--ui-on-strong);
+    --visit-fit-soft: var(--ui-on-strong-soft);
+    --visit-consultation-edge: var(--ui-line);
+    --visit-consultation-ground: var(--ui-raised);
+    --visit-service-edge: var(--ui-line-control);
+    --visit-service-ground: var(--ui-box-off);
+    --visit-replacement-edge: var(--ui-accent);
+    --visit-replacement-ground: var(--ui-shade);
+    /* Over the wash of a state's badge on a kind's fill: a dark theme lays the card's own ground there. */
+    --visit-state-ground: transparent;
+  }
+}
+
 @layer ui {
   /* Each look sets what the block and the key read: its fill, its bar and its words. */
   .colours {

@@ -2,13 +2,13 @@
 // patch we did not supply is (./OwnPatchCard.tsx): its length and price to agree to, then its payment in the place of
 // "I agree" (docs/decisions/0431-add-ons.md).
 
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import type { AddOnAsked } from "../api.ts";
 import { home } from "../content.ts";
 import { failedHere, repricedHere, sendingHere, type AddOnAsks } from "./add-on-asks.ts";
+import { PayLink } from "./PayLink.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 
@@ -21,17 +21,9 @@ function Payment({ asked }: { readonly asked: AddOnAsked }) {
   if (asked.payment === "free") return <p className={typeLook("body")}>{copy.free}</p>;
   if (asked.url === null) return <p className={typeLook("body")}>{home.ownPatch.noLink(amount)}</p>;
   return (
-    <ButtonLink
-      variant="primary"
-      size="action"
-      className={styles.accept}
-      href={asked.url}
-      target="_blank"
-      rel="noopener"
-    >
+    <PayLink className={styles.promptLink} href={asked.url}>
       {home.ownPatch.pay(amount)}
-      <VisuallyHidden>{`, ${home.owed.newTab}`}</VisuallyHidden>
-    </ButtonLink>
+    </PayLink>
   );
 }
 

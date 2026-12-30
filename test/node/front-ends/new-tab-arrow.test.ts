@@ -95,7 +95,7 @@ describe("the arrow out of a page", () => {
 
   it("keeps its room under every class a screen gives the link", () => {
     const given = ROOTS.flatMap(filesUnder).flatMap(classesGiven);
-    expect(given.map(({ name }) => name)).toEqual(expect.arrayContaining(["promptLink", "terms", "drive"]));
+    expect(given.map(({ name }) => name)).toEqual(expect.arrayContaining(["terms", "drive"]));
     const narrowed = given.flatMap(({ sheet, name }) =>
       rulesOf(sheet)
         .filter(

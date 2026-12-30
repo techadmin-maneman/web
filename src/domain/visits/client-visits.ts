@@ -38,7 +38,7 @@ import {
   visitOwnPayment,
 } from "../../config/statuses.ts";
 import { creditSpentOn } from "./visit-facts.ts";
-import { clientFitApproval, type ClientFitApproval } from "../money/fit-approvals.ts";
+import { clientFitApproval, type ClientFitApproval } from "../money/client-fit-approval.ts";
 import { paidFor, type VisitPaid } from "./visit-paid.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 

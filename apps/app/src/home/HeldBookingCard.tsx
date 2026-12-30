@@ -3,12 +3,13 @@
 // waits on it. Where it cannot be read and a visit is held, one line and Try again stand in its place.
 
 import type { Ref } from "react";
-import { TextLink } from "@maneman/ui/TextLink";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type HeldBooking, type Me } from "../api.ts";
 import { home, VISIT_TYPES } from "../content.ts";
+import { HoldsPlace } from "./HoldsPlace.tsx";
+import { PayLink } from "./PayLink.tsx";
 import { ReadFailed } from "./ReadFailed.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
@@ -36,8 +37,11 @@ export const offersHeldFit = ({ prompt, first_fit_held: held }: Me): boolean =>
 /** `fitHeld`: a first fit is held; `held`: any visit is, a first fit among them. */
 export function HeldBookingCard({ fitHeld, held, offline }: { fitHeld: boolean; held: boolean; offline: boolean }) {
   const { loaded, failed, pay } = usePayableRead(api.heldBookings);
-  if (loaded.state === "loaded") return <HeldLines held={loaded.value.held} firstPay={pay} />;
-  if (failed === null || !(fitHeld || held)) return null;
+  const isComing = fitHeld || held;
+  const isEmpty = loaded.state === "loaded" && loaded.value.held.length === 0;
+  if (loaded.state === "loaded" && !isEmpty) return <HeldLines held={loaded.value.held} firstPay={pay} />;
+  if (!isComing) return null;
+  if (failed === null) return <HoldsPlace className={styles.prompt} empty={isEmpty} />;
   return <ReadFailed line={fitHeld ? copy.failed : copy.failedVisit} offline={offline} {...failed} />;
 }
 
@@ -57,9 +61,9 @@ export function HeldLines({
           <p className={typeLook("body")}>
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
           </p>
-          <TextLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url} newTab>
-            <span>{(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}</span>
-          </TextLink>
+          <PayLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url}>
+            {(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}
+          </PayLink>
         </div>
       ))}
     </>

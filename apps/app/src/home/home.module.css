@@ -44,8 +44,19 @@
 }
 
 .card .away {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-12);
   margin-top: var(--sp-2);
   color: var(--ui-strong);
+}
+
+/* Beside how far off it is, or on a line of its own where the two do not fit; never parted from its tick. */
+.confirmed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  color: var(--ui-text);
 }
 
 .card .window {
@@ -214,6 +225,10 @@
 /* A one visit's payment owed, drawn as the prompt is: what for and how much, then the link or word of it. */
 .owedLine {
   margin-top: var(--sp-8);
+}
+
+.owedFor {
+  margin-top: var(--sp-2);
 }
 
 .owedWait {
