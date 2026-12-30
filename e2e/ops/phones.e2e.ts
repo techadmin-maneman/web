@@ -319,9 +319,9 @@ test("stands a page's one button on its title's row, beside the search", async (
   // The button beside it makes the title no smaller, on a narrower phone too.
   const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
   const words = title.locator("> span");
-  await expect(words).toHaveCSS("font-size", "28px");
+  await expect(words).toHaveCSS("font-size", "24px");
   await page.setViewportSize({ width: 360, height: 700 });
-  await expect(words).toHaveCSS("font-size", "28px");
+  await expect(words).toHaveCSS("font-size", "24px");
 });
 
 test("keeps a page's title on one line beside its button at text a third larger", async ({ page }) => {

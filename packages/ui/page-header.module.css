@@ -230,7 +230,7 @@
 
   /* At text a third larger a phone's line has no room for a word between a record's mark or a way back and even one
      action, nor for a long word beside an action's own, so it too takes a line of its own. */
-  @media (max-width: 340px) {
+  @container page-head (width < 321px) {
     .row:is(:has(> .lead > :not(.heading)), :has(> .lead .long)):has(> .actions > * > :is(a, button)) {
       flex-wrap: wrap;
 

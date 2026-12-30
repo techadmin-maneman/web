@@ -18,8 +18,7 @@
     inherits: false;
   }
 
-  /* What a page's head keeps free at the right of its title (./page-header.module.css), worked out once on its line: the
-     parts of the line stand in containers of their own, where the same sum would come to something else. */
+  /* What a page's head keeps free at its title's right (./page-header.module.css), worked out once, on the whole line. */
   @property --page-head-right {
     syntax: "<length>";
     inherits: true;

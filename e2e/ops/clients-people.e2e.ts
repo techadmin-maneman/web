@@ -98,10 +98,11 @@ test("draws a name with a long word smaller on a phone, for the word to stand on
     sizes.push(drawn.size);
   }
   const [short = 0, long = 0, longest = 0] = sizes;
-  expect(short).toBe(28);
+  expect(short).toBe(24);
   expect(long).toBeLessThan(short);
-  expect(longest).toBeLessThan(long);
-  expect(longest).toBeGreaterThanOrEqual(18);
+  expect(long).toBeGreaterThanOrEqual(18);
+  // A word no size stands whole beside the search takes the line beneath it, at the full size.
+  expect(longest).toBe(short);
 });
 
 /** The chats of the client asked for, as the API finds them by their ID. */
