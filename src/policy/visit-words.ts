@@ -47,10 +47,9 @@ export function visitRules(books: Books, person: string): VisitRule[] {
   const rules: (VisitRule | false)[] = [
     demos &&
       moves && {
-        // "no_times" has no "visit" where they have one too, so it can't say that none is seen.
-        ...{ answers: ["times", "not_free", "need_pincode", "not_served"], from: [FREE_TIMES], visit: false },
-        ...{ toMove: true as const },
-        then: `say first that you cannot see one to come, and ask if they want a demo. Go on with that answer only if they do. Else, ${person}`,
+        answers: ["times", "not_free", "no_times", "need_pincode", "not_served"],
+        ...{ from: [FREE_TIMES], visit: false, toMove: true as const },
+        then: `say first, unless you have already, that you cannot see one to come, and ask if they want a demo. Go on with that answer, and those after it, only if they do. Else, ${person}`,
       },
     demos && { answers: ["times"], visit: false, then: "free times for a demo. Offer them." },
     moves && {

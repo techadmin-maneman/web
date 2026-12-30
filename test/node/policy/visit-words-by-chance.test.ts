@@ -1,6 +1,6 @@
 // What an agent is told to do with what its tools give back (src/policy/visit-words.ts), by a seeded chance: each kind that books or
 // moves, whoever is on the call, what they ask for, and each answer our routes would give of them (src/domain/calls/
-// demo-on-a-call.ts, moving-on-a-call.ts), none and an error too. Everyone is made up.
+// demo-on-a-call.ts, moving-on-a-call.ts), none and an error too. Every answer in the routes' own list has its words held. Everyone is made up.
 
 import { expect, it } from "vitest";
 import {
@@ -11,6 +11,7 @@ import {
   type VisitRule,
   visitWords,
 } from "../../../src/policy/visit-words.ts";
+import { ANSWERS } from "../../../src/routes/hooks/call-bookings.ts";
 
 const PERSON = "offer a call back.";
 const KINDS = ["demo", "move", "both"] as const;
@@ -43,7 +44,7 @@ const TIMES = { free: "times", "another day": "not_free", none: "no_times" } as 
 
 /** What our routes answer when nothing goes wrong. */
 function answerOf(kind: Kind, tool: string, on: Caller): Omit<Heard, "tool"> {
-  const timed = (visit: boolean) => ({ answer: TIMES[on.times], visit: visit && on.times !== "none" });
+  const timed = (visit: boolean) => ({ answer: TIMES[on.times], visit });
   const hasOne = on.visit !== "none seen";
   if (tool === MOVE_VISIT || (tool === FREE_TIMES && kind !== "demo")) {
     if (on.visit === "with a charge") return { answer: "late", visit: true };
@@ -53,8 +54,8 @@ function answerOf(kind: Kind, tool: string, on: Caller): Omit<Heard, "tool"> {
   if (hasOne) return { answer: "has_visit", visit: true };
   if (on.pincode !== "served")
     return { answer: on.pincode === "not said" ? "need_pincode" : "not_served", visit: false };
-  if (tool === FREE_TIMES || on.times !== "free") return timed(false);
-  return on.named ? { answer: "booked", visit: true } : { answer: "need_name", visit: false };
+  if (tool === BOOK_DEMO && !on.named) return { answer: "need_name", visit: false };
+  return tool === FREE_TIMES || on.times !== "free" ? timed(false) : { answer: "booked", visit: true };
 }
 
 const NAMED = (rules: readonly VisitRule[]) => rules.flatMap(({ answers }) => answers);
@@ -97,8 +98,7 @@ it.each(Array.from({ length: 40 }, (_, seed) => seed + 1))("say what is so and w
       of,
     ).toHaveLength(1);
     // Who asked to move a visit is told first that none is seen, just where none is, and a demo is theirs to ask for.
-    const isTold =
-      toMove && lost === null && on.visit === "none seen" && !["no_times", "booked"].includes(heard.answer);
+    const isTold = toMove && lost === null && on.visit === "none seen";
     if (tool !== BOOK_DEMO) {
       expect(/you cannot see (one|a visit of theirs) to come/.test(first?.then ?? ""), of).toBe(
         isTold || heard.answer === "no_visit",
@@ -127,4 +127,51 @@ it.each(KINDS)("are read as the rules have them, for %s", (kind) => {
     expect([FREE_TIMES, BOOK_DEMO, MOVE_VISIT].filter((tool) => heard.includes(tool))).toEqual(from);
     expect(/with (a|no) "visit"/.exec(heard)?.[1]).toBe(visit === undefined ? undefined : visit ? "a" : "no");
   }
+});
+
+/** Why an answer is not one that says first that no visit is seen to who asked to move one. A new answer is in the rule or here. */
+const NOT_IN_THE_RULE: Partial<Record<(typeof ANSWERS)[number], string>> = {
+  has_visit: "names the visit",
+  not_yet: "says nothing of whether there is one",
+  call_care: "says nothing of whether there is one",
+  booked: "book_demo's alone",
+  need_name: "book_demo's alone",
+  moved: "names the visit",
+  late: "names the visit",
+  no_visit: "says so itself",
+};
+it("say first that no visit is seen, whichever answer of the free times has none", () => {
+  const rule = visitRules("both", PERSON).find(({ toMove }) => toMove);
+  expect(ANSWERS.filter((answer) => !rule?.answers.includes(answer))).toEqual(Object.keys(NOT_IN_THE_RULE));
+  const own = visitRules("both", PERSON).find(({ answers }) => answers.includes("no_visit"));
+  expect(own?.then).toMatch(
+    /never that they have none, and ask if they want a demo\. Use free_times only if they do\. Else, offer/,
+  );
+});
+
+/** What the words of each answer have in them, and what they never have. */
+const SAYS: Record<(typeof ANSWERS)[number], readonly [has: RegExp, never?: RegExp]> = {
+  times: [/^free times for a demo\. Offer them|^they have that visit to come\. Say when it is/],
+  not_free: [/is not free\. Offer the ones you are given/],
+  no_times: [/^there is none in the next two weeks\. Say so, and offer/, /visit/],
+  need_pincode: [/^ask for their pincode, then ask again/, /name/],
+  not_served: [/do not come to their area yet\. Say so, that maneman\.in is where to ask/, /ask for/],
+  has_visit: [/^they have a visit to come, at the time in "visit"/],
+  not_yet: [/ask once more|neither done nor failed.* do not say that no message will come/],
+  call_care: [/^never say it failed or was done, and offer/],
+  booked: [/^it is done\. Say the day and the time in "visit"/],
+  need_name: [/^ask for their first name, then ask again/, /pincode/],
+  moved: [/^it is done\. Say the day and the time in "visit"/],
+  late: [/has a charge, so nothing was moved\..* never how much, and offer/],
+  no_visit: [/^you cannot see a visit of theirs to come\. Say only that/],
+};
+it.each(KINDS)("say of each answer what it means, for %s", (kind) => {
+  for (const { answers, toMove, then } of visitRules(kind, PERSON))
+    for (const answer of ANSWERS.filter((each) => !toMove && answers.includes(each))) {
+      const [has, never] = SAYS[answer];
+      expect(then, answer).toMatch(has);
+      if (never) expect(then, answer).not.toMatch(never);
+    }
+  const offersMove = visitRules(kind, PERSON).find(({ answers }) => answers.includes("has_visit"))?.then;
+  expect(offersMove?.endsWith("Else offer to move it."), kind).toBe(kind !== "demo");
 });

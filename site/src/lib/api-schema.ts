@@ -4837,7 +4837,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times */
+                /** @description moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: none we can see to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times */
                 200: {
                     headers: {
                         [name: string]: unknown;

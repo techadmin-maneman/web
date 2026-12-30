@@ -40,7 +40,7 @@ export type MoveAnswer =
   | { readonly answer: "times" | "not_free"; readonly times: TimeSaid[]; readonly visit?: TimeSaid }
   | Exclude<TimesAnswer, { readonly answer: "times" | "not_free" }>
   | { readonly answer: "moved"; readonly visit: TimeSaid; readonly messages: Messages }
-  | { readonly answer: "late"; readonly visit: TimeSaid }
+  | { readonly answer: "late" | "no_times"; readonly visit: TimeSaid }
   | { readonly answer: "no_visit" };
 
 const NO_VISIT = { answer: "no_visit" } as const;
@@ -188,8 +188,7 @@ export async function timesToMove(asked: MovingAsked, day: string | null): Promi
   if ("has" in stands) return stands.has;
   const { offer, terms } = stands.toMove;
   const visit = timeOf(terms.visit.start, now);
-  const answer = offered(await freeTimes(asked, offer, day), day, now);
-  return answer.answer === "no_times" ? answer : { ...answer, visit };
+  return { ...offered(await freeTimes(asked, offer, day), day, now), visit };
 }
 
 /** Holds the time for the visit and moves it, where the time is one we would offer; whatever comes of it is looked at after. */
@@ -242,5 +241,5 @@ export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsk
   if (terms.visit.start.getTime() !== before.toMove.terms.visit.start.getTime())
     return { answer: "has_visit", visit: timeOf(terms.visit.start, now) };
   const others = await notThen(asked, offer, { ...(day && { day }), ...(time && { time }) });
-  return others.answer === "no_times" ? others : { ...others, visit: timeOf(terms.visit.start, now) };
+  return { ...others, visit: timeOf(terms.visit.start, now) };
 }

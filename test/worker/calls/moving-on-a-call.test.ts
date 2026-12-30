@@ -189,6 +189,15 @@ describe("a time it cannot be moved to", () => {
     expect(answer).toMatchObject({ answer: "not_free", visit: ON_FRIDAY });
     expect(answer.times).not.toContainEqual(ON_SATURDAY);
   });
+
+  it("has their visit named with it, though there is no other time at all", async () => {
+    await service();
+    const reference = await rings();
+    await run("UPDATE technicians SET active = 0");
+    for (const answer of [await times(reference), await moves(reference)])
+      expect(answer).toEqual({ answer: "no_times", visit: ON_FRIDAY });
+    expect(await nothingMoved()).toEqual([0, 0]);
+  });
 });
 
 describe("the free times to move to", () => {
