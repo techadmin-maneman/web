@@ -188,6 +188,8 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>) {
     if (isFresh && doubt !== null && doubt === inDoubt.current) forgetSignedOut();
     if (answer.ok && !answer.isOld) {
       setSession((now) => (now.kind === "in" ? { kind: "in", me: answer.body, offline: answer.cached } : now));
+    } else if (!answer.ok && answer.code === "offline" && !answer.isOld) {
+      setSession((now) => (now.kind === "in" ? { ...now, offline: true } : now));
     }
     return isFresh;
   }, [setSession]);

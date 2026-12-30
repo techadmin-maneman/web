@@ -95,22 +95,61 @@ const HOME_PATH = "/api/me";
 let asked = 0;
 /** The first of them whose answer may still be drawn: none from before it is. */
 let oldest = 1;
+/** What a read of Home waits for: the phone emptied of the last one, and measurement turned off. */
+let first: Promise<unknown> = Promise.resolve();
+
+function readAfter(work: Promise<unknown>): void {
+  first = Promise.all([first, work]).catch(() => undefined);
+}
+
 /**
- * Nothing asked for before now is Home any more, drawn or kept: at logout, and once the session has
- * ended. The copy is the one personal thing the app keeps on the phone, and one still on its way there
+ * Nothing asked for before now is Home any more, drawn or kept: at logout, once the session has ended, and as the API
+ * takes what changes it. The copy is the one personal thing the app keeps on the phone, and one still on its way there
  * goes with the cache it was meant for (apps/app/sw/sw.ts). A phone that will not empty it has kept nothing to empty.
  */
 export async function forgetHome(): Promise<void> {
   oldest = asked + 1;
-  if ("caches" in window) await caches.delete(HOME_CACHE).catch(() => false);
+  if (!("caches" in window)) return;
+  const emptied = caches.delete(HOME_CACHE).catch(() => false);
+  readAfter(emptied);
+  await emptied;
 }
 
-/** Home, and whether the answer is too old to draw: Home was forgotten since it was asked for. */
+/** Forgotten, and read again for the phone to keep, drawn by no one: for a sheet that stays open over what it changed. */
+export async function keepHomeAnew(): Promise<void> {
+  await forgetHome();
+  void api.me();
+}
+
+/** A write that changes Home: once the API has taken it, no Home from before it is drawn or kept. */
+async function changesHome<A extends { readonly ok: boolean }>(sent: Promise<A>): Promise<A> {
+  const answer = await sent;
+  if (answer.ok) void forgetHome();
+  return answer;
+}
+
+/** Turned off, the last Home goes at the press, and none is read again until the API has the choice. */
+function measureUsage(measured: boolean) {
+  const sent = changesHome(client.patch("/api/me/usage-measurement", { body: { measured } }));
+  if (!measured) {
+    void forgetHome();
+    readAfter(sent);
+  }
+  return sent;
+}
+
+/**
+ * Home, and whether the answer is too old to draw: a newer one has come fresh, or Home was forgotten, since it was asked
+ * for. Each read goes by itself (its headers keep it from being shared), so none waits on one that has stalled.
+ */
 async function readHome(): Promise<Answer<Me> & { readonly isOld: boolean }> {
+  await first;
   asked += 1;
   const mine = asked;
-  const answer = await client.get(HOME_PATH);
-  return { ...answer, isOld: mine < oldest };
+  const answer = await client.get(HOME_PATH, { headers: {} });
+  const isOld = mine < oldest;
+  if (answer.ok && !answer.cached && !isOld) oldest = mine;
+  return { ...answer, isOld };
 }
 
 /**
@@ -169,7 +208,7 @@ export const api = {
   customOrders: () => client.get("/api/me/custom-orders"),
   heldBookings: () => client.get("/api/me/held-bookings"),
   profile: () => client.get("/api/profile"),
-  saveAddress: (address: AddressSave) => client.patch("/api/profile/address", { body: address }),
+  saveAddress: (address: AddressSave) => changesHome(client.patch("/api/profile/address", { body: address })),
   /** One session token for every keystroke of a search, so Google bills the session and not the letters. */
   addressSuggestions: (query: string, session: string, pincode: string) =>
     client.post("/api/address/suggestions", {
@@ -178,7 +217,7 @@ export const api = {
     }),
   switchConsent: (purpose: ConsentPurpose, granted: boolean, source: ConsentScreen) =>
     client.patch("/api/consents/{purpose}", { path: { purpose }, body: { granted, source } }),
-  measureUsage: (measured: boolean) => client.patch("/api/me/usage-measurement", { body: { measured } }),
+  measureUsage,
   startNumberChange: (newMobile: string) => client.post("/api/number-change", { body: { new_mobile: newMobile } }),
   verifyNumberChange: (requestId: string, number: "old" | "new", code: string) =>
     client.post("/api/number-change/verify", { body: { request_id: requestId, number, code } }),
@@ -190,14 +229,15 @@ export const api = {
   signOutSession: (id: string) => client.delete("/api/sessions/{id}", { path: { id } }),
   signOutOthers: () => client.delete("/api/sessions/others"),
   requestDeletion: () => client.post("/api/deletion-request"),
-  answerHairQuestions: (body: Schemas["HairAnswers"]) => client.post("/api/me/hair-questions", { body }),
+  answerHairQuestions: (body: Schemas["HairAnswers"]) => changesHome(client.post("/api/me/hair-questions", { body })),
   raiseGrievance: (text: string) => client.post("/api/grievances", { body: { text } }),
   refer: () => client.get("/api/refer"),
   revokeCard: () => client.delete("/api/refer/card"),
   visits: () => client.get("/api/visits"),
   visit: (id: string) => client.get("/api/visits/{id}", { path: { id } }),
   /** The move to another day ops asked of the client, accepted: the visit moves there (ADR 0115). */
-  acceptProposedMove: (id: string) => client.post("/api/visits/{id}/proposed-move/accept", { path: { id } }),
+  acceptProposedMove: (id: string) =>
+    changesHome(client.post("/api/visits/{id}/proposed-move/accept", { path: { id } })),
   photos: () => client.get("/api/photos"),
   payments: () => client.get("/api/payments"),
   entry: (id: string) => client.get("/api/payments/{id}", { path: { id } }),
@@ -245,7 +285,7 @@ export const api = {
     client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice } }),
   /** The client's note on a visit to come, for the technician's card; the latest replaces any before it. */
   note: (visitId: string, note: string) =>
-    client.post("/api/appointments/{id}/note", { path: { id: visitId }, body: { note } }),
+    changesHome(client.post("/api/appointments/{id}/note", { path: { id: visitId }, body: { note } })),
   /** The client's dispute of the no-show's charge on a visit, once a charge (ADR 0096). */
   dispute: (visitId: string, reason: string) =>
     client.post("/api/visits/{id}/dispute", { path: { id: visitId }, body: { reason } }),
@@ -260,19 +300,21 @@ export const api = {
     client.post("/api/visits/{id}/rating", { path: { id: visitId }, body: { stars } }),
   /** The client's sign-off of a fit the technician asked them to check: signed, or what isn't right (ADR 0256). */
   signOff: (visitId: string, answer: Schemas["SignOffAnswer"]) =>
-    client.post("/api/visits/{id}/sign-off", { path: { id: visitId }, body: answer }),
+    changesHome(client.post("/api/visits/{id}/sign-off", { path: { id: visitId }, body: answer })),
   /**
    * The line on a patch we did not supply, accepted once (docs/decisions/0406-service-your-own-patch.md), with the price
    * shown beside it where the demo was changed into the service.
    */
   acceptOwnPatch: (wording: OwnPatchWording, price: number | null) =>
-    client.post("/api/me/own-patch/accept", { query: { wording, ...(price !== null && { price }) } }),
+    changesHome(client.post("/api/me/own-patch/accept", { query: { wording, ...(price !== null && { price }) } })),
   /**
    * An add-on the technician added at the visit under way, agreed to at the price shown: its payment link goes on
    * WhatsApp, and none where it is free (docs/decisions/0431-add-ons.md).
    */
   agreeToAddOn: (appointment: string, code: string, price: number) =>
-    client.post("/api/me/add-ons/{appointment}/{code}/agree", { path: { appointment, code }, query: { price } }),
+    changesHome(
+      client.post("/api/me/add-ons/{appointment}/{code}/agree", { path: { appointment, code }, query: { price } }),
+    ),
   /**
    * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
    * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
@@ -280,17 +322,17 @@ export const api = {
   payForFit: (visitId: string) => client.post("/api/visits/{id}/fit-approval/pay", { path: { id: visitId } }),
   /** Not the hair system the client wants: back to the technician to choose again together. */
   fitNotThisOne: (visitId: string) =>
-    client.post("/api/visits/{id}/fit-approval/not-this-one", { path: { id: visitId } }),
+    changesHome(client.post("/api/visits/{id}/fit-approval/not-this-one", { path: { id: visitId } })),
   /** The client's own discount code on the hair system they are approving, before they pay. */
   enterFitCode: (visitId: string, code: string) =>
-    client.post("/api/visits/{id}/fit-approval/discount-code", { path: { id: visitId }, body: { code } }),
+    changesHome(client.post("/api/visits/{id}/fit-approval/discount-code", { path: { id: visitId }, body: { code } })),
   removeFitCode: (visitId: string) =>
-    client.delete("/api/visits/{id}/fit-approval/discount-code", { path: { id: visitId } }),
+    changesHome(client.delete("/api/visits/{id}/fit-approval/discount-code", { path: { id: visitId } })),
   /** The four hair systems on sale from tomorrow, priced for the client's city, to compare. */
   packages: () => client.get("/api/packages"),
   /** The alerts under the bell, the last 30 days', newest first; opening them marks them read. */
   alerts: () => client.get("/api/me/alerts"),
-  readAlerts: () => client.post("/api/me/alerts/read"),
+  readAlerts: () => changesHome(client.post("/api/me/alerts/read")),
   /** A look WhatsApp refused, shown once: the app opened Photos for it. */
   lookShown: (id: string) => client.post("/api/photos/try-on/{id}/shown", { path: { id } }),
   /** This phone's push subscription, which the API pushes to when an alert is written. */

@@ -41,6 +41,55 @@ describe("a 401", () => {
   });
 });
 
+describe("the Home the phone keeps", () => {
+  /** How many times the phone was asked to empty it, the API answering `call` so. */
+  async function emptied(call: () => Promise<unknown>, status: number): Promise<number> {
+    const kept = { delete: vi.fn(() => Promise.resolve(true)) };
+    vi.stubGlobal("caches", kept);
+    vi.stubGlobal("window", { caches: kept });
+    answering(() => json(status, status === 200 ? {} : { error: { code: "invalid_request", request_id: "t" } }));
+    await call();
+    return kept.delete.mock.calls.length;
+  }
+  const CHANGES: Record<string, () => Promise<unknown>> = {
+    "a note": () => api.note("v", "Ring twice"),
+    "a proposed move": () => api.acceptProposedMove("v"),
+    "a fit sent back": () => api.fitNotThisOne("v"),
+    "a code put on": () => api.enterFitCode("v", "TEN"),
+    "a code taken off": () => api.removeFitCode("v"),
+    "a sign-off": () => api.signOff("v", {} as Parameters<typeof api.signOff>[1]),
+    "an add-on agreed": () => api.agreeToAddOn("a", "dye", 100),
+    "an own patch": () => api.acceptOwnPatch({} as Parameters<typeof api.acceptOwnPatch>[0], null),
+    "hair answers": () => api.answerHairQuestions({} as Parameters<typeof api.answerHairQuestions>[0]),
+    "an address": () => api.saveAddress({} as Parameters<typeof api.saveAddress>[0]),
+    "alerts read": () => api.readAlerts(),
+    "measurement on": () => api.measureUsage(true),
+  };
+
+  it.each(Object.keys(CHANGES))(
+    "is emptied by %s once the API has taken it, and not where it refused",
+    async (name) => {
+      const call = CHANGES[name] ?? (() => Promise.resolve());
+      expect(await emptied(call, 400)).toBe(0);
+      expect(await emptied(call, 200)).toBe(1);
+    },
+  );
+
+  it("is emptied as measurement is turned off, whatever the API then says", async () => {
+    expect(await emptied(() => api.measureUsage(false), 400)).toBe(1);
+  });
+
+  it.each([
+    ["a time held", () => api.hold({ type: "consultation" }, "2027-03-05", "10:00")],
+    ["an order for a booking", () => api.book("h")],
+    ["an order for a move", () => api.startMove("v", "h")],
+    ["an order for a fit", () => api.payForFit("v")],
+    ["a phone’s subscription", () => api.pushSubscribe("https://push.test/a")],
+  ])("is left by %s, which changes nothing on it", async (_, call) => {
+    expect(await emptied(call, 200)).toBe(0);
+  });
+});
+
 describe("the building search", () => {
   // Each answer spends from Google's budget, so the query goes in a POST's body, never in a link.
   it("asks by POST, with what was typed and the search’s one token in the body", async () => {

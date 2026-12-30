@@ -14,7 +14,7 @@ declare const self: ServiceWorkerGlobalScope;
 declare const MM_PRECACHE: readonly string[];
 declare const MM_VERSION: string;
 
-/** The app deletes this cache at logout and when the session has ended (apps/app/src/api.ts). */
+/** The app deletes this cache at logout, once the session has ended, and as Home changes (apps/app/src/api.ts). */
 const HOME = "mm-app-home";
 /**
  * How long Home waits on the network before the kept copy is shown. A weak
@@ -40,14 +40,28 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete(HOME));
 });
 
-/** Home from the network, and kept whenever it comes, even after the kept copy has been shown in its place. */
+/** How many times Home was asked for, and the last of them to be kept. A worker stopped since had none on its way. */
+let [asked, newest] = [0, 0];
+
+/**
+ * Home from the network, and kept whenever it comes, even after the kept copy has been shown in its place. The page
+ * waits for no keeping, which a phone with no room refuses.
+ */
 async function fetchHome(event: FetchEvent): Promise<Response> {
+  asked += 1;
+  const mine = asked;
   // Opened before Home is asked for: once the app has deleted that cache, what is put in it goes with it, so an answer
-  // from before a logout is never kept.
+  // from before a logout, or before what the client did since, is never kept.
   const cache = await caches.open(HOME).catch(() => null);
   const response = await fetch(event.request);
   if (response.status === 401) await caches.delete(HOME).catch(noop);
-  if (response.status === 200) await cache?.put(HOME_PATH, response.clone());
+  if (response.status !== 200) return response;
+  // Whole, and Home: one that stalls or breaks off half way is no answer.
+  await response.clone().json();
+  if (cache !== null && mine > newest) {
+    newest = mine;
+    event.waitUntil(cache.put(HOME_PATH, response.clone()).catch(noop));
+  }
   return response;
 }
 

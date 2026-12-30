@@ -7,7 +7,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { during } from "@maneman/web-kit/mid-act";
 import { normalisedCode } from "@rules/policy/discount-codes.ts";
 import { useEffect, useRef, useState } from "react";
-import { api, type VisitSummary } from "../api.ts";
+import { api, forgetHome, type VisitSummary } from "../api.ts";
 import { codeRefusal, loadCheckout, pay, type Paid } from "../booking/index.ts";
 import { live } from "../content.ts";
 import { usage } from "../lib/usage.ts";
@@ -77,9 +77,9 @@ async function askAndPay(
   if (answer.body.kind === "pay") {
     const outcome = await throughCheckout(answer.body.checkout);
     if (outcome !== "paid") return outcome === "failed" ? copy.failed : null;
-  } else {
-    refresh();
   }
+  await forgetHome();
+  refresh();
   usage({ name: "fit_approved" });
   onAnswered(answer.body.kind === "pay" ? "paid" : answer.body.kind);
   return null;

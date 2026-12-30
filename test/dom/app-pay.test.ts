@@ -43,6 +43,8 @@ const error = (code: string, status: number) => Response.json({ error: { code, r
 /** The API as each test has it: what starting the booking answers, and the hold as it stands now. */
 let answers: { booked: () => Response; hold: () => Response };
 
+/** How many times Home was read, for the phone to keep. */
+let homes: number;
 let events: BookingEvent[];
 let problems: (string | null)[];
 
@@ -50,8 +52,7 @@ beforeEach(() => {
   checkout.outcome = "paid";
   checkout.held = [];
   counted.mockClear();
-  events = [];
-  problems = [];
+  [events, problems, homes] = [[], [], 0];
   answers = {
     booked: () => Response.json({ hold_id: holdOf().id, checkout: ORDER }, { status: 201 }),
     hold: () => Response.json(holdOf()),
@@ -61,6 +62,10 @@ beforeEach(() => {
     contractChecked("client", (url: string, init?: RequestInit) => {
       const { pathname } = new URL(url, "https://app.maneman.test");
       if (pathname === "/api/bookings" && init?.method === "POST") return answers.booked();
+      if (pathname === "/api/me") {
+        homes += 1;
+        return error("unavailable", 503);
+      }
       if (pathname.startsWith("/api/holds/") && (init?.method ?? "GET") === "GET") return answers.hold();
       return undefined;
     }),
@@ -145,6 +150,20 @@ describe("a visit moved", () => {
     moving.to("confirmed");
     expect(counted.mock.calls).toEqual([[{ name: "visit_rescheduled" }]]);
     moving.unmount();
+  });
+
+  it("is kept in the phone’s Home once paid for and once booked, the sheet still open", async () => {
+    const booking = sheet(undefined);
+    await answered();
+    expect(homes).toBe(0);
+    booking.to("confirming");
+    booking.to("confirming");
+    await answered();
+    expect(homes).toBe(1);
+    booking.to("confirmed");
+    await answered();
+    expect(homes).toBe(2);
+    booking.unmount();
   });
 
   it("is not counted for a new visit", () => {

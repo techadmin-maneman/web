@@ -52,6 +52,8 @@ let root: Root;
 /** What was sent, "DELETE /api/number-change", and what answers the next, in order. */
 let sent: string[];
 let answers: Response[];
+/** How many times Home was read. */
+let homes: number;
 const refresh = vi.fn();
 
 const draw = async (screen: ReactElement) => {
@@ -89,11 +91,16 @@ beforeEach(() => {
   });
   window.history.replaceState(null, "");
   sent = [];
-  answers = [];
+  [answers, homes] = [[], 0];
   refresh.mockClear();
   vi.stubGlobal(
     "fetch",
     contractChecked("client", (url, init) => {
+      // Home, read again for the phone to keep.
+      if (url === "/api/me") {
+        homes += 1;
+        return refusal("unavailable", 503);
+      }
       sent.push(`${(init.method ?? "GET").toUpperCase()} ${new URL(url, "https://app.maneman.test").pathname}`);
       return answers.shift();
     }),
@@ -245,8 +252,11 @@ describe("a visit cancelled", () => {
     await press(change.cancel.accept);
     expect(question()?.textContent).toContain(change.failed);
     answers = [Response.json(terms({ ...LATE, cancelled: true }), { status: 202 })];
+    expect(homes).toBe(0);
     await press(change.cancel.accept);
     expect(document.querySelector("[role=status]")?.textContent).toContain("isn’t refunded");
+    // The phone keeps Home as it is now, though the sheet is still open over the old one.
+    expect(homes).toBe(1);
     await press(change.cancel.close);
     expect(onClose).toHaveBeenCalledExactlyOnceWith("cancelled");
   });

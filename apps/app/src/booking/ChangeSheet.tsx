@@ -13,7 +13,7 @@ import { Sheet } from "@maneman/ui/Sheet";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, type BookableType, type CancelTerms, type Me, type MoveTerms } from "../api.ts";
+import { api, keepHomeAnew, type BookableType, type CancelTerms, type Me, type MoveTerms } from "../api.ts";
 import { booking, change, states } from "../content.ts";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { usage } from "../lib/usage.ts";
@@ -133,7 +133,11 @@ const stepOfRefusal = (code: string, what: "move" | "cancel"): Step =>
 /** Cancels the visit, as the terms shown gave notice; one cancelled is counted. */
 async function cancelVisit(id: string, notice: CancelTerms["notice"]) {
   const answer = await api.cancel(id, notice);
-  if (answer.ok) usage({ name: "visit_cancelled" });
+  if (answer.ok) {
+    usage({ name: "visit_cancelled" });
+    // Home is read again as the sheet closes, which the app may be closed before.
+    void keepHomeAnew();
+  }
   return answer;
 }
 
