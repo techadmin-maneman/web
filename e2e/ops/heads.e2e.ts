@@ -3,6 +3,7 @@
 // title broken and nothing of its head past the screen's side.
 
 import type { Page } from "@playwright/test";
+import * as opsCopy from "../../apps/ops/src/content.ts";
 import { SECTIONS, SETTINGS_PAGES } from "../../apps/ops/src/route.ts";
 import { expect, test } from "../support.ts";
 import { madeId, makeUp } from "./made-up.ts";
@@ -76,4 +77,33 @@ for (const path of PATHS)
       (await onAPhone(page)).filter((fault) => !RECORDS.includes(path) || !broken(fault)),
       "at 320 px, twice the text",
     ).toEqual([]);
+  });
+
+/** Pages whose one button has just the room for its words on a line, and the phone it has it on. */
+const ONE_LINE_BUTTONS = [
+  { path: "/suppliers", width: 390 },
+  { path: "/items", width: 412 },
+  { path: "/settings/partners", width: 390 },
+  { path: "/settings/flows", width: 360 },
+];
+
+for (const { path, width } of ONE_LINE_BUTTONS)
+  test(`${path} keeps its button's words on one line at ${String(width)} px, as near the search as the account`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime("2026-12-23T06:00:00.000Z");
+    await page.setViewportSize({ width, height: 844 });
+    await makeUp(page);
+    await page.goto(path);
+    const head = page.getByRole("heading", { level: 1 }).locator("xpath=../../..");
+    const search = page.getByRole("main").getByRole("button", { name: opsCopy.shell.search });
+    await expect(search).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const button = head.locator("button").filter({ hasText: /\w/, visible: true }).first();
+    await expect(button).toBeVisible();
+    const act = await button.boundingBox();
+    const beside = await search.boundingBox();
+    if (act === null || beside === null) throw new Error("the head is not drawn");
+    expect(act.height).toBe(48);
+    expect(beside.x - (act.x + act.width)).toBeCloseTo(8, 0);
   });

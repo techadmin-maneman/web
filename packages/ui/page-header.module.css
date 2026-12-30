@@ -111,10 +111,9 @@
     color: var(--ui-text-muted);
   }
 
-  /* An address or an e-mail longer than the line breaks rather than run past it. */
   .under > * {
     max-width: 100%;
-    overflow-wrap: anywhere;
+    overflow-wrap: anywhere; /* an address or an e-mail breaks rather than run past the line */
   }
 
   /* The page's figures: at a desk beside its title, on its baseline, and beneath it where the line has no room for them;
@@ -142,10 +141,9 @@
       /* What its longest word takes at the smallest the title is set, with a mark before it, past the room the line has
          left: any at all, and the title's line is the one beneath what stands at the right, and the whole of it. */
       --local-past: calc(
-        (var(--local-letters) * 0.58 * var(--local-least) + var(--local-mark) + var(--page-head-held) - 100cqi) * 999
+        (var(--local-letters) * 0.58 * var(--local-min) + var(--local-mark, 0px) + var(--page-head-held) - 100cqi) * 999
       );
-      --local-least: var(--fs-18);
-      --local-mark: 0px;
+      --local-min: var(--fs-18);
       --local-taken: clamp(0px, var(--local-past), var(--page-head-held));
       --local-beneath: clamp(0px, var(--local-past), min(var(--page-head-held), var(--touch) + var(--sp-4)));
       --page-head-right: calc(var(--page-head-held) - var(--local-taken));
@@ -160,9 +158,8 @@
       --local-mark: var(--sp-56);
     }
 
-    /* A number goes smaller instead. */
     .row:has(.number) {
-      --local-least: 0px;
+      --local-min: 0px; /* a number goes smaller instead */
     }
 
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) {
@@ -172,21 +169,22 @@
     /* The action's words stand on one line where the title keeps room for its longest word beside them, and on two
        where it would not. */
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead {
-      flex: 1 1 calc(var(--fs-16) * 7);
+      flex: 1 1 calc(var(--fs-16) * 6.75);
     }
 
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead:has(> :not(.heading)) {
-      flex-basis: calc(var(--fs-16) * 10);
+      flex-basis: calc(var(--fs-16) * 9.75);
     }
 
     /* A way back is narrower than initials, so the action beside it keeps its line. */
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .lead:has(> a):not(:has(.long)) {
-      flex-basis: calc(var(--fs-16) * 7.5);
+      flex-basis: calc(var(--fs-16) * 7.25);
     }
 
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) > .actions {
       flex: 0 100 auto;
       min-width: min-content;
+      margin-right: max(var(--sp-8) * -1, var(--page-head-right) * -1); /* as near the search as the account is */
     }
 
     /* The title takes what the action leaves of its line; its figures and facts, beneath, run on under what stands at
