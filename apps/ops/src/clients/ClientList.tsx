@@ -12,7 +12,16 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { columnWidth, FIGURE, RowHead, rowRule, type RuleTone, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  CellDetail,
+  columnWidth,
+  FIGURE,
+  RowHead,
+  rowRule,
+  type RuleTone,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -30,10 +39,10 @@ import { clients, tasks } from "../content.ts";
 import { useCity } from "../lib/city.ts";
 import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
+import { RowEnd } from "../lib/RowEnd.tsx";
 import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./client-list.module.css";
 import { ClientFilters } from "./ClientFilters.tsx";
 import { OwnPatchList } from "./OwnPatchList.tsx";
@@ -87,15 +96,18 @@ function Narrow({
   );
 }
 
-/** Their next visit, "Thu 24 Sep, 10:30 am"; under way, once one has begun; overdue, past its day; or none booked. */
-function nextVisitOf(client: Listed["clients"][number], today: string): ReactNode {
+/**
+ * Their next visit, "Thu 24 Sep, 10:30 am"; under way, once one has begun; overdue, past its day; or none booked.
+ * `parts` where its time may go beneath its day, as at a phone row's end.
+ */
+function nextVisitOf(client: Listed["clients"][number], today: string, parts = false): ReactNode {
   if (client.under_way) return copy.underWay;
   if (client.next_visit === null) return <NoValue />;
   const day = indiaDate(client.next_visit);
   if (day < today) return copy.overdue(plainDay(day));
   // A day in another year says it, and is the longer for it: its time goes beneath where the column is short.
   const [on, at] = [keptWhole(`${plainDay(day)},`), keptWhole(clockOf(client.next_visit))];
-  return day.slice(0, 4) === today.slice(0, 4) ? `${on}\u00a0${at}` : `${on} ${at}`;
+  return !parts && day.slice(0, 4) === today.slice(0, 4) ? `${on}\u00a0${at}` : `${on} ${at}`;
 }
 
 /** The task waiting longest on a client, by when it falls due, from the board the navigation reads. */
@@ -126,7 +138,7 @@ function Stage({ client }: { client: Listed["clients"][number] }) {
   return (
     <>
       <Badge tone={STATE_TONES.stage[client.stage]}>{clients.stages[client.stage]}</Badge>
-      {client.package !== null && <span className={typeLook("secondary", styles.listPackage)}>{client.package}</span>}
+      {client.package !== null && <CellDetail>{client.package}</CellDetail>}
     </>
   );
 }
@@ -162,9 +174,9 @@ function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
             title={calledOf(client.name, client.mobile)}
             meta={dotted(stageOf(client), client.city)}
             end={
-              <span className={styles.listEnd}>
-                {need === undefined ? nextVisitOf(client, todayInIndia(now.getTime())) : tasks.groups[need.group]}
-              </span>
+              <RowEnd>
+                {need === undefined ? nextVisitOf(client, todayInIndia(now.getTime()), true) : tasks.groups[need.group]}
+              </RowEnd>
             }
             endTone={endToneOf(rule, need)}
             rule={rule}
@@ -204,7 +216,7 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
             <th scope="col" className={columnWidth("state")}>
               {copy.needs}
             </th>
-            <th scope="col" className={classes(FIGURE, styles.listPaid)}>
+            <th scope="col" className={classes(FIGURE, columnWidth("amount"))}>
               {clients.glance.paid}
             </th>
           </tr>

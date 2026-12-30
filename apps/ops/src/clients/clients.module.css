@@ -88,35 +88,6 @@
   padding-top: var(--sp-20);
 }
 
-/* ---- Finding a client: the matches -------------------------------------- */
-
-.foundList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.foundRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-16);
-  min-height: var(--ops-row);
-  padding: var(--sp-8) var(--row-inset);
-}
-
-.foundRow + .foundRow {
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
-/* More clients match than are listed: ruled off under the last. */
-.foundMore {
-  margin: 0;
-  padding: var(--sp-16) var(--row-inset) 0;
-  border-top: var(--hairline) solid var(--ui-line);
-  color: var(--ui-text-muted);
-}
-
 /* ---- The clients opened this session: a card each, six to a row, scrolling sideways where six do not fit ---- */
 
 .recent {
@@ -182,17 +153,6 @@
 .recentNumber {
   white-space: nowrap;
   color: inherit;
-}
-
-.foundWho {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.foundMobile {
-  color: var(--ui-text-muted);
-  white-space: nowrap;
 }
 
 /* ---- Visits and Payments: tables in the client page's style -------------- */

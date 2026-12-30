@@ -11,31 +11,7 @@
   flex-shrink: 0;
 }
 
-/* The package a client is on, beneath where they stand. */
-.listPackage {
-  display: block;
-  margin-top: var(--sp-2);
-}
-
 /* A visit in another year may say its time beneath its day (ClientList.tsx's nextVisitOf). */
 .nextVisit {
   white-space: normal;
-}
-
-/* What they have paid, as wide as an amount. */
-.listPaid {
-  width: var(--ops-column-wide);
-}
-
-/* On a phone, what waits for a client or when they are next seen, on two lines rather than crowding their name. */
-.listEnd {
-  display: block;
-  max-width: calc(var(--sp-48) * 2);
-  white-space: normal;
-  text-wrap: balance;
-}
-
-/* A day a service or a visit was due, gone by. */
-.late {
-  color: var(--status-error);
 }
