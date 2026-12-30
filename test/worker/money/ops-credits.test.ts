@@ -2,6 +2,7 @@
 // NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
+import { wroteSomething } from "../basics.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { creditBalance, grantCredits } from "../../../src/domain/money/credits.ts";
@@ -10,12 +11,34 @@ import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } fro
 const PERSON = "11111111-1111-4111-8111-111111111111";
 let ops: App;
 
-const adjust = (body: object, personId = PERSON, headers: Record<string, string> = {}) =>
-  request(ops, `/api/clients/${personId}/credits`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: "https://maneman.test", ...headers },
-    body: JSON.stringify(body),
-  });
+const adjust = (body: object, personId = PERSON, headers: Record<string, string> = {}, bindings: object = {}) =>
+  request(
+    ops,
+    `/api/clients/${personId}/credits`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://maneman.test", ...headers },
+      body: JSON.stringify(body),
+    },
+    bindings,
+  );
+
+/** The database, whose credits cannot be read once a change to them is written. */
+function unreadAfterWrite(): D1Database {
+  let isWritten = false;
+  const db: Pick<D1Database, "prepare" | "batch"> = {
+    prepare: (sql) => {
+      if (isWritten && sql.includes("credit_ledger")) throw new Error("D1_ERROR: Network connection lost.");
+      return env.DB.prepare(sql);
+    },
+    batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
+      const results = await env.DB.batch<T>(statements);
+      isWritten ||= wroteSomething(results);
+      return results;
+    },
+  };
+  return db as D1Database;
+}
 
 beforeEach(async () => {
   await markDatabase();
@@ -41,6 +64,14 @@ describe("a console write sent again under its key", () => {
     // The same key with something else sent is refused, and makes nothing.
     const other = await adjust({ visits: 5, reason: "goodwill" }, PERSON, key);
     expect(other.status).toBe(422);
+    expect((await creditBalance(env.DB, PERSON, NOW)).visits).toBe(2);
+  });
+
+  it("keeps its key where the change was made and the balance not read, so it is made once", async () => {
+    const key = { "Idempotency-Key": "submit-5c0e9b13" };
+    const first = await adjust({ visits: 2, reason: "goodwill" }, PERSON, key, { DB: unreadAfterWrite() });
+    const again = await adjust({ visits: 2, reason: "goodwill" }, PERSON, key);
+    expect([first.status, again.status]).toEqual([204, 204]);
     expect((await creditBalance(env.DB, PERSON, NOW)).visits).toBe(2);
   });
 
