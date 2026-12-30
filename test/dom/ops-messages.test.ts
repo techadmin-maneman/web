@@ -536,11 +536,8 @@ describe("the Messages page", () => {
     expect(question()).toBeNull();
   });
 
-  it("says in the question why a remedy could not be decided, and reads the list again once it has gone", async () => {
-    // A write in a test before is read again 250 ms later (packages/ui/useLoad.ts), and nothing on the page says when.
-    await new Promise((landed) => setTimeout(landed, 300));
+  it("says in the question why a remedy could not be decided, and takes no word of it on No", async () => {
     await showSettings();
-    const reads = () => asked.filter((path) => path === "/api/remedies").length;
     const decline = decidesVisits(false, AWAITING.visits);
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
@@ -551,13 +548,9 @@ describe("the Messages page", () => {
     decided = () => Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
     await pressIn(question(), decline);
     expect(said()).toEqual([copy.remedy.errors.not_found]);
-    expect(reads()).toBe(1);
     await pressIn(question(), DISMISS.cancel);
-    await act(() =>
-      vi.waitFor(() => {
-        expect(reads()).toBe(2);
-      }),
-    );
+    expect(question()).toBeNull();
+    expect(said()).toEqual([]);
   });
 
   it("shows the client beside the chat, with the ways into their page", async () => {

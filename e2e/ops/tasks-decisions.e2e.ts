@@ -7,6 +7,8 @@ import { detail, keptBoard, kindsListed, NO_ALERTS, open, PLAIN, row } from "./t
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { LEAVE_KINDS } from "../../apps/ops/src/content/leave-kinds.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { decidesVisits } from "../../apps/ops/src/content/common.ts";
+import { yesTo } from "./question.ts";
 import { standLevel } from "./stand-level.ts";
 
 // A technician's ask for leave from their phone, decided from its drawer: Approve records the leave.
@@ -125,6 +127,8 @@ test("approves a remedy past the limit from its drawer, with no way to Settings"
   const yes = drawer.getByRole("button", { name: opsCopy.tasks.remedy.approve });
   await standLevel(yes, drawer.getByRole("button", { name: opsCopy.tasks.remedy.decline }));
   await yes.click();
+  const visits = decidesVisits(true, 2);
+  await yesTo(page, { title: `${visits}?`, yes: visits }).click();
   await expect.poll(() => approved).toEqual([expect.stringContaining(`/api/remedies/${id}/approve`)]);
 });
 

@@ -5,9 +5,11 @@ import { changedBy, CLIENT, fails, json, keeping, NEW_RECORD, RECORD, type Call,
 import { gate } from "./book-visit-fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import { between } from "./period.ts";
+import { yesTo } from "./question.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
-import { DISMISS, tables } from "../../packages/ui/words.ts";
+import { tables } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { askLink, askRefund } from "../../apps/ops/src/content/common.ts";
 import { ledger } from "../../apps/ops/src/content/ledger.ts";
 import { saveIn } from "./form-drawer.ts";
 import { spokenOn } from "./spoken.ts";
@@ -406,6 +408,8 @@ const READY = {
   },
 };
 
+const sendsIt = (page: Page) => yesTo(page, askLink("Rs. 9,000"));
+
 /** The drawer that sends an advance link, opened from the Payment links panel's head. */
 async function advanceForm(page: Page) {
   const panel = page.getByRole("region", { name: opsCopy.clients.links.title });
@@ -451,6 +455,7 @@ test("sends an advance link for the share Settings give, and lists it as unpaid"
 
   const asked = page.waitForRequest((request) => request.url().endsWith("/advance-link"));
   await form.getByRole("button", { name: advanceCopy.send }).click();
+  await sendsIt(page).click();
   expect((await asked).postData()).toBeNull();
   await expect(form).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: advanceCopy.sent })).toBeVisible();
@@ -477,6 +482,7 @@ test("says why no advance link can be sent, and keeps the drawer open on a refus
   });
   const raced = await advanceForm(page);
   await raced.getByRole("button", { name: advanceCopy.send }).click();
+  await sendsIt(page).click();
   await expect(raced).toContainText(advanceCopy.refused.open);
   await expect(raced.getByRole("button", { name: advanceCopy.send })).toBeDisabled();
 
@@ -487,6 +493,7 @@ test("says why no advance link can be sent, and keeps the drawer open on a refus
   });
   const unpriced = await advanceForm(page);
   await unpriced.getByRole("button", { name: advanceCopy.send }).click();
+  await sendsIt(page).click();
   await expect(unpriced).toContainText(advanceCopy.refused.unpriced);
   await expect(unpriced).not.toContainText(advanceCopy.rows.price);
   await expect(unpriced.getByRole("button", { name: advanceCopy.send })).toBeDisabled();
@@ -497,6 +504,7 @@ test("says why no advance link can be sent, and keeps the drawer open on a refus
   });
   const down = await advanceForm(page);
   await down.getByRole("button", { name: advanceCopy.send }).click();
+  await sendsIt(page).click();
   await expect(down).toContainText(advanceCopy.errors.unavailable);
 });
 
@@ -538,7 +546,10 @@ test("refunds an advance in full, with no amount to type", async ({ page }) => {
   await expect(drawer).toContainText(`${copy.refundInFullLabel}${copy.refundInFull}`);
   await expect(drawer.getByRole("spinbutton")).toHaveCount(0);
   await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Chose not to go ahead");
-  await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 9,000") }).click();
+  const question = askRefund("Rs. 9,000", CLIENT.name);
+  await drawer.getByRole("button", { name: question.yes }).click();
+  expect(sent).toEqual([]);
+  await yesTo(page, question).click();
   await expect(spokenOn(page)).toHaveText(copy.refundAsked("Rs. 9,000"));
   await expect(payment).toContainText(copy.refundAsked("Rs. 9,000"));
   await expect(page.getByRole("heading", { name: copy.title, exact: true })).toBeFocused();
@@ -563,7 +574,9 @@ test("refuses a refund where another was sent since its drawer opened, and shows
   const drawer = page.getByRole("dialog", { name: copy.refundLabel("Rs. 2,360") });
   await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Visit cut short");
   await drawer.getByRole("spinbutton", { name: copy.refundAmount }).fill("500");
-  await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 500") }).click();
+  const question = askRefund("Rs. 500", CLIENT.name);
+  await drawer.getByRole("button", { name: question.yes }).click();
+  await yesTo(page, question).click();
   await expect(page.getByRole("main").getByText(copy.refundErrors.terms_changed)).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(payment.getByRole("button", { name: copy.refundLabel("Rs. 2,000") })).toBeVisible();
@@ -589,18 +602,26 @@ test("sends a refund again, once Razorpay would not make one, from a drawer open
   const send = async () => {
     await payment.getByRole("button", { name: copy.refundLabel("Rs. 2,360") }).click();
     await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Visit cut short");
-    await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 2,360") }).click();
+    const question = askRefund("Rs. 2,360", CLIENT.name);
+    await drawer.getByRole("button", { name: question.yes }).click();
+    await yesTo(page, question).click();
   };
   await send();
   await expect(drawer.getByText(copy.refundErrors.unavailable)).toBeVisible();
   const read = page.waitForResponse((answer) => new URL(answer.url()).pathname === `/api/clients/${CLIENT.id}`);
-  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
+  await drawer.getByRole("button", { name: opsCopy.CLOSE }).click();
   await read;
   await send();
   await expect(spokenOn(page)).toHaveText(copy.refundAsked("Rs. 2,360"));
   await expect(payment).toContainText(copy.refundAsked("Rs. 2,360"));
   expect(sent.map(({ seen }) => seen)).toEqual([paid?.refunds, refunds]);
 });
+
+/** The question's button, once free visits are to be added or taken off. */
+const adjusts = (page: Page, visits: number) => {
+  const yes = opsCopy.clients.credits.adjusts(visits);
+  return yesTo(page, { title: `${yes}?`, yes });
+};
 
 /** The form that changes a client's free service visits, opened from their panel. */
 async function creditForm(page: Page) {
@@ -637,6 +658,7 @@ test("puts a client’s credits right, with the reason, and shows the balance it
   await credits.getByRole("radio", { name: "Correction" }).check();
   const sent = page.waitForRequest((request) => request.url().endsWith("/credits") && request.method() === "POST");
   await save.click();
+  await adjusts(page, -1).click();
   expect((await sent).postDataJSON()).toEqual({ visits: -1, reason: "correction" });
 
   // The drawer closes once saved, and the section says what the change left them with.
@@ -662,13 +684,14 @@ test("keeps the credits' drawer open until a change is answered", async ({ page 
   const cross = credits.getByRole("button", { name: opsCopy.CLOSE });
   await expect(cross).toBeVisible();
   await credits.getByLabel(opsCopy.clients.credits.change).press("Enter");
+  await adjusts(page, 1).click();
   await expect(cross).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(credits).toBeVisible();
   released.open();
   await expect(cross).toBeVisible();
-  await expect(credits.getByLabel(opsCopy.clients.credits.change)).toBeFocused();
+  await expect(credits.getByRole("alert")).toBeVisible();
 });
 
 test("takes no change of nought, or of more than twelve visits either way", async ({ page }) => {
@@ -695,6 +718,7 @@ test("says so when the API would take away more than the client holds", async ({
   await credits.getByLabel(opsCopy.clients.credits.change).fill("-5");
   await credits.getByRole("radio", { name: "Correction" }).check();
   await credits.getByRole("button", { name: opsCopy.clients.credits.save }).click();
+  await adjusts(page, -5).click();
   await expect(credits.getByRole("alert")).toContainText(/^Add up to 12, or remove up to\s\d+\.$/);
 });
 

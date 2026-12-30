@@ -2,10 +2,9 @@
 // Settings' list and from the task's drawer.
 
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { dataChanged } from "@maneman/ui/useLoad";
-import { errorText } from "@maneman/web-kit/refusal";
 import { api } from "../api.ts";
 import { decidesVisits } from "../content/common.ts";
+import { refusalOf } from "./ask.ts";
 
 export function AskRemedy(props: {
   readonly id: string;
@@ -15,18 +14,12 @@ export function AskRemedy(props: {
   readonly onDone: () => void;
   readonly onNo: () => void;
 }) {
-  const { id, visits, approve, onNo } = props;
-  const decide = async () => {
-    const answer = await api.decideRemedy(id, approve);
-    if (answer.ok) {
-      props.onDone();
-      return null;
-    }
-    // Decided by someone else: the page is read again once the question, which says so, is closed.
-    if (answer.code === "not_found") dataChanged();
-    return errorText(props.errors, answer);
+  const { id, approve } = props;
+  const asked = {
+    yes: decidesVisits(approve, props.visits),
+    onYes: () => refusalOf(props.errors, api.decideRemedy(id, approve), props.onDone),
+    onNo: props.onNo,
   };
-  const asked = { yes: decidesVisits(approve, visits), onYes: decide, onNo };
   return approve ? (
     <ConfirmSheet act="free-visits.approve" {...asked} />
   ) : (
