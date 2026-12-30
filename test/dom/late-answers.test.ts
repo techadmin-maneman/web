@@ -182,7 +182,9 @@ it("leaves Help open as a code asked for before it is sent", async () => {
 });
 
 it("keeps a technician at the number they went back to change as a code comes for the one before", async () => {
-  await show(createElement(SignIn, { why: "signed_out" as never, onSignedIn: () => Promise.resolve() }));
+  await show(
+    createElement(SignIn, { why: "signed_out" as never, noNetwork: false, onSignedIn: () => Promise.resolve() }),
+  );
   type(page.querySelector("input"), "9800000001");
   await press(page.querySelector<HTMLElement>("button[type=submit]"));
   await answer("auth/otp", sent(TECH_CODE));

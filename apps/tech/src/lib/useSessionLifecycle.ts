@@ -84,6 +84,19 @@ function useAskAgain(unsaid: number, check: () => Promise<void>): void {
   }, [unsaid, check]);
 }
 
+/**
+ * Asks the API to end the session, which it alone can: until it has, wiping the phone would only lose what it has not
+ * sent. An answer lost on the way may have ended it all the same, so who is signed in is asked once. A 401 to either
+ * means it is over.
+ */
+async function isOver(): Promise<boolean> {
+  const answer = await api.logout();
+  if (answer.ok || answer.status === 401) return true;
+  if (answer.code !== "offline") return false;
+  const who = await api.me();
+  return !who.ok && who.status === 401;
+}
+
 export function useSessionLifecycle(): Lifecycle {
   const [state, setState] = useState<SessionState>({ kind: "checking" });
   const [keeping, setKeeping] = useState<Keeping>("asking");
@@ -172,14 +185,9 @@ export function useSessionLifecycle(): Lifecycle {
     void check();
   }, [check]);
 
-  /**
-   * Only the API can end the session. With no answer from it the session is
-   * still open, and wiping the phone would only lose what it has not sent.
-   * A 401 means it had already ended, and `end` has begun.
-   */
   const signOut = useCallback(async (): Promise<SignOut> => {
-    const answer = await api.logout();
-    if (!answer.ok && answer.status !== 401) return "still-signed-in";
+    if (!navigator.onLine) return "still-signed-in";
+    if (!(await isOver())) return "not-known";
     await end(null);
     return "signed-out";
   }, [end]);

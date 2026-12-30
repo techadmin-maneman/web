@@ -70,6 +70,7 @@ const ACTS_ALONE: Readonly<Record<string, string>> = {
 };
 /** And of the technician app: what two of them send goes through its client, where it waits, or is the SOS's. */
 const TECH_ACTS_ALONE: Readonly<Record<string, string>> = {
+  "apps/tech/src/lib/after-sheet.ts": "gives a heading the focus as a sheet goes",
   "apps/tech/src/frame/Safety.tsx": "says that an SOS is slow to go",
   "apps/tech/src/frame/SharePosition.tsx": "sends where the technician is, for their open SOS",
   "apps/tech/src/job/CheckIn.tsx": "opens the check-in at its time",
@@ -80,7 +81,7 @@ const TECH_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/tech/src/lib/useSessionLifecycle.ts": "reads who is signed in",
   "apps/tech/src/lib/useSignedIn.ts": "fetches the code of the other screens",
   "apps/tech/src/lib/where.ts": "stops waiting for the phone's position",
-  "apps/tech/src/login/SignIn.tsx": "checks a number typed",
+  "apps/tech/src/session.ts": "asks the phone whether it has a network",
   "apps/tech/src/steps/Consumables.tsx": "takes a count typed",
   "apps/tech/src/steps/FitApproval.tsx": "reads the client's answer",
   "apps/tech/src/steps/NextServiceIn.tsx": "takes a number typed",
@@ -106,14 +107,8 @@ const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
 const MARKS_LEAVING = ["CancelButton", "ConfirmSheet", "PanelHead", "ScreenHead", "Sheet", "drawer-inside"].map(
   (part) => `packages/ui/${part}.tsx`,
 );
-/** The technician's ways to the SOS: out of the camera, a step or a card to the visit's page, and "I'm safe". */
-const LEAVES_TO_SOS = [
-  "camera/CaptureScreen",
-  "frame/CardFrame",
-  "frame/JobFailed",
-  "frame/Safety",
-  "steps/StepFrame",
-].map((part) => `apps/tech/src/${part}.tsx`);
+/** The technician's ways to the SOS the shared head does not draw: out of the camera, and "I'm safe". */
+const LEAVES_TO_SOS = ["camera/CaptureScreen", "frame/Safety"].map((part) => `apps/tech/src/${part}.tsx`);
 const ASKS_TO_LEAVE = ["apps/ops/src/lib/Unsaved.tsx", "packages/ui/leave-first.tsx"];
 
 /** What the console puts back in a way of its own, and two with a button named Undo in the page itself. */

@@ -27,10 +27,7 @@ export const signIn = localised({
     unknown: "That didn’t go through. Try again.",
   },
   attemptsLeft: (left: number) => `That code didn’t match. ${String(left)} ${left === 1 ? "try" : "tries"} left.`,
-  sendCode: "Get code",
-  // The brief: a disabled button always shows one helper line.
-  numberHelper: "Type your number to continue",
-  codeHelper: "Type the code to continue",
+  sendCode: "Send code on WhatsApp",
   /** "Code sent to +91 98110 00000", beneath the title once the code is out. */
   codeSent: (number: string) => `Code sent to ${number}`,
   // The Prototype draws no way back from a code sent to the wrong number, or one that never came.

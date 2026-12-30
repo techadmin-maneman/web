@@ -74,7 +74,7 @@ export function App() {
           <Unsaved />
           <UnsentSos technician={null} />
           <main className={styles.out}>
-            <SignIn why={state.why} onSignedIn={check} />
+            <SignIn why={state.why} noNetwork={noNetwork} onSignedIn={check} />
           </main>
         </>
       );

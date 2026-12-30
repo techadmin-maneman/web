@@ -291,6 +291,50 @@ describe("the phone, once someone signs in", () => {
     hook.unmount();
   });
 
+  // The answer to the sign-out is lost on the way: who is signed in is asked once, and only a 401 says it is over.
+  it.each([
+    { says: "nobody", me: 401, came: "signed-out" },
+    { says: "still them", me: 200, came: "not-known" },
+    { says: "nothing either", me: null, came: "not-known" },
+  ])("a sign-out nobody answered, and then $says, is $came", async ({ me, came }) => {
+    await keepMe(IMRAN);
+    apiSays(IMRAN);
+    const hook = renderHook(useSessionLifecycle);
+    await vi.waitFor(() => {
+      expect(hook.current().state.kind).toBe("in");
+    });
+    const refused = { error: { code: "session_required", request_id: "over-1", fields: [] } };
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("tech", (url: string) => {
+        if (me === null || !url.endsWith("/tech/me")) return Promise.reject(new TypeError("Failed to fetch"));
+        return Promise.resolve(me === 401 ? Response.json(refused, { status: 401 }) : Response.json(IMRAN));
+      }),
+    );
+    await act(async () => {
+      expect(await hook.current().signOut()).toBe(came);
+    });
+    expect(hook.current().state.kind).toBe(came === "signed-out" ? "out" : "in");
+    hook.unmount();
+  });
+
+  it("with no network sends nothing, and leaves them signed in", async () => {
+    await keepMe(IMRAN);
+    const writes = apiSays(IMRAN);
+    const hook = renderHook(useSessionLifecycle);
+    await vi.waitFor(() => {
+      expect(hook.current().state.kind).toBe("in");
+    });
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const asked = vi.spyOn(globalThis, "fetch");
+    await act(async () => {
+      expect(await hook.current().signOut()).toBe("still-signed-in");
+    });
+    expect(asked).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+    hook.unmount();
+  });
+
   it("is signing out only until it has been wiped", async () => {
     await keepMe(IMRAN);
     expect(await leaveSignedOut(null)).toBe(false);

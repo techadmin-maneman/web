@@ -165,7 +165,7 @@ describe("the phone’s store answering again after it had stopped", () => {
       throw new DOMException("the store is gone", "UnknownError");
     });
     const hook = renderHook(() => {
-      useReplayTriggers(true, () => Promise.resolve());
+      useReplayTriggers({ online: true, noNetwork: false, check: () => Promise.resolve() });
     });
     await queue("start", "a", null);
     await act(() => expect(replay()).rejects.toThrow("gone"));
@@ -211,7 +211,7 @@ describe("the phone’s store answering again after it had stopped", () => {
         throw new DOMException("the store is gone", "UnknownError");
       });
     const hook = renderHook(() => {
-      useReplayTriggers(true, () => Promise.resolve());
+      useReplayTriggers({ online: true, noNetwork: false, check: () => Promise.resolve() });
     });
     await act(() => expect(replay()).rejects.toThrow("gone"));
     await turnsAfter(0);
@@ -249,7 +249,7 @@ describe("the phone’s store answering again after it had stopped", () => {
     refusing("put");
     refusing("delete");
     const hook = renderHook(() => {
-      useReplayTriggers(true, () => Promise.resolve());
+      useReplayTriggers({ online: true, noNetwork: false, check: () => Promise.resolve() });
       return useOutboxSubscription();
     });
     await act(() => expect(replay()).rejects.toThrow("gone"));

@@ -12,11 +12,11 @@ import { onReach, type Me } from "./api.ts";
 export type Out = "fresh" | "ended" | "revoked" | "switched-off" | "work-kept";
 
 /**
- * How a sign-out went. Only the API can end the session, so with no signal it
- * stays open, and the phone keeps everything it holds rather than wipe itself
- * and come back signed in the moment the signal does.
+ * How a sign-out went. Only the API can end the session. With no network nothing is sent, so it stays open, and the
+ * phone keeps everything it holds rather than wipe itself and come back signed in the moment the signal does. One sent
+ * that nothing says the end of is not known: it never says they are signed in where it does not know.
  */
-export type SignOut = "signed-out" | "still-signed-in";
+export type SignOut = "signed-out" | "still-signed-in" | "not-known";
 
 export interface Session {
   readonly me: Me;

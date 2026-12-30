@@ -27,7 +27,7 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
     });
   if (slips.length === 0) return <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>;
   return (
-    <ListRows className={styles.rows} label={copy.title}>
+    <ListRows label={copy.title}>
       {slips.map((slip) => {
         const month = sayNow(fullMonth(slip.month));
         return (

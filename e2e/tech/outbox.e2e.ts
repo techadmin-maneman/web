@@ -629,9 +629,9 @@ test("asks before a sign-out would lose unsent work, keeps it on Cancel, and sig
   await expect(page.getByRole("dialog")).toContainText(techCopy.me.sheet.lost(1));
   expect(await axeViolations(page)).toEqual([]);
 
-  // With no signal the API cannot end the session, so the phone wipes nothing and says so.
+  // The answer never comes, so nothing says the session ended: the phone wipes nothing, and says it did not go through.
   await page.getByRole("dialog").getByRole("button", { name: techCopy.me.signOut, exact: true }).click();
-  await expect(page.getByText(techCopy.leaving.stayed)).toBeVisible();
+  await expect(page.getByText(techCopy.signIn.errors.unknown)).toBeVisible();
   expect(await heldOnPhone(page)).toMatchObject({ outbox: 1 });
 
   // Signal again: Cancel keeps the work, which sends itself the next time the app comes to the front, and only then

@@ -201,7 +201,7 @@ test("a number pasted with +91 or 0 in front becomes its own ten digits, and the
   expect(fake.codesSent).toEqual(["9811000000"]);
 });
 
-test("a number one digit short, or not a mobile, says why Send stays off once the field is left", async ({ page }) => {
+test("a number one digit short, or not a mobile, is marked by a press, and sends nothing", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.signedIn = false;
   await page.goto("/");
@@ -211,9 +211,10 @@ test("a number one digit short, or not a mobile, says why Send stays off once th
   for (const typed of ["981100000", "5123456789"]) {
     await number.fill(typed);
     await expect(page.getByRole("alert")).toHaveCount(0);
-    await number.blur();
+    await send.click();
+    await expect(number).toBeFocused();
     await expect(page.getByRole("alert")).toHaveText(techCopy.signIn.mobileError);
-    await expect(send).toBeDisabled();
+    await expect(number).toHaveAttribute("aria-invalid", "true");
   }
   await number.fill("9811000000");
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -339,29 +340,45 @@ test("sends a code once: Sign in waits once the sixth digit has signed in", asyn
   expect(await signIn.evaluate((each) => (each as HTMLButtonElement).disabled)).toBe(false);
 });
 
-test("the sign-in's action says what it waits for while it cannot be tapped, and nothing once it can", async ({
+test("a code too short sends nothing: its boxes are marked and take the focus, until one is typed in", async ({
   page,
 }) => {
   const fake = await fakeTech(page);
   fake.signedIn = false;
   await page.goto("/");
-
-  const send = page.getByRole("button", { name: techCopy.signIn.sendCode });
-  await expect(send).toBeDisabled();
-  await expect(send).toHaveAccessibleDescription(techCopy.signIn.numberHelper);
   await page.getByRole("textbox", { name: techCopy.signIn.mobileLabel }).fill("9811000000");
-  await expect(send).toBeEnabled();
-  await expect(page.getByText(techCopy.signIn.numberHelper)).toHaveCount(0);
+  await page.getByRole("button", { name: techCopy.signIn.sendCode }).click();
 
-  await send.click();
-  const signIn = page.getByRole("button", { name: techCopy.signIn.submit });
-  await expect(signIn).toBeDisabled();
-  await expect(signIn).toHaveAccessibleDescription(techCopy.signIn.codeHelper);
+  const code = page.getByRole("textbox", { name: techCopy.signIn.codeLabel });
+  await code.fill("12");
+  await page.getByRole("button", { name: techCopy.signIn.submit }).click();
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  await code.fill("123");
+  await expect(code).not.toHaveAttribute("aria-invalid", "true");
 });
 
-test("a code taken shows the action busy, never the line asking for the code, while the app reads who signed in", async ({
+test("with no network the sign-in says so and greys what would send, and keeps what is typed", async ({
   page,
+  context,
 }) => {
+  const fake = await fakeTech(page);
+  fake.signedIn = false;
+  await page.goto("/");
+  const send = page.getByRole("button", { name: techCopy.signIn.sendCode });
+  const mobile = page.getByRole("textbox", { name: techCopy.signIn.mobileLabel });
+  await mobile.fill("9811000000");
+  await context.setOffline(true);
+  await expect(page.getByText(techCopy.noSignal.line)).toBeVisible();
+  await expect(send).toBeDisabled();
+  await context.setOffline(false);
+  await expect(page.getByText(techCopy.noSignal.line)).toHaveCount(0);
+  await expect(mobile).toHaveValue("98110 00000");
+  await send.click();
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.codeLabel })).toBeFocused();
+});
+
+test("a code taken shows the action busy while the app reads who signed in", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.signedIn = false;
   await page.goto("/");
@@ -378,7 +395,6 @@ test("a code taken shows the action busy, never the line asking for the code, wh
   await page.getByRole("button", { name: techCopy.signIn.sendCode }).click();
   await page.getByRole("textbox", { name: techCopy.signIn.codeLabel }).fill(LOCAL_LOGIN_CODE);
   await expect(page.getByRole("button", { name: techCopy.signIn.submit })).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByText(techCopy.signIn.codeHelper)).toHaveCount(0);
   answer?.();
   await expect(page.getByRole("navigation", { name: techCopy.tabs.label })).toBeVisible();
 });
