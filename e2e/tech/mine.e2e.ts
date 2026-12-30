@@ -216,7 +216,7 @@ test("says a payslip that would not open didn't, and says so of none at all", as
   );
   await page.goto("/payslips");
   await page.getByRole("button", { name: /^January\s2027, / }).click();
-  await expect(page.getByText(techCopy.payslips.notOpened)).toBeVisible();
+  await expect(page.locator("[data-messages]").getByText(techCopy.payslips.notOpened)).toBeVisible();
   fake.payslips = { payslips: [] };
   await page.reload();
   await expect(page.getByText(techCopy.payslips.none)).toBeVisible();

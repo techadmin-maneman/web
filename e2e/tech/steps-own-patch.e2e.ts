@@ -329,7 +329,7 @@ test.describe("a close whose photograph the API would not take", () => {
     await page.getByRole("button", { name: copy.action }).click();
     await takeIt(page);
     await closeIt(page);
-    await page.getByRole("link", { name: changed.open }).click();
+    await page.getByRole("button", { name: changed.open }).click();
     // Its photograph goes with the close: one thing to put right, and no set of five half taken.
     await expect(page.getByText(queue.states.failed)).toHaveCount(1);
     await expect(page.getByText(queue.taken(1, 5))).toHaveCount(0);

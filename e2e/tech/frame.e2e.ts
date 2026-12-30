@@ -1,0 +1,131 @@
+// The technician app's frame, the same on every screen: its arrow and the phone's own Back are one way back, and with no
+// network a screen says so once, with every button under its own name.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { fakeTech } from "./fake-tech.ts";
+import { JOB_ID } from "./fixtures.ts";
+import { tab } from "./tabs.ts";
+import * as techCopy from "../../apps/tech/src/content.ts";
+
+const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+const opensJob = (page: Page) => page.locator(`a[href^="/jobs/${JOB_ID}"]`).first().click();
+const row = (page: Page, name: string) => page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+
+/** One of the four tabs, once what it lists is there. */
+const onTab = (name: string, lists: string | RegExp) => async (page: Page) => {
+  await page.goto("/");
+  await tab(page, name).click();
+  await expect(page.getByText(lists).first()).toBeVisible();
+};
+const onPage = (address: string, lists: string | RegExp) => async (page: Page) => {
+  await page.goto(address);
+  await expect(page.getByText(lists).first()).toBeVisible();
+};
+const today = onPage("/", "Rohit M.");
+const schedule = onTab(techCopy.tabs.schedule, "Rohit M.");
+const alerts = onPage("/alerts", "18 min drive to Sector 65");
+const me = onTab(techCopy.tabs.me, techCopy.me.leave);
+
+const anAlert = () => ({
+  id: "al-1",
+  kind: "time_to_leave" as const,
+  read: true,
+  sent_at: new Date().toISOString(),
+  job_id: JOB_ID,
+  date: "2026-09-21",
+  type: "service" as const,
+  sector: "Sector 65",
+  client_name: "Rohit M.",
+  starts_at: new Date(Date.now() + 38 * 60_000).toISOString(),
+  was_starts_at: null,
+  leave_by: new Date(Date.now() + 8 * 60_000).toISOString(),
+  drive_minutes: 18,
+  finish_by: null,
+  jobs: null,
+  note: null,
+  navigate: null,
+});
+
+for (const { from, starts, opens } of [
+  { from: "Today", starts: today, opens: opensJob },
+  { from: "Schedule", starts: schedule, opens: opensJob },
+  { from: "Alerts", starts: alerts, opens: opensJob },
+  { from: "Me", starts: me, opens: (page: Page) => row(page, techCopy.me.leave) },
+]) {
+  test(`the arrow and the phone's Back land on the same screen, from ${from}`, async ({ page }) => {
+    const fake = await fakeTech(page);
+    fake.inbox = { ...fake.inbox, alerts: [anAlert()] };
+    await starts(page);
+    const [at, title] = [page.url(), (await heading(page).textContent()) ?? ""];
+    for (const back of [
+      () => page.locator("main header button").first().click(),
+      () =>
+        page.evaluate(() => {
+          history.back();
+        }),
+    ]) {
+      await opens(page);
+      await expect(heading(page)).not.toHaveText(title);
+      await back();
+      await expect(heading(page)).toHaveText(title);
+      expect(page.url()).toBe(at);
+    }
+  });
+}
+
+const strips = (page: Page) => page.getByRole("status").filter({ hasText: techCopy.noSignal.line });
+const names = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("button")
+    .evaluateAll((all) => all.map((each) => each.getAttribute("aria-label") ?? each.textContent));
+
+test("with no network each tab and each page of Me opens, and says so in one strip", async ({ page, context }) => {
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  await expect(heading(page)).toHaveText(techCopy.today.jobs(3));
+  fake.online = false;
+  await context.setOffline(true);
+  await expect(strips(page)).toHaveCount(1);
+  for (const name of [techCopy.tabs.schedule, techCopy.tabs.kit, techCopy.tabs.me, techCopy.tabs.today]) {
+    await tab(page, name).click();
+    await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
+    await expect(heading(page)).toBeVisible();
+    await expect(strips(page)).toHaveCount(1);
+  }
+  for (const name of [
+    techCopy.guides.title,
+    techCopy.me.leave,
+    techCopy.me.payslips,
+    techCopy.alerts.title,
+    techCopy.me.pending,
+  ]) {
+    await tab(page, techCopy.tabs.me).click();
+    await row(page, name);
+    await expect(heading(page)).toHaveText(new RegExp(name));
+    await expect(strips(page)).toHaveCount(1);
+    await page.goBack();
+  }
+});
+
+for (const { name, opens } of [
+  { name: "Today", opens: today },
+  { name: "Schedule", opens: schedule },
+  { name: "Me", opens: me },
+  { name: "Leave", opens: onPage("/leave", techCopy.leave.askedTitle) },
+  { name: "Payslips", opens: onPage("/payslips", "Rs. 30,988") },
+  { name: "Alerts", opens: alerts },
+]) {
+  test(`losing the network changes no button's name on ${name}`, async ({ page, context }) => {
+    const fake = await fakeTech(page);
+    fake.inbox = { ...fake.inbox, alerts: [anAlert()] };
+    await opens(page);
+    const before = await names(page);
+    expect(before).not.toEqual([]);
+    fake.online = false;
+    await context.setOffline(true);
+    await expect(strips(page)).toHaveCount(1);
+    expect(await names(page)).toEqual(before);
+  });
+}

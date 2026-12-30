@@ -71,6 +71,9 @@ async function holdTheStore(page: Page, ms: number): Promise<void> {
 }
 
 const unsavedLine = (page: Page) => page.getByRole("alert").filter({ hasText: unsaved.line });
+/** The act beside that line, which is no part of what is said. */
+const reloadBeside = (page: Page) =>
+  page.locator(':has(> [role="alert"])').filter({ hasText: unsaved.line }).getByRole("button", { name: broken.reload });
 
 async function onThePlan(page: Page): Promise<Fake> {
   const fake = await fakeTech(page);
@@ -104,7 +107,7 @@ test("opens the next step all the same, its head whole, and says the phone is no
   await expect(said).toBeVisible();
   expect(writesTo(fake, "profile")).toEqual([]);
 
-  await said.getByRole("button", { name: broken.reload }).click();
+  await reloadBeside(page).click();
   await expect(said).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: steps.titles.profile })).toBeVisible();
   await stepAction(page).click();
@@ -401,7 +404,7 @@ for (const [name, asked] of sheets) {
     expect(page.url()).toBe(at);
     await expect(sheet).toHaveCount(0, { timeout: 15_000 });
     expect(await recordsAsked(page)).toBe(asks * ASKED_AGAIN);
-    await unsavedLine(page).getByRole("button", { name: broken.reload }).click();
+    await reloadBeside(page).click();
     await expect(unsavedLine(page)).toHaveCount(0);
     expect(fake.writes).toEqual([]);
   });
@@ -505,7 +508,7 @@ test("asks for the photograph of the door again where the phone did not keep it"
   const overTheCamera = await lookOf(page, reload);
   expect(overTheCamera.boxShadow).not.toBe("none");
   await camera.getByRole("button", { name: onePhoto.cancel }).click();
-  expect(overTheCamera).toEqual(await lookOf(page, unsavedLine(page).getByRole("button", { name: broken.reload })));
+  expect(overTheCamera).toEqual(await lookOf(page, reloadBeside(page)));
 });
 
 test("a step's action and the camera's say they are working while a slow phone keeps the tap", async ({ page }) => {

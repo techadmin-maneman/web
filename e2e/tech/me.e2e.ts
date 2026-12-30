@@ -78,7 +78,7 @@ test("signs out once, however often Sign out is tapped while it goes", async ({ 
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Tapped again while the first is on its way, still on Me: no second one.
-  await signOut.click();
+  await signOut.click({ force: true });
   await page.waitForTimeout(300);
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 0 });
   await expect(page.getByRole("heading", { level: 1, name: techCopy.me.title })).toBeVisible();

@@ -129,7 +129,7 @@ test("a photograph the API refused is taken again on a job closed on the phone, 
   expect(fake.photos.filter((slot) => slot.startsWith("before-"))).toHaveLength(4);
   expect(fake.writes.map((write) => write.path.split("/").at(-1))).toEqual(["checkin", "start"]);
 
-  await stopped.getByRole("link", { name: techCopy.changed.open }).click();
+  await page.getByRole("button", { name: techCopy.changed.open }).click();
   // A stopped set has no line, as the prototype draws it: how far it went is said beside its count.
   await expect(
     page.getByText(`${techCopy.queue.photos(5)} · ${techCopy.queue.sentOf(4, 5)}`, { exact: true }),
