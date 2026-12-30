@@ -22,7 +22,7 @@ import { api, type LeaveKind, type LeaveRequests } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { leave as copy, reference } from "../content.ts";
-import { useSession } from "../session.ts";
+import { useNoNetwork } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./leave.module.css";
 
@@ -64,12 +64,9 @@ function Kinds(props: {
   );
 }
 
-function Ask(props: {
-  readonly offline: boolean;
-  readonly balances: LeaveRequests["balances"];
-  readonly onAsked: (asks: LeaveRequests) => void;
-}) {
-  const { offline, onAsked } = props;
+function Ask(props: { readonly balances: LeaveRequests["balances"]; readonly onAsked: (asks: LeaveRequests) => void }) {
+  const { onAsked } = props;
+  const noNetwork = useNoNetwork();
   const today = todayInIndia(apiNow());
   const [range, setRange] = useState<DayRange>({ from: today, to: today });
   const [kind, setKind] = useState<LeaveKind>("casual");
@@ -121,8 +118,8 @@ function Ask(props: {
           {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
         </div>
       )}
-      <Button variant="primary" size="action" busy={busy} disabled={offline} onClick={() => void ask()}>
-        {offline ? copy.needsSignal : copy.ask}
+      <Button variant="primary" size="action" busy={busy} disabled={noNetwork} onClick={() => void ask()}>
+        {copy.ask}
       </Button>
     </div>
   );
@@ -140,7 +137,6 @@ const TONES: Readonly<Record<LeaveRequests["requests"][number]["state"], string 
 };
 
 export function LeaveScreen() {
-  const { offline } = useSession();
   const [loaded, retry, setAfter] = useLoad(api.leave);
   const [retried, setRetried] = useState(false);
   const asks = loaded.state === "loaded" ? loaded.value : null;
@@ -160,7 +156,7 @@ export function LeaveScreen() {
     <CardFrame title={copy.title} back="/me">
       <div className={styles.page}>
         <SectionHead title={copy.askTitle} size="section" stands="first" />
-        <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />
+        <Ask balances={asks?.balances ?? null} onAsked={setAfter} />
         <SectionHead title={copy.askedTitle} className={styles.section} />
         {asks === null && loaded.state === "loading" && <Loading onPaper shape="rows" />}
         {asks === null && loaded.state === "failed" && (

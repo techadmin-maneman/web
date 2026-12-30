@@ -1594,7 +1594,6 @@ export const leave = localised({
   /** "8 days left": what is left of a kind this year. */
   left: (days: number) => `${counted(days, "day", "days")} left`,
   ask: "Ask for leave",
-  needsSignal: "Needs signal",
   badDates: "Check the dates",
   notDone: "That didn’t go through. Try again.",
   askedTitle: "Your requests",

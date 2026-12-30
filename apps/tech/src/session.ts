@@ -60,3 +60,48 @@ export function useOnline(): boolean {
   }, []);
   return online;
 }
+
+/** How often a phone that says it has no network is asked again. */
+const LOOK_AGAIN_MS = 3_000;
+
+/**
+ * Whether the phone itself says it has no network, which is what greys a button. A call that went unanswered does not: on
+ * a slow network nothing might ever wake the button again. An iPhone does not always tell a page that it found a network,
+ * so it is asked, as the app comes to the front and every few seconds; and any call answered settles it until the phone
+ * loses its network again.
+ */
+export function useNoNetwork(): boolean {
+  const [none, setNone] = useState(() => !navigator.onLine);
+  useEffect(() => {
+    const lost = () => {
+      setNone(true);
+    };
+    const look = () => {
+      if (navigator.onLine) setNone(false);
+    };
+    const stopHearing = onReach((reached) => {
+      if (reached) setNone(false);
+    });
+    window.addEventListener("offline", lost);
+    window.addEventListener("online", look);
+    window.addEventListener("pageshow", look);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      stopHearing();
+      window.removeEventListener("offline", lost);
+      window.removeEventListener("online", look);
+      window.removeEventListener("pageshow", look);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, []);
+  useEffect(() => {
+    if (!none) return undefined;
+    const again = setInterval(() => {
+      if (navigator.onLine) setNone(false);
+    }, LOOK_AGAIN_MS);
+    return () => {
+      clearInterval(again);
+    };
+  }, [none]);
+  return none;
+}
