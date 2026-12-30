@@ -36,7 +36,7 @@ const SUBJECT_ROUTES: readonly { readonly prefix: string; readonly kind: string 
   { prefix: "/api/calls/:id", kind: "call" },
 ];
 
-/** The looks that may name one client in the query, and not in the path: the word each names them under. */
+/** The looks, a GET each, that may name one client in the query, and not in the path: the word each names them under. */
 const CLIENT_IN_QUERY: ReadonlyMap<string, string> = new Map([
   ["/api/visits/availability", "client"],
   ["/api/conversations", "person"],
@@ -128,8 +128,9 @@ function idsInPath(route: string, path: string): Map<string, string> {
 /** Whose client record, or which visit, hold or AI call, the call opens, if it opens one. */
 function subjectOf(c: Context<AppEnv>, route: string, ids: Map<string, string>): AuditEntry["subject"] {
   const inQuery = CLIENT_IN_QUERY.get(route);
-  if (inQuery !== undefined) {
-    const client = ID.safeParse(c.req.query(inQuery));
+  if (inQuery !== undefined && c.req.method === "GET") {
+    // The route may take it with a space about it, as one pasted has.
+    const client = ID.safeParse(c.req.query(inQuery)?.trim());
     return client.success ? { kind: "person", id: client.data } : undefined;
   }
   const opened = SUBJECT_ROUTES.find(({ prefix }) => route === prefix || route.startsWith(`${prefix}/`));

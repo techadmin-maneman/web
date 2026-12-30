@@ -187,6 +187,12 @@ describe("what is not written", () => {
     );
   });
 
+  it("names the client pasted into the query with a space before them", async () => {
+    await request(opsAs("lead@maneman.in"), `/api/activity?person=%20${CLIENT}`);
+
+    expect((await calls()).map((row) => row.subject_id)).toEqual([CLIENT]);
+  });
+
   it("writes each client's record opened, each member of staff's look, and every change", async () => {
     await request(opsAs("care@maneman.in"), `/api/clients/${CLIENT}`);
     await request(opsAs("care@maneman.in"), `/api/clients/${OTHER_CLIENT}`);

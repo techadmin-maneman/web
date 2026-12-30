@@ -80,8 +80,8 @@ const words = decisionsCopy.deletions.queue;
 const queue = (page: Page) => page.getByRole("region", { name: decisionsCopy.deletions.title });
 const row = (page: Page, name: string) => queue(page).getByRole("row").filter({ hasText: name });
 const drawer = (page: Page, name = "Rohit Malhotra") => page.getByRole("dialog", { name });
-/** The erasure's question, at the end of the request's drawer. */
-const question = (page: Page) => drawer(page).locator("[data-question]");
+/** The step an erasure is asked in, over the request in its drawer. */
+const question = (page: Page) => drawer(page).locator("[data-drawer-part]:not([hidden])");
 
 /** Opens a request from the client's name, in a drawer by their name. */
 async function opened(page: Page, name: string) {
@@ -197,6 +197,40 @@ test("keeps the account when the confirmation is called off", async ({ page }) =
   await drawer(page).getByRole("button", { name: DISMISS.cancel }).click();
   // The keyboard goes to the drawer's Erase, where the confirmation stood, not to the top of the drawer.
   await expect(drawer(page).getByRole("button", { name: DELETE })).toBeFocused();
+});
+
+test("says in the step what argues against erasing, and Back shows the request again", async ({ page }) => {
+  await open(page);
+  await row(page, "Ashish Gill")
+    .getByRole("button", { name: words.deleteLabel("Ashish Gill") })
+    .click();
+  const step = drawer(page, "Ashish Gill").locator("[data-drawer-part]:not([hidden])");
+  await expect(step.getByRole("heading", { level: 2 })).toHaveText(`${words.confirm("Ashish Gill")}?`);
+  await expect(step).toContainText(words.bookedSince("24 Sep 2027"));
+  await expect(step.getByRole("link", { name: words.settleOn.visits })).toBeVisible();
+  await step.getByRole("button", { name: DISMISS.back }).click();
+  await expect(step.getByRole("heading", { level: 2 })).toHaveText("Ashish Gill");
+  await expect(step.getByRole("button", { name: words.deleteLabel("Ashish Gill") })).toBeFocused();
+});
+
+test("closes the request with the step by Escape, the keyboard on the row’s Erase", async ({ page }) => {
+  await open(page);
+  await ask(page);
+  await page.keyboard.press("Escape");
+  await expectNoPanel(page);
+  await expect(row(page, "Rohit Malhotra").getByRole("button", { name: DELETE })).toBeFocused();
+});
+
+test("never says an erasure failed that may have been made, and reads the list again once left", async ({ page }) => {
+  await open(page, fails(500, "internal_error"));
+  await ask(page);
+  await erase(page);
+  await expect(drawer(page).getByRole("alert")).toContainText(words.errors.unconfirmed);
+  const reread = page.waitForRequest(
+    (request) => request.url().endsWith("/api/deletion-requests") && request.method() === "GET",
+  );
+  await page.keyboard.press("Escape");
+  await reread;
 });
 
 test("moves the keyboard to the list’s heading once a request is decided", async ({ page }) => {

@@ -45,7 +45,7 @@ export const erasure = {
   },
   errors: {
     not_permitted: NOT_PERMITTED,
-    not_found: changed("Already erased."),
+    not_found: changed("Not found."),
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,

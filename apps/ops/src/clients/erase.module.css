@@ -15,25 +15,3 @@
 .eraseOpen {
   margin-top: var(--sp-16);
 }
-
-/* What stands in for the page once the client is erased. */
-.erased {
-  max-width: var(--ops-panel);
-  padding: var(--sp-24) var(--sp-28);
-}
-
-.erasedBack {
-  position: relative;
-  display: inline-block;
-  margin-top: var(--sp-16);
-  color: var(--ui-text);
-  text-decoration: underline;
-}
-
-/* Pressed in a finger's height about its words, as the kit's tight link is (packages/ui/text-link.module.css). */
-.erasedBack::after {
-  position: absolute;
-  inset-block: var(--reach-y);
-  inset-inline: 0;
-  content: "";
-}

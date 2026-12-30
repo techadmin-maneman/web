@@ -1,4 +1,4 @@
-/* What ./DeletionsScreen.tsx alone draws; what it shares is in ../components/erasure.module.css. */
+/* What ./DeletionsScreen.tsx alone draws; what it shares is in ./erasure.module.css. */
 
 .reasonField {
   min-height: var(--sp-48);

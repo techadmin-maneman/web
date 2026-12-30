@@ -5,6 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { CheckLine } from "@maneman/ui/CheckPanel";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, Fieldset, NumberInput, Select, TextInput } from "@maneman/ui/Field";
@@ -131,7 +132,7 @@ export function HandForm(props: {
           title={name === null ? undefined : asked.title}
           tone={props.tone}
           body={props.lines.map((line) => (
-            <p key={line}>{line}</p>
+            <CheckLine key={line}>{line}</CheckLine>
           ))}
           onYes={() => record(send())}
           onNo={close}
