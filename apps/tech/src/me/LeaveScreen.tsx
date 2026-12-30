@@ -24,7 +24,7 @@ import { api, type LeaveKind, type LeaveRequests } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { leave as copy, reference } from "../content.ts";
-import { useNoNetwork } from "../session.ts";
+import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
 import styles from "./leave.module.css";
@@ -91,7 +91,7 @@ function arrived(asked: Omit<Requests[number], "id" | "state">, before: Requests
 
 function Ask(props: { readonly asks: LeaveRequests | null; readonly onAsked: (asks: LeaveRequests) => void }) {
   const { asks, onAsked } = props;
-  const noNetwork = useNoNetwork();
+  const { noNetwork } = useSession();
   const today = todayInIndia(apiNow());
   const [range, setRange] = useState<DayRange>({ from: today, to: today });
   const [kind, setKind] = useState<LeaveKind>("casual");

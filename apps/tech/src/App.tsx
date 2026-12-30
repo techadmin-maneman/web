@@ -47,10 +47,10 @@ function Inside({ session, path }: { readonly session: Session; readonly path: s
 export function App() {
   // Every screen draws again in a language chosen, keeping its place (./lang/words.ts).
   useLanguage();
-  const { state, keeping, check, signOut } = useSessionLifecycle();
-  const path = usePath();
-  const online = useOnline();
   const noNetwork = useNoNetwork();
+  const online = useOnline(noNetwork);
+  const { state, keeping, check, signOut } = useSessionLifecycle(noNetwork);
+  const path = usePath();
   useReplayTriggers({ online, noNetwork, check });
   useFetchedAhead(state.kind === "out");
 
@@ -82,6 +82,7 @@ export function App() {
       const session: Session = {
         me: state.me,
         offline: state.offline || !online,
+        noNetwork,
         // The phone answered, and the answer was not a promise to keep the outbox.
         atRisk: keeping === "refused" || keeping === "unknown",
         signOut,

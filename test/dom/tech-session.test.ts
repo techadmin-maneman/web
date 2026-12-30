@@ -13,6 +13,7 @@ import { events, queue } from "../../apps/tech/src/store/outbox.ts";
 import { noOnes, settleFirst } from "../../apps/tech/src/store/settled.ts";
 import { isSigningOut, signingOut } from "../../apps/tech/src/store/signing-out.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
+import { useNoNetwork } from "../../apps/tech/src/session.ts";
 import { useDraft } from "../../apps/tech/src/steps/drafts.ts";
 import { JOB_ID, ME, NOTHING_DONE } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -60,7 +61,7 @@ function apiIsFailing(): void {
 
 /** The app opened, once it has said whether they are signed in. */
 async function opened() {
-  const hook = renderHook(() => useSessionLifecycle());
+  const hook = renderHook(() => useSessionLifecycle(false));
   await turns();
   const { state } = hook.current();
   hook.unmount();
@@ -104,7 +105,7 @@ describe("the phone, once someone signs in", () => {
     await keepMe(IMRAN);
     await queue("start", "a", null);
     const writes = apiSays(SAMEER);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state).toMatchObject({ kind: "in", me: { id: SAMEER.id }, offline: false });
     expect(writes).toEqual([]);
@@ -117,7 +118,7 @@ describe("the phone, once someone signs in", () => {
     await keepMe(IMRAN);
     await queue("start", "a", null);
     apiSays(null);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state).toMatchObject({ kind: "in", me: { id: IMRAN.id }, offline: true });
     expect(await events()).toHaveLength(1);
@@ -137,7 +138,7 @@ describe("the phone, once someone signs in", () => {
     ],
   ])("keeps them in as the signal goes, where the phone's store %s", async (_, then, unread) => {
     apiSays(SAMEER);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state).toMatchObject({ kind: "in", me: { id: SAMEER.id }, offline: false });
 
@@ -158,7 +159,7 @@ describe("the phone, once someone signs in", () => {
 
   it("is not taken for one with no signal while the API is failing, and asks again shortly", async () => {
     apiSays(SAMEER);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     const timers = vi.spyOn(globalThis, "setTimeout");
     const again = () => timers.mock.calls.filter(([, after]) => after === 30_000);
@@ -188,7 +189,7 @@ describe("the phone, once someone signs in", () => {
   it("keeps them in where the API said who they are while the phone was still being asked", async () => {
     const answer = heldOnce("me");
     apiSays(null);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state.kind).toBe("checking");
 
@@ -253,7 +254,7 @@ describe("the phone, once someone signs in", () => {
   it("opens on the sign-in with no signal where the app was closed as they signed out", async () => {
     await keepMe(IMRAN);
     apiSays(IMRAN);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state.kind).toBe("in");
 
@@ -273,7 +274,7 @@ describe("the phone, once someone signs in", () => {
   it("keeps whose an SOS that did not go is, over their signing out, for them alone to be told", async () => {
     await keepMe(IMRAN);
     apiSays(IMRAN);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     const unsent = {
       key: "c1000000-0000-4000-8000-000000000001",
@@ -299,7 +300,7 @@ describe("the phone, once someone signs in", () => {
   ])("a sign-out nobody answered, and then $says, is $came", async ({ me, came }) => {
     await keepMe(IMRAN);
     apiSays(IMRAN);
-    const hook = renderHook(useSessionLifecycle);
+    const hook = renderHook(() => useSessionLifecycle(false));
     await vi.waitFor(() => {
       expect(hook.current().state.kind).toBe("in");
     });
@@ -321,17 +322,31 @@ describe("the phone, once someone signs in", () => {
   it("with no network sends nothing, and leaves them signed in", async () => {
     await keepMe(IMRAN);
     const writes = apiSays(IMRAN);
-    const hook = renderHook(useSessionLifecycle);
+    const hook = renderHook(() => useSessionLifecycle(true));
     await vi.waitFor(() => {
       expect(hook.current().state.kind).toBe("in");
     });
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const asked = vi.spyOn(globalThis, "fetch");
     await act(async () => {
       expect(await hook.current().signOut()).toBe("still-signed-in");
     });
     expect(asked).not.toHaveBeenCalled();
     expect(writes).toEqual([]);
+    hook.unmount();
+  });
+
+  it("signs them out on a phone that says it has no network, once a call has been answered", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await keepMe(IMRAN);
+    apiSays(IMRAN);
+    const hook = renderHook(() => useSessionLifecycle(useNoNetwork()));
+    await vi.waitFor(() => {
+      expect(hook.current().state.kind).toBe("in");
+    });
+    await act(async () => {
+      expect(await hook.current().signOut()).toBe("signed-out");
+    });
+    expect(hook.current().state.kind).toBe("out");
     hook.unmount();
   });
 
@@ -358,7 +373,7 @@ describe("the phone, once someone signs in", () => {
     await keepMe(IMRAN);
     await queue("start", "a", null);
     apiSays(IMRAN);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state.kind).toBe("in");
 
@@ -393,7 +408,7 @@ describe("the phone, once someone signs in", () => {
       if (asked === 3) held.onsuccess?.(new Event("success"));
       return real.call(this, key);
     });
-    hook = renderHook(() => useSessionLifecycle());
+    hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(asked).toBeGreaterThanOrEqual(3);
     expect(hook.current().state).toMatchObject({ kind: "out", why: "work-kept" });
@@ -476,7 +491,7 @@ describe("the phone, once someone signs in", () => {
       return put.call(this, value);
     });
     apiSays(IMRAN);
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(hook.current().state.kind).toBe("in");
     expect(await deviceRecord("set_aside")).toMatchObject({ technician_id: IMRAN.id });
@@ -507,7 +522,7 @@ describe("the phone, once someone signs in", () => {
     const kept = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
       throw new DOMException("the store is gone", "UnknownError");
     });
-    const hook = renderHook(() => useSessionLifecycle());
+    const hook = renderHook(() => useSessionLifecycle(false));
     await turns();
     expect(sent).toHaveLength(1);
 

@@ -8,6 +8,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID, todayInIndia } from "./fixtures.ts";
+import { saysNoNetwork } from "./on-phone.ts";
 import { tab } from "./tabs.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -257,4 +258,17 @@ test("a phone subscribed with a key since replaced subscribes again with the new
   await page.goto("/");
   await expect.poll(() => fake.pushSubscriptions).toEqual(["https://fcm.googleapis.com/fcm/send/test-phone"]);
   expect(await page.evaluate(() => document.documentElement.dataset.unsubscribed)).toBe("yes");
+});
+
+test("a kind is turned off on a phone that wrongly says it has no network, once a call is answered", async ({
+  page,
+}) => {
+  await saysNoNetwork(page);
+  await fakeTech(page);
+  await page.goto("/alerts");
+  const kind = page.getByRole("switch").first();
+  await expect(kind).toBeEnabled();
+  await expect(kind).toBeChecked();
+  await kind.click();
+  await expect(kind).not.toBeChecked();
 });

@@ -14,7 +14,7 @@ import { apiDate } from "../lib/when.ts";
 import { AlertList, SendMe, type AlertKind } from "./AlertList.tsx";
 import { linesOf } from "./lines.ts";
 import { notificationsHere, turnOnNotifications, type OnThisPhone } from "./push.ts";
-import { useNoNetwork } from "../session.ts";
+import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
 import styles from "./alerts.module.css";
@@ -45,7 +45,7 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
   const [settings, setSettings] = useState<AlertSettings>(alerts.settings);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState<readonly AlertKind[]>([]);
-  const noNetwork = useNoNetwork();
+  const { noNetwork } = useSession();
   const unread = alerts.alerts.some((alert) => !alert.read);
 
   // Seen, so read: the bell's count goes once the API has them as read.

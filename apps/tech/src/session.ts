@@ -21,6 +21,8 @@ export type SignOut = "signed-out" | "still-signed-in" | "not-known";
 export interface Session {
   readonly me: Me;
   readonly offline: boolean;
+  /** The phone says it has no network, so nothing can be sent (`useNoNetwork`, which App alone holds). */
+  readonly noNetwork: boolean;
   /** The phone would not promise to keep the outbox, so unsent work can be evicted (./store/persist.ts). */
   readonly atRisk: boolean;
   readonly signOut: () => Promise<SignOut>;
@@ -38,10 +40,10 @@ export function useSession(): Session {
  * Whether the phone can reach us. The phone's own word is a hint: it knows
  * whether there is a network, not whether anything answers on it. So every
  * call to the API corrects it, either way, but a photograph that did not go up
- * (./api.ts).
+ * (./api.ts). It starts from the phone's word, `noNetwork`.
  */
-export function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine);
+export function useOnline(noNetwork: boolean): boolean {
+  const [online, setOnline] = useState(!noNetwork);
   useEffect(() => {
     const up = () => {
       setOnline(true);
@@ -68,7 +70,8 @@ const LOOK_AGAIN_MS = 3_000;
  * Whether the phone itself says it has no network, which is what greys a button. A call that went unanswered does not: on
  * a slow network nothing might ever wake the button again. An iPhone does not always tell a page that it found a network,
  * so it is asked, as the app comes to the front and every few seconds; and any call answered settles it until the phone
- * loses its network again.
+ * loses its network again. App holds the one there is, from before the first call: a part drawn later would miss the
+ * answers that settled it.
  */
 export function useNoNetwork(): boolean {
   const [none, setNone] = useState(() => !navigator.onLine);

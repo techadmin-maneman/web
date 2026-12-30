@@ -46,7 +46,7 @@ const { Leave } = await import("../../apps/ops/src/technicians/TechnicianLeave.t
 const { LeaveScreen } = await import("../../apps/tech/src/me/LeaveScreen.tsx");
 
 const TECHNICIAN = { id: "t-1", name: "Imran Qureshi" } as TechnicianSummary;
-const SESSION = { offline: false } as Session;
+const SESSION = { offline: false, noNetwork: false } as Session;
 const REFUSED = { ok: false, code: "internal_error", status: 500, requestId: null };
 
 const UNANSWERED = { ...REFUSED, code: "unconfirmed", status: 0 };

@@ -15,13 +15,13 @@ import { payslips as copy } from "../content.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { sayNow } from "../lang/index.ts";
-import { useNoNetwork } from "../session.ts";
+import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
 import styles from "./me.module.css";
 
 function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
-  const noNetwork = useNoNetwork();
+  const { noNetwork } = useSession();
   const [, once] = useOneAtATime();
   const open = (slip: Payslip) =>
     void once(async () => {

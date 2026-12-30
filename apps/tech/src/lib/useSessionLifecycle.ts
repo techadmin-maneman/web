@@ -97,7 +97,8 @@ async function isOver(): Promise<boolean> {
   return !who.ok && who.status === 401;
 }
 
-export function useSessionLifecycle(): Lifecycle {
+/** `noNetwork` is App's word that nothing can be sent (../session.ts). */
+export function useSessionLifecycle(noNetwork: boolean): Lifecycle {
   const [state, setState] = useState<SessionState>({ kind: "checking" });
   const [keeping, setKeeping] = useState<Keeping>("asking");
   // How many times the API has answered and not said who they are, since it last did.
@@ -186,11 +187,11 @@ export function useSessionLifecycle(): Lifecycle {
   }, [check]);
 
   const signOut = useCallback(async (): Promise<SignOut> => {
-    if (!navigator.onLine) return "still-signed-in";
+    if (noNetwork) return "still-signed-in";
     if (!(await isOver())) return "not-known";
     await end(null);
     return "signed-out";
-  }, [end]);
+  }, [end, noNetwork]);
 
   return { state, keeping, check, signOut };
 }
