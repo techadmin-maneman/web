@@ -26,13 +26,13 @@ import { chargesGst, SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
 import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMemo, useState } from "react";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { RemoveItem } from "./RemoveItem.tsx";
 import { suppliersApi, type Supplier, type SupplierItem, type Suppliers } from "./suppliers-api.ts";
 import styles from "./suppliers.module.css";
 import { STATE_TONES } from "../lib/state-tones.ts";
@@ -74,9 +74,17 @@ function useItemWrites({ supplier, item, onSaved }: Omit<Props, "suppliers"> & {
   return { save, whole, undo: () => () => save({}) };
 }
 
-/** One item's figures, each with its Change, a blank one reading "Not set"; Remove, asked first, at the foot. */
-function ItemRecord(props: Props & { readonly item: Item; readonly name: string; readonly sku: string }) {
-  const { suppliers, supplier, item, name, sku, onSaved } = props;
+interface Opened {
+  readonly item: Item;
+  readonly name: string;
+  readonly sku: string;
+  /** Closes its drawer, so an Undo brings the item back to the list alone. */
+  readonly onGone: () => void;
+}
+
+/** One item's figures, each with its Change, a blank one reading "Not set"; Remove, with Undo, at the foot. */
+function ItemRecord(props: Props & Opened) {
+  const { suppliers, supplier, item, name, sku } = props;
   const mayChange = useAccess().mayCall("POST /api/suppliers/{id}/items");
   const { save, whole, undo } = useItemWrites(props);
   return (
@@ -146,24 +154,7 @@ function ItemRecord(props: Props & { readonly item: Item; readonly name: string;
         undo={undo}
         save={whole("lead_time_days", 0)}
       />
-      {mayChange && <RemoveItem supplier={supplier} code={item.consumable_code} name={name} onSaved={onSaved} />}
-    </div>
-  );
-}
-
-/** The item taken off the supplier's list, asked first. */
-function RemoveItem(props: Omit<Props, "suppliers"> & { readonly code: string; readonly name: string }) {
-  const { supplier, code, name, onSaved } = props;
-  return (
-    <div className={form.recordFoot}>
-      <DeleteAction
-        name={name}
-        tone="danger"
-        words={{ ...words.removing, warning: (each: string) => words.removeQuestion(each, supplier.name) }}
-        send={() => suppliersApi.removeSupplierItem(supplier.id, code)}
-        refusal={(refused) => errorText(copy.errors, { code: refused })}
-        onDeleted={onSaved}
-      />
+      {mayChange && <RemoveItem {...props} code={item.consumable_code} />}
     </div>
   );
 }
@@ -334,6 +325,9 @@ function ItemTable(props: {
 export function SupplierItems(props: Props) {
   const { suppliers, supplier, onSaved } = props;
   const [open, setOpen] = useState<string | null>(null);
+  const close = () => {
+    setOpen(null);
+  };
   const [adding, setAdding] = useState(false);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/suppliers/{id}/items/add");
@@ -376,18 +370,13 @@ export function SupplierItems(props: Props) {
       )}
       {mayAdd && unlisted.length === 0 && <Note>{words.allListed}</Note>}
       {opened !== undefined && (
-        <Drawer
-          title={nameOf(opened.consumable_code)}
-          sub={supplier.name}
-          onClose={() => {
-            setOpen(null);
-          }}
-        >
+        <Drawer title={nameOf(opened.consumable_code)} sub={supplier.name} onClose={close}>
           <ItemRecord
             {...props}
             item={opened}
             name={nameOf(opened.consumable_code)}
             sku={skuOf(opened.consumable_code)}
+            onGone={close}
           />
         </Drawer>
       )}

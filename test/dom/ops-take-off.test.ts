@@ -1,4 +1,4 @@
-// The six removals that answer what they took (apps/ops/src/lib/take-off.tsx;
+// The seven removals that answer what they took (apps/ops/src/lib/take-off.tsx;
 // docs/decisions/0478-what-is-taken-off-is-put-back.md, item 8): each goes with one press, its Undo sends back just what the
 // answer gave, and nothing is said to be off while the list shows it on. Every name and number is made up.
 
@@ -19,6 +19,7 @@ import type { Packages } from "../../apps/ops/src/packages/packages-api.ts";
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import { PartnerRecord } from "../../apps/ops/src/referrals/PartnerRecord.tsx";
 import type { Suppliers } from "../../apps/ops/src/suppliers/suppliers-api.ts";
+import { SupplierItems } from "../../apps/ops/src/suppliers/SupplierItems.tsx";
 import { SupplierRecord } from "../../apps/ops/src/suppliers/SupplierRecord.tsx";
 import { PACKAGES, PRICE_ROWS } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
@@ -65,6 +66,10 @@ const partners = (isOn: boolean): Partners => ({
   ],
   limits: { max_visits: 12, min_days: 30, max_days: 1095, max_commission: 5_000_000 },
 });
+const ITEM = {
+  ...{ consumable_code: "solvent", their_code: "SV-500", unit_price: 1250, gst_percent: 0, pack_size: 12 },
+  ...{ minimum_order: 24, lead_time_days: 21 },
+};
 const suppliers = (now: {
   readonly retired_at: string | null;
   readonly items: Suppliers["suppliers"][0]["items"];
@@ -96,12 +101,15 @@ const cities = (isOn: boolean): Cities => ({
   today: TODAY,
 });
 
+/** Gives the page its list, as its own read after an Undo does. */
+let readsAgain: (next: unknown) => void = nothing;
 /** A page that keeps the list it was last given, as each screen's own load does. */
 function Page<List>(props: {
   readonly first: List;
   readonly draw: (now: List, set: (next: List) => void) => ReactElement;
 }) {
   const [now, setNow] = useState(props.first);
+  readsAgain = setNow as (next: unknown) => void;
   return props.draw(now, setNow);
 }
 const page = <List>(first: List, draw: (now: List, set: (next: List) => void) => ReactElement) =>
@@ -129,7 +137,7 @@ interface Case {
 
 const DAY = { from: "2027-09-22", was: null };
 const CITY_PRICE = { ...PRICE, item: "service" as const, before: "2027-01-01" };
-const supplierPage = { retired_at: null, items: [] };
+const supplierPage = { retired_at: null, items: [ITEM] };
 const spec = packagesCopy.hairSystems.spec(PATCH);
 
 const CASES: readonly Case[] = [
@@ -202,6 +210,24 @@ const CASES: readonly Case[] = [
     ...{ off: `/api/suppliers/${ID}/retire`, answers: suppliers({ ...supplierPage, retired_at: AT }) },
     ...{ took: { undo: PAUSED }, back: `/api/suppliers/${ID}/restore`, sends: { undo: PAUSED } },
     backAnswers: suppliers(supplierPage),
+  },
+  {
+    what: "a supplier's item",
+    draws: () =>
+      page(suppliers(supplierPage), (now, set) => {
+        const [supplier] = now.suppliers;
+        if (supplier === undefined) throw new Error("none");
+        const onSaved = set as (next: Suppliers) => void;
+        return createElement(SupplierItems, { suppliers: now, supplier, onSaved });
+      }),
+    opens: "Solvent (500 ml)",
+    press: settings.suppliers.item.removing.label("Solvent (500 ml)"),
+    ...{ says: SAID.removed, named: "Solvent (500 ml)", list: "/api/suppliers" },
+    listed: (isOn) => suppliers({ retired_at: null, items: isOn ? [ITEM] : [] }),
+    ...{ off: `/api/suppliers/${ID}/items/solvent/remove`, answers: suppliers({ retired_at: null, items: [] }) },
+    took: { undo_item: { ...ITEM, priced_for: { sku: "bottle", sku_size: 500, currency: "USD" } } },
+    ...{ back: `/api/suppliers/${ID}/items`, backAnswers: suppliers(supplierPage) },
+    sends: { ...ITEM, priced_for: { sku: "bottle", sku_size: 500, currency: "USD" } },
   },
   {
     what: "a price to come",
@@ -400,4 +426,16 @@ it("a package a colleague had retired from another day is said by that day", asy
   await press(each.press);
   expect(said()).toContain(plain(packagesCopy.status.retiring("Fri 1 Oct")));
   expect(button(SAID.undo)).toBeUndefined();
+});
+
+it("a supplier's item leaves with its drawer, which Undo does not open again", async () => {
+  await draw(caseOf("a supplier's item"));
+  await press(caseOf("a supplier's item").press);
+  expect(document.querySelector("dialog")).toBeNull();
+  await press(SAID.undo);
+  act(() => {
+    readsAgain(suppliers(supplierPage));
+  });
+  expect(button("Solvent (500 ml)")).toBeDefined();
+  expect(document.querySelector("dialog")).toBeNull();
 });

@@ -25,12 +25,11 @@ question, and only typing it again brought one back.
    queuing it again if it stands by then, and Frappe's news of our own cancel (`modified_by` our user) takes no leave off.
 7. **Taking off asks nothing first:** one press, then Undo (`apps/ops/src/lib/put-back.ts`). An Undo with no answer is offered again
    within its minute; that try, told there is nothing to put back, reads the list before it says so.
-8. **A retirement, a pause and a price to come answer what they took,** as `undo`, and the Undo sends that back untouched on the call
-   that puts such a thing back (`putBackAsTaken`, `apps/ops/src/lib/take-off.tsx`). What the page had read is never sent.
+8. **A retirement, a pause, a supplier's item and a price to come answer what they took,** as `undo` (`undo_item` for the item), and the
+   Undo sends that back untouched on the call that puts such a thing back (`putBackAsTaken`). What the page had read is never sent.
    - The removal writes, and logs, only where the thing is still on; one that changed nothing answers no `undo`, so no Undo is offered.
-   - It goes back only where what stands is still what that removal left: no other day, pause or figure since, and the price next before
-     it of the same day. Else 409; 404 where the thing is gone.
-   - The list is read after each: where it shows the thing still on, as a lost answer sent again may find, nothing says it went.
+   - It goes back only where what stands is still what that removal left: no other day, pause, figure or listing since, the price next
+     before it of the same day, and the item's pack and currency those its price was for. Else 409; 404 where the thing is gone.
    - Unlike item 1, one that stands already just as it was is answered as put back, and nothing is written.
    - A time is only the name of one pause or retirement, never compared as earlier or later. A retirement day already past comes back only as
      the retirement's own entry says it stood.
@@ -50,8 +49,9 @@ question, and only typing it again brought one back.
   requests.
 - Leave whose sending landed in Frappe with its answer lost has no link until the next pass. Taken back before that, it
   cancels nothing there, and Frappe keeps the application.
-- A pause or retirement put back and made again in the same way within its minute is taken off by the first one's Undo; one press mends it.
-- A supplier's item, a client's link tag, a stock place, closed days, window times and a rule put back to its default have no such Undo yet.
+- A pause, a retirement or a supplier's item put back and taken off again in the same way within its minute is put back by the first one's Undo; one
+  press mends it.
+- A client's link tag, a stock place, closed days, window times and a rule put back to its default have no such Undo yet.
 - Tests: `test/worker/ops/undo.test.ts`, `test/worker/money/discount-code-put-back.test.ts`, `test/worker/hr/leave-put-back.test.ts`,
   `test/dom/ops-put-back.test.ts`, `test/dom/ops-take-off.test.ts`, each thing's own, and random runs in `test/worker/hr/leave-put-back-by-chance.test.ts`
   and `test/dom/ops-put-back-random.test.ts`.
