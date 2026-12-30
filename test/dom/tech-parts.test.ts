@@ -1,12 +1,8 @@
-// The parts of the technician app the phone does not keep (apps/tech/src/lib/parts.ts): each comes as its screen opens, by
-// itself once there is a network, and at a press where it did not; and a phone whose build a release replaced goes on to
-// the new one, never round in a loop.
+// The parts of the technician app the phone does not keep (apps/tech/src/lib/parts.ts): each comes as its screen opens, and
+// is asked for again where it did not; and a phone whose build a release replaced goes on to the new one, never round in a
+// loop.
 
-import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { noSignal, signIn } from "../../apps/tech/src/content.ts";
-import { answered } from "./render-hook.ts";
 
 const network = vi.hoisted(() => ({
   /** Whether a newer build was there to go on to; "nobody" where nothing answers. */
@@ -93,63 +89,5 @@ describe("a part the phone does not keep", () => {
     expect(await withPart(() => Promise.resolve(kit), here)()).toEqual(kit);
     expect(await withPart(() => Promise.resolve(kit), gone)()).toEqual({ ok: false, status: 0, requestId: null });
     expect(await withPart(() => Promise.resolve(refused), gone)()).toEqual(refused);
-  });
-});
-
-describe("the sign-in's place", () => {
-  let page: HTMLDivElement;
-  let root: Root;
-  let fetched: () => Promise<{ SignIn: () => string }>;
-
-  async function drawn(noNetwork: boolean) {
-    const { SignedOut } = await import("../../apps/tech/src/login/SignedOut.tsx");
-    await act(async () => {
-      root.render(createElement(SignedOut, { why: "fresh", noNetwork, onSignedIn: () => Promise.resolve() }));
-      await answered();
-    });
-  }
-  const again = () => [...page.querySelectorAll("button")].find((button) => button.textContent === signIn.retry);
-
-  beforeEach(() => {
-    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
-    vi.resetModules();
-    vi.doMock("../../apps/tech/src/login/SignIn.tsx", () => ({ SignIn: () => "the sign-in" }));
-    fetched = nobody;
-    // The file itself always comes in a test, so whether the network brings it is said here.
-    vi.doMock("../../apps/tech/src/lib/parts.ts", async (original) => {
-      const parts = await original<typeof import("../../apps/tech/src/lib/parts.ts")>();
-      return { ...parts, onlinePart: () => parts.onlinePart(async () => (await fetched()).SignIn) };
-    });
-    page = document.createElement("div");
-    document.body.append(page);
-    root = createRoot(page);
-  });
-
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    page.remove();
-    vi.doUnmock("../../apps/tech/src/login/SignIn.tsx");
-    vi.doUnmock("../../apps/tech/src/lib/parts.ts");
-  });
-
-  it("says there is no signal, under the screen's name, and has the sign-in by itself once there is a network", async () => {
-    await drawn(true);
-    expect(page.querySelector("h1")?.textContent).toBe(signIn.title);
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain(noSignal.line);
-    fetched = () => Promise.resolve({ SignIn: () => "the sign-in" });
-    await drawn(false);
-    expect(page.textContent).toBe("the sign-in");
-  });
-
-  it("is fetched at a press, where the phone does not know it found a network", async () => {
-    await drawn(true);
-    fetched = () => Promise.resolve({ SignIn: () => "the sign-in" });
-    await act(async () => {
-      again()?.click();
-      await answered();
-    });
-    expect(page.textContent).toBe("the sign-in");
   });
 });

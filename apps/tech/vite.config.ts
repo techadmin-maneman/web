@@ -18,7 +18,7 @@ const PARTS = [
 ];
 
 /** The parts that show nothing without signal, which the phone does not keep (./src/lib/parts.ts). */
-const ONLINE = ["SignIn", "KitPart"];
+const ONLINE = ["KitPart"];
 
 interface Modules {
   readonly getModuleInfo: (id: string) => { readonly importedIds: readonly string[] } | null;
@@ -45,9 +45,7 @@ function partOf(id: string, modules: Modules): string | null {
     known.set(file, imports);
     return imports.has(id);
   };
-  const part = PARTS.find(({ file }) => isIn(file));
-  // What the sign-in shares with the screens comes with the first script, or the sign-in would wait for theirs.
-  return part !== undefined && isIn("login/SignIn.tsx") ? "first" : (part?.name ?? null);
+  return PARTS.find(({ file }) => isIn(file))?.name ?? null;
 }
 
 const output = {

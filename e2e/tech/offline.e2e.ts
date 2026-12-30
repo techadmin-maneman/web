@@ -11,6 +11,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, ME } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
+import { expectKitMends } from "./wrong-part.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 test.use({ serviceWorkers: "allow" });
@@ -84,7 +85,7 @@ test("opens on a signal that never answers, from the shell and what the phone ho
 });
 
 // What shows nothing without signal is not the phone's to keep (docs/decisions/0284-the-first-screen-and-the-precache.md).
-test("keeps no sign-in and no kit: each says there is no signal, and comes once there is", async ({
+test("keeps no kit, which says there is no signal and comes once there is; the sign-in opens without any", async ({
   page,
   context,
 }) => {
@@ -93,12 +94,11 @@ test("keeps no sign-in and no kit: each says there is no signal, and comes once 
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
   await installed(page);
   const shell = Object.values(await cachedPaths(page)).flat();
-  expect(shell.filter((path) => /\/(SignIn|KitPart)-/.test(path))).toEqual([]);
+  expect(shell.filter((path) => path.includes("/KitPart-"))).toEqual([]);
 
-  // The browser's own copy of either is as good as the network, so it is refused here with the signal.
+  // The browser's own copy is as good as the network, so it is refused here with the signal.
   const refuse = (route: Route) => route.abort("internetdisconnected");
-  const parts = /\/assets\/(SignIn|KitPart)-/;
-  await context.route(parts, refuse);
+  await context.route("**/assets/KitPart-*", refuse);
   fake.online = false;
   await context.setOffline(true);
   await page.goto("/kit");
@@ -106,35 +106,32 @@ test("keeps no sign-in and no kit: each says there is no signal, and comes once 
   await expect(page.getByRole("alert")).toBeVisible();
 
   fake.online = true;
-  await context.unroute(parts, refuse);
+  await context.unroute("**/assets/KitPart-*", refuse);
   await context.setOffline(false);
   await page.goto("/kit");
   await expect(page.getByRole("heading", { name: techCopy.kit.held.title })).toBeVisible();
 
-  // Signed out, and the app opened again with no signal: at the sign-in, which comes by itself once there is some.
+  // Signed out, and every file but the phone's own gone: the sign-in is in the first script, which the phone keeps.
   fake.signedIn = false;
+  await context.route("**/assets/**", refuse);
   await page.goto("/");
-  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
-  await context.route(parts, refuse);
-  fake.online = false;
-  await context.setOffline(true);
-  await page.goto("/");
-  await expect(page.getByRole("alert")).toContainText(techCopy.noSignal.line);
-  fake.online = true;
-  await context.unroute(parts, refuse);
-  await context.setOffline(false);
   await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
 });
 
+test("mends by itself a part the browser keeps the wrong answer of", async ({ page }) => {
+  await expectKitMends(page);
+});
+
 // A release takes the last build's files off the network, and the app's page answers for them.
-test("a phone on the last build goes on to the new one for a sign-in the release took away", async ({
-  page,
-  context,
-}) => {
-  const fake = await fakeTech(page, false, context);
-  fake.signedIn = false;
+test("a phone on the last build goes on to the new one for a kit the release took away", async ({ page, context }) => {
+  await fakeTech(page, false, context);
+  // The last build's file is gone until the page has loaded again, on the new one.
+  let isNew = false;
+  await context.route("**/assets/KitPart-*", (route) =>
+    isNew ? route.fallback() : route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
   await page.goto("/");
-  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
   await installed(page);
   // The next release: a worker at another address for the same scope, which installs and waits as a new build does.
   await page.evaluate(async () => {
@@ -147,16 +144,13 @@ test("a phone on the last build goes on to the new one for a sign-in the release
       }, 50);
     });
   });
-  // The last build's file is gone until the page has loaded again, on the new one.
   let opened = 0;
   page.on("framenavigated", () => {
     opened += 1;
+    isNew = opened > 1;
   });
-  await context.route("**/assets/SignIn-*.js", (route) =>
-    opened > 1 ? route.fallback() : route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
-  );
-  await page.reload();
-  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible({ timeout: 15_000 });
+  await page.goto("/kit");
+  await expect(page.getByRole("heading", { name: techCopy.kit.held.title })).toBeVisible({ timeout: 15_000 });
   expect(opened).toBe(2);
   // Not merely loaded again, which would open the last build from the phone (packages/web-kit/load-or-reload.ts).
   expect(await page.evaluate(() => sessionStorage.getItem("mm-reloaded-for-code"))).toBeNull();
