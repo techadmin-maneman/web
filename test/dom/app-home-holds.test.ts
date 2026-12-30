@@ -66,6 +66,8 @@ let codes: { all: number; late: number };
 let isTyping: boolean;
 /** Whether somebody has been in, or another window has changed the mark, since the app opened. */
 let isChanged: boolean;
+/** Whether this window has had word of the last thing another did. */
+let isTold: boolean;
 let homesAsked: number;
 let root: Root;
 
@@ -139,7 +141,7 @@ beforeEach(() => {
   begin();
   [held, isWaiting, letGo, asDrawn] = [null, false, [], null];
   [home, isCodeRight, isVisitKept, isHomeDrawn, isChanged] = ["lost", true, true, false, false];
-  keptOf = null;
+  [keptOf, isTold] = [null, true];
   [codes, homesAsked, isCodeLost, isTyping] = [{ all: 0, late: 0 }, 0, false, false];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
@@ -179,7 +181,7 @@ async function release(): Promise<void> {
 }
 /** Another window's press, or the next person's sign in there, with no word of it here yet. */
 function elsewhere(does: "log out" | "sign in"): void {
-  isChanged = true;
+  [isChanged, isTold] = [true, false];
   if (does === "log out") rememberOwed();
   else {
     // A right code empties the phone, which every window shares, and then says that somebody is in.
@@ -191,6 +193,7 @@ function elsewhere(does: "log out" | "sign in"): void {
 const says =
   (name: string, by: EventTarget = window) =>
   () => {
+    isTold ||= name === "storage" || name === "visibilitychange";
     act(() => {
       by.dispatchEvent(new Event(name));
     });
@@ -500,18 +503,36 @@ async function live(seed: number): Promise<void> {
     finds: () => {
       home = pick(["in", "slow", "over", "lost"]);
     },
+    "waits a code": () => {
+      if (!isWaiting) held = pick(["lock", "code", "let go"]);
+    },
     types: async () => {
       if (isAt(login.mobile.title)) await type("9800000001");
-      else if (isAt(login.code.title)) await type("246810");
+      if (isAt(login.code.title)) await type("246810");
+    },
+    // A code of this one waits, the next person signs in there, and this window is told: their Home, or its read.
+    "two codes": async () => {
+      if (isWaiting) return;
+      held = pick(["lock", "code"]);
+      await steps.types?.();
+      if (letGo.length === 0) return;
+      [held, home] = [pick([null, null, "home"]), pick(["in", "slow"])];
+      elsewhere("sign in");
+      told();
+      await turns();
     },
     code: () => {
-      isCodeRight = pick([true, false]);
+      [isCodeRight, isCodeLost] = [pick([true, true, false]), pick([true, false, false])];
     },
     hold: () => {
       if (!isWaiting) hold();
     },
     "log out elsewhere": () => {
       elsewhere("log out");
+    },
+    "log out heard elsewhere": () => {
+      elsewhere("log out");
+      rememberSignedOut();
     },
     "sign in elsewhere": () => {
       elsewhere("sign in");
@@ -551,6 +572,10 @@ async function live(seed: number): Promise<void> {
     isChanged ||= isHomeDrawn;
     expect(codes.late, `${at()}: the site's sign in used late`).toBe(0);
     expect(codes.all, `${at()}: the site's sign in used twice`).toBeLessThan(2);
+    // Before any more word of it: what is drawn is right by itself.
+    if (!isTold || isWaiting) continue;
+    expect([null, net.held.word], `${at()}: another person's Home`).toContain(homeDrawn());
+    if (homeDrawn() !== null) expect(signedOutHere(), `${at()}: a Home on a phone signed out`).toBe(false);
   }
   await release();
   told();
