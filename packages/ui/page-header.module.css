@@ -154,8 +154,12 @@
       padding-right: var(--page-head-right);
     }
 
-    .row:has(> .lead > :not(.heading)) {
+    .row:has(> .lead > :not(.heading, a)) {
       --local-mark: var(--sp-56);
+    }
+
+    .row:has(> .lead > a) {
+      --local-mark: var(--sp-32); /* a way back is narrower than initials */
     }
 
     .row:has(.number) {
@@ -239,11 +243,10 @@
     }
   }
 
-  /* With text half as large again or more, no phone's line has room for a word and an action. */
   @media (max-width: 600px) {
     @container page-head (width < 11.2rem) {
       .row:not(:has(.number)):has(> .actions > * > :is(a, button)) {
-        flex-wrap: wrap;
+        flex-wrap: wrap; /* text half as large again: no line has room for a word and an action */
 
         > .actions {
           flex: 0 0 calc(100% + var(--page-head-right));

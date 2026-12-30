@@ -64,9 +64,8 @@
 
 /* Short of a desk, the bar names the page and the one above it, on a line; the section is named by the tabs beneath. */
 @media (max-width: 1279px) {
-  /* A list's width, so the two names have the room. */
   .search {
-    --search-width: var(--ops-setting-label);
+    --search-width: var(--ops-setting-label); /* a list's width, so the two names have the room */
   }
 
   .crumbs li:not(:nth-last-child(-n + 2)) {
@@ -140,9 +139,8 @@
   padding-block: var(--sp-12) var(--sp-48);
 }
 
-/* Its body (@maneman/ui/Page), which fills it, as Messages does the window, and runs on past it as it must. */
 .page > * {
-  flex: 1 0 auto;
+  flex: 1 0 auto; /* its body (@maneman/ui/Page) fills it, as Messages does the window, or runs on past it */
 }
 
 /*
@@ -194,9 +192,8 @@
   }
 }
 
-/* Why the page was read again has no room of its own until it says so. */
 .live:empty {
-  position: absolute;
+  position: absolute; /* why the page was read again has no room of its own until it says so */
 }
 
 .head {
@@ -238,9 +235,8 @@
     --page-head-held: calc(var(--touch) * 2 + var(--sp-24));
   }
 
-  /* An act drawn as its icon stands as tall as the search beside it. */
   .actions {
-    --tap: var(--touch);
+    --tap: var(--touch); /* an act drawn as its icon stands as tall as the search beside it */
   }
 
   .chips {

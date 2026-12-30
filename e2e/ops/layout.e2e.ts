@@ -145,7 +145,7 @@ for (const [path, act, size] of [
       await page.setViewportSize({ width, height: 844 });
       const drawn = await wordsOf(title).evaluate((words) => parseFloat(getComputedStyle(words).fontSize));
       expect(drawn, `at ${String(width)} px`).toBeGreaterThanOrEqual(size === "full" ? 24 : 18);
-      if (size === "smaller") expect(drawn, `at ${String(width)} px`).toBeLessThan(24);
+      if (size === "smaller" && width === 380) expect(drawn, `at ${String(width)} px`).toBeLessThan(24);
       const words = (await title.innerText()).trim().split(/\s+/).length;
       expect(await linesOf(wordsOf(title)), "a word of the title is broken").toBeLessThanOrEqual(words);
     }

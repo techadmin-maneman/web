@@ -299,6 +299,31 @@ test("keeps a long name clear of the search on a phone, its words whole wherever
     }
 });
 
+/** Long names whose longest word fits beside the search at the smallest a title is set, on the narrowest phone it does. */
+const FITS = [
+  { name: "Venkatanarasimha Raghunathan Iyer", width: 375 },
+  { name: "Raghunandan Venkataraghavan", width: 360 },
+];
+
+for (const { name, width } of FITS)
+  test(`keeps ${name} beside the search at ${String(width)} px, its words whole`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 664 });
+    await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, name }) });
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText(name);
+    await page.evaluate(() => document.fonts.ready);
+    const search = await page.getByRole("button", { name: opsCopy.shell.search, exact: true }).boundingBox();
+    const lines = await title.locator("> span").evaluate((words) => {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      return [...range.getClientRects()].map(({ top, right }) => ({ top, right }));
+    });
+    if (search === null) throw new Error("the search is not drawn");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.top).toBeLessThan(search.y + search.height / 2);
+    expect(Math.max(...lines.map(({ right }) => right))).toBeLessThanOrEqual(search.x);
+  });
+
 test("says on How they found us who invited the client, a way to their page, and the invite’s code", async ({
   page,
 }) => {

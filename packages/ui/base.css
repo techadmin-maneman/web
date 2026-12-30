@@ -94,8 +94,7 @@
     --link-mark: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
-    /* A line across the window (./Banner.tsx): its navy, which the console's dark theme lifts off its page. */
-    --banner-navy: var(--ink);
+    --banner-navy: var(--ink); /* a line across the window (./Banner.tsx), lifted off the page in the console's dark */
     --box-edge: initial; /* a box's edge where its place has one of its own, as the console's bar has none */
     --panel-width: initial; /* a menu's width, and its least, where its button's place gives one (./Popover.tsx) */
     --panel-least: initial;

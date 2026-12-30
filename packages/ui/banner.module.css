@@ -72,9 +72,8 @@
     padding-left: calc(var(--icon-sm) + var(--sp-8));
   }
 
-  /* Words with no title before them. */
   .alone {
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-medium); /* words with no title before them */
   }
 
   .action {
@@ -114,9 +113,8 @@
       margin: 0 0 0 calc(-1 * var(--icon-sm) - var(--sp-8));
     }
 
-    /* Two buttons take a line of their own. */
     .action:has(> :nth-child(2)) {
-      flex-basis: 100%;
+      flex-basis: 100%; /* two buttons take a line of their own */
     }
   }
 }
