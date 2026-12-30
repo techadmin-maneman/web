@@ -2,7 +2,7 @@
 // and whether they hear of their visits, and the days of the visit wanted, each answer taking the sheet to its step (./flow.ts).
 
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch } from "react";
-import { api, keepHomeAnew, type Address, type BookingWindow, type Profile, type Wanted } from "../api.ts";
+import { api, type Address, type BookingWindow, type Profile, type Wanted } from "../api.ts";
 import { type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
 import type { BookingEvent } from "./flow.ts";
 import { useDays } from "./useDays.ts";
@@ -86,12 +86,6 @@ export function useSheetData(asking: Asking) {
     loadNow();
   }, [movingId, firstDay, offeredDate, offeredWindow]);
 
-  /** Home is kept anew as well: the sheet may be closed with nothing booked, and Home beneath it not read again. */
-  const addressSaved = () => {
-    void keepHomeAnew();
-    void load(wanted);
-  };
-
   /** The client has picked their visit, and any add-ons with it: its days, the profile already read. */
   const pick = async (service: SheetService) => {
     const visit = wantedOf(service, ticked);
@@ -110,7 +104,6 @@ export function useSheetData(asking: Asking) {
     addressFirst,
     askForAddress,
     showNotServed,
-    addressSaved,
     load,
     pick,
     addOns,

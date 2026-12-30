@@ -2,164 +2,24 @@
 // (apps/app/sw/sw.ts) and the real usage switch, on networks that answer late, out of order, half way or not at all:
 // none of a person signed out, none from before what the client last did, and always the one that came fresh.
 
-import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { useSession } from "../../apps/app/src/session.ts";
+import { act } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { net, pass, randomOf, startWorker } from "./app-home-network.ts";
 import {
-  answerWrite,
-  begin,
-  marksOfThePhone,
-  net,
-  pass,
-  randomOf,
-  readHome,
-  startWorker,
-  stopWithThePage,
-  throughWorker,
-  whileOpen,
-} from "./app-home-network.ts";
-import { contractChecked } from "./contract-fetch.ts";
-
-const seen = vi.hoisted(() => ({
-  session: null as ReturnType<typeof useSession> | null,
-  /** Each Home drawn, as it took the last one's place. */
-  drawn: [] as string[],
-  /** Whether "No connection" stood at any time since this was last emptied. */
-  cutOff: false,
-  isMeasured: false,
-}));
-/** The app's own code, new with each page opened, so what one page counted is not the next one's. */
-let api: typeof import("../../apps/app/src/api.ts");
-let sessions: typeof import("../../apps/app/src/session.ts");
-let switches: typeof import("../../apps/app/src/profile/UsageLine.tsx");
-vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
-  HomeScreen: () => {
-    const session = sessions.useSession();
-    seen.session = session;
-    if (seen.drawn.at(-1) !== session.me.name) seen.drawn.push(session.me.name);
-    seen.cutOff ||= session.offline;
-    return createElement(
-      "div",
-      null,
-      createElement("h1", null, session.me.name),
-      createElement(switches.UsageLine, { measured: session.me.usage_measured, onSwitched: session.refresh }),
-    );
-  },
-}));
-vi.mock("../../apps/app/src/login/Login.tsx", () => ({
-  Login: ({ onSignedIn }: { onSignedIn: () => void }) =>
-    createElement(
-      "button",
-      {
-        id: "sign-in",
-        onClick: () => {
-          net.isIn = true;
-          onSignedIn();
-        },
-      },
-      "Sign in",
-    ),
-}));
-vi.mock("@maneman/web-kit/usage", async (actual) => {
-  const turned = (to: boolean) => () => {
-    seen.isMeasured = to;
-  };
-  return {
-    ...(await actual<typeof import("@maneman/web-kit/usage")>()),
-    ...{ startUsage: vi.fn(), captureUsage: vi.fn(), forgetUsage: vi.fn() },
-    ...{ identifyUsage: turned(true), resumeUsage: turned(true), stopUsage: turned(false) },
-  };
-});
-const VISIT = "11111111-1111-4111-8111-111111111111";
-let root: Root;
-
-const shown = () => document.querySelector("h1")?.textContent ?? null;
-function session() {
-  if (seen.session === null) throw new Error("not signed in");
-  return seen.session;
-}
-/** Home read again on a timer. */
-const look = () => {
-  session().refresh();
-};
-/** A press: sent, answered, and Home read again after it. */
-const press = async () => {
-  const { refresh } = session();
-  if ((await api.api.removeFitCode(VISIT)).ok) refresh();
-};
-/** A booking: taken, with its sheet still open over a Home it has not read again. */
-const booked = async () => {
-  if ((await api.api.removeFitCode(VISIT)).ok) await api.keepHomeAnew();
-};
-/** The switch "Help improve the app". */
-const flick = () => {
-  act(() => {
-    document.querySelector<HTMLElement>("[role=switch]")?.click();
-  });
-};
-
-beforeEach(async () => {
-  vi.useFakeTimers({
-    now: new Date("2026-12-10T06:00:00Z"),
-    toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
-  });
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("localStorage", marksOfThePhone());
-  begin();
-  Object.assign(seen, { session: null, drawn: [], cutOff: false, isMeasured: false });
-  net.worker = await startWorker();
-  vi.stubGlobal(
-    "fetch",
-    contractChecked("client", (asked: unknown, init) => {
-      if (typeof asked !== "string") return readHome();
-      return whileOpen((init.method ?? "GET") === "GET" ? throughWorker(asked) : answerWrite(asked, init), init);
-    }),
-  );
-  root = createRoot(document.body.appendChild(document.createElement("div")));
-});
-afterEach(() => {
-  close();
-  vi.clearAllTimers();
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
-
-async function open(within = 500): Promise<void> {
-  vi.resetModules();
-  [api, sessions, switches] = await Promise.all([
-    import("../../apps/app/src/api.ts"),
-    import("../../apps/app/src/session.ts"),
-    import("../../apps/app/src/profile/UsageLine.tsx"),
-  ]);
-  const { App } = await import("../../apps/app/src/App.tsx");
-  stopWithThePage();
-  act(() => {
-    root.render(createElement(App, { linked: null as never }));
-  });
-  await pass(within);
-}
-function close(): void {
-  net.page += 1;
-  act(() => {
-    root.unmount();
-  });
-  document.body.replaceChildren();
-  Object.assign(seen, { session: null, drawn: [], cutOff: false, isMeasured: false });
-  root = createRoot(document.body.appendChild(document.createElement("div")));
-}
-/** The app closed, and opened again with no signal. */
-async function openAgainOffline(): Promise<void> {
-  close();
-  [net.readsTake, net.write, net.writeTakes] = [[null], "unsent", 100];
-  await open();
-}
-/** The next to use the phone signs in on the login. */
-const signIn = () => {
-  act(() => {
-    document.querySelector<HTMLElement>("#sign-in")?.click();
-  });
-};
+  seen,
+  api,
+  VISIT,
+  shown,
+  session,
+  look,
+  press,
+  booked,
+  flick,
+  open,
+  close,
+  openAgainOffline,
+  signIn,
+} from "./app-home-page.ts";
 
 // ---- Signed out ---------------------------------------------------------------
 
@@ -663,6 +523,83 @@ it("opens at once on a Home kept by a clock that ran fast, and on the newer one 
   expect(shown()).toBe("Since");
   await openAgainOffline();
   expect(shown()).toBe("Since");
+});
+
+// ---- Every write, by its name ----
+
+const WRITES: readonly { name: string; says: 200 | 204; write: () => unknown }[] = [
+  { name: "a note", says: 200, write: () => api.api.note(VISIT, "Ring twice") },
+  { name: "a cancel", says: 200, write: () => api.api.cancel(VISIT, "free") },
+  { name: "a proposed move", says: 200, write: () => api.api.acceptProposedMove(VISIT) },
+  { name: "a fit sent back", says: 200, write: () => api.api.fitNotThisOne(VISIT) },
+  { name: "a code put on", says: 200, write: () => api.api.enterFitCode(VISIT, "TEN") },
+  { name: "a code taken off", says: 204, write: () => api.api.removeFitCode(VISIT) },
+  { name: "a sign-off", says: 200, write: () => api.api.signOff(VISIT, {} as never) },
+  { name: "an add-on agreed", says: 204, write: () => api.api.agreeToAddOn(VISIT, "dye", 100) },
+  { name: "an own patch", says: 204, write: () => api.api.acceptOwnPatch({} as never, null) },
+  { name: "hair answers", says: 204, write: () => api.api.answerHairQuestions({} as never) },
+  { name: "an address", says: 200, write: () => api.api.saveAddress({} as never) },
+  { name: "measurement on", says: 204, write: () => api.api.measureUsage(true) },
+];
+
+it.each(WRITES)(
+  "opens with no signal on the Home $name left, though the page never read it again",
+  async ({ says, write }) => {
+    await open();
+    net.says = says;
+    void write();
+    await pass(1_000);
+    expect(shown()).toBe("Home");
+    await openAgainOffline();
+    expect(shown()).toBe("Home+");
+  },
+);
+
+it.each([{ reads: [2_000, 100] }, { reads: [100, 2_000] }])(
+  "draws the page’s own read after a press, whichever of it and the phone’s comes first: $reads",
+  async ({ reads }) => {
+    await open();
+    net.readsTake = [...reads, 100];
+    void press();
+    await pass(3_000);
+    expect(shown()).toBe("Home+");
+  },
+);
+
+it("keeps the next person’s Home on a phone slow to empty the last one’s", async () => {
+  net.isIn = false;
+  await open();
+  net.phone.empties = () => 300;
+  net.held.word = "Next";
+  signIn();
+  await pass(1_000);
+  await openAgainOffline();
+  expect(shown()).toBe("Next");
+});
+
+it("keeps no Home for another press while “off” is on its way", async () => {
+  await open();
+  net.writeTakes = 10_000;
+  flick();
+  net.writeTakes = 100;
+  void booked();
+  await pass(2_000);
+  expect(net.homesKept.size).toBe(0);
+});
+
+it("keeps Home as the inbox is opened, and draws none asked for before that", async () => {
+  await open();
+  net.readsTake = [1_000];
+  net.held.word = "Older";
+  look();
+  await pass(100);
+  void api.api.readAlerts();
+  await pass(2_000);
+  expect(seen.drawn).toEqual(["Home"]);
+  net.homesKept.set("/api/me", Response.json({ kept: true }));
+  void api.api.readAlerts();
+  await pass(500);
+  expect(net.homesKept.size).toBe(1);
 });
 
 // ---- Any order ----------------------------------------------------------------

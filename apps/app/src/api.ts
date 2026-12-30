@@ -115,16 +115,33 @@ export async function forgetHome(): Promise<void> {
   await emptied;
 }
 
-/** Forgotten, and read again for the phone to keep, drawn by no one: for a sheet that stays open over what it changed. */
+/**
+ * Each goes by itself, so none waits on one that has stalled: a call with headers of its own is not shared, and without
+ * this one Chromium holds a second read of an address until the first is answered, the service worker's too.
+ */
+const askForHome = () => client.get(HOME_PATH, { headers: { "Cache-Control": "no-cache" } });
+
+/**
+ * Forgotten, and read again for the phone to keep, whether or not a page draws Home after it. Drawn by no one, so it is
+ * not counted with the reads that are: come first, it would make the page's own too old to draw.
+ */
 export async function keepHomeAnew(): Promise<void> {
   await forgetHome();
-  void api.me();
+  await first;
+  void askForHome();
 }
 
-/** A write that changes Home: once the API has taken it, no Home from before it is drawn or kept. */
+/** A write that changes Home: once the API has taken it, no Home from before it is drawn, and the phone keeps a new one. */
 async function changesHome<A extends { readonly ok: boolean }>(sent: Promise<A>): Promise<A> {
   const answer = await sent;
-  if (answer.ok) void forgetHome();
+  if (answer.ok) void keepHomeAnew();
+  return answer;
+}
+
+/** Only the bell's count is changed, so the Home kept stays until the next is read, and none from before now is drawn. */
+async function readAlerts() {
+  const answer = await client.post("/api/me/alerts/read");
+  if (answer.ok) oldest = asked + 1;
   return answer;
 }
 
@@ -140,14 +157,13 @@ function measureUsage(measured: boolean) {
 
 /**
  * Home, and whether the answer is too old to draw: a newer one has come fresh, or Home was forgotten, since it was asked
- * for. Each read goes by itself, so none waits on one that has stalled: a call with headers of its own is not shared, and
- * without this one Chromium holds a second read of an address until the first is answered, the service worker's too.
+ * for.
  */
 async function readHome(): Promise<Answer<Me> & { readonly isOld: boolean }> {
   await first;
   asked += 1;
   const mine = asked;
-  const answer = await client.get(HOME_PATH, { headers: { "Cache-Control": "no-cache" } });
+  const answer = await askForHome();
   const isOld = mine < oldest;
   if (answer.ok && !answer.cached && !isOld) oldest = mine;
   return { ...answer, isOld };
@@ -283,7 +299,9 @@ export const api = {
   cancelTerms: (visitId: string) =>
     client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: false } }),
   cancel: (visitId: string, notice: CancelTerms["notice"]) =>
-    client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice } }),
+    changesHome(
+      client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice } }),
+    ),
   /** The client's note on a visit to come, for the technician's card; the latest replaces any before it. */
   note: (visitId: string, note: string) =>
     changesHome(client.post("/api/appointments/{id}/note", { path: { id: visitId }, body: { note } })),
@@ -333,7 +351,7 @@ export const api = {
   packages: () => client.get("/api/packages"),
   /** The alerts under the bell, the last 30 days', newest first; opening them marks them read. */
   alerts: () => client.get("/api/me/alerts"),
-  readAlerts: () => changesHome(client.post("/api/me/alerts/read")),
+  readAlerts,
   /** A look WhatsApp refused, shown once: the app opened Photos for it. */
   lookShown: (id: string) => client.post("/api/photos/try-on/{id}/shown", { path: { id } }),
   /** This phone's push subscription, which the API pushes to when an alert is written. */

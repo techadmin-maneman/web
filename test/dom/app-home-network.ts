@@ -18,6 +18,9 @@ interface Net {
   /** What a write answers: taken, refused, the session over, taken with its answer lost or a failure said, or never sent. */
   write: "taken" | "refused" | "ended" | "lost" | "failed" | "unsent";
 
+  /** How the API says a write is taken: with nothing, or with what it made, which no test here reads. */
+  says: 200 | 204;
+
   /** The word as of the last write the page was told of, by its length. */
   told: number;
 
@@ -134,7 +137,7 @@ export async function answerWrite(url: string, init: RequestInit): Promise<Respo
   if (now === "failed") return refusal(503, "unavailable");
   if (now === "ended") return refusal(401, "session_required");
   if (!isLogout) net.told = at;
-  if (!isUsage) return new Response(null, { status: 204 });
+  if (!isUsage) return net.says === 204 || isLogout ? new Response(null, { status: 204 }) : new Response("{}");
   return Response.json({ measured, since: "2026-12-01T06:00:00.000Z" });
 }
 
@@ -284,7 +287,7 @@ export function begin(): void {
   net.timer = setTimeout;
   net.held = { word: "Home", measured: true };
   [net.readsTake, net.writeTakes, net.write, net.told] = [[100], 100, "taken", 0];
-  [net.writesOut, net.emptying, net.waiting] = [0, 0, 0];
+  [net.says, net.writesOut, net.emptying, net.waiting] = [204, 0, 0, 0];
   net.homesKept = new Map();
   net.isIn = true;
   net.phone = { isFull: false, isShut: false, opens: () => 0, saves: () => 0, empties: () => 0 };

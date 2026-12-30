@@ -394,7 +394,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
             setProblem(null);
             if (picked !== null) void pick(picked);
           }}
-          onAddressSaved={sheet.addressSaved}
+          onAddressSaved={() => void load(wanted)}
           onBack={picking ? stepBack : undefined}
           onClose={leaving.close}
         />

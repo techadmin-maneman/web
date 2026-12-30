@@ -42,14 +42,18 @@ describe("a 401", () => {
 });
 
 describe("the Home the phone keeps", () => {
-  /** How many times the phone was asked to empty it, the API answering `call` so. */
-  async function emptied(call: () => Promise<unknown>, status: number): Promise<number> {
+  /** How many times the phone was asked to empty it, and Home read again for it, the API answering `call` so. */
+  async function emptied(call: () => Promise<unknown>, status: number): Promise<[number, number]> {
     const kept = { delete: vi.fn(() => Promise.resolve(true)) };
     vi.stubGlobal("caches", kept);
     vi.stubGlobal("window", { caches: kept });
-    answering(() => json(status, status === 200 ? {} : { error: { code: "invalid_request", request_id: "t" } }));
+    const asked = vi.fn((_: string) =>
+      Promise.resolve(json(status, status === 200 ? {} : { error: { code: "invalid_request", request_id: "t" } })),
+    );
+    vi.stubGlobal("fetch", asked);
     await call();
-    return kept.delete.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve));
+    return [kept.delete.mock.calls.length, asked.mock.calls.filter(([url]) => url === "/api/me").length];
   }
   const CHANGES: Record<string, () => Promise<unknown>> = {
     "a note": () => api.note("v", "Ring twice"),
@@ -62,21 +66,21 @@ describe("the Home the phone keeps", () => {
     "an own patch": () => api.acceptOwnPatch({} as Parameters<typeof api.acceptOwnPatch>[0], null),
     "hair answers": () => api.answerHairQuestions({} as Parameters<typeof api.answerHairQuestions>[0]),
     "an address": () => api.saveAddress({} as Parameters<typeof api.saveAddress>[0]),
-    "alerts read": () => api.readAlerts(),
+    "a cancel": () => api.cancel("v", {} as Parameters<typeof api.cancel>[1]),
     "measurement on": () => api.measureUsage(true),
   };
 
   it.each(Object.keys(CHANGES))(
-    "is emptied by %s once the API has taken it, and not where it refused",
+    "is emptied by %s once the API has taken it, and read again, and neither where it refused",
     async (name) => {
       const call = CHANGES[name] ?? (() => Promise.resolve());
-      expect(await emptied(call, 400)).toBe(0);
-      expect(await emptied(call, 200)).toBe(1);
+      expect(await emptied(call, 400)).toEqual([0, 0]);
+      expect(await emptied(call, 200)).toEqual([1, 1]);
     },
   );
 
   it("is emptied as measurement is turned off, whatever the API then says", async () => {
-    expect(await emptied(() => api.measureUsage(false), 400)).toBe(1);
+    expect(await emptied(() => api.measureUsage(false), 400)).toEqual([1, 0]);
   });
 
   it.each([
@@ -84,9 +88,10 @@ describe("the Home the phone keeps", () => {
     ["an order for a booking", () => api.book("h")],
     ["an order for a move", () => api.startMove("v", "h")],
     ["an order for a fit", () => api.payForFit("v")],
+    ["the inbox opened", () => api.readAlerts()],
     ["a phone’s subscription", () => api.pushSubscribe("https://push.test/a")],
   ])("is left by %s, which changes nothing on it", async (_, call) => {
-    expect(await emptied(call, 200)).toBe(0);
+    expect(await emptied(call, 200)).toEqual([0, 0]);
   });
 });
 

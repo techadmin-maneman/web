@@ -10700,10 +10700,10 @@
     "write"
    ],
    "check": "automated",
-   "text": "a write that lets go of what is kept: every caller is listed, those inside a sheet still open or closed with nothing done included, and each reads it again",
+   "text": "a write that lets go of what is kept reads it again itself, in the one place that lets go, never a caller at a time; and that read, drawn by no one, is not counted with those that are",
    "source": "#1250-R1",
    "added": "2026-12-30",
-   "ref": "test/dom/app-sheet-saves.test.ts",
+   "ref": "test/dom/app-home-drawn.test.ts",
    "automate": "test"
   }
  ]
