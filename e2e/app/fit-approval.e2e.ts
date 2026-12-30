@@ -237,7 +237,7 @@ test("takes a paid advance off what Approve and pay asks, and says so", async ({
 
 /**
  * The price's rows at `width`, the text at `zoom`: whether every amount, or the button in its place, ends on one line
- * inside the panel, no word of a name is broken, and a code has its cross beside it.
+ * inside the panel, no word of a name is broken, and a code has its cross beside its last line.
  */
 async function laidOut(page: Page, width: number, zoom = 1) {
   await page.setViewportSize({ width, height: 900 });
@@ -254,8 +254,9 @@ async function laidOut(page: Page, width: number, zoom = 1) {
     const [cross] = all('[role="rowheader"] button');
     const words = document.createRange();
     if (cross?.previousSibling) words.selectNode(cross.previousSibling);
-    const code = words.getBoundingClientRect();
-    const isBeside = cross === undefined || Math.abs((code.top + code.bottom) / 2 - middle(cross)) < 2;
+    const line = [...words.getClientRects()].at(-1);
+    const isBeside =
+      cross === undefined || (line !== undefined && Math.abs((line.top + line.bottom) / 2 - middle(cross)) < 2);
     for (const head of heads) head.style.overflowWrap = "";
     document.documentElement.style.zoom = "";
     return { isBeside, isInside: room >= 15, isWhole, onOneLine: Math.max(...ends) - Math.min(...ends) < 1 };
@@ -271,7 +272,7 @@ test("keeps the price in its panel on a narrow phone with large text, every amou
   const visit = await onTheDay(page, asked({ ...ASKED, add_ons: addOns }));
   await expect(page.getByRole("button", { name: names.addCode })).toBeVisible();
   for (const zoom of [1, 1.3]) expect(await laidOut(page, 320, zoom)).toEqual(well);
-  for (const code of ["WELCOME", "WMKQ8NHD"]) {
+  for (const code of ["WELCOME", "WMKQ8NHD", "NEWYEARWELCOME27"]) {
     const coded = { ...ASKED, add_ons: addOns, code, advance: 500_000, advance_paid_on: "2026-11-20" };
     await answerAgain(page, { ...visit, fit_approval: coded });
     await page.reload();
