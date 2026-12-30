@@ -1,5 +1,4 @@
-// A discount code at the pay step (docs/decisions/0108-discount-codes.md), and on the hair system a client approves
-// before their fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): a quiet button opens a box, and a code that
+// A discount code at the pay step (docs/decisions/0108-discount-codes.md): a quiet button opens a box, and a code that
 // applies prices it again, the code taken off before GST, so Checkout's order is made for what is left. A code that
 // does not apply is told only that. The box is shut while busy paying; once Checkout is closed unpaid, the code may
 // change again, and the next Pay makes a new order for the new price.
@@ -19,7 +18,8 @@ import styles from "./code-box.module.css";
 
 const copy = booking.pay.code;
 
-const said = (code: string): string => copy.errors[code] ?? copy.errors.unknown ?? "";
+/** Why a code did not go on, or come off, in the client's words. */
+export const codeRefusal = (code: string): string => copy.errors[code] ?? copy.errors.unknown ?? "";
 
 /** An amount as the price lines read it: what is paid, GST included, and before GST where known. */
 interface Amount {
@@ -147,7 +147,7 @@ export function CodeBox(props: {
       setProblem(null);
       const answer = await calls.enter(typed.trim());
       if (!answer.ok) {
-        setProblem(said(answer.code));
+        setProblem(codeRefusal(answer.code));
         return;
       }
       setTyped("");
@@ -158,7 +158,7 @@ export function CodeBox(props: {
     once(async () => {
       setProblem(null);
       const answer = await calls.remove();
-      if (!answer.ok) setProblem(said(answer.code));
+      if (!answer.ok) setProblem(codeRefusal(answer.code));
     });
 
   const shown = problem !== null && <InlineMessage tone="error">{problem}</InlineMessage>;

@@ -6,8 +6,8 @@
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { serviceOf } from "../../domain/booking/services.ts";
+import { clientFitApproval } from "../../domain/money/client-fit-approval.ts";
 import {
-  clientFitApproval,
   enterCodeForFit,
   whoPaysForFit,
   notThisOne,

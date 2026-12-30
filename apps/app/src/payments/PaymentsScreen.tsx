@@ -4,12 +4,11 @@
 // Among them, as the board lists a visit a credit covered, every change to the service-visit credits: one about a visit
 // opens that visit's page.
 //
-// Above them, a consultation and fit in one visit the client was fitted at and has not paid for, opening the link
-// Razorpay texted.
+// Above them, a consultation and fit in one visit the client was fitted at and has not paid for, with the button that
+// opens the link Razorpay texted.
 
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, listDate, yearInIndia } from "@maneman/web-kit/dates";
@@ -19,6 +18,7 @@ import { api, type Me, type OwedPayment } from "../api.ts";
 import { empty, home, includingGst, payments } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { PayLink } from "../home/index.ts";
 import { oneVisitOf } from "../lib/visit.ts";
 import { backOf } from "../route.ts";
 import { useSession } from "../session.ts";
@@ -107,20 +107,18 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
       meta={
         <>
           <span className={styles.line}>{(advance ? copy.sent : copy.meta)(listDate(owed.date, thisYear))}</span>
-          <span className={owed.url === null ? styles.how : textLinkLook({ className: styles.how })}>
-            {owed.url === null ? copy.onItsWay : copy.pay}
-          </span>
+          {owed.url === null && <span className={styles.how}>{copy.onItsWay}</span>}
         </>
       }
       metaWraps
       end={
-        <span className={classes(styles.figure, owed.url === null && styles.unlinked)}>
+        <span className={classes(styles.figure, styles.unlinked)}>
           <span className={styles.owedAmount}>{rupees(owed.amount)}</span>
           {!advance && <span className={typeLook("secondary")}>{includingGst}</span>}
         </span>
       }
       endTone="plain"
-      href={owed.url ?? undefined}
+      action={owed.url === null ? undefined : <PayLink href={owed.url}>{home.owed.pay(rupees(owed.amount))}</PayLink>}
     />
   );
 }

@@ -11,7 +11,7 @@ import { ICONS } from "@maneman/brand/icons";
 import { type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
-import { wantsLessMotion } from "./slide.ts";
+import { wantsLessMotion } from "./media.ts";
 import styles from "./compare.module.css";
 
 /** The class a caller gives its before layer, which shows it only to the divider's left. */

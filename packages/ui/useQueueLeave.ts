@@ -5,7 +5,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { isFocusLost } from "./arrival.ts";
 import { scrollerOf } from "./scroller.ts";
-import { wantsLessMotion } from "./slide.ts";
+import { wantsLessMotion } from "./media.ts";
 
 interface Item {
   readonly id: string;

@@ -30,6 +30,8 @@ const LIGHT = new Map([
   ...aliases("packages/brand/tokens.css", ":root"),
   ...aliases("packages/brand/tokens-apps.css", ":root"),
   ...aliases("packages/ui/base.css", ":root"),
+  ...aliases("packages/ui/side-nav.module.css", ":root"),
+  ...aliases("packages/ui/visit-block.module.css", ":root"),
   // The console's own, last: its panels on white.
   ...aliases("apps/ops/src/styles/tokens.css", ":root"),
 ]);
