@@ -224,6 +224,20 @@ function heardOf(unanswered: Map<string, string>, write: { sent: string; key: st
   else unanswered.set(write.sent, write.key);
 }
 
+/**
+ * Whether a keyed write was sent again before the first to go with its key was done. Nothing is known of that one yet,
+ * so it is as one whose answer never came.
+ */
+const isStillRunning = (answer: { readonly ok: boolean; readonly code?: string }) =>
+  !answer.ok && answer.code === "idempotency_in_progress";
+
+/** Keeps a write's key for the next press, where it went with one. */
+function keepKey(unanswered: Map<string, string>, sent: string | null, key: string | null): boolean {
+  if (sent === null || key === null) return false;
+  heardOf(unanswered, { sent, key, answered: false });
+  return true;
+}
+
 /** Lets go the keys kept of writes to a URL and to those under it. */
 function letGoOf(unanswered: Map<string, string>, url: string): void {
   for (const sent of unanswered.keys()) {
@@ -526,7 +540,8 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       unreached(init);
       return OFFLINE;
     }
-    return read<T>(reached.response, init).finally(reached.finished);
+    const answer = await read<T>(reached.response, init).finally(reached.finished);
+    return isStillRunning(answer) && keepKey(keys, sent, key) ? UNCONFIRMED : answer;
   }
 
   const request = sharedCalls(send, options);

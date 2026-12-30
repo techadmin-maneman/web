@@ -25,6 +25,7 @@ import {
 import type { Act } from "./asks.ts";
 import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
+import { DrawerChanged } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { QuestionPlace, type PlacedQuestion } from "./question-place.ts";
 import { Refusal } from "./Refusal.tsx";
@@ -133,8 +134,15 @@ const Changes = ({ change }: { readonly change: readonly Change[] }) =>
     </p>
   ));
 
-/** What stands between the title and the two answers: a refusal last, above them, brought into view as it comes. */
+const toNobody = () => undefined;
+
+/**
+ * What stands between the title and the two answers: a refusal last, above them, brought into view as it comes. What
+ * its caller has filled in here is the question's own, so its drawer is not told of it, and it cannot change while it
+ * is sent.
+ */
 function Words(props: {
+  readonly held: boolean;
   readonly body: ReactNode;
   readonly change: readonly Change[];
   readonly children: ReactNode;
@@ -152,7 +160,13 @@ function Words(props: {
     <div ref={words} className={styles.words}>
       {isSomething(body) && <div className={typeLook(inSheet ? "body" : "secondary", styles.body)}>{body}</div>}
       <Changes change={props.change} />
-      {props.children}
+      {isSomething(props.children) && (
+        <DrawerChanged value={toNobody}>
+          <div className={styles.given} inert={props.held}>
+            {props.children}
+          </div>
+        </DrawerChanged>
+      )}
       {props.field}
       {said !== null && <Refusal said={said}>{props.settle}</Refusal>}
     </div>
@@ -250,7 +264,7 @@ export function ConfirmSheet({
 
   const hasWords = [body, children].some(isSomething) || change.length > 0 || typed !== undefined || said !== null;
   const words = hasWords ? (
-    <Words body={body} change={change} field={word.field} said={said} settle={settle}>
+    <Words held={held} body={body} change={change} field={word.field} said={said} settle={settle}>
       {children}
     </Words>
   ) : null;

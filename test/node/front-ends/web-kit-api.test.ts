@@ -234,6 +234,22 @@ describe("a keyed write", () => {
     expect(keyOf(sent[2])).not.toBe(keyOf(sent[0]));
   });
 
+  it("goes with the same key again while the first with it is still running, and may have been done", async () => {
+    const answers = [json(409, { error: { code: "idempotency_in_progress", request_id: "t" } })];
+    const sent: Sent[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return Promise.resolve(answers.shift() ?? json(202, { challenge_id: "c" }));
+    });
+    const api = createClient<Paths, Code>({ keyWrites: true });
+    const press = () => api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
+    expect(await press()).toMatchObject({ ok: false, code: "unconfirmed" });
+    expect(await press()).toMatchObject({ ok: true });
+    await press();
+    expect(keyOf(sent[1])).toBe(keyOf(sent[0]));
+    expect(keyOf(sent[2])).not.toBe(keyOf(sent[0]));
+  });
+
   it("whose answer never came goes as a new one once let go, by its own address or one it is under, and no other", async () => {
     const sent: Sent[] = [];
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {

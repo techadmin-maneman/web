@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Drawer } from "./Drawer.tsx";
 import { DrawerFoot, StepPlace } from "./drawer-inside.tsx";
 import { partOf } from "./drawer-part.ts";
-import { DrawerChanged } from "./hold-open.ts";
+import { CHANGED, DrawerChanged } from "./hold-open.ts";
 import { useIsPhone } from "./media.ts";
 import type { PlacedQuestion } from "./question-place.ts";
 import { enterSheet } from "./sheetHistory.ts";
@@ -27,6 +27,9 @@ const Answers = ({ asked, titleId, wordsId }: { asked: PlacedQuestion; titleId: 
     {asked.answers("control")}
   </div>
 );
+
+/** A question standing in a drawer's body. */
+const QUESTION = "[data-question]";
 
 /** What a press on the drawer around the question would do: close it, by its cross, its Back or the page outside it. */
 function wouldLeave(at: EventTarget | null, dialog: Element): boolean {
@@ -96,7 +99,8 @@ function useBackIsNo(now: RefObject<PlacedQuestion>, isHeard = true): void {
 /**
  * While a question stands in an open drawer the ways out of the drawer answer it with No, and the drawer stays; a press
  * outside and a drag do nothing, and its form is not sent. A form of the body's own, a row's or another act's, is No
- * to it and goes, unless its act is on its way. Heard before the drawer hears them.
+ * to it and goes, unless its act is on its way. So is any change to a box behind it, typed or told (DrawerChanged): what
+ * is sent is what was asked. Heard before the drawer hears them.
  */
 function useWaysAreNo(foot: HTMLElement, now: RefObject<PlacedQuestion>): void {
   useEffect(() => {
@@ -124,6 +128,13 @@ function useWaysAreNo(foot: HTMLElement, now: RefObject<PlacedQuestion>): void {
         if (topmost() !== dialog || !(target instanceof Node) || !dialog.contains(target)) return;
         kept(() => target.contains(foot) || now.current.held)(event);
         if (!event.defaultPrevented) answer();
+      },
+      input: ({ target }: Event) => {
+        const isBehind = target instanceof Element && dialog.contains(target) && target.closest(QUESTION) === null;
+        if (isBehind) answer();
+      },
+      [CHANGED]: ({ target }: Event) => {
+        if (target === dialog) answer();
       },
     };
     for (const [type, listener] of Object.entries(listens)) window.addEventListener(type, listener, { capture: true });
