@@ -202,6 +202,10 @@ describe("the Quality page", () => {
     expect(drawer?.textContent).toContain("Rohit Malhotra");
     answers = [{ ...DETAIL, closed_at: "2026-09-22T06:30:00.000Z" }];
     await press(button(copy.close));
+    expect(document.body.textContent).toContain(copy.askClose);
+    expect(posted).toEqual([]);
+    const named = [...document.body.querySelectorAll("button")].filter((each) => each.textContent === copy.close);
+    await press(named.find((each) => each.closest("dialog") !== drawer) ?? null);
     expect(posted).toEqual([{ path: "/api/recalls/rc-1/close", body: null }]);
     expect(document.body.textContent).toContain(copy.closedSaid);
     expect(button(copy.close)).toBeUndefined();

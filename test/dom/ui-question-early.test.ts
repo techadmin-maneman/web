@@ -6,7 +6,6 @@
 import { act, createElement, Fragment, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { AskFirst } from "../../apps/ops/src/lib/AskFirst.tsx";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
 import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
 import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
@@ -50,19 +49,6 @@ const check = () =>
   createElement(Asks, {
     question: (onBack) => createElement(CheckPanel, { busy: false, onSend: () => void send(), onBack }),
   });
-const askFirst = () =>
-  createElement(Asks, {
-    question: (onClose) =>
-      createElement(AskFirst, {
-        title: "Send it?",
-        act: YES,
-        busy: false,
-        refusal: null,
-        onAct: () => void send(),
-        onClose,
-        children: "One line",
-      }),
-  });
 const inConsole = (children: ReactNode) => createElement(QuestionPlace, { value: QuestionDrawer }, children);
 const inDrawer = (children: ReactNode) =>
   inConsole(createElement(Drawer, { title: "Rohan", onClose: () => undefined, children }));
@@ -73,7 +59,6 @@ const PLACES: readonly (readonly [string, () => ReactNode, string, string])[] = 
   ["at an open drawer's foot", () => inDrawer(confirm()), "Ask", YES],
   ["of a deletion, in a sheet", remove, deleting.label("Bandra"), deleting.confirm],
   ["of a deletion, in a drawer", () => inDrawer(remove()), deleting.label("Bandra"), deleting.confirm],
-  ["before an act of the console's own", askFirst, "Ask", YES],
   ["with a check of a change", () => inConsole(check()), "Ask", review.send],
 ];
 
@@ -165,8 +150,7 @@ describe.each(PLACES)("a question %s", (_place, asks, opener, yes) => {
   });
 });
 
-// The console's own, a form's foot as much as a question's, does not take the keyboard to its Cancel.
-describe.each(PLACES.filter(([, asks]) => asks !== askFirst))("a question %s", (_place, asks, opener, yes) => {
+describe.each(PLACES)("a question %s", (_place, asks, opener, yes) => {
   it("has the keyboard on No, which Enter gives once it can be read", () => {
     act(() => {
       root.render(asks());

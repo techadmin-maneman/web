@@ -116,10 +116,6 @@ td:has(.base) {
   white-space: nowrap;
 }
 
-.asking {
-  margin-top: var(--sp-8);
-}
-
 .warning {
   margin: 0;
 }
@@ -131,7 +127,6 @@ td:has(.base) {
 }
 
 /* The roster's buttons (packages/ui/Button.tsx), in the drawer's smaller words. */
-.revoke,
 .quiet {
   padding: 0 var(--sp-16);
 }
