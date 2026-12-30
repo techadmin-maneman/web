@@ -10901,6 +10901,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-holds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M895",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a check begun as a state is entered: a part gone since (a login replaced) that sets the same state again in the turn the check ends leaves the screen waiting for good, as the state did not change; only the part on the page speaks",
+   "source": "#1253 round 3, before the review",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test"
   }
  ]
 }
