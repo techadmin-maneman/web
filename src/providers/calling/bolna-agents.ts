@@ -9,18 +9,8 @@ import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper, Answered, Edited, LineNumber } from "./agents.ts";
 import { at, changesFrom, differences, HeldResults, isObject, withoutValues } from "./bolna-held.ts";
-import {
-  asksUsOf,
-  foundAt,
-  HeldNumbers,
-  isOfTheLine,
-  isSameId,
-  lineChanged,
-  OF_THE_LINE,
-  toolsOf,
-  withDashes,
-  type AsksUs,
-} from "./bolna-line.ts";
+import { asksUsOf, foundAt, HeldNumbers, isSameId, withDashes, type AsksUs } from "./bolna-line.ts";
+import { changedApart, HELD_APART, isHeldApart, toolsOf } from "./bolna-tools.ts";
 import { questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
 
 const API = "https://api.bolna.ai";
@@ -131,7 +121,7 @@ function configOf({ name, asks }: Ours, spec: AgentSpec) {
           synthesizer: synthesizer("hi"),
           input: phone,
           output: phone,
-          ...toolsOf(spec),
+          ...toolsOf(spec, asks),
           multilingual_config: {
             enabled: true,
             active_language: "hi",
@@ -187,11 +177,11 @@ const versionOf = (body: Body) => ({
 const LANGUAGES_AT = "tasks.0.tools_config.multilingual_config.languages";
 /**
  * What an agent of ours never has, by which it would send a talk elsewhere or say other words: one that does was given
- * it there, but for what the one that answers our line is sent. The names are the schema's (https://www.bolna.ai/docs/api-reference/agent/v2/create.md).
+ * it there, but for what one with tools, or the one that answers our line, is sent. The names are the schema's (https://www.bolna.ai/docs/api-reference/agent/v2/create.md).
  */
 export const NEVER_OURS = [
   "webhook_url",
-  ...OF_THE_LINE,
+  ...HELD_APART,
   ...["s2s", "llm_agent.llm_config.base_url", "llm_agent.llm_config.fallbacks", "llm_agent.routes.routes"].map(
     (name) => `tasks.0.tools_config.${name}`,
   ),
@@ -372,13 +362,13 @@ export function createBolnaAgents(
         if (!isObject(given)) return null;
         const { agent_config, composition_by_language } = bodyOf(oursOf(spec), spec);
         const notGiven: string[] = [];
-        const settings = differences(agent_config, given, "", notGiven).filter(({ part }) => !isOfTheLine(part));
-        const known = notGiven.filter((part) => !isOfTheLine(part));
-        const line = lineChanged(agent_config, given, known);
+        const settings = differences(agent_config, given, "", notGiven).filter(({ part }) => !isHeldApart(part));
+        const known = notGiven.filter((part) => !isHeldApart(part));
+        const apart = changedApart(agent_config, given, known);
         logNotGiven({ kind: spec.kind }, known);
         return [
           ...settings.map(withOurs),
-          ...line,
+          ...apart,
           ...promptsChanged(composition_by_language, given.composition_by_language),
           ...addedTo(given, agent_config),
         ];

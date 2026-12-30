@@ -152,7 +152,7 @@ describe("the number ops set", () => {
 describe("the agent at Bolna", () => {
   type Json = Record<string, unknown>;
   const TOKEN = "a-calling-token-of-thirty-two-characters";
-  const URL_ASKED = "https://staging.example/api/hooks/calls/caller";
+  const URL_ASKED = "https://staging.example/api/hooks/calls";
   const specOf = (careNumber: string | null, kind = "calls_to_us", more: object = {}): AgentSpec => {
     const shape = {
       ...newKind("care"),
@@ -206,7 +206,7 @@ describe("the agent at Bolna", () => {
     const { config } = await heldOf(specOf(CARE));
     expect(config.ingest_source_config).toEqual({
       source_type: "api",
-      source_url: URL_ASKED,
+      source_url: `${URL_ASKED}/caller`,
       source_auth_token: TOKEN,
     });
     const { tools_config: tools, task_config: rules } = toolsIn(config);
