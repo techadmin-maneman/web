@@ -18,6 +18,7 @@ import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -67,14 +68,15 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   sent = [];
   answers = [];
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({}, { status: 500 }));
+  const fake = (url: string, init: RequestInit) => {
+    if ((init.method ?? "GET") === "GET") return notTheApi();
     const { pathname } = new URL(url, "https://ops.maneman.test");
-    const key = new Headers(init?.headers).get("Idempotency-Key");
-    sent.push({ path: pathname, key, body: JSON.parse(init?.body as string) });
+    const key = new Headers(init.headers).get("Idempotency-Key");
+    sent.push({ path: pathname, key, body: JSON.parse(init.body as string) });
     const answer = answers.shift();
-    return answer === null ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(answer);
-  });
+    return answer === null ? Promise.reject(new TypeError("Failed to fetch")) : answer;
+  };
+  vi.stubGlobal("fetch", contractChecked("ops", fake));
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -144,7 +146,7 @@ it("asks before a failed refund's task is closed", async () => {
 it("closes any other task at once", async () => {
   await show(closing("partial_visit", {}));
   type(tasks.close.label, "Agreed with the client");
-  answers = [Response.json({ ok: true })];
+  answers = [new Response(null, { status: 204 })];
   await press(tasks.close.confirm);
   expect(asked()).toBeNull();
   expect(sent).toHaveLength(1);
