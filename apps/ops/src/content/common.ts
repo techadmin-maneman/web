@@ -2,6 +2,7 @@
 // and the site's booking page a launch sends people to.
 
 import { unconfirmed } from "@maneman/ui/words";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { EnvironmentName } from "@rules/config/environments.ts";
 
 /** The words of the shared parts (@maneman/ui/words), which every screen may use too. */
@@ -82,6 +83,13 @@ export const NO_NUMBER = "No number";
 
 /** The same, for one who has given us no name. */
 export const NO_NAME_OR_NUMBER = "No name or\u00a0number";
+
+/** "2 visits": a technician's day on Today, and the free visits a client holds. */
+export const visitCount = (count: number): string =>
+  keptWhole(`${String(count)} ${Math.abs(count) === 1 ? "visit" : "visits"}`);
+
+/** The money taken in, as Today and Payments head its figure. */
+export const collectedLabel = (today: boolean): string => (today ? "Collected today" : "Collected");
 
 /** Shown wherever a number would be, for a client erased since, whose number is gone. */
 export const ERASED_MOBILE = "Erased client";
