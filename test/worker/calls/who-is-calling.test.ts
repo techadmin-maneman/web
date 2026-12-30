@@ -85,7 +85,14 @@ const written = async () =>
 const ASKED_FOR_NAME = /May I know your name\?/;
 /** Every name the agent's words use, where nothing is known of whoever calls. */
 const NOTHING_KNOWN = {
-  ...{ first_name: "(name not known)", space_name: "", comma_name: "", care: "away", reference: "" },
+  ...{
+    first_name: "(name not known)",
+    space_name: "",
+    comma_name: "",
+    care: "away",
+    reference: "",
+    timezone: "Asia/Kolkata",
+  },
   about: expect.stringMatching(/^We could not look up who is calling/) as string,
 };
 
