@@ -3,7 +3,7 @@
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
-import styles from "./chevron.module.css";
+import styles from "./frame.module.css";
 
 export function Chevron() {
   return <Icon className={styles.chevron} d={GLYPHS.chevron} size="md" />;

@@ -10,7 +10,7 @@ import { closed, done, sentBackFor, stepsOf } from "../lib/progress.ts";
 import type { KeptLoad } from "../lib/useDay.ts";
 import { useJob } from "../lib/useDay.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
-import { go, redirect, stepPath, type InJobStep } from "../route.ts";
+import { go, leaveFor, redirect, stepPath, type InJobStep } from "../route.ts";
 import { keepClosed } from "../store/jobs.ts";
 import { correct, putRightOn, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
 
@@ -106,7 +106,7 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
 
   // A step goes back to the visit's plan, which lists every step and opens any of them.
   const back = () => {
-    go(`/jobs/${id}/plan`);
+    leaveFor(`/jobs/${id}/plan`);
   };
 
   return {

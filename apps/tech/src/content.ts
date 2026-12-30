@@ -77,7 +77,6 @@ export const today = localised({
     after_photos: "after photos",
   },
   offline: {
-    title: "No signal",
     /** At the top of every screen while there is no signal (../frame/Banners.tsx). */
     bar: "No signal · saved on this phone",
   },
@@ -1594,9 +1593,10 @@ export const leave = localised({
   /** "8 days left": what is left of a kind this year. */
   left: (days: number) => `${counted(days, "day", "days")} left`,
   ask: "Ask for leave",
-  needsSignal: "Needs signal",
   badDates: "Check the dates",
   notDone: "That didn’t go through. Try again.",
+  /** At the foot, once ops have the ask. */
+  sent: "Sent.",
   askedTitle: "Your requests",
   none: "No requests yet.",
   states: { asked: "With ops", approved: "Approved", declined: "Declined" },

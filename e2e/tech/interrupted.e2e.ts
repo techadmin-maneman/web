@@ -1,5 +1,5 @@
 // A job ops cancelled, or gave to another technician, under the phone (docs/decisions/0246-closed-and-sent-back.md):
-// a dialog says so once over the screen, with a call to ops and the way back to Today.
+// a sheet says so once over the screen, with a call to ops and the way back to Today.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -24,11 +24,21 @@ test("a job ops cancelled under the phone says so once, with a call to ops and t
   const dialog = page.getByRole("dialog", { name: interrupted.cancelledOf("Rohit M.") });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("link", { name: techCopy.ops.call })).toHaveAttribute("href", /^tel:\+/);
-  // However short the title, the dialog keeps its width and its two ways on stand side by side.
+  // However short the title, its two ways on stand side by side.
   const call = await dialog.getByRole("link", { name: techCopy.ops.call }).boundingBox();
   const today = await dialog.getByRole("button", { name: interrupted.today }).boundingBox();
   expect(call?.y).toBe(today?.y);
   expect(await axeViolations(page)).toEqual([]);
+
+  // Neither Escape nor the phone's Back puts it away unread, and it has no cross.
+  await expect(dialog.getByRole("button")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    history.back();
+  });
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeVisible();
 
   await dialog.getByRole("button", { name: interrupted.today }).click();
   await expect(page.getByRole("heading", { name: techCopy.today.jobs(3) })).toBeVisible();

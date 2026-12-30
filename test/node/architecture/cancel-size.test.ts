@@ -46,6 +46,8 @@ const APART: Readonly<Record<string, string>> = {
   "LabelTable.tsx Button control, SelectionBar.tsx Button small":
     "Clear is quieter than what is done with those chosen",
   "ToSend.tsx Button control, SelectionBar.tsx Button small": "the same bar",
+  "ScreenHead.tsx IconButton page, Safety.tsx IconButton control":
+    "the head's size is its title's: its arrow and the shield at its end are both 48 px",
   "BulkActions.tsx Button control, SelectionBar.tsx Button small": "the same bar",
 };
 

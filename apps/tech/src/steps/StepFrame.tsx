@@ -6,13 +6,12 @@
 // A step slides in on the house curve, 160 ms. A second tap that lands as it arrives was the first one's, so it does
 // nothing (packages/ui/second-tap.ts).
 
-import { ICONS } from "@maneman/brand/icons";
 import { ActionBar, HELPER } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
-import { IconButton } from "@maneman/ui/IconButton";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { StepProgress, type StepState } from "@maneman/ui/Progress";
 import { Link } from "@maneman/ui/router";
+import { ScreenHead } from "@maneman/ui/ScreenHead";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -27,7 +26,9 @@ import { useScreen } from "../lib/useScreen.ts";
 import { routeOf, usePath } from "../route.ts";
 import { screensOf } from "../visit/index.ts";
 import type { Stopped } from "./stopped.ts";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
+import frame from "../frame/frame.module.css";
 import styles from "./step-frame.module.css";
 
 /** Where the visit stands, from the step's address and the card it was opened with: no step needs to say where it is. */
@@ -153,21 +154,20 @@ export function StepFrame({
   const sentBack = sentBackLine(where?.sentBack ?? null);
   const stopped = notice ?? (sentBack === null ? null : { title: visit.refused, said: sentBack });
   return (
-    <main className={styles.screen} data-look="light">
-      <header className={styles.head}>
-        <IconButton data-leaves="" className={styles.back} d={ICONS.back} label={copy.back} onClick={onBack} />
-        <div className={styles.who}>
-          <h1 className={typeLook("section", styles.title)} ref={heading} tabIndex={-1}>
-            {title}
-          </h1>
-          <p className={typeLook("secondary", styles.sub)}>
-            {visit.whoAndWhat(job.client?.name ?? kindNameLower(job), kindNameLower(job))}
-          </p>
-        </div>
-        <Safety jobId={job.id} className={styles.safety} />
+    <main className={classes(frame.screen, styles.screen)} data-ground="card">
+      <header className={frame.head}>
+        <ScreenHead
+          size="page"
+          title={title}
+          line={visit.whoAndWhat(job.client?.name ?? kindNameLower(job), kindNameLower(job))}
+          backLabel={copy.back}
+          back={onBack}
+          end={<Safety jobId={job.id} />}
+          headingRef={heading}
+        />
       </header>
       {where !== null && <StepBar jobId={job.id} where={where} />}
-      <div className={styles.body} data-page-end="">
+      <div className={classes(frame.body, styles.body)} data-page-end="">
         {stopped !== null && (
           <ProblemCard className={styles.notice} title={stopped.title} live>
             {stopped.said}

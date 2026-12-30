@@ -8,9 +8,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: var(--sp-40) var(--screen-gutter) 0;
-  background: var(--ui-ground);
-  color: var(--ui-text);
+  padding: var(--sp-32) var(--screen-gutter) 0;
 }
 
 /* The mark, and the other language by its name at the right, as the design's sign-in has them. */
@@ -28,8 +26,8 @@
 }
 
 .title {
-  margin: var(--sp-28) 0 0;
-  color: var(--ui-strong);
+  margin: var(--sp-24) 0 0;
+  color: var(--ui-title);
 }
 
 .sent {
@@ -39,26 +37,22 @@
 
 /* The prototype's 8 px beneath it, so the focused field's ring never touches it at a larger text size. */
 .label {
-  margin-top: var(--sp-28);
+  margin-top: var(--sp-20);
   margin-bottom: var(--sp-8);
   color: var(--ui-text);
 }
 
-.codeBlock {
-  margin-top: var(--sp-28);
-}
-
-/* Once a code is out: a number typed wrong, and the countdown to a new code, at the right as the design has it. */
-.again {
+/* What stands beside a button, or two of them: beneath each other where larger text needs it. */
+.row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-12);
-  align-items: baseline;
+  gap: var(--sp-8);
+  align-items: center;
   justify-content: space-between;
-  margin-top: var(--sp-12);
+  margin-top: var(--sp-16);
 }
 
-.countdown {
+.asks {
   margin: 0;
   color: var(--ui-text-soft);
 }

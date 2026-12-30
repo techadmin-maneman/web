@@ -326,51 +326,69 @@ test("scrolls the whole day on a screen shorter than it, down to tomorrow, above
   expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
 });
 
-test("every target on every screen is at least the design’s 48 px, and the primary action the brief’s 56", async ({
-  page,
-}) => {
-  const fake = await fakeTech(page);
-  fake.type = "replacement";
-  fake.pieces = [ROHITS_PIECE];
-  await page.goto(`/jobs/${JOB_ID}`);
-  const arrive = page.getByRole("button", { name: techCopy.notHome.arrived.action });
-  await expect(arrive).toBeVisible();
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true });
 
-  const box = await arrive.boundingBox();
-  // The new look's primary action (docs/prompts/tech-redesign.md, "Spacing": 52 to 56 px).
-  expect(box?.height).toBe(56);
-  expect(Math.round(box?.width ?? 0)).toBe(390 - 40);
+  test("every target on every screen is at least the design’s 48 px, and the primary action the brief’s 56", async ({
+    page,
+  }) => {
+    const fake = await fakeTech(page);
+    fake.type = "replacement";
+    fake.pieces = [ROHITS_PIECE];
+    await page.goto(`/jobs/${JOB_ID}`);
+    const arrive = page.getByRole("button", { name: techCopy.notHome.arrived.action });
+    await expect(arrive).toBeVisible();
 
-  // "Nothing under 48 px", on Today, the card, the queue and each of the steps.
-  fake.progress = {
-    ...fake.progress,
-    checked_in_at: "2030-01-01T04:00:00.000Z",
-    started_at: "2030-01-01T04:10:00.000Z",
-  };
-  const screens = [
-    "/",
-    "/me",
-    `/jobs/${JOB_ID}`,
-    "/waiting",
-    "before-photos",
-    "checklist",
-    "consumables",
-    "piece",
-    "outcome",
-  ];
-  for (const screen of screens) {
-    await page.goto(screen.startsWith("/") ? screen : `/jobs/${JOB_ID}/${screen}`);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    for (const target of await page.locator("button, a[href], input").all()) {
-      if (!(await target.isVisible())) continue;
-      // A radio's tap is its whole labelled row, as the result's rows on the outcome are.
-      const radio = (await target.getAttribute("type")) === "radio";
-      const each = await (radio ? target.locator("xpath=ancestor::label[1]") : target).boundingBox();
-      const name = `${screen}: ${(await target.textContent()) ?? ""}${(await target.getAttribute("aria-label")) ?? ""}`;
-      expect(each?.height ?? 0, name).toBeGreaterThanOrEqual(48);
-      expect(each?.width ?? 0, name).toBeGreaterThanOrEqual(48);
+    const box = await arrive.boundingBox();
+    // The new look's primary action (docs/prompts/tech-redesign.md, "Spacing": 52 to 56 px).
+    expect(box?.height).toBe(56);
+    expect(Math.round(box?.width ?? 0)).toBe(390 - 32);
+
+    // "Nothing under 48 px", on Today, Me and its pages, the card, the queue, each of the steps, and the sign-in.
+    fake.progress = {
+      ...fake.progress,
+      checked_in_at: "2030-01-01T04:00:00.000Z",
+      started_at: "2030-01-01T04:10:00.000Z",
+    };
+    const screens = [
+      "/",
+      "/me",
+      `/jobs/${JOB_ID}`,
+      "/waiting",
+      "/leave",
+      "/payslips",
+      "/alerts",
+      "before-photos",
+      "checklist",
+      "consumables",
+      "piece",
+      "outcome",
+      "the sign-in",
+    ];
+    for (const screen of screens) {
+      fake.signedIn = screen !== "the sign-in";
+      const address = screen.startsWith("/") ? screen : `/jobs/${JOB_ID}/${screen}`;
+      await page.goto(fake.signedIn ? address : "/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText(techCopy.session.checking)).toHaveCount(0);
+      for (const target of await page.locator("button, a[href], input").all()) {
+        if (!(await target.isVisible())) continue;
+        // A radio's tap is its whole labelled row, as the result's rows on the outcome are.
+        const radio = (await target.getAttribute("type")) === "radio";
+        // A switch is drawn smaller than its reach, which is its ::after.
+        const each =
+          (await target.getAttribute("role")) === "switch"
+            ? await target.evaluate((element) => {
+                const reach = getComputedStyle(element, "::after");
+                return { width: Number.parseFloat(reach.width), height: Number.parseFloat(reach.height) };
+              })
+            : await (radio ? target.locator("xpath=ancestor::label[1]") : target).boundingBox();
+        const name = `${screen}: ${(await target.textContent()) ?? ""}${(await target.getAttribute("aria-label")) ?? ""}`;
+        expect(each?.height ?? 0, name).toBeGreaterThanOrEqual(48);
+        expect(each?.width ?? 0, name).toBeGreaterThanOrEqual(48);
+      }
     }
-  }
+  });
 });
 
 test("puts a card for each job still open from yesterday at the top, which opens it", async ({ page }) => {

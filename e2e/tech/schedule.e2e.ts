@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { dayAfter, JOB_ID, jobsTomorrow, todayInIndia, TOMORROW_JOB_ID } from "./fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
+import { saysNoNetwork } from "./on-phone.ts";
 import { tab } from "./tabs.ts";
 
 const copy = techCopy.schedule;
@@ -274,4 +275,27 @@ test("steps back to the week before, its jobs as they closed, and on again to th
   await expect(later).toBeDisabled();
   // Only that week was asked for: each day chosen reads it again, as this week's days are read.
   expect(new Set(asked)).toEqual(new Set([from]));
+});
+
+test("a day that did not load is tried again on a phone that wrongly says it has no network", async ({ page }) => {
+  await saysNoNetwork(page);
+  await fakeTech(page);
+  const last = daysFrom(todayInIndia(), 6);
+  let failing = true;
+  await page.route(`**/api/tech/jobs?date=${last}`, (route) =>
+    failing
+      ? route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { code: "unavailable", request_id: "day-ref-1", fields: [] } }),
+        })
+      : route.fallback(),
+  );
+  await page.goto("/");
+  await tab(page, techCopy.tabs.schedule).click();
+  await page.getByRole("radio", { name: /day/ }).last().check();
+  await expect(page.getByText(copy.dayFailed)).toBeVisible();
+  failing = false;
+  await page.getByRole("button", { name: copy.retry, exact: true }).click();
+  await expect(page.getByText(copy.dayFailed)).toHaveCount(0);
 });

@@ -7,6 +7,7 @@ import { fakeTech } from "./fake-tech.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import hindi from "../../apps/tech/src/lang/app-hi.json" with { type: "json" };
 import { DATES } from "../../packages/ui/date-words.ts";
+import { phoneSays, saysNoNetwork } from "./on-phone.ts";
 import { tab } from "./tabs.ts";
 
 test("shows who they are, their quality and this month's incentives on Me", async ({ page }) => {
@@ -182,6 +183,60 @@ test("shows every kind of leave and what is left of it at 360 px, with its text 
   }
 });
 
+test("leave can be asked for on a phone that wrongly says it has no network, once a call is answered", async ({
+  page,
+}) => {
+  await saysNoNetwork(page);
+  const fake = await fakeTech(page);
+  await page.goto("/leave");
+  const ask = page.getByRole("button", { name: techCopy.leave.ask, exact: true });
+  await expect(ask).toBeEnabled();
+  // Said again with the form on screen: grey until the next answer.
+  await phoneSays(page, false);
+  await expect(ask).toBeDisabled();
+  await page.locator("main header button").first().click();
+  await page.getByRole("link", { name: techCopy.me.leave, exact: true }).click();
+  await ask.click();
+  await expect(page.getByText(techCopy.leave.states.asked)).toBeVisible();
+  expect(fake.leave.requests).toHaveLength(1);
+});
+
+test("leave that nothing answered keeps what was typed, and can be asked for again", async ({ page }) => {
+  const fake = await fakeTech(page);
+  await page.goto("/leave");
+  const [ask, note] = [
+    page.getByRole("button", { name: techCopy.leave.ask, exact: true }),
+    page.getByLabel(techCopy.leave.note),
+  ];
+  await note.fill("Sister's wedding");
+  fake.online = false;
+  await ask.click();
+  await expect(page.getByText(techCopy.leave.notDone)).toBeVisible();
+  await expect(ask).toBeEnabled();
+  await expect(note).toHaveValue("Sister's wedding");
+  fake.online = true;
+  await ask.click();
+  await expect(page.getByText(techCopy.leave.states.asked)).toBeVisible();
+  await expect(page.getByText(techCopy.leave.notDone)).toHaveCount(0);
+});
+
+test("a network lost and found under the days' sheet leaves it open, and Ask as the phone now says", async ({
+  page,
+}) => {
+  await fakeTech(page);
+  await page.goto("/leave");
+  await page.locator("[data-period] button[aria-haspopup=dialog]").click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("button", { name: DATES.nextMonth })).toBeVisible();
+  const ask = page.locator("main button", { hasText: techCopy.leave.ask });
+  await phoneSays(page, false);
+  await expect(ask).toBeDisabled();
+  await expect(sheet).toBeVisible();
+  await phoneSays(page, true);
+  await expect(ask).toBeEnabled();
+  await expect(sheet).toBeVisible();
+});
+
 // Each month's payslip and its net pay, read from Frappe HR as Payslips opens; a tap opens its PDF in a tab of its own.
 test("lists each month's payslip with its net pay, and opens one's PDF in a tab of its own", async ({ page }) => {
   await fakeTech(page);
@@ -216,7 +271,7 @@ test("says a payslip that would not open didn't, and says so of none at all", as
   );
   await page.goto("/payslips");
   await page.getByRole("button", { name: /^January\s2027, / }).click();
-  await expect(page.getByText(techCopy.payslips.notOpened)).toBeVisible();
+  await expect(page.locator("[data-messages]").getByText(techCopy.payslips.notOpened)).toBeVisible();
   fake.payslips = { payslips: [] };
   await page.reload();
   await expect(page.getByText(techCopy.payslips.none)).toBeVisible();
@@ -245,4 +300,15 @@ test("holds each payslip's month and net pay on its row at 360 and 390 px, with 
       await page.screenshot({ path: `${shots}/tech-payslips-${String(width)}-${zoom}.png`, fullPage: true });
     }
   }
+});
+
+test("a payslip opens on a phone that wrongly says it has no network, once a call is answered", async ({ page }) => {
+  await saysNoNetwork(page);
+  await fakeTech(page);
+  await page.goto("/payslips");
+  const slip = page.getByRole("list", { name: techCopy.payslips.title }).getByRole("button").first();
+  await expect(slip).toBeEnabled();
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/tech/payslips/pdf");
+  await slip.click();
+  await asked;
 });

@@ -260,7 +260,8 @@ test("a frame the phone has no room for can be taken again, and the phone says i
   await page.getByRole("button", { name: techCopy.capture.close }).click();
   await expect(page.getByRole("alert").filter({ hasText: techCopy.storage.full })).toBeVisible();
   await expect(page.getByText(techCopy.storage.full)).toHaveCount(1);
-  await page.goBack();
+  // The visit's plan is what the cross leads to, and its photographs open the camera again.
+  await page.locator('main a[href$="/before-photos"]').first().click();
   await expect(capture).toBeEnabled();
   await expect(page.getByText(techCopy.storage.full)).toHaveCount(1);
 

@@ -15,7 +15,7 @@ const ALERT_KINDS = Object.keys(copy.kinds) as readonly AlertKind[];
 export function AlertList({ lines }: { readonly lines: readonly AlertLine[] }) {
   if (lines.length === 0) return <p className={typeLook("secondary", styles.none)}>{copy.none}</p>;
   return (
-    <ListRows className={styles.rows} label={copy.title}>
+    <ListRows label={copy.title}>
       {lines.map((line) => (
         <ListRow
           key={line.id}
@@ -51,11 +51,13 @@ export function SendMe(props: {
   readonly sending: readonly AlertKind[];
   /** A switch whose change did not reach us, said under the list. */
   readonly failed: boolean;
+  /** The phone says it has no network: nothing can be switched. */
+  readonly noNetwork: boolean;
 }) {
   return (
     <>
-      <SectionHead title={copy.sendMe} className={styles.section} />
-      <ListRows className={styles.rows} label={copy.sendMe}>
+      <SectionHead stands="plain" title={copy.sendMe} />
+      <ListRows label={copy.sendMe}>
         {ALERT_KINDS.map((kind) => (
           <ListRow
             key={kind}
@@ -65,6 +67,7 @@ export function SendMe(props: {
               <Switch
                 checked={props.on[kind]}
                 busy={props.sending.includes(kind)}
+                disabled={props.noNetwork}
                 labelledBy={`alert-kind-${kind}`}
                 onToggle={() => {
                   props.onToggle(kind);

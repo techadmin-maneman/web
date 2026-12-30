@@ -454,13 +454,20 @@ test("a panel that opens by itself under a finger holding the SOS does not end t
   // The step's answer: ops called the visit off.
   fake.supersede = ["status"];
   land.resolve(undefined);
-  await expect(page.getByText(techCopy.interrupted.cancelledOf("Rohit M."))).toBeAttached();
-  // Beneath the Safety sheet, which stays in front, the finger still down.
+  await expect(page.getByText(techCopy.changed.open)).toBeAttached();
+  // The visit is gone beneath the Safety sheet, which stays, the finger still down, with nothing over it.
+  const calledOff = page.getByText(techCopy.interrupted.cancelledOf("Rohit M."));
+  await expect(calledOff).toHaveCount(0);
   await expect(holding).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: safety.sending })).toBeAttached({ timeout: 4000 });
   await finger("touchEnd");
   answer("goes");
   await expect(page.getByText(safety.sentBody)).toBeVisible();
+  await expect(calledOff).toHaveCount(0);
+  // Said once the sheet is put away.
+  await page.waitForTimeout(700);
+  await page.locator(CROSS).click();
+  await expect(calledOff).toBeVisible();
 });
 
 test("on its side, the sheet is dragged shut by its head, where the words of the location stand", async ({ page }) => {

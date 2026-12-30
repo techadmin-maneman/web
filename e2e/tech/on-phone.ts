@@ -1,5 +1,5 @@
 // What a test reads off the technician's phone (./fixtures.ts): what its stores hold for a job, what waits to be
-// sent, and the page as it scrolls.
+// sent, and the page as it scrolls; and what the phone says of its network, true or not.
 
 import type { Page } from "@playwright/test";
 import { ANGLES } from "../../apps/tech/src/lib/sets.ts";
@@ -13,6 +13,19 @@ export function pageScrolls(page: Page): Promise<boolean> {
     return pageHeight > window.innerHeight || (column !== null && column.scrollHeight > column.clientHeight);
   });
 }
+
+/** The phone's own word on whether it has a network, from now on, whatever its calls bring. */
+export const phoneSays = (page: Page, network: boolean): Promise<void> =>
+  page.evaluate((says) => {
+    Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => says });
+    window.dispatchEvent(new Event(says ? "online" : "offline"));
+  }, network);
+
+/** A phone that says it has no network from before the app opens, whatever its calls bring. */
+export const saysNoNetwork = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false });
+  });
 
 /** Everything the phone is holding in its own store, read from the page. */
 export function heldOnPhone(

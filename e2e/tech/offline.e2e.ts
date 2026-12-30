@@ -59,7 +59,7 @@ test("opens with no connection at all, from the shell and the day the phone kept
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
-  await expect(page.getByText(techCopy.today.offline.title)).toBeVisible();
+  await expect(page.getByText(techCopy.noSignal.line)).toBeVisible();
 
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -80,7 +80,7 @@ test("opens on a signal that never answers, from the shell and what the phone ho
   await page.goto("/", { timeout: 5_000 });
 
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(techCopy.today.offline.title)).toBeVisible();
+  await expect(page.getByText(techCopy.noSignal.line)).toBeVisible();
 });
 
 test("caches no API answer: no day, no card, nobody signed in, no photograph", async ({ page, context }) => {

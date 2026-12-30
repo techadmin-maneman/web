@@ -6,7 +6,6 @@ import { ListRow } from "@maneman/ui/ListRow";
 import { Sheet } from "@maneman/ui/Sheet";
 import { useState } from "react";
 import { languageNames, me as copy } from "../content.ts";
-import { RowEnd } from "../frame/RowEnd.tsx";
 import { chooseLanguage, useLanguage, type Language } from "../lang/index.ts";
 import styles from "./language.module.css";
 
@@ -45,7 +44,7 @@ export function LanguageRow() {
     <>
       <ListRow
         title={copy.language}
-        end={<RowEnd value={<span lang={language}>{languageNames[language]}</span>} />}
+        end={<span lang={language}>{languageNames[language]}</span>}
         onClick={() => {
           setOpen(true);
         }}
