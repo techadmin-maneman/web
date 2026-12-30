@@ -152,6 +152,7 @@ for (const width of [390, 1440])
     };
     await expect(page.getByRole("button", { name: copy.draft })).toHaveAttribute("aria-disabled", "true");
     await expect(page.getByRole("heading", { level: 2, name: copy.toApprove })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     const waiting = await placed(copy.toApprove);
     expect(waiting).not.toContain(null);
     release();
