@@ -10238,20 +10238,6 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-head-initials.test.ts",
    "automate": "test"
-  },
-  {
-   "id": "M848",
-   "class": "layout",
-   "triggers": [
-    "ui",
-    "style"
-   ],
-   "check": "automated",
-   "text": "a page whose ground changes colour, pictured with its rows as well as empty: a list left with the old ground's corners and side room stands as a bare block on the new one",
-   "source": "#1237 round 1",
-   "added": "2026-12-30",
-   "ref": "test/node/architecture/one-look.test.ts",
-   "automate": "test"
   }
  ]
 }
