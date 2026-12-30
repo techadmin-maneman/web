@@ -16,6 +16,7 @@ import { hairSystems, home, profile, promiseOf, TRY_ON_URL, whatsapp } from "../
 import { careHoursOf, openIssues } from "../lib/counts.ts";
 import { visitTitle } from "../lib/visit.ts";
 import { rewardOf } from "../refer/index.ts";
+import { HoldsPlace } from "./HoldsPlace.tsx";
 import { expiryLine } from "./HomeNotes.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./home-rows.module.css";
@@ -78,17 +79,20 @@ function LeadRows({ me }: { me: Me }) {
 function LastVisit() {
   const [loaded] = useLoad(api.visits);
   const last = loaded.state === "loaded" ? loaded.value.past.find((visit) => visit.status === "completed") : undefined;
-  if (last === undefined) return null;
+  const head = (
+    <div className={styles.head}>
+      <h2 className={typeLook("card", styles.title)} id="last-visit">
+        {home.lastVisit.title}
+      </h2>
+      <TextLink className={styles.all} to="/visits">
+        {home.lastVisit.all}
+      </TextLink>
+    </div>
+  );
+  if (last === undefined) return <HoldsPlace title={head} empty={loaded.state !== "loading"} />;
   return (
     <section aria-labelledby="last-visit">
-      <div className={styles.head}>
-        <h2 className={typeLook("card", styles.title)} id="last-visit">
-          {home.lastVisit.title}
-        </h2>
-        <TextLink className={styles.all} to="/visits">
-          {home.lastVisit.all}
-        </TextLink>
-      </div>
+      {head}
       <ListRows>
         <ListRow
           icon={CLIENT_ICONS.calendar}
