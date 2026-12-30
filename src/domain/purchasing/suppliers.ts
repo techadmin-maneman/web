@@ -4,6 +4,7 @@
 // is retired, never deleted, since orders and bills will name it.
 
 import { auditStatement, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
+import { auditIfChanged, dayPutBack, type PutBack, type TakenOff } from "../platform/put-back.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 export interface SupplierItem {
@@ -164,15 +165,45 @@ export async function changeSupplier(
   return changed?.meta.changes === 1 ? { ok: true } : refusal("invalid_request", ["id"]);
 }
 
-/** A supplier retired from new orders, or restored. Whether there was such a supplier. */
-export async function retireSupplier(db: D1Database, id: string, retire: boolean, written: Written): Promise<boolean> {
+/**
+ * A supplier retired from new orders, or restored; "not_found" for no such supplier. The time a retirement wrote is
+ * answered, for its Undo; null where it changed nothing.
+ */
+export async function retireSupplier(
+  db: D1Database,
+  id: string,
+  retire: boolean,
+  written: Written,
+): Promise<"not_found" | TakenOff | null> {
   const at = written.now.toISOString();
-  const [, changed] = await db.batch([
-    auditStatement(db, entry(written, retire ? "supplier.retire" : "supplier.restore", id), written.now),
-    db.prepare("UPDATE suppliers SET retired_at = ?2, updated_at = ?3 WHERE id = ?1").bind(id, retire ? at : null, at),
+  const [changed, , stands] = await db.batch([
+    db
+      .prepare(
+        "UPDATE suppliers SET retired_at = ?2, updated_at = ?3 WHERE id = ?1 AND (?2 IS NULL) <> (retired_at IS NULL)",
+      )
+      .bind(id, retire ? at : null, at),
+    auditIfChanged(db, entry(written, retire ? "supplier.retire" : "supplier.restore", id), written.now),
+    db.prepare("SELECT 1 FROM suppliers WHERE id = ?1").bind(id),
   ]);
-  return changed?.meta.changes === 1;
+  if (stands?.results.length !== 1) return "not_found";
+  return retire && changed?.meta.changes === 1 ? { from: at, was: null } : null;
 }
+
+/** Takes one retirement of a supplier back, and no other made since. */
+export const undoSupplierRetirement = (
+  db: D1Database,
+  id: string,
+  undo: TakenOff,
+  written: Written,
+): Promise<PutBack> =>
+  dayPutBack(db, {
+    table: "suppliers",
+    key: { id },
+    took: "supplier.retire",
+    undo,
+    entry: entry(written, "supplier.restore", id),
+    now: written.now,
+  });
 
 /**
  * What a supplier supplies of one stock code, set afresh, or taken off its list (`item` null). Refused, naming the

@@ -284,9 +284,12 @@ export const api = {
   /** Where the technician is, from the visit's check-in to its close (docs/decisions/0248-safety.md). Never queued. */
   position: (jobId: string, position: Position) =>
     client.post("/api/tech/jobs/{id}/position", { path: { id: jobId }, body: position, patience: PATIENCE_MS.write }),
-  /** The technician's SOS not yet handled by ops, if any; or what became of the hold with this key. */
+  /**
+   * The technician's SOS not yet handled by ops, if any; or what became of the hold with this key. Its headers, though
+   * none, keep it a request of its own: one shared with an earlier question would answer from before what was heard since.
+   */
   ownSos: (hold: string | null) =>
-    client.get("/api/tech/sos", { query: { hold: hold ?? undefined }, patience: PATIENCE_MS.read }),
+    client.get("/api/tech/sos", { query: { hold: hold ?? undefined }, headers: {}, patience: PATIENCE_MS.read }),
   /**
    * Raises an SOS, with the visit and where they are: ops are paged at once. Asked straight, never queued, and it goes
    * though the app is put away meanwhile.

@@ -81,6 +81,7 @@ function done(path: string, body: Readonly<Record<string, unknown>>): object | s
     ...held,
     prices: path.endsWith("/withdraw") ? without(day) : { ...held.prices, [day]: body.amount as number },
   };
+  if (path.endsWith("/withdraw")) return { prices: PRICE_ROWS, undo: { ...ITEM, ...figure(was), valid_from: day } };
   return { prices: PRICE_ROWS };
 }
 

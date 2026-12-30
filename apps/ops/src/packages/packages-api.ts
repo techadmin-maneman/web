@@ -3,7 +3,7 @@
 // found, and changed, in one place. A price is set, corrected or withdrawn by Prices' own calls (../prices/prices-api.ts).
 
 import type { Sent, Success as Body } from "@maneman/web-kit/api";
-import { client } from "../api.ts";
+import { client, type TakenOff } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
 export type Packages = Body<paths["/api/packages"]["get"]>;
@@ -24,7 +24,9 @@ export const packagesApi = {
   /** No longer sold from a day, today or later; its clients keep their visits. */
   retire: (code: string, from: string) =>
     client.post("/api/packages/{code}/retire", { path: { code }, body: { from } }),
-  restore: (code: string) => client.post("/api/packages/{code}/restore", { path: { code } }),
+  /** With `undo`, as it stood before that retirement. */
+  restore: (code: string, undo?: TakenOff) =>
+    client.post("/api/packages/{code}/restore", { path: { code }, body: { undo } }),
   /** Refused, as in_use, once anything was sold under it. */
   remove: (code: string) => client.delete("/api/packages/{code}", { path: { code } }),
   addHairSystem: (body: Sent<paths["/api/hair-systems"]["post"]>) => client.post("/api/hair-systems", { body }),

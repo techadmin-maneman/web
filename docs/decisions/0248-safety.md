@@ -1,6 +1,6 @@
 # 0248. A technician's safety on a visit
 
-- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 27 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen; an alarm is one record; and nothing on the Safety sheet moves (items 4, 5, 7 and Consequences). Amended 29 December 2026: each hold of the SOS has a key of its own (items 4, 5 and Consequences).
+- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 27 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen; an alarm is one record; and nothing on the Safety sheet moves (items 4, 5, 7 and Consequences). Amended 29 December 2026: each hold of the SOS has a key of its own (items 4, 5 and Consequences). Amended 30 December 2026: what is said after a late answer, to two technicians on one phone, and by a key of an earlier SOS (items 4, 5 and Consequences).
 - Date: 2026-11-11
 - Topic: Field work
 
@@ -45,7 +45,8 @@ sent every two minutes.
    does (`X-Client-Event-Id`), and the SOS keeps the newest 50 it stands for (`sos_alerts.holds`): a key it has already
    never raises, reopens or pages again, however late or often it comes. All holds up to the last one ops are known to
    have, or that "I'm safe" was said after, are settled, and nothing is said of one of them that fails or hangs. A hold
-   lost after that is always said, though ops handled another meanwhile. After "I'm safe" one still waiting for its
+   lost after that is always said, though ops handled another meanwhile. Of a technician's SOS the one written later always
+   bears the later time, by a millisecond if need be, though a stalled request began before the other. After "I'm safe" one still waiting for its
    position never leaves, as it would call ops again.
    An alarm is one record on the phone, from its first hold until the technician says they are safe, ops have handled it
    or one is raised on another visit: the visit, whose it is and the last place known. Every request of it carries them.
@@ -66,14 +67,19 @@ sent every two minutes.
    say so and tell them to call ops. Once ops have handled it, the sheet starts afresh.
    An answer always settles the hold it was asked with. What it says of now depends on whether more was heard since it
    was asked: if not, one that says none is open ends whatever the sheet shows, whichever SOS it names; if so, it ends
-   only the SOS it names. One that says an SOS is open is shown unless a later one is known, or that one is over.
+   only the SOS it names. One that says an SOS is open is shown unless a later one is known, or that one is over; over by
+   the technician's own word or ops', it settles no hold made after that. A hold said not to have gone, and then answered
+   for late by an SOS that is over, reached ops, yet "Not sent" stays until what stands now is answered: asked at once, by a
+   request shared with no earlier one, and every five seconds. So with no signal it may stay though ops had that hold.
+   While an SOS said safe waits for ops, a key of any earlier SOS of that technician reads as it does; a key that reached
+   nobody reads as never here.
    "I'm safe" is pressed on purpose or not at all. The sheet has one frame in every state: the cross, "I'm safe", the SOS
    and the two calls each stand in a place of their own, kept while they are not drawn, and only the words change, in a
    room as tall as the tallest at that width, language and size of text. What became of an SOS stands with it in the
    sheet's foot, which never scrolls, so no window is too short to show it; "I'm safe" takes the location line's place,
-   to the left of the cross. In a window 480 px high or less and more than 600 px wide, a phone on its side, the sheet is up
+   to the left of the cross. As "I'm safe" goes, a keyboard that was on it is on the sheet's title. In a window 480 px high or less and more than 600 px wide, a phone on its side, the sheet is up
    to 640 px wide, the words stand beside the SOS, and "I'm safe" is in the head's row by the title, so nothing is
-   scrolled to. The SOS's place says "SOS sent" once ops have
+   scrolled to; while "I'm safe" is not drawn, a finger there drags the sheet shut by its head. The SOS's place says "SOS sent" once ops have
    it. "I'm safe" is a finger's width (48 px) or more clear of every other control (`e2e/tech/safety-finger.e2e.ts`).
    No press on the sheet counts that began before, or within half a second after, what it says now was drawn: a
    finger still down from the hold, or a tap meant for what the sheet opened over (`says` on `Sheet` in packages/ui).
@@ -115,7 +121,10 @@ sent every two minutes.
   says it is on its way or did not go, only its cross closes it: a tap outside, a drag or Back would lose it unread. Closed, it is not said again, and the alarm stands for the next one held. The
   mark goes once ops have the SOS. It names
   whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, opens there too where
-  the app was closed and its session ended since, and goes, unsaid, as another technician signs in. Whoever holds the
+  the app was closed and its session ended since, and goes, unsaid, as another technician signs in. What is said of one
+  technician's SOS is never replaced by what is heard of another's who signed out before: that is noted on the alarm. A
+  technician who signs in again on the phone that raised one, the app not closed since, has the API asked where it stands until it
+  answers, and one ops have open opens the sheet, though they may have been told of it before. Whoever holds the
   phone sees it there, and its cross ends it for good. An answer can be lost and the SOS still have reached ops, so the phone asks `GET /api/tech/sos` first,
   by the hold's own key, and is told of the SOS that is open, or of the one that has that key, handled included. It says
   the hold did not go only where the API has neither, or cannot be asked. While it says so, or that "I'm safe" was not

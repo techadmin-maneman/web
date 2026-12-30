@@ -250,7 +250,7 @@ describe("a visit cancelled", () => {
     expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
   });
 
-  it("whose answer was lost, is said not to have gone where the visit still stands", async () => {
+  it("whose answer was lost, is said not to have gone where the visit still stands, and the page is read again as it closes", async () => {
     const onClose = vi.fn();
     answers = [Response.json(terms())];
     await draw(sheet(onClose));
@@ -258,7 +258,8 @@ describe("a visit cancelled", () => {
     await press(change.cancel.confirm);
     expect(question()?.textContent).toContain(change.failed);
     await press(change.cancel.keep);
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(null);
+    // It may land after the visit was asked about.
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
   });
 
   it("whose answer was lost, and the question after it, has the page read again as it closes", async () => {

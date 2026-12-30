@@ -27,6 +27,7 @@ import { registerOpsZones } from "./zones.ts";
 import { registerOpsCityDelete } from "./city-delete.ts";
 import { registerOpsQcPoints } from "./qc-points.ts";
 import { registerOpsCityMatters } from "./city-matters.ts";
+import { registerOpsCityPrices } from "./city-prices.ts";
 import { registerOpsClientAddress } from "./client-address.ts";
 import { registerOpsClientConsents } from "./client-consents.ts";
 import { registerOpsCohorts } from "./cohorts.ts";
@@ -281,6 +282,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsServiceArea,
   // Our cities, their GST registrations, and what a city sets apart (docs/decisions/0198-cities-as-data.md).
   registerOpsCities,
+  registerOpsCityPrices,
   registerOpsZones,
   registerOpsCityDelete,
   registerOpsQcPoints,

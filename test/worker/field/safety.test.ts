@@ -373,6 +373,35 @@ describe("a hold of the SOS, known by its key", () => {
     expect(await ask(job, K1)).toBeNull();
   });
 
+  it("reads as safe by a key of an earlier SOS too, until ops handle the one said safe", async () => {
+    const job = await begun();
+    const earlier = await hold(job, K1);
+    await job.opsPost(`/api/sos/${earlier.id}/handled`);
+    minutes(1);
+    const sos = await hold(job, K2);
+    minutes(2);
+    expect(await saySafe(job, sos, [K1, K2])).toBe(204);
+    expect(await ask(job, K1)).toMatchObject({ id: sos.id, safe: true, handled: false });
+    // One that reached nobody is still not there.
+    expect(await ask(job, K3)).toBeNull();
+    await job.opsPost(`/api/sos/${sos.id}/handled`);
+    expect(await ask(job, K1)).toMatchObject({ id: earlier.id, handled: true });
+  });
+
+  it("bears a later time than every one before it, though it came to us sooner", async () => {
+    const job = await begun();
+    minutes(5);
+    const first = await hold(job, K1);
+    await job.opsPost(`/api/sos/${first.id}/handled`);
+    minutes(4);
+    const second = await hold(job, K2);
+    expect(Date.parse(second.sent_at)).toBe(Date.parse(first.sent_at) + 1);
+    // Raised again after "I'm safe", by one that stalled as long.
+    expect(await saySafe(job, second, [K1, K2])).toBe(204);
+    minutes(3);
+    expect(Date.parse((await hold(job, K3)).sent_at)).toBe(Date.parse(first.sent_at) + 2);
+  });
+
   it("is forgotten past the newest fifty, and then calls ops again", async () => {
     const job = await begun();
     const sos = await hold(job, K1);

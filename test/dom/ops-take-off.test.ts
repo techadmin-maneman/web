@@ -1,0 +1,403 @@
+// The six removals that answer what they took (apps/ops/src/lib/take-off.tsx;
+// docs/decisions/0478-what-is-taken-off-is-put-back.md, item 8): each goes with one press, its Undo sends back just what the
+// answer gave, and nothing is said to be off while the list shows it on. Every name and number is made up.
+
+import { act, createElement, useState, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { putBack, saveFresh, type Partners } from "../../apps/ops/src/api.ts";
+import { CityPrices } from "../../apps/ops/src/cities/CityPrices.tsx";
+import type { Cities } from "../../apps/ops/src/cities/types.ts";
+import { cities as citiesCopy } from "../../apps/ops/src/content/cities.ts";
+import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
+import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
+import { partners as partnersCopy } from "../../apps/ops/src/content/partners.ts";
+import { settings } from "../../apps/ops/src/content/settings.ts";
+import { HairSystems } from "../../apps/ops/src/packages/HairSystems.tsx";
+import { PackageFoot } from "../../apps/ops/src/packages/PackageFoot.tsx";
+import type { Packages } from "../../apps/ops/src/packages/packages-api.ts";
+import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
+import { PartnerRecord } from "../../apps/ops/src/referrals/PartnerRecord.tsx";
+import type { Suppliers } from "../../apps/ops/src/suppliers/suppliers-api.ts";
+import { SupplierRecord } from "../../apps/ops/src/suppliers/SupplierRecord.tsx";
+import { PACKAGES, PRICE_ROWS } from "../../e2e/ops/fixtures/settings.ts";
+import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { SAID } from "../../packages/ui/words.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
+import { contractChecked, olderApi } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
+import { answered } from "./render-hook.ts";
+
+vi.hoisted(() => vi.useFakeTimers({ now: new Date("2027-09-21T06:00:00Z"), toFake: ["Date"] }));
+vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
+drawMessages(oneUndo(putBack, saveFresh));
+
+const ID = "7b0c8e3a-4d59-4a6b-8c7d-2e3f4a5b6c7d";
+const AT = "2027-09-21T06:00:00.000Z";
+const TODAY = "2027-09-21";
+const PAUSED = { from: AT, was: null };
+const nothing = () => undefined;
+
+const [ESSENTIAL, NATURAL] = PACKAGES.packages;
+const [PATCH] = ESSENTIAL?.hair_systems ?? [];
+if (ESSENTIAL === undefined || NATURAL === undefined || PATCH === undefined) throw new Error("the fixtures have none");
+
+const patches = (isOn: boolean): Packages => ({
+  ...PACKAGES,
+  packages: [
+    { ...ESSENTIAL, hair_systems: [{ ...PATCH, offered: isOn, retired_date: isOn ? null : TODAY }] },
+    { ...NATURAL },
+  ],
+});
+const packagesFrom = (retired_date: string | null): Packages => ({
+  ...PACKAGES,
+  packages: [{ ...ESSENTIAL, retired_date }, { ...NATURAL }],
+});
+const partners = (isOn: boolean): Partners => ({
+  channels: [
+    {
+      ...{ id: ID, name: "Northside Gym", code: "NSG7P2QX", friend_visits: 2, valid_days: 180, commission: 150_000 },
+      ...{ opens: 41, referred: 6, fitted: 2, earned: 300_000, owed: 150_000, discount_code: null },
+      paused_at: isOn ? null : AT,
+    },
+  ],
+  limits: { max_visits: 12, min_days: 30, max_days: 1095, max_commission: 5_000_000 },
+});
+const suppliers = (now: {
+  readonly retired_at: string | null;
+  readonly items: Suppliers["suppliers"][0]["items"];
+}) => ({
+  suppliers: [
+    {
+      ...{ id: ID, name: "Lumina Hair Co", gstin: null, country: "CN", currency: "USD", contact_name: null },
+      ...{ contact_phone: null, contact_email: null, payment_terms_days: 30, warranty_days: 90 },
+      ...now,
+    },
+  ],
+  consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500 }],
+  gst_rates: [0, 5, 18, 40],
+});
+const TO_COME = {
+  ...{ item: "consultation" as const, tier: "standard", amount: 120_000, gst_percent: 18, valid_from: "2027-10-01" },
+  ...{ amount_ex_gst: 101_695, in_force: false },
+};
+const book = (isOn: boolean) => ({
+  ...{ prices: isOn ? [TO_COME, ...PRICE_ROWS] : PRICE_ROWS, today: TODAY },
+  ...{ max_amount: 100_000_000, max_gst_percent: 28 },
+});
+const { amount_ex_gst: _exGst, in_force: _inForce, ...PRICE } = TO_COME;
+const cities = (isOn: boolean): Cities => ({
+  cities: [],
+  ...{ zones: ["NCR"], deletable_zones: [], registrations: [], rules: [], rule_names: [] },
+  national: { checkin_radius_m: 200, reminder_hour: 18 },
+  prices: isOn ? [{ ...TO_COME, item: "service", city: "Mumbai" }] : [],
+  today: TODAY,
+});
+
+/** A page that keeps the list it was last given, as each screen's own load does. */
+function Page<List>(props: {
+  readonly first: List;
+  readonly draw: (now: List, set: (next: List) => void) => ReactElement;
+}) {
+  const [now, setNow] = useState(props.first);
+  return props.draw(now, setNow);
+}
+const page = <List>(first: List, draw: (now: List, set: (next: List) => void) => ReactElement) =>
+  createElement(Page<List>, { first, draw });
+
+interface Case {
+  readonly what: string;
+  readonly draws: () => ReactElement;
+  readonly opens?: string;
+  readonly press: string;
+  readonly says: string;
+  readonly named: string;
+  readonly list: string;
+  readonly listed: (isOn: boolean) => unknown;
+  readonly off: string;
+  /** What the removal answers but for what it took, and that. */
+  readonly answers: unknown;
+  readonly took: Readonly<Record<string, unknown>>;
+  readonly back: string;
+  readonly sends: unknown;
+  readonly backAnswers: unknown;
+  /** 200 where none is given. */
+  readonly backStatus?: number;
+}
+
+const DAY = { from: "2027-09-22", was: null };
+const CITY_PRICE = { ...PRICE, item: "service" as const, before: "2027-01-01" };
+const supplierPage = { retired_at: null, items: [] };
+const spec = packagesCopy.hairSystems.spec(PATCH);
+
+const CASES: readonly Case[] = [
+  {
+    what: "a hair patch",
+    draws: () =>
+      page(patches(true), (now, onChanged) =>
+        createElement(HairSystems, {
+          chosen: now.packages[0] ?? ESSENTIAL,
+          ...{
+            today: TODAY,
+            refresh: () => Promise.resolve(),
+            onChanged,
+            labelledBy: "x",
+            onAdd: nothing,
+            unpriced: null,
+          },
+        }),
+      ),
+    opens: packagesCopy.hairSystems.open(spec),
+    press: `${packagesCopy.hairSystems.retire} ${PATCH.name}`,
+    ...{ says: packagesCopy.hairSystems.retired, named: PATCH.name, list: "/api/packages", listed: patches },
+    ...{
+      off: `/api/consumables/${PATCH.code}/retire`,
+      answers: CONSUMABLES,
+      took: { undo: { from: TODAY, was: null } },
+    },
+    ...{ back: `/api/consumables/${PATCH.code}/restore`, sends: { undo: { from: TODAY, was: null } } },
+    backAnswers: CONSUMABLES,
+  },
+  {
+    what: "a package",
+    draws: () =>
+      page(packagesFrom(null), (now, onChanged) =>
+        createElement(PackageFoot, {
+          chosen: now.packages[0] ?? ESSENTIAL,
+          ...{ packages: now, onChanged, refresh: () => Promise.resolve(), onGone: nothing },
+        }),
+      ),
+    press: `${packagesCopy.foot.retire} ${ESSENTIAL.name}`,
+    ...{ says: packagesCopy.status.retiring("Wed 22 Sep"), named: ESSENTIAL.name },
+    ...{ list: "/api/packages", listed: (isOn) => packagesFrom(isOn ? null : DAY.from) },
+    ...{ off: "/api/packages/essential/retire", answers: packagesFrom(DAY.from), took: { undo: DAY } },
+    ...{ back: "/api/packages/essential/restore", sends: { undo: DAY }, backAnswers: packagesFrom(null) },
+  },
+  {
+    what: "a partner",
+    draws: () =>
+      page(partners(true), (list, onSaved) => {
+        const [partner] = list.channels;
+        if (partner === undefined) throw new Error("none");
+        return createElement(PartnerRecord, { partner, list, site: new URL("https://maneman.test"), onSaved });
+      }),
+    ...{ press: partnersCopy.pausing.label("Northside Gym"), says: partnersCopy.paused, named: "Northside Gym" },
+    ...{ list: "/api/referral-channels", listed: partners, off: `/api/referral-channels/${ID}/pause` },
+    ...{ answers: partners(false), took: { undo: PAUSED }, back: `/api/referral-channels/${ID}/pause` },
+    ...{ sends: { paused: false, undo: PAUSED }, backAnswers: partners(true) },
+  },
+  {
+    what: "a supplier",
+    draws: () =>
+      page(suppliers(supplierPage), (now, onSaved) => {
+        const [supplier] = now.suppliers;
+        if (supplier === undefined) throw new Error("none");
+        return createElement(SupplierRecord, { supplier, onSaved: onSaved as (next: Suppliers) => void });
+      }),
+    press: settings.suppliers.retiring.label("Lumina Hair Co"),
+    ...{ says: settings.suppliers.retired, named: "Lumina Hair Co", list: "/api/suppliers" },
+    listed: (isOn) => suppliers({ ...supplierPage, retired_at: isOn ? null : AT }),
+    ...{ off: `/api/suppliers/${ID}/retire`, answers: suppliers({ ...supplierPage, retired_at: AT }) },
+    ...{ took: { undo: PAUSED }, back: `/api/suppliers/${ID}/restore`, sends: { undo: PAUSED } },
+    backAnswers: suppliers(supplierPage),
+  },
+  {
+    what: "a price to come",
+    draws: () =>
+      createElement(PriceRow, {
+        ...{ label: "Price", item: "consultation", tier: "standard", prices: [TO_COME], today: TODAY },
+        ...{ mayChange: true, unpriced: "Not set", onSaved: () => Promise.resolve() },
+      }),
+    ...{ press: packagesCopy.price.takeBack("Fri 1 Oct"), says: SAID.removed },
+    named: "Rs. 1,200 incl. 18% GST from Fri 1 Oct",
+    ...{ list: "/api/prices", listed: book, off: "/api/prices/withdraw", answers: { prices: PRICE_ROWS } },
+    ...{ took: { undo: { ...PRICE, before: TODAY } }, back: "/api/prices", sends: { ...PRICE, before: TODAY } },
+    backAnswers: { prices: PRICE_ROWS, replaced: null },
+  },
+  {
+    what: "a city's price",
+    draws: () =>
+      page(cities(true), (now, shows) =>
+        createElement(CityPrices, { cities: now, reread: () => Promise.resolve(), shows }),
+      ),
+    press: citiesCopy.prices.withdrawing.label(citiesCopy.prices.items.service, "Mumbai"),
+    ...{ says: SAID.removed, named: "Mumbai", list: "/api/cities", listed: cities },
+    ...{ off: "/api/cities/Mumbai/prices/withdraw", answers: {}, took: { undo: CITY_PRICE } },
+    ...{ back: "/api/cities/Mumbai/prices", sends: CITY_PRICE, backStatus: 201 },
+    backAnswers: { price: { ...TO_COME, item: "service", city: "Mumbai" } },
+  },
+];
+
+let host: HTMLElement;
+let root: Root;
+let sent: { readonly path: string; readonly body: unknown; readonly key: string | null }[];
+let isOn: boolean;
+/** What the list answers where that is not as `isOn` says. */
+let lists: (() => Response | Promise<Response>) | null;
+/** The next writes' answers, in place of the API's own. */
+let next: (() => Response | Promise<Response>)[];
+
+const no = (code: string, status: number) =>
+  Response.json({ error: { code, request_id: "r", fields: [] } }, { status });
+const reply = (body: unknown) => (body === null ? new Response(null, { status: 204 }) : Response.json(body));
+const lost = () => Promise.reject(new TypeError("offline"));
+const taken = (each: Case) => reply({ ...(each.answers as object), ...each.took });
+
+function api(each: Case, path: string, init: RequestInit): Response | Promise<Response> | undefined {
+  if ((init.method ?? "GET") === "GET") return path === each.list ? (lists?.() ?? reply(each.listed(isOn))) : undefined;
+  const body = typeof init.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
+  sent.push({ path, body, key: new Headers(init.headers).get("Idempotency-Key") });
+  const answer = next.shift();
+  if (answer !== undefined) return answer();
+  if (path === each.back && (each.back !== each.off || body?.paused === false)) {
+    isOn = true;
+    return Response.json(each.backAnswers, { status: each.backStatus ?? 200 });
+  }
+  if (path !== each.off) return undefined;
+  isOn = false;
+  return taken(each);
+}
+
+const button = (name: string) =>
+  [...document.querySelectorAll("button")].find(
+    (each) => plain(each.getAttribute("aria-label") ?? each.textContent) === plain(name),
+  );
+async function press(name: string): Promise<void> {
+  const found = button(name);
+  if (found === undefined) throw new Error(`no button "${name}"`);
+  await act(async () => {
+    found.click();
+    await answered();
+    await answered();
+  });
+}
+const said = () =>
+  plain(document.querySelector("[data-messages] :not([data-going]):not([data-going] *)")?.textContent ?? "");
+
+async function draw(each: Case): Promise<void> {
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url, init) => api(each, url, init)),
+  );
+  await act(async () => {
+    root.render(each.draws());
+    await answered();
+  });
+  if (each.opens !== undefined) await press(each.opens);
+}
+
+beforeEach(() => {
+  openDialogsAsJsdomCan();
+  [sent, next, isOn, lists] = [[], [], true, null];
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe.each(CASES)("$what taken off", (each) => {
+  it("goes with one press, and Undo sends back what the answer gave", async () => {
+    await draw(each);
+    await press(each.press);
+    expect(sent.map(({ path }) => path)).toEqual([each.off]);
+    expect(said()).toContain(plain(each.says));
+    await press(SAID.undo);
+    expect(sent.slice(1).map(({ path, body }) => ({ path, body }))).toEqual([{ path: each.back, body: each.sends }]);
+    expect([isOn, said()]).toEqual([true, ""]);
+  });
+
+  it("with an answer that says nothing went is said, with no Undo", async () => {
+    await draw(each);
+    next = [
+      () => {
+        isOn = false;
+        return olderApi(each.what === "a city's price" ? reply(null) : reply(each.answers));
+      },
+    ];
+    await press(each.press);
+    expect(said()).toContain(plain(each.says));
+    expect(button(SAID.undo)).toBeUndefined();
+  });
+
+  it("that can't be put back now is said by its name", async () => {
+    await draw(each);
+    await press(each.press);
+    next = [() => no("not_changeable", 409)];
+    await press(SAID.undo);
+    expect(said()).toContain(plain(PUT_BACK.not_changeable));
+    expect(said()).toContain(plain(each.named));
+    expect(button(SAID.again)).toBeUndefined();
+  });
+
+  it("with its answer lost goes again under the key it had", async () => {
+    await draw(each);
+    next = [
+      () => {
+        isOn = false;
+        return lost();
+      },
+    ];
+    await press(each.press);
+    expect(said()).toContain(plain(PUT_BACK.unconfirmed));
+    expect(said()).toContain(plain(each.named));
+    expect(button(SAID.undo)).toBeUndefined();
+    await press(SAID.again);
+    expect(sent[1]?.key).toBe(sent[0]?.key);
+    expect(sent[0]?.key).not.toBeNull();
+    expect(said()).toContain(plain(each.says));
+    expect(button(SAID.undo)).toBeDefined();
+  });
+
+  it("with its answer lost and put back since stays, its refusal with it, and then truly goes", async () => {
+    await draw(each);
+    next = [lost, () => taken(each)];
+    await press(each.press);
+    await press(SAID.again);
+    expect(said()).toContain(plain(PUT_BACK.unconfirmed));
+    expect(button(SAID.undo)).toBeUndefined();
+    await press(SAID.again);
+    expect(isOn).toBe(false);
+    expect(sent[2]?.key).not.toBe(sent[0]?.key);
+    expect(said()).toContain(plain(each.says));
+  });
+
+  it("with its answer lost and pressed anew, not by Try again, goes under a new key", async () => {
+    await draw(each);
+    next = [lost];
+    await press(each.press);
+    await press(each.press);
+    expect(sent[1]?.key).not.toBe(sent[0]?.key);
+    expect(said()).toContain(plain(each.says));
+  });
+
+  it("and the list not read is said by the answer alone, with its Undo", async () => {
+    await draw(each);
+    lists = lost;
+    await press(each.press);
+    expect(said()).toContain(plain(each.says));
+    expect(button(SAID.undo)).toBeDefined();
+  });
+});
+
+const caseOf = (what: string): Case => {
+  const found = CASES.find((each) => each.what === what);
+  if (found === undefined) throw new Error(`no case ${what}`);
+  return found;
+};
+
+it("a package a colleague had retired from another day is said by that day", async () => {
+  const each = caseOf("a package");
+  await draw(each);
+  next = [() => reply(packagesFrom("2027-10-01"))];
+  lists = () => reply(packagesFrom("2027-10-01"));
+  await press(each.press);
+  expect(said()).toContain(plain(packagesCopy.status.retiring("Fri 1 Oct")));
+  expect(button(SAID.undo)).toBeUndefined();
+});

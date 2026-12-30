@@ -89,6 +89,10 @@ test.describe("the consultation and the late fees", () => {
 
   test("says why a price to come could not be withdrawn, which stays, until it is", async ({ page }) => {
     const toCome = "2027-10-01";
+    const undo = {
+      ...{ item: "consultation", tier: "standard", amount: 100_000, gst_percent: 18 },
+      ...{ valid_from: toCome, before: null },
+    };
     let refuses = true;
     const services = () => ({
       ...SERVICES,
@@ -107,7 +111,8 @@ test.describe("the consultation and the late fees", () => {
     await open(page, "/settings/services", {
       "GET /api/services": (route: Route) => json(services())(route),
       "POST /api/prices/withdraw": (route: Route) =>
-        refuses ? fails(503, "unavailable")(route) : json({ prices: PRICE_ROWS })(route),
+        refuses ? fails(503, "unavailable")(route) : json({ prices: PRICE_ROWS, undo })(route),
+      "GET /api/prices": json({ prices: PRICE_ROWS, today: "2027-09-21", max_amount: 1, max_gst_percent: 28 }),
     });
     const consultation = panel(page, settingsCopy.services.consultation);
     const withdraw = consultation.getByRole("button", { name: packagesCopy.price.takeBack("Fri 1 Oct") });
@@ -586,7 +591,6 @@ test.describe("the packages", () => {
     await expect(record.getByRole("alert")).toHaveText(ITEM_KEPT.has_orders);
     await answerTo(record, words.deleteAsk, DISMISS.cancel).click();
     await piece.getByRole("button", { name: `${words.retire} ${name}` }).click();
-    await answerTo(record, words.retireAsk, words.retire).click();
     await expect(piece.getByRole("button", { name: words.restore })).toBeVisible();
     await expect(record.getByRole("alert")).toHaveCount(0);
   });

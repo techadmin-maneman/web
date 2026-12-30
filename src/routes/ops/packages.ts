@@ -24,7 +24,13 @@ import {
   type PackageRefusal,
 } from "../../domain/booking/packages-console.ts";
 import { allPackages, type Package } from "../../domain/booking/packages.ts";
-import { restoreService, retireService, servicesOnDay, type ServiceRefusal } from "../../domain/booking/services.ts";
+import {
+  restoreService,
+  retireService,
+  servicesOnDay,
+  type ServiceRefusal,
+  undoPackageRetirement,
+} from "../../domain/booking/services.ts";
 import { hairSystemPricesOn } from "../../domain/money/hair-system-prices.ts";
 import { priceBook, type PriceRow } from "../../domain/money/price-book.ts";
 import type { Price } from "../../domain/money/price-lookup.ts";
@@ -38,6 +44,7 @@ import { REPLACE_AFTER_MONTHS, SERVICE_EVERY_DAYS } from "../../policy/packages.
 import { DESCRIPTION_LENGTH, isOffered, PRICE_TIER } from "../../policy/services.ts";
 import { SERVICE_MINUTES } from "../../policy/visit-length.ts";
 import { PriceRowSchema } from "../schemas/prices.ts";
+import { TakenOffSchema, UNDO_LATE, UndoBody } from "../schemas/taken-off.ts";
 
 const PriceNowSchema = z
   .object({
@@ -128,6 +135,7 @@ const PackagesSchema = z
     max_description: z.number().int(),
     max_amount: z.number().int(),
     max_gst_percent: z.number().int(),
+    undo: TakenOffSchema.optional(),
   })
   .strict()
   .openapi("Packages");
@@ -234,9 +242,10 @@ const retireRoute = opsRoute({
 const restoreRoute = opsRoute({
   method: "post",
   path: "/api/packages/{code}/restore",
-  summary: "Sell a retired package again, or take back a retirement still to come",
-  request: { params: Code },
-  responses: { 200: answered, ...refused },
+  summary:
+    "Sell a retired package again, or take back a retirement still to come; with undo, as it stood before that retirement",
+  request: { params: Code, body: UndoBody },
+  responses: { 200: answered, ...refused, 409: errorResponse(UNDO_LATE) },
 });
 
 const deleteRoute = opsRoute({
@@ -397,11 +406,16 @@ export function registerOpsPackages(app: App): void {
     const from = c.req.valid("json").from;
     const retired = await retireService(c.env.DB, { ...write, kind: "first_fit", tier: code, from, today });
     if (isRefusal(retired)) return refusalBody(c, retired);
-    return c.json(await packagesBody(c), 200);
+    return c.json({ ...(await packagesBody(c)), undo: retired.undo }, 200);
   });
 
   app.openapi(restoreRoute, async (c) => {
     const { code } = c.req.valid("param");
+    const { undo } = c.req.valid("json");
+    if (undo !== undefined) {
+      const back = await undoPackageRetirement(c.env.DB, { ...writeOf(c), tier: code, undo });
+      return back === "restored" ? c.json(await packagesBody(c), 200) : refuse(c, back);
+    }
     const restored = await restoreService(c.env.DB, { ...writeOf(c), kind: "first_fit", tier: code });
     if (isRefusal(restored)) return refusalBody(c, restored);
     return c.json(await packagesBody(c), 200);

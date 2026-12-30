@@ -62,8 +62,13 @@ afterEach(() => {
 });
 
 const row = () => host.querySelector<HTMLElement>("nav > div");
+/** What changes in the frame between a scroll and the browser telling of it. */
+let meanwhile: (() => void) | null = null;
 function scrollTo(left: number): void {
   scrolled = clamped(left);
+  const change = meanwhile;
+  meanwhile = null;
+  change?.();
   row()?.dispatchEvent(new Event("scroll"));
 }
 
@@ -108,7 +113,21 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("keeps the current tab 
     if (doing === 0) {
       current = pick(NAMES.length);
       did.push(`chose ${String(current)}`);
+      // A font come in, or a count, as the row's own scroll is on its way.
+      const isChanged = width >= 24 && pick(2) === 0;
+      if (isChanged)
+        meanwhile = () => {
+          width = WIDTHS.filter((each) => each >= 24)[pick(3)] ?? 358;
+          scrolled = clamped(scrolled);
+          did.push(`${String(width)} wide before that was told`);
+        };
       choose(current);
+      const isTold = isChanged && meanwhile === null;
+      meanwhile = null;
+      if (isTold) {
+        resized();
+        expect(isSeen(current), did.join("; ")).toBe(true);
+      }
       // One chosen again is no choice: it is left where it was scrolled to.
       if (width >= 24) isKept = isSeen(current);
     } else if (doing === 1 && width >= 24) {

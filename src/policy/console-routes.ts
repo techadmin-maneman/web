@@ -338,6 +338,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "DELETE /api/cities/{name}/rules/{rule}": need("settings_business", "manage"),
   "POST /api/cities/{name}/prices": need("money", "manage"),
   "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": need("money", "manage"),
+  "POST /api/cities/{name}/prices/withdraw": need("money", "manage"),
   "POST /api/gst-registrations": need("money", "manage"),
   "DELETE /api/gst-registrations/{state_code}": need("money", "manage"),
   "POST /api/settings/{name}": need(RULES, "manage"),

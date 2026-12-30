@@ -57,11 +57,12 @@ export type PutBack = () => Promise<string | null>;
 
 /**
  * Asked as a save begins, in its own work: what it gives back says the save is kept, with Undo where `back` is given and
- * nothing else was under way. A refusal is said by `label`, and one offered again keeps to the same minute.
+ * nothing else was under way. A refusal is said by `label`, and one offered again keeps to the same minute. `words` may be
+ * given again as it is kept, by what it came to.
  */
-export function sayKept(label: string, words: string = EDITING.saved): (back: Undo | null) => void {
+export function sayKept(label: string, asked: string = EDITING.saved): (back: Undo | null, words?: string) => void {
   const mayUndo = nothingElse();
-  return (back) => {
+  return (back, words = asked) => {
     if (back === null || !mayUndo()) {
       say({ words, passing: true });
       return;

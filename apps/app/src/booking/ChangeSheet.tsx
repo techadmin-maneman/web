@@ -139,8 +139,8 @@ async function cancelVisit(id: string, notice: CancelTerms["notice"]) {
 
 /**
  * Cancels the visit, and what follows: another step, the question again as not done, or the sheet closed. `before` is
- * what was known of it as this was pressed. An answer that was lost may be of a cancel that landed: a visit that still
- * has terms was not cancelled, and of one that has none, or cannot be asked after, the page read again shows what is so.
+ * what was known of it as this was pressed. An answer that was lost may be of a cancel that landed, or that lands once
+ * the visit has been asked about and still had terms: the page read again shows what is so.
  */
 async function cancelled(
   id: string,
@@ -159,8 +159,7 @@ async function cancelled(
       then: still.ok ? { kind: "cancel", terms: still.body, changed: true } : { kind: "broken", what: "cancel" },
     };
   }
-  if (still.ok) return { did: null, then: "failed" };
-  return { did: "unsure", then: still.code === "not_changeable" ? "close" : "failed" };
+  return { did: "unsure", then: !still.ok && still.code === "not_changeable" ? "close" : "failed" };
 }
 
 export function ChangeSheet(props: {

@@ -26,6 +26,8 @@ import {
   ownUnpaid,
   paidNotBooked,
 } from "../../../src/domain/booking/hold-stages.ts";
+import { dayBefore, putBackPrice } from "../../../src/domain/money/price-book.ts";
+import { dayPutBack } from "../../../src/domain/platform/put-back.ts";
 import { heardFailedSince, oweAdvances } from "../../../src/domain/money/advance-links.ts";
 import { fittedOn } from "../../../src/domain/money/custom-order-invoice.ts";
 import { owed, unsettled } from "../../../src/domain/money/refunds-owed.ts";
@@ -339,6 +341,12 @@ const UNPLANNED = [
   { file: "src/domain/calls/keeping-agents.ts", source: "UPDATE call_agents SET ${sets} WHERE kind_id = ?1" },
   // A person written once for their number, by its key, or left as they are.
   { file: "src/domain/clients/people.ts", source: "ON CONFLICT (mobile_e164) ${held}" },
+  // A price or a retirement put back by its Undo, by the thing's key: planned as each is built, below.
+  { file: "src/domain/money/price-book.ts", source: "FROM ${table} WHERE ${DAYS_OF[table]}" },
+  { file: "src/domain/money/price-book.ts", source: "INSERT INTO ${table} (item, tier," },
+  { file: "src/domain/money/price-book.ts", source: "SELECT EXISTS (SELECT 1 FROM ${table} WHERE ${which}" },
+  { file: "src/domain/platform/put-back.ts", source: "UPDATE ${table} SET ${column} = ?1" },
+  { file: "src/domain/platform/put-back.ts", source: "SELECT ${column} IS ?1 AS same FROM ${table}" },
   // Two records merged, and what came late to one: each statement handed to one prepare, and planned as it is built below.
   { file: "src/domain/clients/merged-address.ts", source: "sql" },
   { file: "src/domain/clients/merged-people.ts", source: "sql" },
@@ -624,6 +632,58 @@ describe("what came late to a merged record", () => {
     expect(built.length).toBeGreaterThan(50);
     const db = databaseThrough();
     expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
+  });
+});
+
+describe("what an Undo puts back", () => {
+  it("is found by its key, and its removal's entry by what it is about, with no table read from end to end", async () => {
+    const built: string[] = [];
+    const statement = { bind: () => statement };
+    const db = {
+      prepare: (sql: string) => {
+        built.push(sql);
+        return statement;
+      },
+      batch: () => Promise.resolve([]),
+    } as unknown as D1Database;
+    const now = new Date("2026-12-13T09:30:00.000Z");
+    const actor = { kind: "staff", id: "asha@example.test" } as const;
+    const entry = {
+      surface: "ops",
+      actor,
+      requestId: "r",
+      action: "price.set",
+      subject: { kind: "consumable", id: "x" },
+    } as const;
+    const undo = { from: "2026-12-14", was: null };
+    const things = [
+      ["consumables", { code: "x" }],
+      ["services", { kind: "first_fit", tier: "x" }],
+      ["referral_channels", { id: "x" }],
+      ["suppliers", { id: "x" }],
+    ] as const;
+    for (const [table, key] of things)
+      await dayPutBack(db, { table, key, took: "consumable.retire", undo, entry, now });
+    const price = {
+      item: "hair_system",
+      tier: "x",
+      amount: 1,
+      gst_percent: 18,
+      valid_from: "2026-12-14",
+      before: null,
+    } as const;
+    for (const city of [null, "Delhi"]) await putBackPrice(db, { city, price, entry, now });
+    dayBefore(db, "price_book", ["hair_system", "x"], "2026-12-14");
+    dayBefore(db, "city_prices", ["hair_system", "x", "Delhi"], "2026-12-14");
+    const real = databaseThrough();
+    const plans = built.map((sql) => ({
+      sql,
+      steps: (real.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]).map((step) => step.detail),
+    }));
+    expect(plans.length).toBeGreaterThan(15);
+    // Small tables too: each is found by its key, whatever its size.
+    const whole = /^SCAN (audit_log|consumables|services|referral_channels|suppliers|price_book|city_prices)\b/;
+    expect(plans.filter(({ steps }) => steps.some((step) => whole.test(step)))).toEqual([]);
   });
 });
 

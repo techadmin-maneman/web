@@ -5,10 +5,11 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
-import { addChannel, changeChannel, listChannels, pauseChannel } from "../../domain/referrals/channels.ts";
+import { addChannel, changeChannel, listChannels, pauseChannel, undoPause } from "../../domain/referrals/channels.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { MAX_REWARD_VISITS } from "../../policy/referral-reward.ts";
+import { TakenOffSchema, UNDO_LATE } from "../schemas/taken-off.ts";
 
 /** A partner's name: a letter or a digit first, then letters, digits, spaces and . , ' ( ) & / -. */
 const PARTNER_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .,'()&/-]{0,59}$/u;
@@ -53,6 +54,7 @@ const ListSchema = z
         max_commission: z.number().int(),
       })
       .strict(),
+    undo: TakenOffSchema.optional(),
   })
   .strict()
   .openapi("ReferralChannels");
@@ -115,10 +117,20 @@ const pauseRoute = opsRoute({
     params: Id,
     body: {
       required: true,
-      ...json(z.object({ paused: z.boolean() }).strict().openapi("ReferralChannelPause")),
+      ...json(
+        z
+          .object({
+            paused: z.boolean(),
+            undo: TakenOffSchema.optional().openapi({
+              description: "To take off that pause alone, with paused false.",
+            }),
+          })
+          .strict()
+          .openapi("ReferralChannelPause"),
+      ),
     },
   },
-  responses: { 200: ok, 404: errorResponse("not_found") },
+  responses: { 200: ok, 404: errorResponse("not_found"), 409: errorResponse(UNDO_LATE) },
 });
 
 export function registerOpsReferralChannels(app: App): void {
@@ -162,12 +174,14 @@ export function registerOpsReferralChannels(app: App): void {
   });
 
   app.openapi(pauseRoute, async (c) => {
-    const set = await pauseChannel(c.env.DB, {
-      ...change(c),
-      id: c.req.valid("param").id,
-      paused: c.req.valid("json").paused,
-    });
+    const { id } = c.req.valid("param");
+    const { paused, undo } = c.req.valid("json");
+    if (undo !== undefined && !paused) {
+      const back = await undoPause(c.env.DB, id, undo, change(c));
+      return back === "restored" ? c.json(await list(c), 200) : refuse(c, back);
+    }
+    const set = await pauseChannel(c.env.DB, { ...change(c), id, paused });
     if (set === "not_found") return refuse(c, "not_found");
-    return c.json(await list(c), 200);
+    return c.json({ ...(await list(c)), undo: set ?? undefined }, 200);
   });
 }

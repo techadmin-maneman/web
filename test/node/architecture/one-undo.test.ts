@@ -157,6 +157,7 @@ describe("one Undo at a time", () => {
       "apps/ops/src/clients/StaffNotes.tsx",
       "apps/ops/src/clients/VisitCode.tsx",
       "apps/ops/src/discount-codes/CodeRecord.tsx",
+      "apps/ops/src/lib/take-off.tsx",
       "apps/ops/src/supply-plan/DemandEvents.tsx",
       "apps/ops/src/technicians/TechnicianLeave.tsx",
       "packages/ui/EditableRow.tsx",

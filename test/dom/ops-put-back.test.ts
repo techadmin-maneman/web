@@ -193,6 +193,8 @@ let isOn: boolean;
 let restores: (() => Response | Promise<Response>)[];
 /** A removal answered as an API a release behind would. */
 let older: Response | null;
+/** Every call is refused, whatever it is. */
+let isRefused: boolean;
 
 const refused = (code: string, status: number) =>
   Response.json({ error: { code, request_id: "r", fields: [] } }, { status });
@@ -220,7 +222,7 @@ async function draw(each: Case): Promise<void> {
       if (method !== "GET") {
         sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
       }
-      return api(each, url, method);
+      return isRefused ? refused("not_permitted", 403) : api(each, url, method);
     }),
   );
   await act(async () => {
@@ -259,7 +261,7 @@ const lost = () => Promise.reject(new TypeError("offline"));
 beforeEach(() => {
   vi.setSystemTime(new Date("2027-09-21T06:00:00Z"));
   openDialogsAsJsdomCan();
-  [sent, restores, isOn, older] = [[], [], true, null];
+  [sent, restores, isOn, older, isRefused] = [[], [], true, null, false];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
 });
@@ -296,16 +298,17 @@ describe.each(CASES)("$what taken off", (each) => {
     expect(button(SAID.undo)).toBeUndefined();
   });
 
-  it("whose removal was refused offers no Undo", async () => {
-    const isRefused = { ...each, off: ["", null] as const };
-    await draw({ ...isRefused });
-    vi.stubGlobal(
-      "fetch",
-      contractChecked("ops", () => refused("not_permitted", 403)),
-    );
+  it("whose removal was refused is said by its name with no Undo, and Try again takes it off", async () => {
+    await draw(each);
+    isRefused = true;
     await press(each.press);
     expect(button(SAID.undo)).toBeUndefined();
     expect(isOn).toBe(true);
+    expect(said()).toContain(each.named.replaceAll("\u00a0", " "));
+    isRefused = false;
+    await press(SAID.again);
+    expect(isOn).toBe(false);
+    expect(said()).toContain(each.says);
   });
 });
 

@@ -46,6 +46,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/care-team/shift": "set a Care shift",
   "POST /api/cities": "added a city",
   "POST /api/cities/{name}/prices": "set a city’s price",
+  "POST /api/cities/{name}/prices/withdraw": "took back a city’s price",
   "POST /api/client-errors": "reported a console error",
   "POST /api/clients/find": "looked for a client",
   "POST /api/clients/search": "searched the clients",

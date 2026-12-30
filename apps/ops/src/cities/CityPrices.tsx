@@ -1,28 +1,30 @@
 // The prices a city sets apart from the book's: each from its day, before the national price there. One still to come
-// may be withdrawn, asked once in its row; the one in force and the spent ones stay, as an invoice may stand on them.
+// may be withdrawn in its row, with Undo; the one in force and the spent ones stay, as an invoice may stand on them.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { ACTIONS, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
-import { errorText } from "@maneman/web-kit/refusal";
 import { usualGst } from "@rules/policy/usual-gst.ts";
 import { useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { cities } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { useTakeOff } from "../lib/take-off.tsx";
 import form from "@maneman/ui/forms.module.css";
+import styles from "./cities.module.css";
 import type { Cities, CityPrice } from "./types.ts";
 import { citiesApi } from "./cities-api.ts";
 
@@ -34,26 +36,9 @@ const itemName = (item: CityPrice["item"]): string =>
 // A first fit and a replacement are priced by a hair system and its service visit, so a city prices those instead.
 const ITEMS = (Object.keys(copy.items) as Item[]).filter((item) => item !== "first_fit" && item !== "replacement");
 
-function Withdraw({ price, onDone }: { price: CityPrice; onDone: () => Promise<void> }) {
-  const item = itemName(price.item);
-  return (
-    <DeleteAction
-      beside
-      icon={null}
-      name={price.city}
-      words={{
-        ...copy.withdrawing,
-        label: (city: string) => copy.withdrawing.label(item, city),
-        warning: (city: string) => copy.withdrawing.warning(item, city, plainDay(price.valid_from)),
-      }}
-      send={() => citiesApi.removePrice(price.city, price.item, price.tier, price.valid_from)}
-      refusal={(code) => errorText(copy.errors, { code })}
-      onDeleted={onDone}
-    />
-  );
-}
-
-const serviceOf = (price: CityPrice) => `${itemName(price.item)} · ${price.tier}`;
+const serviceOf = (price: Pick<CityPrice, "item" | "tier">) => `${itemName(price.item)} · ${price.tier}`;
+const keyOf = (price: Pick<CityPrice, "city" | "item" | "tier" | "valid_from">) =>
+  `${price.city}/${price.item}/${price.tier}/${price.valid_from}`;
 
 /** Each column sorts; a city and a service each narrow the list. */
 const COLUMNS: readonly Column<CityPrice>[] = [
@@ -67,8 +52,22 @@ const COLUMNS: readonly Column<CityPrice>[] = [
 /** The city prices listed: a first fit's or a replacement's own row, set before they were priced by parts, is read by nothing. */
 const listed = (cities: Cities) => cities.prices.filter((price) => (ITEMS as readonly string[]).includes(price.item));
 
-function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<void> }) {
-  const mayWithdraw = useAccess().mayCall("DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}");
+type Taking = Pick<ReturnType<typeof useTakeOff>, "busy" | "take">;
+
+function PriceTable({ cities, taking, shows }: { cities: Cities; taking: Taking; shows: (now: Cities) => void }) {
+  const mayWithdraw = useAccess().mayCall("POST /api/cities/{name}/prices/withdraw");
+  const pressed = usePressed(taking.busy);
+  const withdraw = ({ city, item, tier, valid_from }: CityPrice) => {
+    taking.take({
+      name: `${city} · ${serviceOf({ item, tier })}`,
+      send: () => citiesApi.withdrawPrice(city, { item, tier, valid_from }),
+      took: ({ undo }) => undo,
+      putBack: (undo) => citiesApi.addPrice(city, undo),
+      read: citiesApi.cities,
+      isOn: (now) => now.prices.some((each) => keyOf(each) === keyOf({ city, item, tier, valid_from })),
+      shows,
+    });
+  };
   const prices = listed(cities);
   const view = useTableView(prices, COLUMNS, { search: (price) => `${price.city} ${serviceOf(price)}` });
   if (prices.length === 0) return <EmptyState look="panel" line={copy.none} />;
@@ -76,7 +75,7 @@ function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<
     <>
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="city-prices">
-        <Table>
+        <Table className={styles.prices}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -87,14 +86,29 @@ function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<
           </thead>
           <tbody>
             {view.shown.map((price) => (
-              <tr key={`${price.city}/${price.item}/${price.tier}/${price.valid_from}`}>
+              <tr key={keyOf(price)}>
                 <RowHead>{price.city}</RowHead>
                 <td>{serviceOf(price)}</td>
                 <td className={FIGURE}>{rupees(price.amount)}</td>
                 <td className={FIGURE}>{price.gst_percent}%</td>
-                <td>{price.in_force ? copy.inForce : plainDay(price.valid_from)}</td>
+                <td className={styles.day}>{price.in_force ? copy.inForce : plainDay(price.valid_from)}</td>
                 <td className={ACTIONS}>
-                  {mayWithdraw && price.valid_from > cities.today && <Withdraw price={price} onDone={onDone} />}
+                  {mayWithdraw && price.valid_from > cities.today && (
+                    <Button
+                      variant="secondary"
+                      tone="danger"
+                      size="small"
+                      inRow
+                      words
+                      className={styles.withdraw}
+                      aria-label={copy.withdrawing.label(itemName(price.item), price.city)}
+                      {...pressed(keyOf(price), () => {
+                        withdraw(price);
+                      })}
+                    >
+                      {copy.withdrawing.open}
+                    </Button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -263,13 +277,15 @@ function PriceForm(props: { cities: Cities; onAdded: () => Promise<void>; onCanc
   );
 }
 
-export function CityPrices({ cities, reread }: { cities: Cities; reread: () => Promise<void> }) {
+export function CityPrices(props: {
+  readonly cities: Cities;
+  readonly reread: () => Promise<void>;
+  readonly shows: (now: Cities) => void;
+}) {
+  const { cities, reread, shows } = props;
+  const taking = useTakeOff(copy.errors);
   const mayAdd = useAccess().mayCall("POST /api/cities/{name}/prices");
   const [said, say] = useSaid();
-  const saved = (words: string) => async () => {
-    say(words);
-    await reread();
-  };
   return (
     <Panel
       titleId="city-prices"
@@ -283,7 +299,8 @@ export function CityPrices({ cities, reread }: { cities: Cities; reread: () => P
                 cities={cities}
                 onAdded={async () => {
                   close();
-                  await saved(copy.added)();
+                  say(copy.added);
+                  await reread();
                 }}
                 onCancel={close}
               />
@@ -292,7 +309,8 @@ export function CityPrices({ cities, reread }: { cities: Cities; reread: () => P
         )
       }
     >
-      <PriceTable cities={cities} onDone={saved(copy.withdrawn)} />
+      <PriceTable cities={cities} taking={taking} shows={shows} />
+      {taking.refusal}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Panel>
   );

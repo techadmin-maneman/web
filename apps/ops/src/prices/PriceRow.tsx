@@ -3,12 +3,10 @@
 // what its kind carries (docs/decisions/0415-gst-by-what-is-sold.md); from tomorrow where one applies already, today for
 // a first (src/policy/prices.ts).
 
-import { RefusedPress } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { InDrawer } from "@maneman/ui/Drawer";
 import { classes } from "@maneman/ui/classes";
@@ -16,11 +14,12 @@ import type { PutBack } from "@maneman/ui/one-undo";
 import { useContext, useRef, useState } from "react";
 import { addDays } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import type { Price, PriceChange } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
+import { useTakeOff } from "../lib/take-off.tsx";
 import { usualGst } from "@rules/policy/usual-gst.ts";
 import { pricesApi } from "./index.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -242,12 +241,9 @@ export function PriceBoxes(props: {
   );
 }
 
-/** A price that can be withdrawn no more: gone already, or in force by now. */
-const isGone = ({ code }: Failure): boolean => code === "not_found" || code === "invalid_request";
-
 /**
- * Each price still to come, a way to withdraw it beside it, for a person who may change prices. One that can be
- * withdrawn no more says why, with the prices read again, so it may be said with none left to come.
+ * Each price still to come, a way to withdraw it beside it, with Undo, for a person who may change prices. One that can
+ * be withdrawn no more says why, with the prices read again, so it may be said with none left to come.
  */
 export function PricesToCome(props: {
   readonly prices: readonly Price[];
@@ -256,22 +252,28 @@ export function PricesToCome(props: {
   readonly tier: string;
   readonly onSaved: () => Promise<void>;
 }) {
-  const [busy, once] = useOneAtATime();
+  const { busy, take, refusal } = useTakeOff(withdrawErrors);
   const pressed = usePressed(busy);
-  const [refused, setRefused] = useState<{ readonly price: Price; readonly failure: Failure } | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
   const onPage = !useContext(InDrawer);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
-  if (toCome.length === 0 && refused === null) return null;
   const nameOf = (price: Price) => copy.upcoming(priceText(price), plainDay(price.valid_from));
-  const withdraw = (price: Price) =>
-    once(async () => {
-      setRefused(null);
-      const { item, tier } = props;
-      const answer = await pricesApi.withdrawPrice({ item, tier, valid_from: price.valid_from });
-      if (!answer.ok) setRefused({ price, failure: answer });
-      if (answer.ok || isGone(answer)) await props.onSaved();
+  const withdraw = (price: Price) => {
+    const { item, tier, onSaved } = props;
+    const { valid_from } = price;
+    take({
+      name: nameOf(price),
+      send: () => pricesApi.withdrawPrice({ item, tier, valid_from }),
+      took: ({ undo }) => undo,
+      putBack: pricesApi.setPrice,
+      read: async () => {
+        const [book] = await Promise.all([pricesApi.prices(), onSaved()]);
+        return book;
+      },
+      isOn: ({ prices }) =>
+        prices.some((each) => each.item === item && each.tier === tier && each.valid_from === valid_from),
     });
+  };
   return (
     <>
       {toCome.length > 0 && (
@@ -284,7 +286,9 @@ export function PricesToCome(props: {
                 size="small"
                 words
                 aria-label={copy.takeBack(plainDay(price.valid_from))}
-                {...pressed(price.valid_from, () => withdraw(price))}
+                {...pressed(price.valid_from, () => {
+                  withdraw(price);
+                })}
               >
                 {copy.withdraw}
               </Button>
@@ -292,13 +296,7 @@ export function PricesToCome(props: {
           ))}
         </ul>
       )}
-      {refused !== null && (
-        <RefusedPress
-          row={nameOf(refused.price)}
-          said={errorText(withdrawErrors, refused.failure)}
-          again={isGone(refused.failure) ? undefined : () => void withdraw(refused.price)}
-        />
-      )}
+      {refusal}
     </>
   );
 }

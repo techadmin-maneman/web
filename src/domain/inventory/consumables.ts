@@ -7,7 +7,8 @@
 // the ledger stay, and restoring it offers it again.
 
 import { failedForeignKey } from "../../lib/d1-errors.ts";
-import { auditStatement, auditStatementIfDeleted, type Written } from "../platform/audit.ts";
+import { type AuditEntry, auditStatement, auditStatementIfDeleted, opsEntry, type Written } from "../platform/audit.ts";
+import { auditIfChanged, dayPutBack, type PutBack, type TakenOff } from "../platform/put-back.ts";
 import { freshCode } from "../../lib/slug.ts";
 import { insertRow } from "../../lib/sql.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
@@ -91,7 +92,8 @@ export const isOffered = (consumable: Consumable, today: string): boolean =>
 const codeFor = (name: string, taken: ReadonlySet<string>): string => freshCode(name, 32, "consumable", taken);
 
 /** What ops write, with who and why, so every change lands with its audit entry. */
-type Saved = { readonly ok: true; readonly consumable: Consumable } | Refusal<"invalid_request">;
+type Saved =
+  { readonly ok: true; readonly consumable: Consumable; readonly undo?: TakenOff } | Refusal<"invalid_request">;
 
 /** The other consumable already called this, whatever the case; null when the name is free. */
 async function namedAlready(db: D1Database, name: string, except: string | null): Promise<string | null> {
@@ -299,25 +301,36 @@ export async function retireConsumable(
   if (was === null) return null;
   if (from !== null && from < written.today) return refusal("invalid_request", ["from"]);
   if (from === was.retiredDate) return { ok: true, consumable: was };
-  await db.batch([
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor: written.actor,
-        action: from === null ? "consumable.restore" : "consumable.retire",
-        subject: { kind: "consumable", id: code },
-        requestId: written.requestId,
-        detail: from === null ? { retired_from: was.retiredDate ?? "" } : { from },
-      },
-      written.now,
-    ),
+  const detail: AuditEntry["detail"] =
+    from === null ? { retired_from: was.retiredDate ?? "" } : { from, was: was.retiredDate };
+  const action = from === null ? "consumable.restore" : "consumable.retire";
+  const [changed] = await db.batch([
     db
-      .prepare("UPDATE consumables SET retired_date = ?2, updated_at = ?3 WHERE code = ?1")
-      .bind(code, from, written.now.toISOString()),
+      .prepare("UPDATE consumables SET retired_date = ?2, updated_at = ?3 WHERE code = ?1 AND retired_date IS ?4")
+      .bind(code, from, written.now.toISOString(), was.retiredDate),
+    auditIfChanged(db, opsEntry(written, action, { kind: "consumable", id: code }, detail), written.now),
   ]);
-  return { ok: true, consumable: { ...was, retiredDate: from } };
+  // Another day was set since it was read: that one is what this takes.
+  if (changed?.meta.changes !== 1) return retireConsumable(db, code, from, written);
+  const undo = from === null ? {} : { undo: { from, was: was.retiredDate } };
+  return { ok: true, consumable: { ...was, retiredDate: from }, ...undo };
 }
+
+/** Takes one retirement back, to the day that stood before it. */
+export const undoRetirement = (db: D1Database, code: string, undo: TakenOff, written: Written): Promise<PutBack> =>
+  dayPutBack(db, {
+    table: "consumables",
+    key: { code },
+    took: "consumable.retire",
+    undo,
+    entry: opsEntry(
+      written,
+      "consumable.restore",
+      { kind: "consumable", id: code },
+      { retired_from: undo.from, to: undo.was },
+    ),
+    now: written.now,
+  });
 
 /**
  * Why one stays on record: a tool's labelled pieces, stock held now, a visit that used it, an order of it, stock held

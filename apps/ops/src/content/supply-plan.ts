@@ -144,7 +144,7 @@ export const supplyPlan = {
     days: daysFromTo,
     remove: (name: string) => keptWhole(`Remove ${name}`),
     removeShort: "Remove",
-    removed: "Event removed.",
+    removed: "Event removed",
     add: "Add an event",
     name: "Event",
     city: "City",
