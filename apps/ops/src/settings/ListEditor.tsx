@@ -250,7 +250,7 @@ function Removed(props: {
   );
 }
 
-/** The list's writes: each sends it whole; a move, a removal or a putting back says what it came to beneath it. */
+/** The list's writes: each sends it whole; a move, a removal or a putting back says what it came to beneath it, or at the window's foot where it was refused. */
 function useListSaves(props: Props) {
   const [said, say] = useSaid();
   /** Refused of the list as it stood: changed since, there is nothing to try again. */

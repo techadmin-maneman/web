@@ -59,12 +59,12 @@ function warningOf(job: BlockJob): string | null {
 /** When the visit starts: "10:30 am". */
 const timeOf = ({ block }: BlockJob) => clockOf(block.starts_at);
 
+type Person = NonNullable<Props["job"]["block"]["person"]>;
+
 /**
  * The visit's facts, a line each: its kind and length, service, where, the drive, how it stands, the calls it was booked
  * and moved on, who referred, note.
  */
-type Person = NonNullable<Props["job"]["block"]["person"]>;
-
 function rowsOf(block: BlockJob["block"]) {
   const copy = dispatch.drawer;
   const referredBy = block.person === null ? null : block.person.referred_by;

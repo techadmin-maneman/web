@@ -114,7 +114,7 @@ function PlanView({
   );
 }
 
-/** Drafts the plan again from the latest forecast; what is refused is said beneath the page's switch. */
+/** Drafts the plan again from the latest forecast; what is refused is said at the window's foot. */
 function useDraftAgain(onPlan: (plan: Plan, said: string) => void) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);

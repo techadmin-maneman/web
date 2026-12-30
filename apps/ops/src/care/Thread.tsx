@@ -152,8 +152,8 @@ function useNameOnceGone(nameId: string, isOffered: boolean): void {
 
 /**
  * The chat's head with what Care may do with it, each in its own room until the chat is read, so the words beside them
- * stay where they are as they come; beneath it, why Not a client was refused. One head from loading to read, so Back
- * keeps the keyboard.
+ * stay where they are as they come; why Not a client was refused is said at the window's foot. One head from loading to
+ * read, so Back keeps the keyboard.
  */
 function ActingHead(props: {
   /** The chat as the list has it, until it is read. */
