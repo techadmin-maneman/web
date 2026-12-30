@@ -41,9 +41,9 @@ const code = (applied: { code: string; amount: number } | null) => ({
 
 /** Each row's name and its amount, a header and a cell of the table named "Price", which say so themselves. */
 const read = () =>
-  [...page.querySelectorAll('table[aria-label="Price"] tr[role="row"]')].map((row) => [
-    row.querySelector('th[role="rowheader"][scope="row"]')?.textContent,
-    row.querySelector('td[role="cell"]')?.textContent,
+  [...page.querySelectorAll('[role="table"][aria-label="Price"] > [role="row"]')].map((row) => [
+    row.querySelector('[role="rowheader"]')?.textContent,
+    row.querySelector('[role="cell"]')?.textContent,
   ]);
 
 it("lists the parts, the way to add a code, and the total last", () => {

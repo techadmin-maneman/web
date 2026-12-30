@@ -208,7 +208,7 @@ function holds(at: string) {
   const on = cross() !== null;
   expect(typing && on, `${at}: typed over a code`).toBe(false);
   if (alerts() !== "") expect(sheet() !== null, `${at}: ${alerts()}`).toBe(!on);
-  const cells = [...page.querySelectorAll("td")].map((cell) => paise(cell.textContent));
+  const cells = [...page.querySelectorAll('[role="cell"]')].map((cell) => paise(cell.textContent));
   const total = cells.pop() ?? 0;
   expect(
     cells.reduce((sum, each) => sum + each, 0),

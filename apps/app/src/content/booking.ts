@@ -29,7 +29,6 @@ export const booking = {
     /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
-    /** An add-on booked with a consultation and fit, beneath the fit's parts: "Dye Rs. 800". */
     continue: "Continue",
     /** Add-ons, each ticked onto the visit chosen above them, by its name: "Dye", "30 minutes more". */
     addToVisit: "Add to your visit",

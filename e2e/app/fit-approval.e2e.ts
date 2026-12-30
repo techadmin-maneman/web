@@ -235,38 +235,51 @@ test("takes a paid advance off what Approve and pay asks, and says so", async ({
   expect(await axeViolations(page)).toEqual([]);
 });
 
-/** At 320 px with the text at `zoom`: whether every amount, or the button in its place, ends on one line, inside the panel, with no word of a name broken. */
-async function keepsInside(page: Page, zoom: number) {
-  await page.setViewportSize({ width: 320, height: 900 });
+/**
+ * The price's rows at `width`, the text at `zoom`: whether every amount, or the button in its place, ends on one line
+ * inside the panel, no word of a name is broken, and a code has its cross beside it.
+ */
+async function laidOut(page: Page, width: number, zoom = 1) {
+  await page.setViewportSize({ width, height: 900 });
   return page.getByRole("table", { name: names.label }).evaluate((table, by) => {
     document.documentElement.style.zoom = String(by);
-    const right = (part: Element) => part.getBoundingClientRect().right;
-    const names = [...table.querySelectorAll("th")];
-    for (const name of names) name.style.overflowWrap = "normal";
-    const ends = [...table.querySelectorAll("td")].map((cell) => right(cell.querySelector("button") ?? cell));
-    const room = right(table.parentElement ?? table) - right(table);
-    const isWhole = names.every((name) => name.scrollWidth <= name.clientWidth);
-    for (const name of names) name.style.overflowWrap = "";
+    const all = (part: string) => [...table.querySelectorAll<HTMLElement>(part)];
+    const box = (part: Element) => part.getBoundingClientRect();
+    const middle = (part: Element) => (box(part).top + box(part).bottom) / 2;
+    const heads = all('[role="rowheader"]');
+    for (const head of heads) head.style.overflowWrap = "normal";
+    const isWhole = heads.every((head) => head.scrollWidth <= head.clientWidth);
+    const ends = all('[role="cell"]').map((cell) => box(cell.querySelector("button") ?? cell).right);
+    const room = box(table.parentElement ?? table).right - Math.max(...ends, box(table).right);
+    const [cross] = all('[role="rowheader"] button');
+    const words = document.createRange();
+    if (cross?.previousSibling) words.selectNode(cross.previousSibling);
+    const code = words.getBoundingClientRect();
+    const isBeside = cross === undefined || Math.abs((code.top + code.bottom) / 2 - middle(cross)) < 2;
+    for (const head of heads) head.style.overflowWrap = "";
     document.documentElement.style.zoom = "";
-    return { onOneLine: Math.max(...ends) - Math.min(...ends) < 1, isInside: room >= 15, isWhole };
+    return { isBeside, isInside: room >= 15, isWhole, onOneLine: Math.max(...ends) - Math.min(...ends) < 1 };
   }, zoom);
 }
 
 test("keeps the price in its panel on a narrow phone with large text, every amount ending on one line", async ({
   page,
 }) => {
+  const well = { isBeside: true, isInside: true, isWhole: true, onOneLine: true };
   const care = { code: "scalp_care", name: "Scalp care and conditioning" };
   const addOns = [{ ...care, price: rupeesOf(80_000), list_price: rupeesOf(80_000) }];
   const visit = await onTheDay(page, asked({ ...ASKED, add_ons: addOns }));
   await expect(page.getByRole("button", { name: names.addCode })).toBeVisible();
-  for (const zoom of [1, 1.3])
-    expect(await keepsInside(page, zoom)).toEqual({ onOneLine: true, isInside: true, isWhole: true });
-  const coded = { ...ASKED, add_ons: addOns, code: "WELCOME", advance: 500_000, advance_paid_on: "2026-11-20" };
-  await answerAgain(page, { ...visit, fit_approval: coded });
-  await page.reload();
-  await expect(page.getByRole("button", { name: names.removeCode })).toBeVisible();
-  for (const zoom of [1, 1.3])
-    expect(await keepsInside(page, zoom)).toEqual({ onOneLine: true, isInside: true, isWhole: true });
+  for (const zoom of [1, 1.3]) expect(await laidOut(page, 320, zoom)).toEqual(well);
+  for (const code of ["WELCOME", "WMKQ8NHD"]) {
+    const coded = { ...ASKED, add_ons: addOns, code, advance: 500_000, advance_paid_on: "2026-11-20" };
+    await answerAgain(page, { ...visit, fit_approval: coded });
+    await page.reload();
+    await expect(page.getByText(code, { exact: true })).toBeVisible();
+    for (const width of [320, 360, 390])
+      expect(await laidOut(page, width), `${code} at ${String(width)}`).toEqual(well);
+    expect(await laidOut(page, 320, 1.3), `${code} in large text`).toEqual(well);
+  }
 });
 
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {

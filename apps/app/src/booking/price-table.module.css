@@ -2,96 +2,68 @@
    last total larger, with no line beneath it. And a refusal over the two buttons of the sheet a code is typed in
    (./CodeSheet.tsx). */
 
-.table {
-  width: 100%;
-}
-
-.table tr {
+/* The amount goes beneath a name whose longest word leaves it no room. */
+.table > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--sp-8) + var(--sp-2));
+  min-height: var(--sp-48);
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-/* The room above and beneath its words is each row's own, and changes with it. */
-.table :is(th, td) {
-  --above: 0;
-  --beneath: 0;
-
-  height: var(--row, var(--sp-48));
-  padding: var(--above) 0 var(--beneath);
+/* A name of two lines keeps clear of the hairlines; a row with a button is as tall as the button. */
+.table > :not(:has(button)) {
+  padding-block: var(--above, var(--sp-8)) var(--beneath, var(--sp-8));
 }
 
-.table .name {
-  text-align: left;
-  overflow-wrap: anywhere;
+.name {
+  flex: 1 1 min-content;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
-/* A name of two lines keeps clear of the hairlines; one with a button beside it is as tall as the button. */
-.table .name:not(:has(button)) {
-  --above: var(--sp-8);
-  --beneath: var(--sp-8);
-}
-
-/* As narrow as the widest amount, so the names have the rest; a button in it stands where the amounts end. */
-.table .amount {
-  width: 1%;
-  padding-left: calc(var(--sp-8) + var(--sp-2));
-}
-
-.table .amount > button {
+.amount {
   margin-left: auto;
+  white-space: nowrap;
 }
 
 .line .amount {
+  padding-block: var(--sp-4);
   font-weight: var(--weight-medium);
 }
 
 .code {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
   align-items: center;
   gap: var(--sp-4);
 }
 
-.table :is(.total, .last) :is(th, td) {
+.code > span {
+  min-width: 0;
+}
+
+/* Pressed 48 px wide, and standing as the 36 px drawn. */
+.code > button {
+  margin-inline: calc(-1 * (var(--sp-4) + var(--sp-2)));
+}
+
+.table > :is(.total, .last) {
   --above: calc(var(--sp-12) + var(--sp-2));
   --beneath: var(--sp-12);
 
-  vertical-align: baseline;
+  align-items: baseline;
 }
 
-.table .last {
+.table > .last {
+  --beneath: var(--sp-16);
+
   border-bottom: 0;
 }
 
-.table .last :is(th, td) {
-  --beneath: var(--sp-16);
-}
-
-.table .last .amount {
+.last .amount {
   font-size: var(--fs-22);
   line-height: calc(28 / 22);
-}
-
-/* Too narrow for a word and an amount side by side, on a small phone with large text: the amount goes beneath its name. */
-@container price (width < 13rem) {
-  .table :is(tr, th, td) {
-    --row: auto;
-
-    display: block;
-  }
-
-  .table tr > .name {
-    --beneath: 0;
-  }
-
-  .table tr > .amount {
-    --above: 0;
-
-    width: auto;
-  }
-
-  .table .line > .amount {
-    --beneath: var(--sp-8);
-  }
 }
 
 .refused {

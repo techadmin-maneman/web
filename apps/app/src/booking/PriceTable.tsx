@@ -1,13 +1,12 @@
 // What a visit's price is made of, as rows that add up to what is paid: its parts, a discount code with the way to put
 // one on or take it off, the total, and what is left once an advance is off it. Every figure is the caller's; none is
-// worked out here. A real table, so each amount is read out with its name.
+// worked out here. Each row is a line of its own, its name taking what its amount leaves, and says it is a table's row,
+// so each amount is read out with its name.
 
 import { ICONS } from "@maneman/brand/icons";
 import { isFocusLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
-import { classes } from "@maneman/ui/classes";
 import { IconButton } from "@maneman/ui/IconButton";
-import { FIGURE, Table } from "@maneman/ui/Table";
 import { typeLook } from "@maneman/ui/type";
 import { rupees } from "@maneman/web-kit/money";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
@@ -37,19 +36,17 @@ export interface CodeRow {
 /** A line; the total with more beneath it; or the last of them all, larger. */
 type RowLook = "line" | "total" | "last";
 
-/** Drawn as blocks where they are narrow, a row and its cells are none to Safari's VoiceOver unless they say so. */
 function Row({ name, look = "line", children }: { name: ReactNode; look?: RowLook; children: ReactNode }) {
   const type = look === "line" ? "body" : "card";
   return (
-    <tr role="row" className={styles[look]}>
-      <th role="rowheader" scope="row" className={typeLook(type, styles.name)}>
+    <div role="row" className={styles[look]}>
+      <div role="rowheader" className={typeLook(type, styles.name)}>
         {name}
-      </th>
-      {/* eslint-disable-next-line jsx-a11y-x/no-interactive-element-to-noninteractive-role -- the role it has already */}
-      <td role="cell" className={typeLook(type, classes(FIGURE, styles.amount))}>
+      </div>
+      <div role="cell" className={typeLook(type, styles.amount)}>
         {children}
-      </td>
-    </tr>
+      </div>
+    </div>
   );
 }
 
@@ -93,7 +90,7 @@ function Code({ row }: { row: CodeRow }) {
     <Row
       name={
         <span className={styles.code}>
-          {code}
+          <span>{code}</span>
           {cross}
         </span>
       }
@@ -126,20 +123,18 @@ export function PriceTable({
       </Row>
     ));
   return (
-    <Table plain className={styles.table} label={copy.label}>
-      <tbody>
-        {lines(rows)}
-        {code !== undefined && <Code row={code} />}
-        <Row name={copy.total} look={toPay === undefined ? "last" : "total"}>
-          {rupees(total)}
+    <div role="table" aria-label={copy.label} className={styles.table}>
+      {lines(rows)}
+      {code !== undefined && <Code row={code} />}
+      <Row name={copy.total} look={toPay === undefined ? "last" : "total"}>
+        {rupees(total)}
+      </Row>
+      {lines(after)}
+      {toPay !== undefined && (
+        <Row name={copy.toPay} look="last">
+          {rupees(toPay)}
         </Row>
-        {lines(after)}
-        {toPay !== undefined && (
-          <Row name={copy.toPay} look="last">
-            {rupees(toPay)}
-          </Row>
-        )}
-      </tbody>
-    </Table>
+      )}
+    </div>
   );
 }
