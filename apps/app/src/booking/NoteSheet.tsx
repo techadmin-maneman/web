@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { Refusal } from "@maneman/ui/Refusal";
 import { say, type Undo } from "@maneman/ui/say";
 import { Sheet } from "@maneman/ui/Sheet";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { api } from "../api.ts";
 import { booking, missing, note as copy } from "../content.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
@@ -70,11 +70,8 @@ export function NoteSheet(props: {
   onClose: () => void;
 }) {
   const { offline } = useSession();
-  const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
-  /** As the sheet opened: the card hears of the new note while the sheet is still leaving. */
-  const [before] = useState(props.initial);
-  const [text, setText] = useState(before ?? "");
+  const [text, setText] = useState(props.initial ?? "");
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const needs = useMissing({ words: text.trim() === "" ? missing.noteWords : null });
@@ -86,18 +83,18 @@ export function NoteSheet(props: {
         setRefused(refusal(answer.code));
         return;
       }
-      dialog.current?.close();
+      // Off the page by its owner: one still held as the browser closes it is opened again.
+      props.onClose();
       props.onSaved(answer.body.note);
       say({
         words: SAID.saved,
-        undo: before === null ? undefined : putBack(props.visitId, before, props.onSaved),
+        undo: props.initial === null ? undefined : putBack(props.visitId, props.initial, props.onSaved),
       });
     });
 
   return (
     <Sheet
-      ref={dialog}
-      title={before === null ? copy.title(props.technician) : copy.yours(props.technician)}
+      title={props.initial === null ? copy.title(props.technician) : copy.yours(props.technician)}
       closeLabel={booking.close}
       held={busy}
       foot={

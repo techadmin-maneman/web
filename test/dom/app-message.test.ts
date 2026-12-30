@@ -1,7 +1,7 @@
 // How a save ends in the client app: its sheet closes and one message says what happened, which is still there on the
 // page that opens next. Refused, the sheet stays as it was, with why above its button.
 
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, type Issue, type Me } from "../../apps/app/src/api.ts";
@@ -33,9 +33,30 @@ async function show(screen: ReactElement): Promise<void> {
   await settle();
 }
 
+/** The page a sheet is over, which takes it away as it is told that it has closed. */
+function Beneath({ sheet }: { sheet: (away: (disputed?: boolean) => void) => ReactElement }) {
+  const [open, setOpen] = useState(true);
+  const away = (disputed?: boolean) => {
+    setOpen(false);
+    onClose(disputed);
+  };
+  return open ? sheet(away) : null;
+}
+
 const noteSheet = (initial: string | null) =>
-  createElement(NoteSheet, { visitId: "v-1", technician: "Imran", initial, message: "Note: ", onSaved, onClose });
-const disputeSheet = () => createElement(DisputeSheet, { visitId: "v-1", onClose });
+  createElement(Beneath, {
+    sheet: (away) =>
+      createElement(NoteSheet, {
+        visitId: "v-1",
+        technician: "Imran",
+        initial,
+        message: "Note: ",
+        onSaved,
+        onClose: away,
+      }),
+  });
+const disputeSheet = () =>
+  createElement(Beneath, { sheet: (away) => createElement(DisputeSheet, { visitId: "v-1", onClose: away }) });
 
 const box = () => page.querySelector("textarea");
 
@@ -88,6 +109,26 @@ it("says a first note is saved, with no Undo, and says it still on the next page
 
   await show(createElement("h1", null, "Another page"));
   expect(document.body.textContent).toContain(SAID.saved);
+});
+
+// The browser may say that a dialog has closed before React has drawn that the save is over, and a sheet still held is
+// opened again: a saved note stood open as if it had not been.
+it.each([
+  ["a note", () => noteSheet(null), note.save],
+  ["a dispute", disputeSheet, dispute.send],
+])("closes the sheet of %s once it is kept, however soon the browser says so", async (_, sheet, button) => {
+  vi.spyOn(api, "note").mockResolvedValue(kept("Ring once"));
+  vi.spyOn(api, "dispute").mockResolvedValue({ ok: true } as never);
+  Reflect.set(HTMLDialogElement.prototype, "close", function (this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  });
+  await show(sheet());
+  write("Ring once");
+  await press(button);
+  expect(page.querySelector("dialog")).toBeNull();
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it("puts the note before back with Undo, and tells its card", async () => {
@@ -156,11 +197,7 @@ it.each([
   write("I was home");
   await press(dispute.send);
   expect(saidNow()?.words).toBe(words);
-  // jsdom's stand-in for a dialog closes with no event of its own.
-  expect(page.querySelector("dialog[open]")).toBeNull();
-  act(() => {
-    page.querySelector("dialog")?.dispatchEvent(new Event("close"));
-  });
+  expect(page.querySelector("dialog")).toBeNull();
   expect(onClose).toHaveBeenCalledWith(true);
 });
 

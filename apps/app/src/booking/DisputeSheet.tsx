@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { Sheet } from "@maneman/ui/Sheet";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { api } from "../api.ts";
 import { booking, dispute as copy, missing } from "../content.ts";
 import { classes } from "@maneman/ui/classes";
@@ -36,23 +36,22 @@ function Words(props: { text: string; error: string | null; onText: (text: strin
 }
 
 export function DisputeSheet(props: { visitId: string; onClose: (disputed: boolean) => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
   const [text, setText] = useState("");
   /** The days to dispute passed while the sheet was open: there is nothing more to send. */
   const [isLate, setIsLate] = useState(false);
   const [isRefused, setIsRefused] = useState(false);
-  const disputed = useRef(false);
   const [busy, once] = useOneAtATime();
   const needs = useMissing({ why: text.trim() === "" ? missing.disputeWhy : null });
 
-  const close = () => dialog.current?.close();
+  const close = () => {
+    props.onClose(true);
+  };
 
   const send = () =>
     once(async () => {
       const answer = await api.dispute(props.visitId, text.trim());
       if (answer.ok || answer.code === "already_disputed") {
-        disputed.current = true;
         close();
         say({ words: answer.ok ? copy.sent : copy.already });
       } else if (answer.code === "dispute_window_closed") setIsLate(true);
@@ -74,13 +73,12 @@ export function DisputeSheet(props: { visitId: string; onClose: (disputed: boole
 
   return (
     <Sheet
-      ref={dialog}
       title={isLate ? copy.closed : copy.title}
       closeLabel={booking.close}
       held={busy}
       foot={foot}
       onClose={() => {
-        props.onClose(disputed.current || isLate);
+        props.onClose(isLate);
       }}
     >
       {!isLate && (
