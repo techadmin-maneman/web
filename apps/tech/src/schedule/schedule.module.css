@@ -13,12 +13,12 @@
   gap: var(--sp-12);
   align-items: flex-start;
   justify-content: space-between;
-  padding: var(--sp-16) var(--screen-gutter) var(--sp-12);
-  border-bottom: var(--hairline) solid var(--ui-line);
+  padding: var(--sp-16) var(--screen-gutter) 0;
 }
 
 .title {
   margin: 0;
+  color: var(--ui-title);
 }
 
 .range {
@@ -78,7 +78,14 @@
 }
 
 .dayFailed {
-  margin: 0 0 var(--sp-4);
+  margin: 0;
+}
+
+/* A day that did not load: its line, Try again and the reference to quote, clear of each other. */
+.unread {
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: start;
 }
 
 .daySub {

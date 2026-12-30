@@ -31,6 +31,12 @@
   padding: 0 clamp(var(--sp-8), 50% - var(--fs-16) * 6.5, var(--screen-gutter));
 }
 
+/* A grey screen's whole list on its way, or not come: its shape and its failure white on the grey, as wide as a card. */
+.unread {
+  --place-inset: var(--screen-gutter);
+  --ui-tint: var(--ui-raised);
+}
+
 /* A strip above the title (./Strip.tsx). */
 .strip {
   flex-shrink: 0;
