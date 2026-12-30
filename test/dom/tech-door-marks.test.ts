@@ -153,6 +153,8 @@ describe("a no-show refused as early", () => {
     await open();
     expect(said()).toBe(true);
     expect(close()?.disabled).toBe(false);
+    // Nor does the timer say it is over, for as long as the clock is not put right.
+    expect(page.textContent).not.toContain(copy.door.over);
 
     startFrom(-3000);
     await vi.waitFor(() => {
@@ -163,6 +165,7 @@ describe("a no-show refused as early", () => {
       expect(close()?.disabled).toBe(false);
     }, 5000);
     expect(said()).toBe(false);
+    expect(page.textContent).toContain(copy.door.over);
   });
 });
 

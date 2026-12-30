@@ -211,7 +211,7 @@ function NoShow(props: {
   job: Job;
   who: string;
   door: ReturnType<typeof useDoor>;
-  /** The API refused the last close as too early. */
+  /** Whether to say the wait is not over. */
   isEarly: boolean;
   isClosing: boolean;
   onTake: () => void;
@@ -224,7 +224,6 @@ function NoShow(props: {
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
   useHolds(confirming, props.onSheet);
-  const isEarly = useEarly(props.isEarly && !isClosing, wait.over);
   const missing = useMissing({
     call: job.client === null || calledAt !== null ? null : "",
     photo: photographedAt === null ? "" : null,
@@ -254,7 +253,7 @@ function NoShow(props: {
           />
         )}
       </Field>
-      {isEarly && <Refusal className={styles.early} said={copy.door.early} />}
+      {props.isEarly && <Refusal className={styles.early} said={copy.door.early} />}
       <Button
         variant="secondary"
         tone="danger"
@@ -341,20 +340,6 @@ function useAway(job: Job, queued: readonly Queued[], isCovered: boolean): boole
   return away;
 }
 
-function DoorCamera(props: { jobId: string; onKept: () => void; onCancel: () => void }) {
-  return (
-    <OnePhoto
-      words={copy.camera}
-      onTaken={async ({ photo }) => {
-        await Promise.all([keepDoorFrame(props.jobId, photo.blob), keepPhotographed(props.jobId)]);
-        buzz();
-        props.onKept();
-      }}
-      onCancel={props.onCancel}
-    />
-  );
-}
-
 /** `job` and `queued` are as drawn, `newest` as last read. */
 function AtTheDoor(props: {
   job: Job;
@@ -368,6 +353,9 @@ function AtTheDoor(props: {
   const away = useAway(known, newest.queued, props.isCovered);
   const door = useDoor(job, queued);
   const [isClosing, close] = useClose(job);
+  const isEarly = useEarly(refusedAsEarly(queued, job.id) && !isClosing, door.wait.over);
+  // The timer never says it is over beside the API's word that it is not.
+  const wait = isEarly ? { ...door.wait, over: false } : door.wait;
   const [shooting, setShooting] = useState(false);
   useHolds(shooting, onSheet);
   // How far the check-in that brought them here was measured, said once over the door.
@@ -397,12 +385,12 @@ function AtTheDoor(props: {
       }
     >
       <div className={frame.cards}>
-        <Timer job={job} wait={door.wait} who={who} known={door.known} />
+        <Timer job={job} wait={wait} who={who} known={door.known} />
         <NoShow
           job={job}
           who={who}
           door={door}
-          isEarly={refusedAsEarly(queued, job.id)}
+          isEarly={isEarly}
           isClosing={isClosing}
           onTake={() => {
             setShooting(true);
@@ -414,9 +402,11 @@ function AtTheDoor(props: {
       {arrived !== undefined && <Toast>{copy.door.arrived(arrived === null ? null : metres(arrived))}</Toast>}
       {/* Over the screen, so what was typed for ops stays while the photograph is taken. */}
       {shooting && (
-        <DoorCamera
-          jobId={job.id}
-          onKept={() => {
+        <OnePhoto
+          words={copy.camera}
+          onTaken={async ({ photo }) => {
+            await Promise.all([keepDoorFrame(job.id, photo.blob), keepPhotographed(job.id)]);
+            buzz();
             setShooting(false);
             door.again();
           }}
