@@ -59,6 +59,8 @@
 
 /* Seven squares across at 360 px, each a thumb's 44 px or wider: a narrower gutter and gap than the page's. */
 .strip {
+  --pick-edge: transparent; /* white on the grey, which forced colours edge by themselves */
+
   gap: var(--sp-4);
   padding: var(--sp-12) var(--sp-12) 0;
 }

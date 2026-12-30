@@ -27,11 +27,10 @@ test("opens today and the six days after it, today down the hours with the drive
   const drive = page.getByText(/^18\smin · leave \d{1,2}:\d{2}\s[ap]m\b/);
   await expect(drive).toBeVisible();
   // The arrow out stands clear of the words it follows.
-  const room = await drive.evaluate((link) => {
+  const room = await drive.evaluate((said) => {
     const words = document.createRange();
-    const said = [...link.childNodes].findLast((node) => node.nodeType === Node.TEXT_NODE);
-    const arrow = [...link.querySelectorAll("svg")].at(-1);
-    if (said === undefined || arrow === undefined) return null;
+    const arrow = [...(said.closest("a")?.querySelectorAll("svg") ?? [])].at(-1);
+    if (arrow === undefined) return null;
     words.selectNodeContents(said);
     return arrow.getBoundingClientRect().left - words.getBoundingClientRect().right;
   });
@@ -53,7 +52,7 @@ test("a job closed today keeps its drive, with no time to leave by and no way th
 });
 
 // A job was a link as tall as its words, 35 px of a 90-minute block, and a short one shorter still.
-test("opens a job from anywhere on its block, a short one from a thumb's 44 px, its drive above it", async ({
+test("opens a short job from anywhere on its block, and the way there from anywhere on the drive above it", async ({
   page,
 }) => {
   const fake = await fakeTech(page);
@@ -65,14 +64,28 @@ test("opens a job from anywhere on its block, a short one from a thumb's 44 px, 
   const block = await job.locator("..").boundingBox();
   const middle = (block?.x ?? 0) + (block?.width ?? 0) / 2;
   const top = block?.y ?? 0;
+  // Half an hour is as tall as a long name and its line need, and a drive of 18 minutes as a gloved finger does.
+  expect(block?.height).toBeGreaterThanOrEqual(80);
+  const drive = await page
+    .getByRole("cell")
+    .filter({ hasText: /^18\smin · leave / })
+    .boundingBox();
+  expect(drive?.height).toBeGreaterThanOrEqual(48);
+  expect((drive?.y ?? 0) + (drive?.height ?? 0)).toBeCloseTo(top, 0);
   const opens = await page.evaluate(
-    ({ x, y }) => [y + 2, y + 42].map((at) => document.elementFromPoint(x, at)?.closest("a")?.getAttribute("href")),
+    ({ x, y }) =>
+      [y - 46, y - 2, y + 2, y + 78].map(
+        (at) =>
+          document
+            .elementFromPoint(x, at)
+            ?.closest("a")
+            ?.getAttribute("href")
+            ?.replace(/[?].*$/, "") ?? null,
+      ),
     { x: middle, y: top },
   );
-  expect(opens).toEqual([`/jobs/${JOB_ID}`, `/jobs/${JOB_ID}`]);
-  // The drive's line ends where the visit begins.
-  const drive = await page.getByText(/^18\smin · leave /).boundingBox();
-  expect((drive?.y ?? 0) + (drive?.height ?? 0)).toBeLessThanOrEqual(top + 1);
+  expect(opens[0]).toContain("google.com/maps");
+  expect(opens).toEqual([opens[0], opens[0], `/jobs/${JOB_ID}`, `/jobs/${JOB_ID}`]);
 });
 
 // A drive shorter than its line wrote the line over the visits on either side, and took their taps; then it was cut.
@@ -96,8 +109,8 @@ test("a drive with too little room has its whole line, and takes no tap from the
   expect(line?.beneath).toBeGreaterThanOrEqual(0);
   const block = await page.locator(`a[href="/jobs/${JOB_ID}"]`).locator("..").boundingBox();
   const { x, y, width, height } = block ?? { x: 0, y: 0, width: 0, height: 0 };
-  // All of it but the last ten minutes, which the drive's line has.
-  expect(height).toBeGreaterThan(90);
+  // All its 110 minutes, a pixel each: the drive makes its own room and takes none of them.
+  expect(height).toBeCloseTo(110, 0);
   const opens = await page.evaluate(
     ({ across, foot }) =>
       across.map((at) => document.elementFromPoint(at, foot)?.closest("a")?.getAttribute("href") ?? null),
