@@ -418,7 +418,6 @@ export const job = localised({
   arrive: (range: string) => `Arrive ${range}`,
   // The board writes "1 slot"; the visit's length says more.
   minutes: lengthOf,
-  /** In the drive's place, where the address has no pin to measure it from. */
   noPin: "No map pin for this address",
   /** "6.2 km, 18 min drive"; the minutes alone where the km are not known. */
   drive: (minutes: number, km: number | null) => driveWords(minutes, km),

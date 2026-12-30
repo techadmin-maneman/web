@@ -16,7 +16,6 @@ export function useStill<T>(now: T, unread: T, hasSheet = false): T {
   return drawn.current;
 }
 
-/** What a page is told as one of its own sheets opens and closes. */
 export type OnSheet = (isOpen: boolean) => void;
 
 /** Tells the page while a sheet it holds still for is open. */

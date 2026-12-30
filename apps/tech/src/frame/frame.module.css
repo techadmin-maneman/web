@@ -134,7 +134,6 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-/* The thing's name in the ink, its state quieter. */
 .neededName {
   color: var(--ui-text);
 }

@@ -49,7 +49,6 @@ function RescheduleSheet(props: {
   readonly reason: Reason | null;
   readonly problem: Problem | null;
   readonly busy: boolean;
-  /** Ops have moved or ended the visit since the sheet opened: there is nothing to ask of it. */
   readonly isChanged: boolean;
   readonly onReason: (reason: Reason) => void;
   readonly onSend: (reason: Reason) => void;

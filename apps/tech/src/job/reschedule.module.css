@@ -6,7 +6,6 @@
   margin-top: var(--sp-8);
 }
 
-/* Why an ask did not go, beneath the way to ask again. */
 .ask + * {
   margin-top: var(--sp-8);
 }

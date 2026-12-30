@@ -144,7 +144,6 @@ function NeededList(props: {
   who: string;
   calledAt: number | null;
   photographedAt: number | null;
-  /** Whether a press of Close as no-show found it not done. */
   isMissed: (what: "call" | "photo") => boolean;
   onCalled: () => void;
   onTake: () => void;
@@ -195,10 +194,7 @@ function NeededList(props: {
   );
 }
 
-/**
- * Whether to say the wait is not over, `isRefused` being a close the API refused as early with no other on its way. The
- * phone's clock ran ahead: once it is put right the wait runs on, and as that ends there is nothing left to say.
- */
+/** Whether to say the wait is not over: from a close refused as early until the wait, by the clock put right, runs out. */
 function useEarly(isRefused: boolean, isOver: boolean): boolean {
   const [hasRunOn, setHasRunOn] = useState(false);
   const runsOn = isRefused && (hasRunOn || !isOver);
@@ -206,12 +202,10 @@ function useEarly(isRefused: boolean, isOver: boolean): boolean {
   return isRefused && !(runsOn && isOver);
 }
 
-/** What a no-show needs, the note for ops, and Close as no-show, which asks first once the call and photograph are there. */
 function NoShow(props: {
   job: Job;
   who: string;
   door: ReturnType<typeof useDoor>;
-  /** Whether to say the wait is not over. */
   isEarly: boolean;
   isClosing: boolean;
   onTake: () => void;
@@ -288,7 +282,6 @@ function NoShow(props: {
   );
 }
 
-/** Closes the job as a no-show: the outbox's from here, whether the API refused it as early included. */
 function useClose(job: Job) {
   const [isClosing, once] = useOneAtATime();
   const close = (note: string) =>

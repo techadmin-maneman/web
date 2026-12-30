@@ -1,4 +1,3 @@
-/* The way to all the visit's steps, in the card that says where the job stands (./JobScreen.tsx): its foot. */
 .plan {
   margin-bottom: calc(-1 * var(--sp-16));
 }

@@ -78,7 +78,6 @@ function outLine(item: Held, short: string | null, coming: boolean): string {
  */
 const toldOnceBack = (item: Held): boolean => !item.hair_system && item.quantity > item.usable;
 
-/** How an item's figure is drawn, what it holds fit to use: out in red, low in the metal's words. */
 function amountTone(item: Held): EndTone {
   if (item.usable <= 0) return "error";
   return item.low ? "attention" : "plain";
@@ -178,7 +177,6 @@ function SureReturn(props: {
 function ReturnToOps(props: {
   readonly kit: Kit;
   readonly offline: boolean;
-  /** The kit once they are handed back, and what to say of it. */
   readonly onKit: (kit: Kit, words: string) => void;
 }) {
   const { kit, offline } = props;

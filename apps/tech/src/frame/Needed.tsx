@@ -9,12 +9,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import type { ReactNode } from "react";
 import styles from "./frame.module.css";
 
-export function Reasons(props: {
-  /** What the choice is, read out, and said again as it is found missing. */
-  readonly why: string;
-  readonly isMissed: boolean;
-  readonly children: ReactNode;
-}) {
+export function Reasons(props: { readonly why: string; readonly isMissed: boolean; readonly children: ReactNode }) {
   return (
     <div data-missing={props.isMissed ? "" : undefined}>
       <ToggleGroup className={styles.reasons} label={props.why}>

@@ -17,10 +17,8 @@ import styles from "./tell-client.module.css";
 
 type Preset = "on_the_way" | "running_late";
 
-/** What was sent, by preset: its words and when. */
 export type Sent = Readonly<Partial<Record<Preset, { readonly words: string; readonly at: string }>>>;
 
-/** A word the phone has kept to send, with the queue's own record of it, and when it was pressed. */
 export type OnSent = (preset: Preset, words: string, kept: Queued, pressed: number) => void;
 
 const MINUTES = [10, 20, 30, 45, 60] as const;
@@ -40,7 +38,6 @@ export function MessageSheet({
   readonly job: Job;
   readonly who: string;
   readonly sent: Sent;
-  /** Why no word can go now, said above them; null where one can. */
   readonly whyNot: string | null;
   readonly onSent: OnSent;
   readonly onClose: () => void;

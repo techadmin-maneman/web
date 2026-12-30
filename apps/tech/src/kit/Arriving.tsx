@@ -228,7 +228,6 @@ function PieceActions(props: {
 /** A hair system on its way, its pieces scanned in: received once the last is, or with the rest missing or to come. */
 function Pieces(props: {
   readonly topUp: Coming;
-  /** The section's head, on its first card. */
   readonly head: ReactNode;
   readonly dated: boolean;
   readonly offline: boolean;
@@ -313,7 +312,6 @@ function Pieces(props: {
 /** A consumable on its way: received whole, once in hand. */
 function Stock(props: {
   readonly topUp: Coming;
-  /** The section's head, on its first card. */
   readonly head: ReactNode;
   readonly dated: boolean;
   readonly offline: boolean;

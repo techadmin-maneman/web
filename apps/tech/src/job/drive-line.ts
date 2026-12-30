@@ -1,9 +1,7 @@
-// The line under a job's address: how far it is and how long the drive takes, or that the address has no pin to be
-// measured from.
+// The line under a job's address: how far it is and how long the drive takes, or that the address has no pin.
 
 import { job as copy } from "../content.ts";
 
-/** The drive to a job, as the day's list the phone keeps has it; null for a part it does not know. */
 export interface Drive {
   readonly minutes: number | null;
   readonly km: number | null;
