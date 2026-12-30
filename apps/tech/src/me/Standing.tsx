@@ -17,7 +17,6 @@ import { api } from "../api.ts";
 import { me, month as monthCopy, reference } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { typeLook } from "@maneman/ui/type";
-import frame from "../frame/frame.module.css";
 import styles from "./me.module.css";
 
 function Line({ term, value }: { readonly term: ReactNode; readonly value: string }) {
@@ -31,7 +30,7 @@ function Line({ term, value }: { readonly term: ReactNode; readonly value: strin
 
 /** A section's loading line, or its failure with Try again and the reference to quote to ops; nothing once loaded. */
 function Waiting(props: { readonly loaded: Loaded<unknown>; readonly failed: string; readonly onRetry: () => void }) {
-  if (props.loaded.state === "loading") return <p className={typeLook("secondary", frame.quiet)}>{me.loading}</p>;
+  if (props.loaded.state === "loading") return <p className={typeLook("secondary", styles.quiet)}>{me.loading}</p>;
   if (props.loaded.state !== "failed") return null;
   return (
     <div className={typeLook("secondary", styles.failed)} role="alert">
@@ -84,7 +83,7 @@ export function Incentives() {
       <SectionHead stands="plain" id="me-incentives" title={copy.title(month)} end={copy.upTo(plainDate(today))} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
       {loaded.state === "loaded" && lines.length === 0 && (
-        <p className={typeLook("secondary", frame.quiet)}>{copy.none}</p>
+        <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
       )}
       {lines.length > 0 && (
         <>

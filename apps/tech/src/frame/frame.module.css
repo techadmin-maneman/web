@@ -85,12 +85,6 @@
   padding: var(--sp-24) var(--screen-gutter);
 }
 
-/* What a card says where it has nothing to list. */
-.quiet {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-text-soft);
-}
-
 /* A row's chevron (./Chevron.tsx): the prototype's #8C939E, the controls' grey. */
 .chevron {
   flex-shrink: 0;

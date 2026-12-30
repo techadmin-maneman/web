@@ -38,6 +38,7 @@
   margin-top: var(--sp-16);
 }
 
+.quiet,
 .failed {
   margin: var(--sp-8) 0 0;
   color: var(--ui-text-soft);

@@ -28,6 +28,7 @@ import { useNoNetwork } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
 import styles from "./leave.module.css";
+import me from "./me.module.css";
 
 /** Why an ask did not go through; `requestId` is the API's, to quote to ops. */
 interface Problem {
@@ -214,7 +215,7 @@ export function LeaveScreen() {
           )}
           {asks !== null &&
             (asks.requests.length === 0 ? (
-              <p className={typeLook("secondary", frame.quiet)}>{copy.none}</p>
+              <p className={typeLook("secondary", me.quiet)}>{copy.none}</p>
             ) : (
               <ul className={styles.list}>
                 {asks.requests.map((each) => (
