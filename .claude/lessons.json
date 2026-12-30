@@ -10384,6 +10384,20 @@
    "added": "2026-12-30",
    "ref": "e2e/ops/heads.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M858",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a rule that moves a title where it does not fit goes by the word's real width in its font, and the measurement beside main's says where the title stands, not only its lines and size",
+   "source": "#1241 round 2 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/clients.e2e.ts",
+   "automate": "test"
   }
  ]
 }
