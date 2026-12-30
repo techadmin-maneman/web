@@ -10238,6 +10238,19 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-head-initials.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M848",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet or dialog held while its save is on its way, and closed from inside that save: the browser may say it has closed before the hold is drawn as over, and a held one is opened again. It goes by its owner taking it off the page; tested with a dialog whose close event comes at once, as jsdom's stand-in sends none",
+   "source": "#1237 round 3, found by us",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-message.test.ts",
+   "automate": "test"
   }
  ]
 }
