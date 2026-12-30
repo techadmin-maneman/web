@@ -22,8 +22,14 @@
   padding-block: var(--sp-8);
 }
 
+/* As narrow as the widest amount, so the names have the rest; a button in it stands where the amounts end. */
 .table .amount {
+  width: 1%;
   padding-left: calc(var(--sp-8) + var(--sp-2));
+}
+
+.table .amount > button {
+  margin-left: auto;
 }
 
 .line .amount {
@@ -32,6 +38,7 @@
 
 .code {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-4);
 }
