@@ -13,6 +13,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
 import { RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { tasks } from "../content.ts";
 import { subjectOf } from "../lib/task-links.ts";
 import { useAccess } from "../lib/access.ts";
@@ -36,8 +38,12 @@ export function LeaveDecision(props: { group: TaskGroup["group"]; task: Task; on
     once(async () => {
       setRefused(null);
       const answer = await tasksApi.decideLeave(props.task.id, decision, kind);
-      if (answer.ok) props.onDecided();
-      else setRefused({ said: errorText(copy.errors, answer), decision });
+      if (!answer.ok) {
+        setRefused({ said: errorText(copy.errors, answer), decision });
+        return;
+      }
+      props.onDecided();
+      say({ words: SAID.saved });
     });
   return (
     <>

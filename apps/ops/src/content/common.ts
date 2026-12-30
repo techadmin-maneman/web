@@ -1,7 +1,7 @@
 // The console's words every screen may use: a refusal of access, an erased client, the loading and failure lines,
 // and the site's booking page a launch sends people to.
 
-import { unconfirmed } from "@maneman/ui/words";
+import { forGood, unconfirmed } from "@maneman/ui/words";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { EnvironmentName } from "@rules/config/environments.ts";
 
@@ -32,7 +32,7 @@ export const BOOKING_URL: Readonly<Record<EnvironmentName, string>> = {
 export const ASKED_NOT = "Asked us not to contact them";
 
 /** The API refused a call the person's access does not reach. */
-export const NOT_PERMITTED = "Your access doesn’t include this. Ask an admin.";
+export const NOT_PERMITTED = forGood("Your access doesn’t include this. Ask an admin.");
 
 /** No connection: the call never reached the API. */
 export const OFFLINE = "You’re offline. Reconnect and try again.";
@@ -48,24 +48,6 @@ export const WHOLE_NUMBER = "A whole number.";
 
 /** A refusal with no words of its own. */
 export const FAILED = "That didn’t work. Try again.";
-
-const NOT_BACK = "It can’t be put back now.";
-/** Why an Undo did not put back what was taken off, after the thing's name (../lib/put-back.ts). */
-export const PUT_BACK = {
-  not_found: NOT_BACK,
-  not_changeable: NOT_BACK,
-  not_permitted: NOT_PERMITTED,
-  offline: OFFLINE,
-  // A second try is safe, as one that is back already stays as it is.
-  unconfirmed: "We couldn’t confirm that went through.",
-  unknown: FAILED,
-} as const;
-
-/** The kinds of leave, as Frappe HR counts balances. */
-export const LEAVE_KINDS = {
-  label: "Type",
-  names: { casual: "Casual", sick: "Sick", privilege: "Privilege", unpaid: "Unpaid" },
-} as const;
 
 /** What a box left empty says once its form is sent (@maneman/ui/useMissing). */
 export const WAITING_FOR = {

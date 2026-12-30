@@ -382,7 +382,9 @@ test("says so when the number they sign in with is another’s now", async ({ pa
   const main = await detailsOf(page, "Ravi Kumar");
   await main.getByRole("button", { name: "Switch Ravi Kumar back on" }).click();
 
-  await expect(main.getByRole("alert")).toHaveText(opsCopy.technicians.errors.number_in_use_now);
+  await expect(page.locator("[data-messages]").getByRole("alert")).toHaveText(
+    `Ravi Kumar: ${opsCopy.technicians.errors.number_in_use_now}`,
+  );
 });
 
 test("deletes a technician added by mistake, once asked, and goes back to the roster", async ({ page }) => {

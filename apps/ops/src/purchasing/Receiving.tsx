@@ -6,8 +6,10 @@
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { Drawer } from "@maneman/ui/Drawer";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate } from "@maneman/web-kit/dates";
+import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -15,6 +17,7 @@ import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import { BooksBadge } from "../lib/BooksBadge.tsx";
+import { useWrite } from "../lib/write.ts";
 import { lineName } from "./order-words.ts";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
@@ -58,19 +61,20 @@ export function ReceiveButtons({
   order,
   reached,
   onReceive,
-  onAnswer,
+  onClosed,
 }: {
   order: Order;
   /** The caller acts where the order is delivered; elsewhere they may see it but not receive it. */
   reached: boolean;
   onReceive: () => void;
-  onAnswer: (answer: Awaited<ReturnType<typeof purchasingApi.closeOrder>>, said: string) => void;
+  onClosed: (orders: Orders, said: string) => void;
 }) {
   const access = useAccess();
   const receivable = order.state === "sent" || order.state === "part_received";
-  const close = async () => {
-    onAnswer(await purchasingApi.closeOrder(order.id), copy.receive.closed);
-  };
+  const { busy, failure, send } = useWrite<Orders>((next) => {
+    onClosed(next, copy.receive.closed);
+  });
+  const close = () => void send(() => purchasingApi.closeOrder(order.id));
   return (
     <>
       {receivable && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
@@ -79,9 +83,16 @@ export function ReceiveButtons({
         </Button>
       )}
       {order.state === "part_received" && access.mayCall("POST /api/purchase-orders/{id}/close") && (
-        <Button words variant="secondary" size="small" onClick={() => void close()}>
-          {copy.receive.close}
-        </Button>
+        <>
+          <Button words variant="secondary" size="small" busy={busy} onClick={close}>
+            {copy.receive.close}
+          </Button>
+          <RefusedPress
+            row={copy.number(order.number)}
+            said={failure === null ? null : errorText(copy.errors, failure)}
+            again={close}
+          />
+        </>
       )}
     </>
   );

@@ -419,7 +419,7 @@ export const waitlist = {
     sub: "No pincode given",
     added: (isLead: boolean, day: string) => `${isLead ? "Lead" : "Client"} · Added ${day}`,
     optedIn: "Gets a message",
-    noConsent: "No consent",
+    notTold: "Won’t be told",
   },
   /** A pincode we already come to. Our words: the board draws only those waiting. */
   live: "Live",

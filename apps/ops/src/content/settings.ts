@@ -816,10 +816,7 @@ export const settings = {
       removing: {
         open: "Remove",
         label: (name: string) => keptWhole(`Remove ${name}`),
-        confirm: "Remove",
-        sending: "Removing…",
       },
-      removeQuestion: (item: string, supplier: string) => keptWhole(`Take ${item} off ${supplier}’s list?`),
     },
     errors: {
       name: "Another supplier has that name.",

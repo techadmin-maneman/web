@@ -6,13 +6,15 @@ import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { Notice } from "@maneman/ui/Notice";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Panel } from "@maneman/ui/Panel";
 import { ACTIONS, MUTED_ROW, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
@@ -43,7 +45,9 @@ function statusOf({ retired, approved, agent }: KindListed): ReactNode {
 /** Why a kind was not sent again; `maybe` where no answer came, and the list read again may show that it was. */
 interface NotSent {
   readonly kind: string;
+  readonly name: string;
   readonly words: string;
+  readonly again: () => void;
   readonly maybe: boolean;
 }
 type OnSent = (notSent: NotSent | null) => Promise<void>;
@@ -51,8 +55,22 @@ type OnSent = (notSent: NotSent | null) => Promise<void>;
 const isRefused = ({ agent }: KindListed): boolean => agent?.state === "not_updated" && agent.why === "refused";
 
 /** Sends what the call provider refused of a kind again. */
-function TryAgain({ kind, onSent }: { kind: KindListed; onSent: OnSent }) {
+function TryAgain({ kind, onStart, onSent }: { kind: KindListed; onStart: () => void; onSent: OnSent }) {
   const [busy, once] = useOneAtATime();
+  const press = () =>
+    void once(async () => {
+      onStart();
+      const answer = await kindsApi.tryAgain(kind.id);
+      kindsApi.letGo(kind.id);
+      // Somebody else sent it again first, which the list read again shows.
+      if (answer.ok || answer.code === "superseded") {
+        await onSent(null);
+        say({ words: SAID.saved });
+        return;
+      }
+      const words = errorText(copy.changeErrors, asUnconfirmed(answer));
+      await onSent({ kind: kind.id, name: kind.name, words, again: press, maybe: mayBeIn(answer.code) });
+    });
   return (
     <Button
       variant="secondary"
@@ -60,19 +78,7 @@ function TryAgain({ kind, onSent }: { kind: KindListed; onSent: OnSent }) {
       icon={VERBS.retry}
       busy={busy}
       aria-describedby={nameIdOf(kind)}
-      onClick={() =>
-        void once(async () => {
-          const answer = await kindsApi.tryAgain(kind.id);
-          kindsApi.letGo(kind.id);
-          // Somebody else sent it again first, which the list read again shows.
-          if (answer.ok || answer.code === "superseded") {
-            await onSent(null);
-            return;
-          }
-          const words = errorText(copy.changeErrors, asUnconfirmed(answer));
-          await onSent({ kind: kind.id, words, maybe: mayBeIn(answer.code) });
-        })
-      }
+      onClick={press}
     >
       {copy.agent.tryAgain}
     </Button>
@@ -98,10 +104,11 @@ const nameIdOf = ({ id }: KindListed): string => `kind-${id}`;
 
 interface TableProps {
   readonly list: KindList;
+  readonly onStart: () => void;
   readonly onSent: OnSent;
 }
 
-function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
+function KindTable({ list: { kinds, teams }, ...sending }: TableProps) {
   const canSend = (kind: KindListed) => isRefused(kind) && teams.includes(kind.team);
   const hasActs = kinds.some(canSend);
   return (
@@ -133,7 +140,7 @@ function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
               </th>
               <td>{lastTestOf(kind)}</td>
               <td>{toDoOf(kind)}</td>
-              {hasActs && <td className={ACTIONS}>{canSend(kind) && <TryAgain kind={kind} onSent={onSent} />}</td>}
+              {hasActs && <td className={ACTIONS}>{canSend(kind) && <TryAgain kind={kind} {...sending} />}</td>}
             </tr>
           ))}
         </tbody>
@@ -202,9 +209,7 @@ export function KindsScreen() {
     <>
       {teams.length > 0 && <Add list={loaded.value} onAdded={retry} />}
       {notSent !== null && !isSentAfterAll && (
-        <Notice tone="bad">
-          <span role="alert">{notSent.words}</span>
-        </Notice>
+        <RefusedPress row={notSent.name} said={notSent.words} again={notSent.again} />
       )}
       <Panel titleId="kinds" title={copy.title}>
         {phone ? (
@@ -223,6 +228,9 @@ export function KindsScreen() {
         ) : (
           <KindTable
             list={loaded.value}
+            onStart={() => {
+              setNotSent(null);
+            }}
             onSent={async (came) => {
               await reread();
               setNotSent(came);

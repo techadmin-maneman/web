@@ -78,7 +78,7 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
               {copy.assign}
             </Button>
           )}
-          {person !== null && (
+          {person !== null && person.number_wrong !== true && (
             <>
               <ButtonLink
                 variant="secondary"

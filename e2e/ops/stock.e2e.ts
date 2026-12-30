@@ -4,7 +4,7 @@
 // it is sent (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import type { Page } from "@playwright/test";
-import { askedIn, DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, SAID } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
@@ -460,12 +460,15 @@ test("sorts the movements by a column, and narrows them by a list or a search", 
   await expect(movements.getByText(opsCopy.tables.none)).toBeVisible();
 });
 
-test("adds a stockroom under the warehouse, and closes it again", async ({ page }) => {
+test("adds a stockroom under the warehouse, closes it, and Undo opens it again", async ({ page }) => {
   const kept = keeping(STOCK);
   await open(page, {
     "GET /api/stock": kept.read,
     "POST /api/stock/places": kept.to(withRoom),
-    [`POST /api/stock/places/${ROOM}`]: kept.to(STOCK),
+    [`POST /api/stock/places/${ROOM}`]: (route) => {
+      const { active } = route.request().postDataJSON() as { active: boolean };
+      return (active ? kept.to(withRoom) : kept.to(STOCK, json({ ...STOCK, undo: true })))(route);
+    },
   });
   await showView(page, stock.views.names.places);
   const places = page.getByRole("region", { name: stockPlaces.title });
@@ -487,14 +490,18 @@ test("adds a stockroom under the warehouse, and closes it again", async ({ page 
 
   await places.getByRole("button", { name: stockPlaces.open("Gurgaon stockroom") }).click();
   const record = page.getByRole("dialog", { name: "Gurgaon stockroom" });
-  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
-  for (const said of askedIn(stockPlaces.closing.warning("Gurgaon stockroom")))
-    await expect(record.locator("[data-question]")).toContainText(said ?? "");
   const closed = posted(page, `/api/stock/places/${ROOM}`);
-  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
   expect((await closed).postDataJSON()).toEqual({ active: false });
   await expect(places.getByRole("button", { name: stockPlaces.open("Gurgaon stockroom") })).toHaveCount(0);
+  await expect(record).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
+
+  const opened = posted(page, `/api/stock/places/${ROOM}`);
+  await page.getByRole("button", { name: SAID.undo, exact: true }).click();
+  expect((await opened).postDataJSON()).toEqual({ active: true });
+  await expect(places.getByRole("button", { name: stockPlaces.open("Gurgaon stockroom") })).toBeVisible();
+  await expect(record).toHaveCount(0);
 });
 
 const ROOM_ADDRESS = "Unit 4, Sector 44\nGurgaon 122003";
@@ -542,8 +549,8 @@ test("keeps a stockroom open while an order is still to arrive there", async ({ 
   });
   const record = await roomRecord(page);
   await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
-  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
-  await expect(record).toContainText(stockPlaces.closing.awaited);
+  await expect(page.getByRole("alert")).toHaveText(`Gurgaon stockroom: ${stockPlaces.closing.awaited}`);
+  await expect(record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") })).toBeEnabled();
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -554,8 +561,7 @@ test("keeps a stockroom open while a transfer is still to arrive there", async (
   });
   const record = await roomRecord(page);
   await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
-  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
-  await expect(record).toContainText(stockPlaces.closing.in_transit);
+  await expect(page.getByRole("alert")).toHaveText(`Gurgaon stockroom: ${stockPlaces.closing.in_transit}`);
 });
 
 test("keeps a stockroom open while it still holds stock, and says to empty it", async ({ page }) => {
@@ -565,9 +571,7 @@ test("keeps a stockroom open while it still holds stock, and says to empty it", 
   });
   const record = await roomRecord(page);
   await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
-  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
-  await expect(record).toContainText(stockPlaces.errors.active);
-  await expect(record).not.toContainText(stockPlaces.closing.awaited);
+  await expect(page.getByRole("alert")).toHaveText(`Gurgaon stockroom: ${stockPlaces.errors.active}`);
 });
 
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).

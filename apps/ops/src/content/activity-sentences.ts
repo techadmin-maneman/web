@@ -68,6 +68,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/clients/{id}/hair-profile": "changed the hair profile of {name}",
   "POST /api/clients/{id}/heard-from": "recorded how {name} heard of us",
   "POST /api/clients/{id}/link-tag": "tagged {name} to a campaign link",
+  "POST /api/clients/{id}/link-tag/take-off": "took the campaign link tag off {name}",
   "DELETE /api/clients/{id}/link-tag": "took the campaign link tag off {name}",
   "POST /api/clients/{id}/lost": "recorded whether {name}’s lead was lost",
   "POST /api/clients/{id}/merge": "merged two records of {name}",

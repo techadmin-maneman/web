@@ -6,12 +6,15 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, NOW } from "../basics.ts";
-import { working, type Working } from "../job-fixtures.ts";
+import { writeRow } from "../fixtures/rows.ts";
+import { PERSON, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 let now: Date;
 let supplier: string;
 let partner: string;
+let hub: string;
+let room: string;
 
 type Body = Record<string, unknown>;
 const send = async (path: string, body?: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") => {
@@ -35,11 +38,48 @@ interface Thing {
   readonly putBack: (undo: unknown) => Promise<{ status: number; body: Body }>;
   /** What a colleague makes of it once it is off, so that it can no longer go back. */
   readonly changed: () => Promise<unknown>;
-  /** The actions its two entries bear. */
+  /** What its Undo is then told, where that is not that it has been changed since. */
+  readonly late?: readonly [status: number, code: string];
+  /** The actions its two entries bear, with what `active` became where one action does both. */
   readonly entries: readonly [off: string, back: string];
 }
 
+const ITEM = {
+  consumable_code: "solvent",
+  their_code: "SV-500",
+  unit_price: 1250,
+  gst_percent: 18,
+  pack_size: 12,
+  minimum_order: 24,
+  lead_time_days: 21,
+};
+
+/** Two links a client may be tagged to, the first of them theirs. */
+const LINKS = ["6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21", "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c22"] as const;
+const TAG = `/api/clients/${PERSON}/link-tag`;
+
+/** An act that answers with no body, read as the others are. */
+const bare = async (sent: ReturnType<typeof send>) => {
+  const answer = await sent;
+  return { ...answer, status: answer.status === 204 ? 200 : answer.status };
+};
+
 const THINGS: Record<string, Thing> = {
+  "a stock place closed": {
+    stands: () => rowOf("SELECT name, parent_id, active, delivery_address FROM stock_places WHERE id = ?1", room),
+    takeOff: async () => (await send(`/api/stock/places/${room}`, { active: false })).body.undo,
+    putBack: (undo) => send(`/api/stock/places/${room}`, { active: undo }),
+    changed: () => send(`/api/stock/places/${hub}`, { active: false }),
+    late: [400, "invalid_request"],
+    entries: ["stock.place_change 0", "stock.place_change 1"],
+  },
+  "a client's link tag taken off": {
+    stands: () => rowOf("SELECT tagged_link_id, tagged_channel FROM person_attribution WHERE person_id = ?1", PERSON),
+    takeOff: async () => (await send(`${TAG}/take-off`)).body.undo,
+    putBack: (undo) => bare(send(TAG, undo)),
+    changed: () => send(TAG, { link_id: LINKS[1] }),
+    entries: ["client.link_untag", "client.link_tag"],
+  },
   "a hair patch retired": {
     stands: () => rowOf("SELECT retired_date FROM consumables WHERE code = 'solvent'"),
     takeOff: async () => (await send("/api/consumables/solvent/retire", { from: "2026-09-22" })).body.undo,
@@ -75,6 +115,18 @@ const THINGS: Record<string, Thing> = {
       await send(`/api/suppliers/${supplier}/retire`);
     },
     entries: ["supplier.retire", "supplier.restore"],
+  },
+  "a supplier's item taken off": {
+    stands: () =>
+      rowOf(
+        `SELECT their_code, unit_price, gst_percent, pack_size, minimum_order, lead_time_days
+           FROM supplier_items WHERE supplier_id = ?1 AND consumable_code = 'solvent'`,
+        supplier,
+      ),
+    takeOff: async () => (await send(`/api/suppliers/${supplier}/items/solvent/remove`)).body.undo_item,
+    putBack: (undo) => send(`/api/suppliers/${supplier}/items`, undo),
+    changed: () => send(`/api/suppliers/${supplier}/items`, { ...ITEM, unit_price: 1300 }),
+    entries: ["supplier.item_remove", "supplier.item_set"],
   },
 };
 
@@ -114,7 +166,9 @@ Object.assign(THINGS, PRICES);
 const entriesOf = async ({ entries }: Thing): Promise<number[]> =>
   Promise.all(
     entries.map(async (action) => {
-      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = ?1")
+      const row = await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM audit_log WHERE ?1 IN (action, action || ' ' || json_extract(detail, '$.active'))",
+      )
         .bind(action)
         .first<{ n: number }>();
       return row?.n ?? 0;
@@ -126,6 +180,13 @@ beforeEach(async () => {
   await markDatabase();
   minutes(0);
   job = await working("service", { now: () => now });
+  for (const id of LINKS)
+    await writeRow(
+      "campaign_links",
+      { kind: "society", utm_source: "society", utm_medium: "offline", utm_campaign: "stall" },
+      { id, name: id, slug: id.slice(-6), code: id.slice(-6), created_by: "growth", created_at: NOW.toISOString() },
+    );
+  await send(TAG, { link_id: LINKS[0] });
   await send("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   const suppliers = await send("/api/suppliers", {
     name: "Lumina Hair Co",
@@ -139,8 +200,15 @@ beforeEach(async () => {
     warranty_days: 90,
   });
   supplier = (suppliers.body.suppliers as { id: string }[])[0]?.id ?? "";
+  await send(`/api/suppliers/${supplier}/items`, ITEM);
   for (const path of ["/api/prices", CITY])
     for (const price of [{ ...PRICE, valid_from: "2026-09-25" }, PRICE]) await send(path, price);
+  const addPlace = async (place: Record<string, string>) => {
+    const { places } = (await send("/api/stock/places", place)).body as { places: { id: string; name: string }[] };
+    return places.find(({ name }) => name === place.name)?.id ?? "";
+  };
+  hub = await addPlace({ kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
+  room = await addPlace({ kind: "stockroom", name: "Gurgaon stockroom", parent_id: hub, city: "Gurgaon" });
   const terms = { name: "Looks Salon", friend_visits: 2, valid_days: 180, commission: 150_000, discount_code: null };
   partner = ((await send("/api/referral-channels", terms)).body.channels as { id: string }[])[0]?.id ?? "";
 });
@@ -170,7 +238,7 @@ describe.each(Object.entries(THINGS))("%s", (_, thing) => {
     await thing.changed();
     const [stands, entries] = [await thing.stands(), await entriesOf(thing)];
     const late = await thing.putBack(undo);
-    expect([late.status, codeOf(late)]).toEqual([409, "not_changeable"]);
+    expect([late.status, codeOf(late)]).toEqual(thing.late ?? [409, "not_changeable"]);
     expect(await thing.stands()).toEqual(stands);
     expect(await entriesOf(thing)).toEqual(entries);
   });
@@ -209,5 +277,18 @@ describe.each(Object.entries(PRICES))("%s", (_, thing) => {
     minutes(19 * 24 * 60);
     expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
     expect(await thing.stands()).toBeNull();
+  });
+});
+
+describe("a supplier's item", () => {
+  it("stays off where the pack or the currency its price was for has changed", async () => {
+    const undo = await THINGS["a supplier's item taken off"]?.takeOff();
+    await env.DB.prepare("UPDATE consumables SET sku_size = 24 WHERE code = 'solvent'").run();
+    expect((await send(`/api/suppliers/${supplier}/items`, undo)).status).toBe(409);
+    await env.DB.prepare("UPDATE consumables SET sku_size = 1 WHERE code = 'solvent'").run();
+    await env.DB.prepare("UPDATE suppliers SET currency = 'INR'").run();
+    expect((await send(`/api/suppliers/${supplier}/items`, undo)).status).toBe(409);
+    await env.DB.prepare("DELETE FROM suppliers").run();
+    expect((await send(`/api/suppliers/${supplier}/items`, undo)).status).toBe(404);
   });
 });

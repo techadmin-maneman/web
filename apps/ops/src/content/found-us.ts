@@ -48,16 +48,7 @@ export const foundUs = {
     removing: {
       open: "Remove tag",
       label: (name: string) => keptWhole(`Remove ${name}’s tag`),
-      warning: (recorded: string | null) =>
-        keptWhole(
-          recorded === null
-            ? "Remove the tag? Nothing else is on record."
-            : `Remove the tag? First touch goes back to ${recorded}.`,
-        ),
-      confirm: "Remove tag",
-      sending: "Removing…",
     },
-    removed: "Tag removed.",
   },
   call: {
     open: "Add a client",

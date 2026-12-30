@@ -3,7 +3,6 @@
 // Today's first load leaves them out.
 
 import { lazyScreen } from "@maneman/ui/lazyScreen";
-import { Refusal } from "@maneman/ui/Refusal";
 import type { Success } from "@maneman/web-kit/api";
 import { Suspense, useState, type ReactNode } from "react";
 import type { Task } from "../api.ts";
@@ -60,11 +59,8 @@ export interface AskStepProps {
   /** Their answer stands: the task leaves. */
   readonly onDecided: () => void;
   readonly inDrawer?: boolean;
-  /**
-   * On a row with a line beneath it for them (`useSaidBeneath`): told why an answer did not go through, and null as one
-   * is pressed again. Without it the words stand beside the buttons, or in their place.
-   */
-  readonly onRefused?: (why: string | null) => void;
+  /** On a row whose line beneath it says why it was too late (`useLateBeneath`): else that stands in the buttons' place. */
+  readonly lateBeneath?: boolean;
 }
 
 /** Whether this is such a task, and theirs to decide. */
@@ -74,21 +70,15 @@ export function useMayDecide(task: Task): boolean {
 }
 
 /**
- * A row's line beneath it, drawn by `line` around what it says, null while there is nothing to: why an answer pressed on
- * the row did not go through, or why it was too late for one. It comes with its words, never before they have loaded.
+ * A row's line beneath it, drawn by `line` around why it was too late for an answer, null while there is time. It comes
+ * with its words, never before they have loaded.
  */
-export function useSaidBeneath(
+export function useLateBeneath(
   { task, asked, me }: Pick<AskStepProps, "task" | "asked" | "me">,
   line: (said: ReactNode) => ReactNode,
-) {
-  const [refused, onRefused] = useState<string | null>(null);
-  const mayDecide = useMayDecide(task);
-  const beneath = () => {
-    if (!mayDecide) return null;
-    if (asked.stands === null) return refused === null ? null : line(<Refusal said={refused} inline />);
-    return <Suspense fallback={null}>{line(<LateLine stands={asked.stands} me={me} />)}</Suspense>;
-  };
-  return [beneath(), onRefused] as const;
+): ReactNode {
+  if (!useMayDecide(task) || asked.stands === null) return null;
+  return <Suspense fallback={null}>{line(<LateLine stands={asked.stands} me={me} />)}</Suspense>;
 }
 
 /** The two answers, or why neither is left; nothing for any other task, or for one who only sees it. */

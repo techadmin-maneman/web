@@ -3,6 +3,7 @@
 
 import { everyDaysSql } from "../booking/packages.ts";
 import { DAY_MS } from "../../lib/durations.ts";
+import { whyNotToldFacts } from "../../lib/asked-not.ts";
 import { UNTOLD_MOVE, UNTOLD_REASON } from "../dispatch/dispatch-board.ts";
 import { LEAVE_ON_THE_DAY } from "../dispatch/leave.ts";
 import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
@@ -119,7 +120,7 @@ export const QUEUES: readonly Queue[] = [
     group: "untold_move",
     sql: `SELECT 'untold_move' AS "group", m.id AS id, a.person_id AS person_id, pe.name AS person_name,
          m.now_start || ' ' || ${UNTOLD_REASON} AS detail,
-         json_object('starts_at', m.now_start, 'reason', ${UNTOLD_REASON}) AS facts, m.created_at AS since, NULL AS due_by, '' AS episode
+         json_object('starts_at', m.now_start, 'reason', ${UNTOLD_REASON}, ${whyNotToldFacts("a.person_id")}) AS facts, m.created_at AS since, NULL AS due_by, '' AS episode
     FROM appointments a JOIN dispatch_moves m ON m.appointment_id = a.id JOIN people pe ON pe.id = a.person_id
    WHERE a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND a.window_start >= ?1
      AND m.now_start >= ?1 AND pe.erased_at IS NULL AND ${UNTOLD_MOVE}`,

@@ -12,6 +12,7 @@ import type { App } from "../../../src/http/context.ts";
 import { openNoShowCase } from "../../../src/domain/no-shows/no-shows.ts";
 import { NO_VISITS_CONSENT } from "../../../src/domain/messages/visit-message-text.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { PERSON, VISIT, CASE, TECHNICIAN, type Case } from "./ops-no-shows-fixtures.ts";
 
 let ops: App;
@@ -165,6 +166,20 @@ describe("GET /api/no-shows", () => {
     it("it was not sent, because the client never agreed to WhatsApp about visits", async () => {
       await reminder("skipped", { last_error: NO_VISITS_CONSENT });
       expect((await cases())[0]?.message_state).toBe("no_consent");
+    });
+
+    it("whether a no of theirs stood in its way, or a wrong number", async () => {
+      await reminder("skipped", { last_error: NO_VISITS_CONSENT });
+      expect((await cases())[0]).toMatchObject({ said_no: false, number_wrong: false });
+      await aCallTo(PERSON, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+      expect((await cases())[0]).toMatchObject({ said_no: false, number_wrong: true });
+      await env.DB.prepare(
+        `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
+         VALUES ('no-1', ?1, 'whatsapp_visits', 'whatsapp-visits-v1', 0, ?2)`,
+      )
+        .bind(PERSON, NOW.toISOString())
+        .run();
+      expect((await cases())[0]).toMatchObject({ said_no: true, number_wrong: true });
     });
 
     it("it was not sent, for another reason", async () => {

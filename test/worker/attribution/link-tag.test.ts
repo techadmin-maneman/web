@@ -336,6 +336,21 @@ describe("a tag", () => {
     expect(await offered()).toContain(elsewhere);
     expect((await untag(KEPT, delhi)).status).toBe(204);
     expect(await offered()).not.toContain(elsewhere);
+
+    // Their Undo puts it back, as it was this client's; nobody else's, and no link this client was never on, passes so.
+    const putBack = (id: string, linkId: string) =>
+      change(delhi, "POST", id, { link_id: linkId, taken_off: true }).then(({ status }) => status);
+    expect([await putBack(KABIR, elsewhere), await putBack(KEPT, OLD_STALL)]).toEqual([404, 404]);
+    expect(await putBack(KEPT, elsewhere)).toBe(204);
+    expect(await foundUs(KEPT)).toMatchObject({ tag: { link_id: elsewhere, by: delhi } });
+  });
+
+  it("taken off is not put back once its link is deleted", async () => {
+    await tag(KEPT, STALL);
+    await untag(KEPT);
+    await env.DB.prepare("DELETE FROM campaign_links WHERE id = ?1").bind(STALL).run();
+    expect((await change(CARE, "POST", KEPT, { link_id: STALL, taken_off: true })).status).toBe(404);
+    expect(await foundUs(KEPT)).toMatchObject({ tag: null });
   });
 
   it("offers every link, the retired ones marked", async () => {

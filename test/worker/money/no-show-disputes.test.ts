@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { appFor, captureLogs, eraseByMobile, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { PERSON, OTHER, VISIT, CASE, TECHNICIAN, MOBILE, opsApp, rule, onCredit } from "./no-show-disputes-fixtures.ts";
 
 let client: App;
@@ -231,6 +232,9 @@ describe("GET /api/no-shows/disputes", () => {
     ]);
     const { app } = opsApp();
     expect((await disputes(app))[0]).toMatchObject({ message_state: "not_sent", message_delivered_at: null });
+    expect((await disputes(app))[0]).toMatchObject({ said_no: false, number_wrong: false });
+    await aCallTo(PERSON, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    expect((await disputes(app))[0]).toMatchObject({ said_no: false, number_wrong: true });
 
     await env.DB.prepare(
       "UPDATE outbound_messages SET state = 'sent', last_error = NULL, delivered_at = '2026-09-18T12:31:00.000Z'",

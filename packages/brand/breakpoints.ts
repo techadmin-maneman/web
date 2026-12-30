@@ -51,6 +51,8 @@ export const CONTAINER = {
   /** From it two short lists stand side by side; then two parts of a console page, at a laptop's width; then two of which one is the wider. */
   pairBeside: "(width >= 600px)",
   partsBeside: "(width >= 960px)",
+  /** From it two tables of six columns stand side by side, every word of a row on one line. */
+  tablesBeside: "(width >= 1400px)",
   widerBeside: "(width >= 1100px)",
   /** Under it a record's badges have no room beside its title: a line of their own, then. */
   titleBeside: "(width < 7rem)",

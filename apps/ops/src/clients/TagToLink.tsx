@@ -1,12 +1,11 @@
 // Tagging a client to the campaign link ops know brought them (docs/decisions/0421-one-campaign-link-a-person.md): the
 // links found by name, city or code, one of them picked, retired ones too; and the tag changed or taken off, which puts
-// back what was recorded.
+// back what was recorded, with Undo (./FoundUs.tsx).
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Fieldset } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -17,7 +16,7 @@ import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { LIST_TOOLS } from "@maneman/ui/words";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import type { Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useId, useState } from "react";
 import { campaignLinks } from "../content/campaign-links.ts";
 import { foundUs } from "../content/found-us.ts";
@@ -85,11 +84,12 @@ interface Tagging {
   readonly name: string;
   /** The tag they have; null for none. */
   readonly tag: ClientAttribution["tag"];
-  /** What was recorded of their first touch, in words; null for nothing. */
-  readonly recorded: string | null;
   readonly onClose: () => void;
   /** What was done, once it is. */
   readonly onDone: (said: string) => void;
+  /** Their tag on its way off, and what takes it. */
+  readonly removing: boolean;
+  readonly onRemove: () => void;
 }
 
 /** The pick on its way to us, one at a time, and why the last was refused. */
@@ -98,26 +98,15 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   const [picked, setPicked] = useState(now);
   const [typed, setTyped] = useState("");
   const [refused, setRefused] = useState<Failure | null>(null);
-  /** How often a pick or a save has closed the question under the foot's Remove, whose room would hide a refusal. */
-  const [closed, setClosed] = useState(0);
   const [busy, once] = useOneAtATime();
-  const close = () => {
-    setClosed((times) => times + 1);
-  };
   const chosen = links.find((link) => link.id === picked);
   return {
     picked,
     typed,
     refused,
     busy,
-    closed,
     ready: chosen !== undefined && picked !== now,
-    /** Told as the question opens, which takes the room a refusal stood in. */
-    forget: () => {
-      setRefused(null);
-    },
     pick: (id: string) => {
-      close();
       setRefused(null);
       setPicked(id);
     },
@@ -129,7 +118,6 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
     save: () =>
       once(async () => {
         if (chosen === undefined || picked === now) return;
-        close();
         setRefused(null);
         const answer = await clientsApi.tagToLink(clientId, chosen.id);
         if (answer.ok) onDone(copy.tagged(chosen.name));
@@ -138,52 +126,28 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   };
 }
 
-/** Whether their tag is being taken off, and what takes it off. */
-function useRemoval(clientId: string) {
-  const [removing, setRemoving] = useState(false);
-  const removal = async () => {
-    setRemoving(true);
-    const answer = await clientsApi.untag(clientId);
-    setRemoving(false);
-    return answer;
-  };
-  return [removing, removal] as const;
-}
-
 export function TagToLink(props: Tagging) {
-  const { clientId, name, recorded } = props;
+  const { clientId, name, removing } = props;
   const form = useId();
   const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
   const [loaded, retry] = useLoad(read);
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const tagging = useTagging(props, links);
-  const [removing, removal] = useRemoval(clientId);
-  // The question opened, by how often one had been closed: a pick or a save closes it too.
-  const [askedAt, setAskedAt] = useState<number | null>(null);
   const foot = (
     <>
-      {/* The question on taking the tag off has a Cancel of its own. */}
-      {askedAt !== tagging.closed && <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />}
+      <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />
       {props.tag !== null && (
-        <DeleteAction
-          key={tagging.closed}
-          beside
+        <Button
           icon={VERBS.delete}
-          size="control"
+          variant="secondary"
           tone="danger"
-          name={name}
-          disabled={tagging.busy}
-          words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
-          send={removal}
-          onAsking={(asking) => {
-            setAskedAt(asking ? tagging.closed : null);
-            if (asking) tagging.forget();
-          }}
-          refusal={(code) => errorText(foundUs.errors, { code })}
-          onDeleted={() => {
-            props.onDone(copy.removed);
-          }}
-        />
+          settling={tagging.busy}
+          busy={removing}
+          aria-label={copy.removing.label(name)}
+          onClick={props.onRemove}
+        >
+          {copy.removing.open}
+        </Button>
       )}
       <Button
         type="submit"
@@ -201,7 +165,7 @@ export function TagToLink(props: Tagging) {
   return (
     <Drawer
       title={copy.title(name)}
-      busy={tagging.busy}
+      busy={tagging.busy || removing}
       onClose={props.onClose}
       foot={links.length > 0 ? foot : undefined}
     >

@@ -12,6 +12,7 @@ import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { libraryItemPath } from "../../apps/ops/src/lib/library-item.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { triesFor } from "./kind-not-tried.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -468,6 +469,10 @@ describe("an agent changed at the provider", () => {
 });
 
 describe("the agents in the list", () => {
+  drawMessages();
+  /** What the message at the foot of the window says, none that is on its way out. */
+  const saidNow = () => document.querySelector("[data-messages] > :not([data-going])")?.textContent;
+
   const rows = () =>
     [...page.querySelectorAll("tbody tr")].map((row) => ({
       says: [...row.querySelectorAll("a, td:not([class*=actions])")].map((each) => each.textContent),
@@ -506,15 +511,16 @@ describe("the agents in the list", () => {
     expect(says(copy.agent.updating)).toBe(true);
   });
 
-  it("say so where one was not sent again, but not where somebody else sent it first", async () => {
+  it("say so where one was not sent again, and that it is saved where somebody else sent it first", async () => {
     kinds = [listed("demo_booking", "Demo booking", refusedInList)];
     write = () => refuse("internal_error", 500);
     await show(KindsScreen, {});
     await press(copy.agent.tryAgain);
-    expect(page.querySelector("[role=alert]")?.textContent).toBe(UNCONFIRMED);
+    expect(saidNow()).toContain("Demo booking: ");
+    expect(saidNow()).toContain(UNCONFIRMED);
     write = () => refuse("superseded");
     await press(copy.agent.tryAgain);
-    expect(page.querySelector("[role=alert]")).toBeNull();
+    expect(saidNow()).toBe(SAID.saved);
   });
 
   it("say nothing of an answer that was lost, where the list shows it was sent", async () => {
@@ -526,6 +532,6 @@ describe("the agents in the list", () => {
     await show(KindsScreen, {});
     await press(copy.agent.tryAgain);
     expect(says(copy.agent.updating)).toBe(true);
-    expect(page.querySelector("[role=alert]")).toBeNull();
+    expect(saidNow()).toBeUndefined();
   });
 });

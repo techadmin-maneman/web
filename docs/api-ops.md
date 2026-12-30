@@ -18446,7 +18446,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no such client within the caller's cities
+**404**: not_found: no such client within the caller's cities; with taken_off, the link is gone
 
 ```json
 {
@@ -18482,9 +18482,46 @@ Request body:
 }
 ```
 
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### DELETE /api/clients/{id}/link-tag
 
-Take a client's link tag off, which puts back what their touches recorded
+The same, with no Undo
 
 **204**: Taken off, or there was none
 
@@ -18562,6 +18599,136 @@ Take a client's link tag off, which puts back what their touches recorded
 ```
 
 **404**: not_found: no such client within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/link-tag/take-off
+
+Take a client's link tag off, which puts back what their touches recorded, answering what its Undo sends
+
+**200**: Taken off
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/LinkTagNew"
+    }
+  },
+  "required": [
+    "undo"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or one with no tag
 
 ```json
 {
@@ -51072,7 +51239,531 @@ Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/Stock"
+  "type": "object",
+  "properties": {
+    "consumables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "description": "What it is bought and sent in: bottle, pack."
+          },
+          "sku_size": {
+            "type": "integer",
+            "description": "How many of its unit one SKU holds."
+          },
+          "retired": {
+            "type": "boolean",
+            "description": "No longer offered, and still held somewhere."
+          },
+          "tool": {
+            "type": "boolean",
+            "description": "A technicians' tool, whose pieces are each labelled."
+          },
+          "hair_system": {
+            "type": "boolean",
+            "description": "A hair system, whose pieces are each labelled."
+          },
+          "reorder_kit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reorder_central": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reorder_store": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "unit",
+          "sku",
+          "sku_size",
+          "retired",
+          "tool",
+          "hair_system",
+          "reorder_kit",
+          "reorder_central",
+          "reorder_store"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "hub",
+              "stockroom",
+              "kit"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "A kit's is its technician's name."
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The place it hangs from; null for the warehouse."
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "parent_id",
+          "zone",
+          "city",
+          "active",
+          "delivery_address"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally."
+    },
+    "other_places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "hub",
+              "stockroom",
+              "kit"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "A kit's is its technician's name."
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The place it hangs from; null for the warehouse."
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "parent_id",
+          "zone",
+          "city",
+          "active",
+          "delivery_address"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address."
+    },
+    "holdings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "consumable_code": {
+            "type": "string"
+          },
+          "place_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "The sum of the place's rows; below nought is a gap."
+          },
+          "low": {
+            "type": "boolean",
+            "description": "At or below the level for its kind of place."
+          },
+          "counted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it was last counted there."
+          },
+          "reserved": {
+            "type": "integer",
+            "description": "Of its pieces there, those reserved to a client's custom order."
+          },
+          "free": {
+            "type": "integer",
+            "description": "Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair."
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "lot_code": {
+                  "type": "string",
+                  "description": "The supplier's lot, or R- and the day it was received."
+                },
+                "expires_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "free": {
+                  "type": "integer",
+                  "description": "Of it, what may be sent to a visit."
+                }
+              },
+              "required": [
+                "id",
+                "lot_code",
+                "expires_on",
+                "quantity",
+                "free"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The lots the place holds some of, soonest to expire first."
+          }
+        },
+        "required": [
+          "consumable_code",
+          "place_id",
+          "quantity",
+          "low",
+          "counted_at",
+          "reserved",
+          "free",
+          "lots"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "movements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consumable_code": {
+            "type": "string"
+          },
+          "place_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Into the place, positive; out of it, negative."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "received",
+              "transferred",
+              "used",
+              "counted",
+              "written_off"
+            ]
+          },
+          "by": {
+            "type": "string",
+            "description": "Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "consumable_code",
+          "place_id",
+          "quantity",
+          "reason",
+          "by",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The latest movements, newest first."
+    },
+    "today": {
+      "type": "string",
+      "format": "date"
+    },
+    "expiry_warning_days": {
+      "type": "integer",
+      "description": "How many days before it expires a lot is listed as expiring, as ops set it."
+    },
+    "max_quantity": {
+      "type": "integer"
+    },
+    "in_transit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "consumable_code": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "consumable_code",
+          "quantity",
+          "from",
+          "to",
+          "sent_at",
+          "sent_by"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Transfers on their way, the oldest first: those either end of which is within reach."
+    },
+    "recordable_places": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+      },
+      "description": "The places the caller may record movements at, of those they see; null where they reach every place."
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The zones a hub may be for."
+    },
+    "cities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The active cities a stockroom may be in."
+    },
+    "undo": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "Given where this closed the place: active true opens it again, as its Undo does."
+    }
+  },
+  "required": [
+    "consumables",
+    "places",
+    "other_places",
+    "holdings",
+    "movements",
+    "today",
+    "expiry_warning_days",
+    "max_quantity",
+    "in_transit",
+    "recordable_places",
+    "zones",
+    "cities"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -52921,7 +53612,7 @@ Request body:
 
 ### POST /api/suppliers/{id}/items
 
-What a supplier supplies of one stock code, set afresh
+What a supplier supplies of one stock code, set afresh; with priced_for, one taken off put back by its Undo
 
 Request body:
 
@@ -52993,6 +53684,79 @@ Request body:
               "type": "string",
               "enum": [
                 "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: with priced_for, the supplier or the stock code is gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -80961,6 +81725,13 @@ Request body:
     "link_id": {
       "type": "string",
       "format": "uuid"
+    },
+    "taken_off": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "Given by an Undo alone: the tag goes back only where none stands since it was taken off."
     }
   },
   "required": [
@@ -98040,6 +98811,14 @@ Request body:
       "type": "boolean",
       "description": "They have not said no to WhatsApp about their visits, so a move's new window reaches them there."
     },
+    "said_no": {
+      "type": "boolean",
+      "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+    },
+    "number_wrong": {
+      "type": "boolean",
+      "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
+    },
     "referred_by": {
       "anyOf": [
         {
@@ -98885,6 +99664,14 @@ Request body:
         "none"
       ],
       "description": "Fact three: what became of the day-before or arrival WhatsApp. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
+    },
+    "said_no": {
+      "type": "boolean",
+      "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+    },
+    "number_wrong": {
+      "type": "boolean",
+      "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
     },
     "message_delivered_at": {
       "anyOf": [
@@ -100199,6 +100986,14 @@ Request body:
       ],
       "description": "What became of the day-before or arrival WhatsApp, as the no-show case reads it. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
     },
+    "said_no": {
+      "type": "boolean",
+      "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+    },
+    "number_wrong": {
+      "type": "boolean",
+      "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
+    },
     "message_delivered_at": {
       "anyOf": [
         {
@@ -100851,6 +101646,14 @@ Request body:
             "no_consent",
             "not_sent"
           ]
+        },
+        "said_no": {
+          "type": "boolean",
+          "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+        },
+        "number_wrong": {
+          "type": "boolean",
+          "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
         }
       },
       "required": [
@@ -112261,12 +113064,191 @@ Request body:
     },
     "undo": {
       "$ref": "#/components/schemas/TakenOff"
+    },
+    "undo_item": {
+      "$ref": "#/components/schemas/SupplierItemTakenOff"
     }
   },
   "required": [
     "suppliers",
     "consumables",
     "gst_rates"
+  ],
+  "additionalProperties": false
+}
+```
+
+### SupplierItemTakenOff
+
+```json
+{
+  "description": "One taken off, to be sent back as it is.",
+  "type": "object",
+  "properties": {
+    "consumable_code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "their_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "unit_price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
+    },
+    "gst_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN."
+    },
+    "pack_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "minimum_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "lead_time_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 365,
+      "description": "As the supplier promises; null until filled in."
+    },
+    "priced_for": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sku_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 3
+        }
+      },
+      "required": [
+        "sku",
+        "sku_size",
+        "currency"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "consumable_code",
+    "their_code",
+    "unit_price",
+    "pack_size",
+    "minimum_order",
+    "lead_time_days"
+  ],
+  "additionalProperties": false
+}
+```
+
+### SupplierItem
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "consumable_code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "their_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    },
+    "unit_price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
+    },
+    "gst_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN."
+    },
+    "pack_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "minimum_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "lead_time_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 365,
+      "description": "As the supplier promises; null until filled in."
+    },
+    "priced_for": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sku_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 3
+        }
+      },
+      "required": [
+        "sku",
+        "sku_size",
+        "currency"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "consumable_code",
+    "their_code",
+    "unit_price",
+    "pack_size",
+    "minimum_order",
+    "lead_time_days"
   ],
   "additionalProperties": false
 }
@@ -112348,72 +113330,6 @@ Request body:
     "contact_email",
     "payment_terms_days",
     "warranty_days"
-  ],
-  "additionalProperties": false
-}
-```
-
-### SupplierItem
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "consumable_code": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-    },
-    "their_code": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "minLength": 1,
-      "maxLength": 40,
-      "pattern": "^[^\\p{Cc}]+$/u"
-    },
-    "unit_price": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "minimum": 0,
-      "maximum": 100000000,
-      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
-    },
-    "gst_percent": {
-      "type": "number",
-      "default": 0,
-      "description": "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN."
-    },
-    "pack_size": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 10000
-    },
-    "minimum_order": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100000
-    },
-    "lead_time_days": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "minimum": 0,
-      "maximum": 365,
-      "description": "As the supplier promises; null until filled in."
-    }
-  },
-  "required": [
-    "consumable_code",
-    "their_code",
-    "unit_price",
-    "pack_size",
-    "minimum_order",
-    "lead_time_days"
   ],
   "additionalProperties": false
 }

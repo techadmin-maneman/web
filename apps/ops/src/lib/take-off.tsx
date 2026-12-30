@@ -9,7 +9,7 @@ import { SAID } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState, type ReactNode } from "react";
 import type { Answer } from "../api.ts";
-import { PUT_BACK } from "../content/common.ts";
+import { PUT_BACK } from "../content/put-back.ts";
 import { undoOf } from "./put-back.ts";
 
 export interface Removal<Body, Took, List> {

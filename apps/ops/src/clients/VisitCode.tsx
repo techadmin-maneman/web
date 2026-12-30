@@ -25,6 +25,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { useAccess } from "../lib/access.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { typeLook } from "@maneman/ui/type";
+import { say } from "@maneman/ui/say";
 import shared from "./clients.module.css";
 import styles from "./visit-code.module.css";
 import { clientsApi } from "./clients-api.ts";
@@ -144,6 +145,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
       if (answer.ok) {
         onCode(visit.id, answer.body);
         onClose();
+        say({ words: SAID.saved });
       } else setFailure(said(answer.code));
     });
   return (

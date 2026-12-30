@@ -32,6 +32,8 @@ import { rupees } from "@maneman/web-kit/money";
 import { cheapestHairSystem, firstFitCost, firstFitMargin } from "./package-figures.ts";
 import styles from "./packages.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
@@ -204,6 +206,7 @@ function NewPackage(props: {
             onAdded={(added) => {
               close();
               props.onAdded(added);
+              say({ words: SAID.added });
             }}
             onCancel={close}
           />
@@ -268,6 +271,7 @@ function AddingHairSystem(props: {
         mayPrice={useAccess().mayCall("POST /api/prices")}
         onAdded={(refused) => {
           props.onClose(refused);
+          say({ words: SAID.added });
           return Promise.resolve();
         }}
         onCancel={back}

@@ -7,6 +7,8 @@ import { RefusedPress } from "@maneman/ui/Refusal";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useState } from "react";
 import { api, type Task, type TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -34,22 +36,29 @@ export function CallAboutMove({
   const [failed, setFailed] = useState(false);
   const mobile = task.person?.mobile;
   if (group !== "untold_move" || mobile === undefined) return null;
+  const isWrong = task.facts.group === "untold_move" && task.facts.number_wrong === true;
 
   const record = () =>
     once(async () => {
       setFailed(false);
       const answer = await api.toldByPhone(task.id);
       // Not found: someone recorded the call meanwhile, or a later move told the client. Either way it is done.
-      if (answer.ok || answer.code === "not_found") onTold();
-      else setFailed(true);
+      if (!answer.ok && answer.code !== "not_found") {
+        setFailed(true);
+        return;
+      }
+      onTold();
+      say({ words: SAID.saved });
     });
 
   return (
     <span className={styles.acts}>
-      <TextLink href={`tel:${mobile}`}>
-        {copy.call(phoneWords(mobile))}
-        <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-      </TextLink>
+      {!isWrong && (
+        <TextLink href={`tel:${mobile}`}>
+          {copy.call(phoneWords(mobile))}
+          <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
+        </TextLink>
+      )}
       {mayTell && (
         <IconButton
           size="small"

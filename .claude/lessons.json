@@ -10215,6 +10215,21 @@
   },
   {
    "id": "M846",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a message's Try again sends what was pressed, never what the page reads now, and a second refusal in the same words is said again (clear the last one as the press begins)",
+   "source": "#1238 round 1 (logic, ui)",
+   "added": "2026-12-30",
+   "ref": "test/dom/ops-refused-presses.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M847",
    "class": "layout",
    "triggers": [
     "ui"
@@ -10227,7 +10242,7 @@
    "automate": "visual"
   },
   {
-   "id": "M847",
+   "id": "M848",
    "class": "display",
    "triggers": [
     "ui"
@@ -10240,7 +10255,7 @@
    "automate": "test"
   },
   {
-   "id": "M848",
+   "id": "M849",
    "class": "state",
    "triggers": [
     "ui"
@@ -10253,7 +10268,7 @@
    "automate": "test"
   },
   {
-   "id": "M849",
+   "id": "M850",
    "class": "ui",
    "triggers": [
     "ui",

@@ -13,7 +13,7 @@ import { CodeLines } from "../../apps/ops/src/clients/VisitCode.tsx";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-notes.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
-import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
+import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { supplyPlan } from "../../apps/ops/src/content/supply-plan.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
@@ -222,7 +222,7 @@ async function draw(each: Case): Promise<void> {
       if (method !== "GET") {
         sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
       }
-      return isRefused ? refused("not_permitted", 403) : api(each, url, method);
+      return isRefused ? refused("internal_error", 500) : api(each, url, method);
     }),
   );
   await act(async () => {

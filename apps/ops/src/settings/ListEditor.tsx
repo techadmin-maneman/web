@@ -16,7 +16,7 @@ import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { Panel } from "@maneman/ui/Panel";
 import type { Answer, JobSheet, JobSheetItemSent, JobSheetList } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
@@ -250,10 +250,16 @@ function Removed(props: {
   );
 }
 
-/** The list's writes: each sends it whole; a move, a removal or a putting back says what it came to beneath it. */
+/** The list's writes: each sends it whole; a move, a removal or a putting back says what it came to beneath it, or at the window's foot where it was refused. */
 function useListSaves(props: Props) {
   const [said, say] = useSaid();
-  const [refused, setRefused] = useState<string | null>(null);
+  /** Refused of the list as it stood: changed since, there is nothing to try again. */
+  const [refused, setRefused] = useState<{
+    readonly said: string;
+    readonly name: string;
+    readonly next: readonly Line[];
+    readonly of: Props["list"];
+  } | null>(null);
   const [busy, once] = useOneAtATime();
   const errors = {
     ...copy.errors,
@@ -266,15 +272,23 @@ function useListSaves(props: Props) {
     if (answer.ok) props.onSaved(answer.body);
     return answer;
   };
-  const press = (next: readonly Line[]) =>
+  /** `name`: the line pressed, which a refusal is said of. */
+  const press = (name: string, next: readonly Line[]) =>
     once(async () => {
       say(null);
       setRefused(null);
       const answer = await send(next);
       if (answer.ok) say(copy.saved);
-      else setRefused(errorText(errors, answer));
+      else setRefused({ said: errorText(errors, answer), name, next, of: props.list });
     });
-  return { said, refused, busy, errors, send, press };
+  const refusal = refused !== null && (
+    <RefusedPress
+      row={refused.name}
+      said={refused.said}
+      again={refused.of === props.list ? () => void press(refused.name, refused.next) : undefined}
+    />
+  );
+  return { said, refusal, busy, errors, send, press };
 }
 
 /** In the list's head, as the redesign draws it: another item, written at the list's foot, while the list has room. */
@@ -324,9 +338,8 @@ function moved(lines: readonly Line[], from: number, to: number): Line[] {
 export function ListEditor(props: Props) {
   const { title, list, most } = props;
   const withClient = props.clientLabel !== undefined;
-  const { said, refused, busy, errors, send, press } = useListSaves(props);
+  const { said, refusal, busy, errors, send, press } = useListSaves(props);
   const lines: readonly Line[] = list.items;
-  const off = list.retired;
   const [adding, setAdding] = useState(false);
   const { add, heading } = useHandBack(adding);
   const keyboard = useListKeyboard<HTMLDivElement>(busy);
@@ -366,16 +379,21 @@ export function ListEditor(props: Props) {
                 <Moves
                   words={{ up: copy.up(name), down: copy.down(name), remove: copy.remove(name) }}
                   busy={busy}
-                  onUp={index === 0 ? null : () => void press(moved(lines, index, index - 1))}
-                  onDown={index === lines.length - 1 ? null : () => void press(moved(lines, index, index + 1))}
-                  onRemove={() => void press(lines.filter((_, at) => at !== index))}
+                  onUp={index === 0 ? null : () => void press(name, moved(lines, index, index - 1))}
+                  onDown={index === lines.length - 1 ? null : () => void press(name, moved(lines, index, index + 1))}
+                  onRemove={() =>
+                    void press(
+                      name,
+                      lines.filter((_, at) => at !== index),
+                    )
+                  }
                 />
               </li>
             );
           })}
         </ol>
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-        {refused !== null && <Refusal className={form.error} said={refused} />}
+        {refusal}
         {adding && (
           <AddItem
             editor={props}
@@ -385,12 +403,12 @@ export function ListEditor(props: Props) {
             }}
           />
         )}
-        {off.length > 0 && (
+        {list.retired.length > 0 && (
           <Removed
-            off={off}
+            off={list.retired}
             full={lines.length >= most}
             busy={busy}
-            onPutBack={(item) => void press([...lines, item])}
+            onPutBack={(item) => void press(item.label, [...lines, item])}
           />
         )}
       </div>

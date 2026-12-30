@@ -44,7 +44,7 @@ function Beneath({ city }: { readonly city: City }) {
     );
   return (
     <span className={typeLook("secondary", styles.beneath)}>
-      {copy.waits} <Badge tone={STATE_TONES.client.no_consent}>{copy.noConsent}</Badge>
+      {copy.waits} <Badge tone={STATE_TONES.client.no_consent}>{copy.notTold}</Badge>
     </span>
   );
 }

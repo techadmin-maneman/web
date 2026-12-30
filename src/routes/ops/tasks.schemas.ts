@@ -13,6 +13,7 @@ import { MonthSchema, PatchKindSchema } from "../../domain/field/job-event-bodie
 import { READ_CAP } from "../../domain/ops/tasks.ts";
 import { STAFF_SEEN_WITHIN_DAYS, TASK_GROUPS, TASK_SLA_HOURS } from "../../policy/tasks.ts";
 import { CALL_FACTS, facts } from "./tasks.call-facts.ts";
+import { WHY_NOT_TOLD } from "../schemas/why-not-told.ts";
 
 const instant = z.iso.datetime();
 const day = z.iso.date();
@@ -68,6 +69,7 @@ export const TaskFactsSchema = z
     facts("untold_move", {
       starts_at: instant.openapi({ description: "The start the visit moved to." }),
       reason: z.enum(["no_consent", "not_sent"]),
+      ...WHY_NOT_TOLD,
     }),
     facts("move_unanswered", { date: day, window, ran_out: z.boolean() }),
     facts("consultation_request", {

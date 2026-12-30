@@ -73,9 +73,47 @@ const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_st
  * be contacted or a stop does, and a number found to be somebody else's counts as one.
  */
 export const saidNoToVisitsSql = (person: string): string =>
+  noToVisitsSql(person, `${ownStopSql(person)} OR ${numberFoundWrongSql(person)}`);
+
+/** Their latest word on messages about their visits, a no as 1; `unsaid` where they never gave one. */
+const noToVisitsSql = (person: string, unsaid: string): string =>
   `(CASE (SELECT word.granted FROM consents word WHERE word.person_id = ${person} AND word.purpose = 'whatsapp_visits'
-      ORDER BY word.created_at DESC, word.rowid DESC LIMIT 1) WHEN 1 THEN 0 WHEN 0 THEN 1
-    ELSE ${askedNotSql(person)} OR ${stopStandsSql(person)} OR ${numberFoundWrongSql(person)} END)`;
+      ORDER BY word.created_at DESC, word.rowid DESC LIMIT 1) WHEN 1 THEN 0 WHEN 0 THEN 1 ELSE ${unsaid} END)`;
+
+const ownStopSql = (person: string): string => `(${askedNotSql(person)} OR ${stopStandsSql(person)})`;
+
+/** What a client not told of their visit is said to be: refusing, by a no of their own that stands, or behind a wrong number. */
+export interface WhyNotTold {
+  readonly said_no: boolean;
+  readonly number_wrong: boolean;
+}
+
+/** The two as columns of a row, each 1 or 0, for `whyNotTold` to read; whether a message goes is saidNoToVisitsSql's to say. */
+export const whyNotToldColumns = (person: string): string =>
+  `${noToVisitsSql(person, ownStopSql(person))} AS said_no, ${numberFoundWrongSql(person)} AS number_wrong`;
+
+/**
+ * The same two, for a row that reads saidNoToVisitsSql already: `said_no` is null where the number is not a wrong one, as
+ * the two agree there, so their latest word is not read twice for each row.
+ */
+export const whyNotToldBesideColumns = (person: string): string =>
+  `CASE WHEN ${numberFoundWrongSql(person)} THEN ${noToVisitsSql(person, ownStopSql(person))} END AS said_no,
+   ${numberFoundWrongSql(person)} AS number_wrong`;
+
+/** The two as a task's facts, within its json_object. */
+export const whyNotToldFacts = (person: string): string =>
+  `'said_no', json(IIF(${noToVisitsSql(person, ownStopSql(person))}, 'true', 'false')),
+         'number_wrong', json(IIF(${numberFoundWrongSql(person)}, 'true', 'false'))`;
+
+export interface WhyNotToldRow {
+  readonly said_no: number;
+  readonly number_wrong: number;
+}
+
+export const whyNotTold = (row: WhyNotToldRow): WhyNotTold => ({
+  said_no: row.said_no === 1,
+  number_wrong: row.number_wrong === 1,
+});
 
 /**
  * That something of the person whose ID `person` is is under way or was done: a fit or a service on the books, whatever

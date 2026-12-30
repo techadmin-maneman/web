@@ -21,7 +21,6 @@ import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 import { SAID } from "../../packages/ui/words.ts";
 import { drawMessages } from "./draw-messages.ts";
-import { askedIn } from "../../packages/ui/words.ts";
 
 drawMessages();
 
@@ -437,7 +436,7 @@ describe("How they found us", () => {
     expect(sent.at(-1)).toEqual({ path: `/api/clients/${PERSON}/stop-sharing`, body: null });
   });
 
-  it("offers the tag only to who may make one, over what was recorded, which its taking off names", async () => {
+  it("offers the tag only to who may make one, over what was recorded", async () => {
     const tag = {
       link_id: LINK,
       link_name: "Palm Court",
@@ -472,9 +471,6 @@ describe("How they found us", () => {
     expect(document.body.textContent).toContain(linksCopy.states.retired);
     // The link they are on already is nothing to save.
     expect(button(copy.tagging.save)?.disabled ?? button(copy.tagging.save)?.ariaDisabled).toBeTruthy();
-    await click(copy.tagging.removing.label("Rohit Malhotra"));
-    for (const line of askedIn(copy.tagging.removing.warning(recorded)))
-      expect(document.body.textContent).toContain(line);
   });
 
   /** The row of how they heard of us, as it reads before Change. */

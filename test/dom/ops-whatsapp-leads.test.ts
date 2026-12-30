@@ -18,9 +18,12 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { ARJUN, STRANGER } from "./ops-messages-fixtures.ts";
 import { answered } from "./render-hook.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { drawMessages } from "./draw-messages.ts";
 
 drawMessages();
+/** What the message at the foot of the window says. */
+const said = () => document.querySelector("[data-messages]")?.textContent;
 
 const { notAClient, panel, thread } = copy;
 
@@ -229,7 +232,8 @@ describe("someone who wrote to us", () => {
     await open(NIKHIL);
     button(notAClient.label)?.focus();
     await press();
-    expect(chatOpen()?.textContent).toContain(notAClient.errors.not_a_client);
+    expect(said()).toContain(notAClient.errors.not_a_client);
+    expect(button(SAID.again)).toBeUndefined();
     // The chat, the list and the facts beside it are read again, and say what they have done since.
     await settled();
     await acted(() => undefined);
@@ -247,7 +251,7 @@ describe("someone who wrote to us", () => {
     await press();
     await settled();
     await acted(() => undefined);
-    expect(chatOpen()?.textContent).toContain(notAClient.errors.unconfirmed);
+    expect(said()).toContain(notAClient.errors.unconfirmed);
     expect(button(notAClient.label)?.getAttribute("aria-pressed")).toBe("false");
     expect(facts()).toEqual(before);
     expect(moves()).not.toHaveLength(0);

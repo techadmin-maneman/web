@@ -278,7 +278,7 @@ test("says what the kit is short of against what it holds now, and asks for a co
   await expect(spokenOn(page)).toContainText(copy.kit.counting("Imran"));
 });
 
-test("says in the page when a count is refused", async ({ page }) => {
+test("says at the foot of the window when a count is refused, by the item", async ({ page }) => {
   await openAll(page, {
     [READ_STOCK]: json(KIT),
     "GET /api/stock/demand": json(SHORT),
@@ -286,7 +286,7 @@ test("says in the page when a count is refused", async ({ page }) => {
   });
   const main = await pageOf(page, "Imran Qureshi", "Kit");
   await main.getByRole("button", { name: copy.kit.askCount("Tape strips") }).click();
-  await expect(main.getByText(counts.errors.not_permitted)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(`Tape strips: ${counts.errors.not_permitted}`);
   await expect(page.getByRole("status").filter({ hasText: counts.errors.not_permitted })).toHaveCount(0);
 });
 

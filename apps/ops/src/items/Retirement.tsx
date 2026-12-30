@@ -15,6 +15,8 @@ import { useState } from "react";
 import { type Consumable, type Consumables } from "../api.ts";
 import form from "@maneman/ui/forms.module.css";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { settings } from "../content/settings.ts";
 import { itemsApi } from "./items-api.ts";
 import styles from "./consumables.module.css";
@@ -47,6 +49,7 @@ export function Restoring({ consumable, onSaved }: Props) {
         return;
       }
       onSaved(answer.body);
+      say({ words: SAID.saved });
     });
   return (
     <>
@@ -83,6 +86,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       }
       setAsking(false);
       onSaved(answer.body);
+      say({ words: SAID.saved });
     });
   if (!asking) {
     return (

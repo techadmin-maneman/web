@@ -3,7 +3,8 @@
 // by its service's length, or its booked window's where that is longer. The jobs nobody holds yet sit in the tray,
 // and each day says how much of its technicians' time is taken. A move is dispatch.ts.
 
-import { saidNoToVisitsSql } from "../../lib/asked-not.ts";
+import { saidNoToVisitsSql, whyNotTold, whyNotToldBesideColumns } from "../../lib/asked-not.ts";
+import type { WhyNotTold } from "../../lib/asked-not.ts";
 import { type BookingWindow, SLOTS_PER_DAY } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
@@ -36,7 +37,7 @@ export const BOARD_DAYS = 7;
  * The client of a visit, as ops need them to reach them (the job card's WhatsApp
  * and Open client). None for one erased.
  */
-interface BoardClient {
+interface BoardClient extends WhyNotTold {
   readonly id: string;
   readonly name: string;
   readonly mobile: string;
@@ -185,7 +186,7 @@ const BOARD_JOBS = `
     s.name AS service_name,
     p.name AS client_name, p.mobile_e164 AS client_mobile, p.erased_at AS client_erased_at,
     t.name AS technician_name, t.active AS technician_active,
-    NOT ${saidNoToVisitsSql("a.person_id")} AS whatsapp_visits,
+    NOT ${saidNoToVisitsSql("a.person_id")} AS whatsapp_visits, ${whyNotToldBesideColumns("a.person_id")},
     (SELECT referrer.name FROM referral_attributions r
        JOIN referral_codes code ON code.code = r.code
        JOIN people referrer ON referrer.id = code.person_id
@@ -354,6 +355,9 @@ const leaveInWeek = (periods: Awaited<ReturnType<typeof leaveBetween>>, first: s
   }));
 
 interface BoardJobRow {
+  /** Null where the number is not a wrong one: it is then as `whatsapp_visits` says. */
+  said_no: number | null;
+  number_wrong: number;
   id: string;
   client_note: string | null;
   type: VisitType | null;
@@ -430,6 +434,7 @@ function clientOf(job: BoardJobRow): BoardClient | null {
     name: job.client_name,
     mobile: job.client_mobile,
     whatsapp_visits: job.whatsapp_visits === 1,
+    ...whyNotTold({ said_no: job.said_no ?? 1 - job.whatsapp_visits, number_wrong: job.number_wrong }),
     referred_by: job.referred_by,
   };
 }

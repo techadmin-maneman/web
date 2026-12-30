@@ -17,6 +17,8 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { PriceRow, priceText } from "../prices/index.ts";
 import { ValueRow } from "@maneman/ui/ValueRow";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { itemsApi } from "../items/index.ts";
@@ -84,6 +86,7 @@ function HairSystemFoot(props: {
         return;
       }
       await refresh();
+      say({ words: SAID.saved });
     });
   return (
     <div className={styles.foot}>
@@ -121,6 +124,7 @@ function HairSystemFoot(props: {
           onDeleted={async () => {
             await refresh();
             props.onGone();
+            say({ words: SAID.removed });
           }}
         />
       )}

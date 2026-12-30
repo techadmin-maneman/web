@@ -59,7 +59,10 @@
       grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
       gap: var(--sp-24);
     }
+  }
 
+  /* Half of it holds a table of six columns with its button, no day of it broken over two lines. */
+  @container split (width >= 1400px) {
     .splitDesk:has(> :nth-child(2)) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

@@ -34,7 +34,7 @@ import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -299,8 +299,8 @@ function useCityPeople() {
 /** The launch under way: what it would send, asked as a pincode is chosen, and the press that sends it. */
 export function useLaunch(today: string, onLaunched: () => void) {
   const [launching, setLaunching] = useState<Launching | null>(null);
-  /** An error code from asking what a launch would send, before there is a panel to hold it. */
-  const [refused, setRefused] = useState<string | null>(null);
+  /** The refusal of asking what a launch would send, before there is a panel to hold it. */
+  const [refused, setRefused] = useState<{ readonly code: string; readonly area: InPincode } | null>(null);
   const [launchOn, setLaunchOn] = useState(today);
   /** The pincode last pressed: an answer about one pressed before it is no longer asked for. */
   const asked = useRef<InPincode | null>(null);
@@ -312,7 +312,7 @@ export function useLaunch(today: string, onLaunched: () => void) {
     if (asked.current !== area) return;
     setLaunchOn(openingLaunchDay(area, today));
     if (answer.ok) setLaunching({ area, preview: answer.body });
-    else setRefused(answer.code);
+    else setRefused({ code: answer.code, area });
   };
   const send = async () => {
     if (launching === null) return null;
@@ -325,6 +325,13 @@ export function useLaunch(today: string, onLaunched: () => void) {
     return null;
   };
   return {
+    refusal: refused !== null && (
+      <RefusedPress
+        row={refused.area.pincode}
+        said={errorText(copy.errors, refused)}
+        again={() => void preview(refused.area)}
+      />
+    ),
     ...{ launching, refused, launchOn, setLaunchOn, preview, send },
     close: () => {
       setLaunching(null);
@@ -382,9 +389,7 @@ export function Waiting() {
 
   return (
     <div className={shared.column}>
-      {launch.refused !== null && (
-        <Refusal className={shared.error} said={errorText(copy.errors, { code: launch.refused })} />
-      )}
+      {launch.refusal}
       <Panel titleId="waitlist" title={shell.sections.waitlist}>
         {whenLoaded(loaded, {
           loading: <PanelLoading />,

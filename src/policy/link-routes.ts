@@ -17,5 +17,6 @@ export const LINK_ROUTES = {
   "DELETE /api/campaign-links/{id}": need("growth", "manage"),
   "GET /api/clients/{id}/link-tag/links": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/link-tag": orGrowthsLead("clients_care", "act"),
+  "POST /api/clients/{id}/link-tag/take-off": orGrowthsLead("clients_care", "act"),
   "DELETE /api/clients/{id}/link-tag": orGrowthsLead("clients_care", "act"),
 } as const satisfies Readonly<Record<string, RouteNeed>>;

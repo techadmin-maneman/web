@@ -1,12 +1,13 @@
 // What is taken off and put back in any order (docs/decisions/0478-what-is-taken-off-is-put-back.md, item 8): seeded acts on
-// each of the six things that answer what they took, one to three at once, days passing between them. An Undo sends only
+// each of the nine things that answer what they took, one to three at once, days passing between them. An Undo sends only
 // what some removal answered, however old and however often. After every step what stands, every answer and every entry are
 // those of the rule, worked out beside it in memory for one order of the acts at once. A failure names its seed.
 
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { markDatabase, NOW } from "../basics.ts";
-import { working } from "../job-fixtures.ts";
+import { writeRow } from "../fixtures/rows.ts";
+import { PERSON, working } from "../job-fixtures.ts";
 
 const SEEDS = [...Array(8).keys()];
 const STEPS = 18;
@@ -23,13 +24,16 @@ function numbers(seed: number): () => number {
   };
 }
 
-/** What stands, by name: a price's days with their amounts, or the one day or time something went, under "off". */
+/**
+ * What stands, by name: a price's days with their amounts, the one day or time something went, under "off", or what one
+ * that is on holds, under "on".
+ */
 type Stands = Readonly<Record<string, string | number>>;
 type Undo = Readonly<Record<string, unknown>>;
 type Act =
   | { readonly act: "off"; readonly day: string }
   | { readonly act: "on" }
-  | { readonly act: "set"; readonly day: string; readonly amount: number }
+  | { readonly act: "set"; readonly day: string; readonly amount: string | number }
   | { readonly act: "back"; readonly undo: Undo };
 interface Made {
   readonly stands: Stands;
@@ -68,6 +72,29 @@ function sold(stands: Stands, one: Act, today: string): Made {
   return isRefused ? nothing(stands, false) : dated(stands, one);
 }
 
+/** What is on or off, holding one value while on: `took` is what taking it off answers, by that value. */
+const held =
+  (rule: {
+    /** Whether taking off what is off already is refused. */
+    readonly refuses?: boolean;
+    /** Whether setting it as it stands is logged. */
+    readonly logsSame?: boolean;
+    readonly took: (value: string | number) => Undo;
+  }) =>
+  (stands: Stands, one: Act): Made => {
+    const was = stands.on;
+    if (one.act === "off") {
+      if (was === undefined) return nothing(stands, rule.refuses !== true);
+      return { stands: {}, ok: true, undo: rule.took(was), entries: 1 };
+    }
+    if (one.act === "set") {
+      return { ...nothing({ on: one.amount }, true), entries: was === one.amount && rule.logsSame !== true ? 0 : 1 };
+    }
+    if (one.act !== "back") throw new Error("no such act");
+    const value = one.undo.value as string | number;
+    return was === undefined ? { ...nothing({ on: value }, true), entries: 1 } : nothing(stands, was === value);
+  };
+
 /** A price's days: each goes on until the next. */
 function priced(stands: Stands, one: Act, today: string): Made {
   const before = (day: string) =>
@@ -94,6 +121,10 @@ interface Thing {
   readonly rule: (stands: Stands, one: Act, today: string) => Made;
   readonly reads: string;
   readonly call: (one: Act) => Call;
+  /** What it may be set to; none for one only taken off and put back, and for a price, whose days are drawn. */
+  readonly values?: readonly (string | number)[];
+  /** What a removal answers as its Undo, with the value it held where that is not in it by the name `value`. */
+  readonly undone?: (body: Undo) => Undo | undefined;
   /** The actions its entries bear, and those of what it was made with. */
   readonly entries: readonly string[];
 }
@@ -166,6 +197,56 @@ const thingsOf = (supplier: string, partner: string): Readonly<Record<string, Th
   },
 });
 
+const LINKS = ["6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21", "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c22"] as const;
+const ITEM = {
+  ...{ consumable_code: "solvent", their_code: null, gst_percent: 18, pack_size: 12, minimum_order: 24 },
+  lead_time_days: 21,
+};
+const PRICED_FOR = { sku: "ml", sku_size: 1, currency: "USD" };
+
+/** Those that hold one value while they are on, what each sends beside it kept out of the rule. */
+const heldThings = (supplier: string, room: string): Readonly<Record<string, Thing>> => ({
+  "a client's link tag": {
+    rule: held({ refuses: true, took: (value) => ({ value }) }),
+    reads: `SELECT 'on' AS name, tagged_link_id AS value FROM person_attribution WHERE tagged_link_id IS NOT NULL`,
+    call: (one) => {
+      const path = `/api/clients/${PERSON}/link-tag`;
+      if (one.act === "off") return [`${path}/take-off`];
+      if (one.act === "back") return [path, { link_id: one.undo.value, taken_off: true }];
+      return [path, { link_id: one.act === "set" ? one.amount : "" }];
+    },
+    values: LINKS,
+    undone: ({ undo }) => (undo === undefined ? undefined : { value: (undo as { link_id: string }).link_id }),
+    entries: ["client.link_tag", "client.link_untag"],
+  },
+  "a stock place": {
+    rule: held({ took: (value) => ({ value }) }),
+    reads: `SELECT 'on' AS name, 1 AS value FROM stock_places WHERE active = 1 AND id = '${room}'`,
+    call: (one) => [`/api/stock/places/${room}`, { active: one.act !== "off" }],
+    values: [1],
+    undone: ({ undo }) => (undo === true ? { value: 1 } : undefined),
+    entries: ["stock.place_change", "stock.place_change"],
+  },
+  "a supplier's item": {
+    rule: held({ logsSame: true, took: (value) => ({ value }) }),
+    reads: "SELECT 'on' AS name, unit_price AS value FROM supplier_items",
+    call: (one) => {
+      const path = `/api/suppliers/${supplier}/items`;
+      if (one.act === "off") return [`${path}/solvent/remove`];
+      if (one.act === "back") return [path, { ...ITEM, unit_price: one.undo.value, priced_for: PRICED_FOR }];
+      return [path, { ...ITEM, unit_price: one.act === "set" ? one.amount : 0 }];
+    },
+    values: [1200, 1300],
+    undone: ({ undo_item: item }) => {
+      if (item === undefined) return undefined;
+      const { unit_price: value, ...rest } = item as Record<string, unknown>;
+      expect(rest).toEqual({ ...ITEM, priced_for: PRICED_FOR });
+      return { value };
+    },
+    entries: ["supplier.item_remove", "supplier.item_set"],
+  },
+});
+
 const ordersOf = <T>(all: readonly T[]): (readonly T[])[] =>
   all.length < 2
     ? [all]
@@ -181,7 +262,8 @@ it.each(SEEDS)("stands as the rule has it, whatever comes with what (seed %i)", 
   const job = await working("service", { now: () => now });
   const send = async ([path, body, method]: Call) => {
     const answer = await job.opsPost(path, body, method);
-    return { ok: answer.ok, status: answer.status, body: await answer.json<Record<string, unknown>>() };
+    const said = answer.status === 204 ? {} : await answer.json<Record<string, unknown>>();
+    return { ok: answer.ok, status: answer.status, body: said };
   };
   // Each price to come is one this run set, at the one rate it sets.
   await env.DB.prepare("DELETE FROM price_book WHERE item = 'service' AND valid_from > '2026-09-21'").run();
@@ -196,7 +278,21 @@ it.each(SEEDS)("stands as the rule has it, whatever comes with what (seed %i)", 
   const terms = { name: "Looks Salon", friend_visits: 2, valid_days: 180, commission: 150_000, discount_code: null };
   const added = await send(["/api/referral-channels", terms]);
   const idOf = (list: unknown) => (list as { id: string }[])[0]?.id ?? "";
-  const things = thingsOf(idOf(made.body.suppliers), idOf(added.body.channels));
+  for (const id of LINKS)
+    await writeRow(
+      "campaign_links",
+      { kind: "society", utm_source: "society", utm_medium: "offline", utm_campaign: "stall" },
+      { id, name: id, slug: id.slice(-6), code: id.slice(-6), created_by: "growth", created_at: NOW.toISOString() },
+    );
+  const placed = await send([
+    "/api/stock/places",
+    { kind: "stockroom", name: "Gurgaon stockroom", parent_id: "central", city: "Gurgaon" },
+  ]);
+  const room = (placed.body.places as { id: string; kind: string }[]).find(({ kind }) => kind === "stockroom");
+  const things = {
+    ...thingsOf(idOf(made.body.suppliers), idOf(added.body.channels)),
+    ...heldThings(idOf(made.body.suppliers), room?.id ?? ""),
+  };
 
   const standsOf = async (thing: Thing): Promise<Stands> => {
     const { results } = await env.DB.prepare(thing.reads).all<{ name: string; value: string | number }>();
@@ -221,6 +317,7 @@ it.each(SEEDS)("stands as the rule has it, whatever comes with what (seed %i)", 
         if (undo !== undefined && next() < 0.45) return { act: "back", undo };
         const day = thing.rule === paused ? now.toISOString() : dayOn(oneOf([1, 2, 3]) ?? 1);
         if (next() < 0.6) return { act: "off", day };
+        if (thing.values !== undefined) return { act: "set", day, amount: oneOf(thing.values) ?? "" };
         return thing.rule === priced
           ? { act: "set", day, amount: 100_000 * (1 + Math.floor(next() * 4)) }
           : { act: "on" };
@@ -232,7 +329,7 @@ it.each(SEEDS)("stands as the rule has it, whatever comes with what (seed %i)", 
       const before = await entriesOf(thing);
       const answers = await Promise.all(acts.map((one) => send(thing.call(one))));
       const undoOf = ({ ok, body }: (typeof answers)[number]) =>
-        ok ? ((body.undo as Undo | undefined) ?? null) : null;
+        ok ? ((thing.undone ?? (({ undo }) => undo as Undo | undefined))(body) ?? null) : null;
       const kept = {
         stands: await standsOf(thing),
         entries: (await entriesOf(thing)) - before,

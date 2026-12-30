@@ -26,7 +26,7 @@ import { stockToSend } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
 import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
-import { DISMISS, tables } from "../../packages/ui/words.ts";
+import { DISMISS, states, tables, withoutRetry } from "../../packages/ui/words.ts";
 
 const HAIR = {
   code: "hs_essential",
@@ -181,7 +181,7 @@ test("labels the pieces a place held before labels, an item at a time", async ({
   const waiting = { consumable_code: CLIPPER.code, units: [], unlabelled: 3 };
   const before = { ...UNITS, items: [{ ...HAIR_UNITS, units: [], unlabelled: 4 }, waiting] };
   const labelling = changedBy(before, { ...UNITS, items: [HAIR_UNITS, waiting] });
-  const refused = heldBack(fails(403, "not_permitted"));
+  const refused = heldBack(fails(500, "internal_error"));
   let tries = 0;
   await open(page, {
     "GET /api/stock": json({ ...withPieces, consumables: [...withPieces.consumables, CLIPPER] }),
@@ -205,19 +205,19 @@ test("labels the pieces a place held before labels, an item at a time", async ({
   await clipper.click({ force: true });
   expect(tries).toBe(1);
   refused.release();
-  await expect(labels.getByText(stockLabels.notLabelled, { exact: true })).toBeVisible();
+  await expect(page.getByText(withoutRetry(stockLabels.errors.unknown, states.retry))).toBeVisible();
 
   const sent = posted(page, "/api/stock/units");
   await hair.click();
   expect((await sent).postDataJSON()).toEqual({ consumable_code: HAIR.code, place_id: "central", quantity: 4 });
   await expect(labels.getByRole("rowheader", { name: HAIR.name })).toHaveCount(2);
   await expect(hair).toHaveCount(0);
-  await expect(labels.getByText(stockLabels.notLabelled, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(withoutRetry(stockLabels.errors.unknown, states.retry))).toHaveCount(0);
   await expect(clipper).toBeEnabled();
 });
 
 test("prints a batch and a lot chosen together, the lot’s label once a box", async ({ page }) => {
-  const second = heldBack(fails(403, "not_permitted"));
+  const second = heldBack(fails(500, "internal_error"));
   let tries = 0;
   await open(page, {
     "GET /api/stock": json({ ...withLot, consumables: withPieces.consumables }),
@@ -290,7 +290,7 @@ test("shows a lot’s label before it prints, asking for it again where it could
     "GET /api/stock/units": json(NO_UNITS),
     "POST /api/stock/lots/{id}/label": (route) => {
       tries += 1;
-      return tries === 1 ? fails(403, "not_permitted")(route) : json({ label: LOT_LABEL })(route);
+      return tries === 1 ? fails(500, "internal_error")(route) : json({ label: LOT_LABEL })(route);
     },
   });
   await showView(page, stock.views.names.labels);

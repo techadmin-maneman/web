@@ -1,12 +1,12 @@
 // Tagging a client to a campaign link from How they found us (docs/decisions/0421-one-campaign-link-a-person.md): the
 // links found and picked in a drawer, the first touch then saying the link, who tagged them and what was recorded; a
-// link deleted meanwhile refused; and the tag taken off. Every name and number is made up.
+// link deleted meanwhile refused; and the tag taken off, with its Undo. Every name and number is made up.
 
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { campaignLinks } from "../../apps/ops/src/content/campaign-links.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
@@ -81,24 +81,27 @@ const TAGGED: Found = {
     reached_at: "2026-09-14T06:30:00.000Z",
   },
 };
+const UNDO = { link_id: STALL, taken_off: true } as const;
 const RECORDED = foundUs.touch("Organic search", null, "14 Sep");
 
 /** The tab over an API that keeps the tag it is sent, and gives it back on the next read. */
 async function openTab(page: Page, more: Answers = {}): Promise<unknown[]> {
   let found = FOUND;
   const sent: unknown[] = [];
-  const keep = (next: Found) => async (route: Route) => {
-    sent.push(route.request().postDataJSON());
-    found = next;
-    await empty()(route);
-  };
+  const keep =
+    (next: Found, answer = empty()) =>
+    async (route: Route) => {
+      sent.push(route.request().postDataJSON());
+      found = next;
+      await answer(route);
+    };
   await openClient(page, `/clients/${CLIENT.id}/referrals`, {
     "GET /api/clients/{id}/attribution": async (route: Route) => {
       await json(found)(route);
     },
     "GET /api/clients/{id}/link-tag/links": json(LINKS),
     "POST /api/clients/{id}/link-tag": keep(TAGGED),
-    "DELETE /api/clients/{id}/link-tag": keep(FOUND),
+    "POST /api/clients/{id}/link-tag/take-off": keep(FOUND, json({ undo: UNDO })),
     ...more,
   });
   await expect(page.getByText(RECORDED)).toBeVisible();
@@ -112,7 +115,7 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`tags a client to a link, says who did over what was recorded, and takes it off, at ${String(size.width)}`, async ({
+  test(`tags a client to a link, says who did over what was recorded, takes it off and puts it back, at ${String(size.width)}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -135,20 +138,20 @@ for (const size of [
     await page.getByRole("button", { name: copy.again }).click();
     await expect(drawer(page).getByRole("radio", { name: link.name })).toBeChecked();
     await expect(save(page)).toBeDisabled();
-    const { removing } = copy;
     await drawer(page)
-      .getByRole("button", { name: /^Remove/ })
+      .getByRole("button", { name: copy.removing.label(CLIENT.name) })
       .click();
-    await expect(drawer(page).getByRole("group", { name: asks(RECORDED) })).toBeVisible();
-    await drawer(page).getByRole("button", { name: removing.confirm, exact: true }).click();
-    await expect(page.getByText(copy.removed)).toBeVisible();
+    await expect(page.getByText(SAID.removed, { exact: true })).toBeVisible();
+    await expect(drawer(page)).toHaveCount(0);
     await expect(page.getByRole("button", { name: copy.open })).toBeVisible();
     await expect(page.getByText(copy.was(RECORDED))).toHaveCount(0);
+
+    await page.getByRole("button", { name: SAID.undo, exact: true }).click();
+    await expect(page.getByText(copy.was(RECORDED))).toBeVisible();
+    await expect(drawer(page)).toHaveCount(0);
+    expect(sent.at(-1)).toEqual(UNDO);
   });
 }
-
-/** The question on taking the tag off, by its title alone. */
-const asks = (recorded: string) => `${copy.removing.warning(recorded).split("?")[0] ?? ""}?`;
 
 test("lets go of a link its search hides, and marks the retired ones", async ({ page }) => {
   await openTab(page);
@@ -203,25 +206,22 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   await drawer(page).getByRole("radio").first().check();
   await save(page).click();
   await expectClearOfFoot(page);
+});
 
-  // The question on taking the tag off takes the refusal's place, and its answers the foot's; kept, a save is refused again.
-  const remove = drawer(page).getByRole("button", { name: copy.removing.label(CLIENT.name) });
-  const question = drawer(page).getByRole("group", { name: asks(RECORDED) });
-  await remove.click();
-  await expect(question).toBeVisible();
-  // One Cancel: the question's own.
-  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toHaveCount(1);
-  await expect(drawer(page).getByRole("alert")).toHaveCount(0);
-  await expect(save(page)).toHaveCount(0);
-  await question.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
-  await expect(question).toHaveCount(0);
-  await save(page).click();
-  await expectClearOfFoot(page);
-
-  await remove.click();
-  await drawer(page).getByRole("radio").nth(1).check();
-  await expect(question).toHaveCount(0);
-  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toHaveCount(1);
+test("says why a tag was not taken off, by the client's name, over the drawer it was pressed in", async ({ page }) => {
+  await openTab(page, {
+    "GET /api/clients/{id}/attribution": json(TAGGED),
+    "POST /api/clients/{id}/link-tag/take-off": fails(500, "internal_error"),
+  });
+  await page.getByRole("button", { name: copy.again }).click();
+  await drawer(page)
+    .getByRole("button", { name: copy.removing.label(CLIENT.name) })
+    .click();
+  await expect(page.getByText(withoutRetry(`${CLIENT.name}: ${foundUs.errors.unknown}`, states.retry))).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(page.getByRole("button", { name: SAID.again, exact: true })).toBeVisible();
+  await expect(save(page)).toBeVisible();
 });
 
 test("has Cancel first at its foot, then Remove, and Save last, on one line; Cancel closes it", async ({ page }) => {

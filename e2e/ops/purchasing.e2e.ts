@@ -169,7 +169,7 @@ test("opens an order its link names past the list's end, and closes it short", a
   await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
   const close = panel.getByRole("button", { name: copy.receive.close });
   await close.click();
-  await expect(panel.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  await expect(page.getByText(`PO-0003: ${copy.errors.not_permitted}`)).toBeVisible();
   await close.click();
   await expect(page.getByText(copy.receive.closed, { exact: true })).toBeVisible();
   await expect(panel).toContainText(copy.states.closed);
