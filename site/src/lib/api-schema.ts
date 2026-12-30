@@ -5347,6 +5347,8 @@ export interface components {
             ad_consent?: "granted" | "denied";
             /** @description The moment the page kept this landing, the same each time it is sent. */
             landing_key?: string;
+            /** @description Whether the landing's page has been visible at any time; none where it is not known. */
+            on_screen?: boolean;
         };
         LinkLanding: {
             landing: string;

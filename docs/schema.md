@@ -5850,7 +5850,7 @@ Triggers: `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
 
 Everything that reached us carrying where it came from, a page of the site, a WhatsApp chat or a call, with its channel by the rule; a person's once their number names it (ADR 0288).
 
-Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_by_link_person.sql`.
+Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_by_link_person.sql`, `0349_a_landing_on_screen.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5888,6 +5888,7 @@ Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_b
 | `client_ip` | TEXT | yes |  |  |  |
 | `landing_key` | TEXT | yes |  |  | A page's own mark for its landing, the moment the browser kept it: a landing sent again is one touch. |
 | `via` | TEXT | yes |  |  | How it reached us: a page of the site, a WhatsApp chat, a call ops took. |
+| `on_screen` | INTEGER | yes |  |  | Whether the landing's page was ever on screen, as the page told it: 1 or 0; NULL where it is not known, as for a landing told before pages said so, and for a chat's, a call's or a lead's own touch. |
 
 Indexes:
 

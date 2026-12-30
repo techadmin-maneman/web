@@ -4,7 +4,7 @@
 - Date: 2026-12-13
 - Topic: Platform
 - Amends [0288](0288-attribution-and-conversions.md), points 1 and 2, on which landings a campaign put something in
-- Amended 2026-12-30: point 9, a page opened again
+- Amended 2026-12-30: point 9, a page opened again, and what it tells where its landing was never on screen
 - Amends [0148](0148-the-channel-rule.md), point 4, on a campaign's city
 
 ## Context
@@ -55,6 +55,9 @@ visitor's last touch back to an old ad.
      one touch. It compares with the visitor's landings, not with a lead's own touch, which can arrive before them.
    - The site, in `sameAd` (`site/src/lib/attribution.ts`), against the first and last touch the browser keeps and the
      clicks of those the last one replaced. A landing the API never answered still goes again, under its own key.
+   - Where that landing was told as never on screen ([0288](0288-attribution-and-conversions.md), point 1), the page opened
+     again tells it as seen once it is on screen, under the landing's own key: an app may load an ad's page out of sight
+     and open it in another view, and a phone lets a hidden tab go and loads it again. No touch is made.
 
 ## Consequences
 

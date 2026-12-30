@@ -8092,6 +8092,10 @@ The one test call asks for free times, on staging alone
       "minLength": 10,
       "maxLength": 40,
       "description": "The moment the page kept this landing, the same each time it is sent."
+    },
+    "on_screen": {
+      "type": "boolean",
+      "description": "Whether the landing's page has been visible at any time; none where it is not known."
     }
   },
   "required": [],

@@ -126,6 +126,64 @@ describe("a page's landing", () => {
   });
 });
 
+describe("whether a landing's page was ever on screen", () => {
+  const PLAIN = { landing_path: "/", landing_key: "2026-09-21T06:00:00.000Z" };
+  const AD = { ...PLAIN, landing_path: "/try", gclid: "Cj0_one", utm_source: "google", utm_medium: "cpc" };
+  const seen = async () => (await rows("SELECT on_screen FROM touches ORDER BY rowid")).map((row) => row.on_screen);
+
+  it.each([
+    [true, 1],
+    [false, 0],
+    [undefined, null],
+  ])("is kept as the page told it: %s", async (on_screen, kept) => {
+    expect((await visit({ ...AD, on_screen })).status).toBe(200);
+    expect(await seen()).toEqual([kept]);
+  });
+
+  it.each([
+    ["a plain first landing", PLAIN],
+    ["an ad's, its click kept already", AD],
+    ["a declined visitor's", { ...AD, ad_consent: "denied" }],
+  ])("turns true by the landing's own key, adding no row and changing nothing else: %s", async (_, landing) => {
+    const first = await (await visit({ ...landing, on_screen: false })).json();
+    const [before] = await rows("SELECT * FROM touches");
+    const again = await (await visit({ ...landing, on_screen: true })).json();
+
+    expect(again).toEqual(first);
+    expect(await rows("SELECT * FROM touches")).toEqual([{ ...before, on_screen: 1 }]);
+  });
+
+  it("never turns back, nor says of an old landing what is not known", async () => {
+    await visit({ ...AD, on_screen: true });
+    await visit({ ...AD, on_screen: false });
+    await visit(AD);
+    expect(await seen()).toEqual([1]);
+
+    await env.DB.prepare("UPDATE touches SET on_screen = NULL").run();
+    await visit({ ...AD, on_screen: true });
+    await visit({ ...AD, on_screen: false });
+    expect(await seen()).toEqual([null]);
+  });
+
+  it.each([
+    ["a plain landing", PLAIN],
+    ["an ad's", AD],
+  ])("ends true where both reports arrive at once: %s", async (_, landing) => {
+    await Promise.all([false, true, false].map((on_screen) => visit({ ...landing, on_screen })));
+    expect(await seen()).toEqual([1]);
+  });
+
+  it("is each landing's and each visitor's own", async () => {
+    const later = { ...AD, gclid: "Cj0_two", landing_key: "2026-09-21T07:00:00.000Z" };
+    await visit({ ...AD, on_screen: false });
+    await visit({ ...later, on_screen: false });
+    await visit({ ...AD, on_screen: false }, OTHER_VISITOR);
+    await visit({ ...later, on_screen: true });
+
+    expect(await seen()).toEqual([0, 1, 0]);
+  });
+});
+
 describe("a page opened again with a click its visitor came by", () => {
   const GOOGLE = { landing_path: "/try", gclid: "Cj0_one", utm_source: "google", utm_medium: "cpc" };
   const META = { landing_path: "/areas/gurgaon", fbclid: "IwAR_one", utm_source: "meta", utm_medium: "paid_social" };

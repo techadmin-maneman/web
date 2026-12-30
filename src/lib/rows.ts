@@ -2854,6 +2854,7 @@ export interface Rows {
     readonly client_ip: string | null;
     readonly landing_key: string | null;
     readonly via: string | null;
+    readonly on_screen: number | null;
   };
   readonly tryon_jobs: {
     readonly id: string;

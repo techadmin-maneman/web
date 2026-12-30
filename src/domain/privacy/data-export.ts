@@ -170,7 +170,8 @@ export const EXPORT_QUERIES = {
   // (docs/decisions/0288-attribution-and-conversions.md).
   touches: `SELECT at, via, channel, mobile_e164, utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, gbraid, wbraid,
       fbclid, fbc, fbp, ctwa_clid, ad_source_id, ad_source_url, referrer, landing_path, invite_code, code_kind,
-      declared_channel, declared_by, ad_consent, ad_notice, user_agent, client_ip, visitor_id
+      declared_channel, declared_by, ad_consent, ad_notice, user_agent, client_ip, visitor_id,
+      on_screen
     FROM touches WHERE person_id = ?1 ORDER BY at`,
   attribution: `SELECT attributed_channel, last_touch_channel, settled_at, heard_from, heard_from_other, heard_from_at,
       sharing_stopped_at, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact,
