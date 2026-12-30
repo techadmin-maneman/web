@@ -70,17 +70,18 @@ function Kinds(props: {
 
 type Requests = LeaveRequests["requests"];
 
-/** How long the API takes an ask pressed again as the one already made (src/domain/dispatch/leave-requests.ts). */
+/** How long the API takes an ask since approved as the same one pressed again (src/domain/dispatch/leave-requests.ts). */
 const SAME_ASK_MS = 10 * 60_000;
 
 /**
- * Whether an ask that had no answer is on the list all the same: one with its days, kind and reason, still with ops or
- * made just before the press, which is what the API would answer the same ask with.
+ * Whether an ask that had no answer is on the list all the same: one with its days, kind and reason, still with ops, made
+ * since the press, or approved and made just before it, which the API would answer the same ask with.
  */
 function arrived(asked: Omit<Requests[number], "id" | "state" | "requested_at">, pressed: number, list: Requests) {
   return list.some(
     (each) =>
-      (each.state === "asked" || Date.parse(each.requested_at) >= pressed - SAME_ASK_MS) &&
+      (each.state === "asked" ||
+        Date.parse(each.requested_at) >= pressed - (each.state === "approved" ? SAME_ASK_MS : 0)) &&
       each.from === asked.from &&
       each.to === asked.to &&
       each.leave_type === asked.leave_type &&

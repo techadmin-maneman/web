@@ -209,13 +209,23 @@ it.each([
   { list: "holds nothing", lists: [listOf()], arrived: false },
   { list: "held one like it before the press, still with ops", lists: [listOf({})], arrived: true },
   {
-    list: "holds one like it, declined since",
-    lists: [listOf(), listOf({ state: "declined", requested_at: "2027-10-01T05:51:00.000Z" })],
+    list: "holds it, declined since",
+    lists: [listOf(), listOf({ state: "declined" })],
     arrived: true,
   },
   {
-    list: "holds one like it, declined long before",
-    lists: [listOf({ state: "declined", requested_at: "2027-10-01T05:49:00.000Z" })],
+    list: "holds one like it declined before the press",
+    lists: [listOf({ state: "declined", requested_at: "2027-10-01T05:59:00.000Z" })],
+    arrived: false,
+  },
+  {
+    list: "holds one like it approved just before",
+    lists: [listOf({ state: "approved", requested_at: "2027-10-01T05:51:00.000Z" })],
+    arrived: true,
+  },
+  {
+    list: "holds one like it approved long before",
+    lists: [listOf({ state: "approved", requested_at: "2027-10-01T05:49:00.000Z" })],
     arrived: false,
   },
   { list: "holds one for other days", lists: [listOf(), listOf({ to: "2027-10-15" })], arrived: false },

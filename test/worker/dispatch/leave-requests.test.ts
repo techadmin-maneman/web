@@ -125,9 +125,18 @@ describe("the same ask again", () => {
     expect(await asks()).toBe(1);
   });
 
-  it.each(["approved", "declined"] as const)("is the one %s for ten minutes, and a new one after", async (decision) => {
+  it("is a new one, on Tasks, at the first press after ops declined it", async () => {
     await ask(LEAVE);
-    expect((await decide(decision)).status).toBe(204);
+    expect((await decide("declined")).status).toBe(204);
+    expect(await leaveTasks()).toEqual([]);
+    await Promise.all([ask(LEAVE), ask(LEAVE)]);
+    expect(await asks()).toBe(2);
+    expect(await leaveTasks()).toHaveLength(1);
+  });
+
+  it("is the one approved for ten minutes, and a new one after", async () => {
+    await ask(LEAVE);
+    expect((await decide("approved")).status).toBe(204);
     await askedAt(after(10));
     expect(await asks()).toBe(1);
     await askedAt(new Date(after(10).getTime() + 1));
@@ -162,25 +171,30 @@ describe("the same ask again", () => {
         return state % count;
       };
       let minutes = 0;
-      const made: { note: string | null; at: number; open: boolean }[] = [];
+      const made: { note: string | null; at: number; decision: string | null }[] = [];
       const walked: string[] = [];
       for (let step = 0; step < 14; step += 1) {
-        const act = next(4);
+        const act = next(5);
         const note = [null, "A wedding", "A fever"][next(3)] ?? null;
         if (act <= 1) {
           walked.push(`ask ${String(note)} at ${String(minutes)}`);
           await Promise.all([askedAt(after(minutes), { note }), askedAt(after(minutes), { note })]);
-          const same = made.some((each) => each.note === note && (each.open || minutes - each.at <= 10));
-          if (!same) made.push({ note, at: minutes, open: true });
-        } else if (act === 2) {
-          walked.push(`decline ${String(note)}`);
+          const same = made.some(
+            (each) =>
+              each.note === note &&
+              (each.decision === null || (each.decision === "approved" && minutes - each.at <= 10)),
+          );
+          if (!same) made.push({ note, at: minutes, decision: null });
+        } else if (act <= 3) {
+          const decision = act === 2 ? "declined" : "approved";
+          walked.push(`${decision} ${String(note)}`);
           await env.DB.prepare(
-            `UPDATE leave_requests SET decision = 'declined', decided_by = 'ops', decided_at = ?2
+            `UPDATE leave_requests SET decision = ?3, decided_by = 'ops', decided_at = ?2
              WHERE note IS ?1 AND decision IS NULL`,
           )
-            .bind(note, after(minutes).toISOString())
+            .bind(note, after(minutes).toISOString(), decision)
             .run();
-          for (const each of made) if (each.note === note) each.open = false;
+          for (const each of made) if (each.note === note) each.decision ??= decision;
         } else {
           minutes += 1 + next(12);
           walked.push(`wait until ${String(minutes)}`);
@@ -189,7 +203,7 @@ describe("the same ask again", () => {
           "SELECT note, requested_at, decision FROM leave_requests ORDER BY rowid",
         ).all<{ note: string | null; requested_at: string; decision: string | null }>();
         expect(
-          results.map((row) => ({ note: row.note, at: row.requested_at, open: row.decision === null })),
+          results.map((row) => ({ note: row.note, at: row.requested_at, decision: row.decision })),
           `seed ${String(seed)}: ${walked.join(", ")}`,
         ).toEqual(made.map((each) => ({ ...each, at: after(each.at).toISOString() })));
       }
