@@ -4,7 +4,7 @@
 .actions {
   display: grid;
   /* Three to a row, and two where larger text leaves a word less than its tile. */
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 4.25), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 4), 1fr));
   gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
@@ -14,7 +14,7 @@
   flex-direction: column;
   gap: var(--sp-4);
   min-height: calc(var(--sp-64) + var(--sp-8));
-  padding-inline: var(--sp-4);
+  padding-inline: var(--sp-2);
   border-radius: var(--radius-card);
   font-size: var(--fs-15);
 }
