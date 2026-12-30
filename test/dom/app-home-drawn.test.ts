@@ -276,6 +276,30 @@ it("opens on the kept Home where every answer takes five seconds, and then draws
   expect(shown()).toBe("Since");
 });
 
+it("draws no copy from before a press on a phone still emptying it", async () => {
+  await open();
+  net.phone.isFull = true;
+  net.held.word = "Since";
+  look();
+  await pass(500);
+  expect(shown()).toBe("Since");
+  net.phone.empties = () => 1_000;
+  net.readsTake = [null];
+  void press();
+  await pass(3_000);
+  expect([shown(), session().offline]).toEqual(["Since", true]);
+});
+
+it("goes on trying past a second kept copy, and takes “No connection” off by itself", async () => {
+  await open();
+  close();
+  net.readsTake = [5_000, 5_000, 100];
+  await open(6_500);
+  expect(session().offline).toBe(true);
+  await pass(4_000);
+  expect([shown(), session().offline]).toEqual(["Home", false]);
+});
+
 it("gives the kept Home where its own answer stalls half way", async () => {
   await open();
   close();

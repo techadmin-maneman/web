@@ -30,8 +30,8 @@ interface Net {
 
   writesOut: number;
 
-  /** Whether the answer to the next person's code reaches them. */
-  code: "right" | "lost";
+  /** Whether the next person's code is right, and its answer reaches them. */
+  code: "right" | "lost" | "wrong";
 
   /** How many log outs were sent, heard or not. */
   logOutsSent: number;
@@ -133,6 +133,7 @@ export const refusal = (status: number, code: string) =>
 /** The right code: the next person's session, from half way through, whatever other writes answer. */
 async function answerCode(): Promise<Response> {
   await after(50);
+  if (net.code === "wrong") return Response.json({ verified: false, attempts_left: 2 });
   if (net.write !== "unsent") net.isIn = true;
   await after(50);
   if (net.code === "lost") throw new TypeError("no network");

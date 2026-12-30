@@ -92,6 +92,8 @@ it.each([
     await type("123456");
     if (!asked.includes("/api/auth/verify")) await submit();
     expect(asked).toContain("/api/auth/verify");
+    await answered();
+    expect(document.body.textContent).toContain(login.code.title);
   }
   expect(signedOutHere()).toBe(true);
   close();

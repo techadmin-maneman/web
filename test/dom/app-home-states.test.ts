@@ -57,6 +57,8 @@ async function everything(): Promise<void> {
   }
   await pass(15_000);
 }
+/** Named as in apps/app/src/lib/signed-out.ts. */
+const ENTRY = "mm-app-signed-out";
 const atLogin = () => document.querySelector("#sign-in") !== null;
 const nothingSent = (since: number) => {
   expect([net.homesAsked - since, net.homesKept.size]).toEqual([0, 0]);
@@ -133,8 +135,10 @@ describe.each(["taken", "lost", "failed", "refused", "denied", "unsent"] as cons
 it("sends an owed log out until the API has heard it, then no more, and stays marked", async () => {
   await openedOwing();
   net.write = "failed";
+  const before = net.logOutsSent;
   await open(20_000);
   const tried = net.logOutsSent;
+  expect(tried - before).toBe(4);
   await pass(20_000);
   expect(net.logOutsSent).toBe(tried);
   net.write = "taken";
@@ -147,6 +151,79 @@ it("sends an owed log out until the API has heard it, then no more, and stays ma
   expect([net.logOutsSent - tried, atLogin()]).toEqual([1, true]);
 });
 
+it("logs out to the first page, and opens a marked phone with no copy left on it", async () => {
+  await open();
+  window.history.replaceState(null, "", "/profile");
+  session().logOut();
+  expect(window.location.pathname).toBe("/");
+  close();
+  await open();
+  net.homesKept.set("/api/me", Response.json({}));
+  close();
+  await open();
+  expect([atLogin(), net.homesKept.size]).toEqual([true, 0]);
+});
+
+it("keeps the next person in where the browser has no locks, and a log out is heard after their code", async () => {
+  Reflect.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  await open();
+  net.writeTakes = 5_000;
+  session().logOut();
+  await pass(200);
+  signIn();
+  await pass(8_000);
+  expect([shown(), signedOutHere()]).toEqual(["Home", false]);
+});
+
+it("has a code wait for the one log out on its way, not for each tried since", async () => {
+  await open();
+  [net.write, net.writeTakes] = ["refused", 4_000];
+  session().logOut();
+  await pass(100);
+  EVENTS.online?.();
+  EVENTS.online?.();
+  await pass(100);
+  signIn();
+  await pass(5_000);
+  expect([shown(), net.logOutsSent]).toEqual(["Home", 1]);
+});
+
+it("opens for the person who signed in on a phone with no room left for the entry", async () => {
+  localStorage.setItem(ENTRY, "1");
+  await open();
+  const isFull = () => {
+    throw new DOMException("no room", "QuotaExceededError");
+  };
+  Object.assign(localStorage, { setItem: isFull });
+  signIn();
+  await pass(500);
+  expect(shown()).toBe("Home");
+  close();
+  await open();
+  expect(shown()).toBe("Home");
+});
+
+it("stops one log out’s tries at a sign in, though the same phone is signed out again", async () => {
+  await open();
+  net.write = "refused";
+  session().logOut();
+  await pass(500);
+  signIn();
+  await pass(400);
+  expect([shown(), net.logOutsSent]).toEqual(["Home", 1]);
+  session().logOut();
+  await pass(20_000);
+  expect(net.logOutsSent).toBe(5);
+});
+
+it("has nobody in once signed out, though the browser clears the mark", async () => {
+  await open();
+  expect(api.sessionNow()).not.toBeNull();
+  session().logOut();
+  localStorage.removeItem(ENTRY);
+  expect(api.sessionNow()).toBeNull();
+});
+
 it("goes in with a right code though another window, asleep, holds the lock", async () => {
   await openedOwing();
   await open();
@@ -156,6 +233,40 @@ it("goes in with a right code though another window, asleep, holds the lock", as
   expect(atLogin()).toBe(true);
   await pass(2_000);
   expect(shown()).toBe("Home");
+});
+
+it.each(["this window", "another"])("sends a code once the log out on its way from %s has ended", async (from) => {
+  await open();
+  const first = session();
+  if (from === "another") await openBeside();
+  [net.write, net.writeTakes] = ["taken", 5_000];
+  first.logOut();
+  says("storage")();
+  await pass(200);
+  act(() => {
+    [...document.querySelectorAll<HTMLElement>("#sign-in")].at(-1)?.click();
+  });
+  await pass(4_000);
+  expect([shown(), signedOutHere()]).toEqual([null, true]);
+  await pass(2_000);
+  // Sent beside it, the code's session would be the one the log out ends.
+  expect([shown(), net.isIn, signedOutHere()]).toEqual(["Home", true, false]);
+});
+
+it.each(["one window", "two"])("still owes the log out after a wrong code, in %s", async (windows) => {
+  await openedOwing();
+  net.write = "refused";
+  await open(20_000);
+  if (windows === "two") await openBeside(20_000);
+  net.code = "wrong";
+  signIn();
+  await pass(500);
+  expect([shown(), signedOutHere(), net.isIn]).toEqual([null, true, true]);
+  net.write = "taken";
+  const since = net.logOutsSent;
+  EVENTS.online?.();
+  await pass(15_000);
+  expect([net.logOutsSent - since, net.isIn, signedOutHere()]).toEqual([1, false, true]);
 });
 
 it("ends the session of a code whose answer was lost", async () => {
@@ -187,7 +298,7 @@ it("signs out and in on a phone that keeps no mark", async () => {
 });
 
 it("opens on the login on a mark an earlier release left, and owes nothing", async () => {
-  localStorage.setItem("mm-app-signed-out", "1");
+  localStorage.setItem(ENTRY, "1");
   await open();
   await pass(12_000);
   expect([atLogin(), net.homesAsked, net.logOutsSent]).toEqual([true, 0, 0]);
@@ -324,9 +435,16 @@ it("shows the login on the next person’s own session’s end", async () => {
   signIn();
   await pass(500);
   net.isIn = false;
+  const since = net.homesAsked;
   session().refresh();
   await pass(500);
-  expect([atLogin(), signedOutHere(), net.homesKept.size]).toEqual([true, true, 0]);
+  expect([atLogin(), signedOutHere(), net.homesKept.size, net.homesAsked - since]).toEqual([true, true, 0, 1]);
+});
+
+it("marks the phone as it opens on a session that is over", async () => {
+  net.isIn = false;
+  await open();
+  expect([atLogin(), signedOutHere(), net.logOutsSent]).toEqual([true, true, 0]);
 });
 
 describe("two windows", () => {
@@ -356,8 +474,10 @@ describe("two windows", () => {
   ])("shows the login in the other by $by, and reads no Home there", async ({ learns }) => {
     await signedOutInOne("unsent");
     const since = net.homesAsked;
+    window.history.replaceState(null, "", "/profile");
     learns();
     await pass(300);
+    expect(window.location.pathname).toBe("/");
     expect([heads(), logins()]).toEqual([0, 2]);
     nothingSent(since);
   });
@@ -379,6 +499,46 @@ describe("two windows", () => {
       expect([atLogin(), seen.drawn]).toEqual([true, []]);
     },
   );
+
+  it("opens anew in the one that slept, though the last one had signed in on this phone too", async () => {
+    await open();
+    session().logOut();
+    await pass(300);
+    signIn();
+    await pass(500);
+    const first = session();
+    await openBeside();
+    first.logOut();
+    await pass(300);
+    net.held.word = "Next";
+    signIn();
+    await pass(1_000);
+    EVENTS.shown?.();
+    await pass(1_000);
+    expect([...document.querySelectorAll("h1")].map((each) => each.textContent)).toEqual(["Next", "Next"]);
+  });
+
+  it("takes for old an answer that comes once the other has signed out", async () => {
+    await open();
+    const first = session();
+    await openBeside();
+    net.readsTake = [2_000];
+    const asked = api.api.me();
+    await pass(100);
+    first.logOut();
+    await pass(3_000);
+    expect(await asked).toMatchObject({ ok: true, isOld: true });
+  });
+
+  it("does not open on an answer that comes once the other has signed out", async () => {
+    await open();
+    const first = session();
+    net.readsTake = [2_000];
+    await openBeside(200);
+    first.logOut();
+    await pass(4_000);
+    expect([heads(), logins()]).toEqual([0, 2]);
+  });
 
   it("opens anew on the next person’s Home in the one that slept meanwhile, with none of the last one’s lists", async () => {
     await signedOutInOne();
