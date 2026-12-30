@@ -27,7 +27,6 @@
 
 .who {
   margin: var(--sp-2) 0 0;
-  color: var(--ui-text-soft);
 }
 
 /* Its cards, and signing out beneath them. */
@@ -41,7 +40,6 @@
 .quiet,
 .failed {
   margin: var(--sp-8) 0 0;
-  color: var(--ui-text-soft);
 }
 
 .lines {
@@ -56,7 +54,6 @@
   justify-content: space-between;
   padding: var(--sp-12) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
-  color: var(--ui-text);
 }
 
 .line:last-child {
@@ -67,12 +64,12 @@
 /* Its value drops beneath it where larger text leaves the name too little. */
 .line dt {
   flex: 1 1 calc(var(--fs-16) * 6);
-  color: var(--ui-text-soft);
 }
 
 .line dd {
   margin: 0;
   max-width: 100%;
+  color: var(--ui-text);
   font-weight: var(--weight-semibold);
   margin-left: auto;
   text-align: end;
