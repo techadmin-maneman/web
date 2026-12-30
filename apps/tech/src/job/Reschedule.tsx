@@ -11,6 +11,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { api, type Job } from "../api.ts";
 import { reference, reschedule as copy } from "../content.ts";
+import { type OnSheet, useHolds } from "../lib/still.ts";
 import { stamp } from "../lib/when.ts";
 import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -100,10 +101,11 @@ function RescheduleSheet(props: {
  * The way to ask, on a visit not yet closed; or, once asked, when and why, as the card last said or as just sent. An ask
  * refused once its sheet was left says why beneath the way to ask again.
  */
-export function Reschedule({ job }: { readonly job: Job }) {
+export function Reschedule({ job, onSheet }: { readonly job: Job; readonly onSheet: OnSheet }) {
   const onCard = job.reschedule_asked;
   const [sent, setSent] = useState<Asked | null>(null);
   const [open, setOpen] = useState(false);
+  useHolds(open, onSheet);
   const [reason, setReason] = useState<Reason | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();

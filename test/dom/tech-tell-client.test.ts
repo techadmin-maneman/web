@@ -55,7 +55,7 @@ afterEach(() => {
 
 const draw = (job: Job) => {
   act(() => {
-    root.render(createElement(TellClient, { job }));
+    root.render(createElement(TellClient, { job, onSheet: () => undefined }));
   });
 };
 

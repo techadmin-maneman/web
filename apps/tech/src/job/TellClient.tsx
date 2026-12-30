@@ -14,6 +14,7 @@ import { firstNameOf } from "@rules/lib/names.ts";
 import type { Job } from "../api.ts";
 import { job as copy } from "../content.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
+import { type OnSheet, useHolds } from "../lib/still.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { queue, type Queued, replay } from "../store/outbox.ts";
@@ -112,8 +113,9 @@ export function MessageSheet({
 }
 
 /** Navigate, Call and Message, each a tile; Message opens the sheet of words to send, and says what went. */
-export function TellClient({ job }: { job: Job }) {
+export function TellClient({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
   const [open, setOpen] = useState(false);
+  useHolds(open, onSheet);
   const [sent, setSent] = useState<Sent>({});
   const client = job.client;
   const who = client === null ? null : firstNameOf(client.name);

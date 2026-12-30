@@ -48,6 +48,21 @@ describe("a page beneath a Safety sheet", () => {
     page.unmount();
   });
 
+  it("stands still beneath a sheet of its own, and until a Safety sheet over that one has closed too", () => {
+    const page = renderHook(({ now, own }: { now: string; own: boolean }) => useStill(now, "unread", own), {
+      now: "at the door",
+      own: false,
+    });
+    page.rerender({ now: "closed", own: true });
+    expect(page.current()).toBe("at the door");
+    const close = openSheet();
+    page.rerender({ now: "gone", own: false });
+    expect(page.current()).toBe("at the door");
+    close();
+    expect(page.current()).toBe("gone");
+    page.unmount();
+  });
+
   it("stands until the last of two sheets closes", () => {
     const page = draw("two jobs");
     const [first, second] = [openSheet(), openSheet()];
