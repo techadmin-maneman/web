@@ -13,6 +13,8 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import type { ChoiceRule, NumberRule, OpsSetting, SettingValue } from "../api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import { clockText } from "../lib/written.ts";
@@ -146,6 +148,7 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
       if (why === null) {
         setKey("");
         setText("");
+        say({ words: SAID.added });
       }
     });
   return (

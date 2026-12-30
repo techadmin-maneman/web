@@ -11,7 +11,7 @@ import { OpsButtonLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
 import { refusal } from "./refusal.ts";
@@ -109,9 +109,10 @@ export function SwitchOn({
       await onSwitchedOn();
     });
 
+  const isTaken = failed === technicians.errors.number_in_use_now;
   return (
     <>
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
+      <RefusedPress row={technician.name} said={failed} again={isTaken ? undefined : () => void send()} />
       <div className={styles.actions}>
         <Button
           variant="secondary"

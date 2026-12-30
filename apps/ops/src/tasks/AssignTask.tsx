@@ -9,6 +9,8 @@ import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
@@ -47,8 +49,12 @@ export function AssignTask({
     once(async () => {
       setFailed(null);
       const answer = await tasksApi.setTaskOwner(group, task.id, chosen === "" ? null : chosen);
-      if (answer.ok) onOwner(answer.body.owner);
-      else setFailed(answer);
+      if (!answer.ok) {
+        setFailed(answer);
+        return;
+      }
+      onOwner(answer.body.owner);
+      say({ words: SAID.saved });
     });
   return (
     <Drawer title={copy.title} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>

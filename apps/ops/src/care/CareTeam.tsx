@@ -181,6 +181,12 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
 function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
   const { busy, failure, send } = useSend(props.onDone);
   const since = props.me.on_shift_since;
+  /** On or off, as last pressed: Try again sends that, whatever the list has come to say since. */
+  const [asked, setAsked] = useState(false);
+  const press = (isOn: boolean) => {
+    setAsked(isOn);
+    void send(() => careApi.setOnShift(isOn));
+  };
   return (
     <div className={styles.tools}>
       <Note>{since === null ? copy.you.off : copy.you.on(clockOf(since))}</Note>
@@ -189,12 +195,20 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
         size="small"
         icon={since === null ? VERBS.switchOn : VERBS.switchOff}
         busy={busy}
-        onClick={() => void send(() => careApi.setOnShift(since === null))}
+        onClick={() => {
+          press(since === null);
+        }}
       >
         {since === null ? copy.goOn : copy.goOff}
       </Button>
       <PhoneAlerts />
-      <Refused failed={failure} errors={copy.errors} />
+      <RefusedPress
+        row={props.me.name ?? props.me.email}
+        said={failure === null ? null : errorText(copy.errors, failure)}
+        again={() => {
+          press(asked);
+        }}
+      />
     </div>
   );
 }
@@ -207,6 +221,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   const missing = useMissing({ to: to === "" ? "" : null });
   const { busy, failure, send } = useSend(() => {
     setAsking(false);
+    say({ words: SAID.saved });
     void props.onDone();
   });
   if (!asking) {

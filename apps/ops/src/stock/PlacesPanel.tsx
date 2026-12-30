@@ -1,7 +1,7 @@
 // Stock · Places (docs/decisions/0155-the-stock-place-tree.md): where stock is kept, a tree under the warehouse, for
 // national managers. A hub is added for a zone and a stockroom for a city. A place's row opens its record, where its
-// name and the place above change where they read (ADR 0212), and it closes once empty with nothing open under it. A
-// technician's kit comes with them and is only moved. The closed ones are folded apart beneath.
+// name and the place above change where they read (ADR 0212), and it closes once empty with nothing open under it, with
+// Undo. A technician's kit comes with them and is only moved. The closed ones are folded apart beneath.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -12,15 +12,15 @@ import { SAID } from "@maneman/ui/words";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
-import { type Stock, type StockPlaceChange } from "../api.ts";
+import { api, type Stock, type StockPlaceChange } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
+import { TakeOff } from "../lib/take-off.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { keptIn, type Place } from "./kept-stock.ts";
 import { areaOf, focusRow, PlaceRows } from "./PlaceList.tsx";
@@ -153,7 +153,13 @@ function AddPlace({
   );
 }
 
-/** Closing a hub or a stockroom, asked once; opening one again on one press. */
+/** Closes a place; a refusal names one field, the last: what is to arrive there, or else that it is not empty. */
+async function close(id: string) {
+  const answer = await stockApi.changeStockPlace(id, { active: false });
+  return answer.ok ? answer : { ...answer, fields: answer.fields.slice(-1) };
+}
+
+/** Closing a hub or a stockroom, or opening one again, on one press. */
 function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock) => void }) {
   const { place } = props;
   const [busy, once] = useOneAtATime();
@@ -168,22 +174,25 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
         return;
       }
       props.onChanged(answer.body);
+      say({ words: SAID.saved });
     });
   return (
     <div className={form.recordFoot}>
       {place.active ? (
-        <DeleteAction
-          icon={VERBS.retire}
-          name={props.name}
-          tone="danger"
-          words={copy.closing}
-          send={() => stockApi.changeStockPlace(place.id, { active: false })}
-          refusal={(code, fields) => {
-            if (fields.includes("awaited")) return copy.closing.awaited;
-            return fields.includes("in_transit") ? copy.closing.in_transit : errorText(copy.errors, { code, fields });
+        <TakeOff
+          {...{ icon: VERBS.retire, label: copy.closing.label(props.name) }}
+          errors={{ ...copy.errors, awaited: copy.closing.awaited, in_transit: copy.closing.in_transit }}
+          removal={{
+            ...{ name: props.name, says: copy.closed, send: () => close(place.id) },
+            took: ({ undo }) => undo,
+            putBack: (active) => stockApi.changeStockPlace(place.id, { active }),
+            read: api.stock,
+            isOn: (now) => now.places.some((each) => each.id === place.id && each.active),
+            shows: props.onChanged,
           }}
-          onDeleted={props.onChanged}
-        />
+        >
+          {copy.closing.open}
+        </TakeOff>
       ) : (
         <Button icon={VERBS.restore} variant="secondary" size="small" busy={busy} onClick={() => void reopen()}>
           {copy.change.open}
@@ -317,7 +326,14 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
             });
           }}
         >
-          <PlaceRecord stock={stock} place={place} onChanged={onChanged} />
+          <PlaceRecord
+            {...{ stock, place }}
+            onChanged={(next) => {
+              // One closed leaves the list, and its record with it, which an Undo does not open again.
+              if (!next.places.some((each) => each.id === place.id)) setOpen(null);
+              onChanged(next);
+            }}
+          />
         </Drawer>
       )}
     </>

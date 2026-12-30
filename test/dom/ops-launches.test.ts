@@ -8,7 +8,7 @@ import type { PincodeLaunch, ServedPincode } from "../../apps/ops/src/api.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
 import { LaunchList } from "../../apps/ops/src/areas/Launches.tsx";
 import { ChosenPincodes } from "../../apps/ops/src/areas/Chosen.tsx";
-import { review } from "../../apps/ops/src/content.ts";
+import { review, states } from "../../apps/ops/src/content.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -54,7 +54,7 @@ const LAUNCH: PincodeLaunch = {
 let page: HTMLDivElement;
 let root: Root;
 let sent: { path: string; body: unknown }[];
-let listed: PincodeLaunch[];
+let listed: PincodeLaunch[] | null;
 
 const button = (text: string) =>
   [...page.querySelectorAll("button")].find((each) => each.textContent.trim() === text) ?? null;
@@ -82,9 +82,15 @@ beforeEach(() => {
       if (path === "/api/pincode-launches" && init?.method === "POST") {
         return Promise.resolve(Response.json(LAUNCH, { status: 201 }));
       }
-      if (path === "/api/pincode-launches") return Promise.resolve(Response.json({ launches: listed }));
-      if (path.endsWith("/cancel"))
-        return Promise.resolve(Response.json({ ...LAUNCH, state: "cancelled", cancelled_at: LAUNCH.created_at }));
+      if (path === "/api/pincode-launches") {
+        if (listed !== null) return Promise.resolve(Response.json({ launches: listed }));
+        return Promise.resolve(Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }));
+      }
+      if (path.endsWith("/cancel")) {
+        const cancelled = { ...LAUNCH, state: "cancelled" as const, cancelled_at: LAUNCH.created_at };
+        listed = [cancelled];
+        return Promise.resolve(Response.json(cancelled));
+      }
       if (path === "/api/pincode-launches/readiness") {
         return Promise.resolve(
           Response.json({
@@ -139,6 +145,21 @@ describe("the launches", () => {
     expect(page.textContent).toContain(areas.launches.cancelCheck("Mumbai", shortDate(LAUNCH.go_live_on)));
     await press(button(review.send));
     expect(sent.map((each) => each.path)).toEqual([`/api/pincode-launches/${LAUNCH.id}/cancel`]);
+    expect(page.textContent).toContain(areas.launches.states.cancelled);
+    expect(page.textContent).not.toContain(areas.launches.states.scheduled);
+  });
+
+  it("says there are none only once it has read that there are", async () => {
+    listed = null;
+    act(() => {
+      root.render(createElement(LaunchList));
+    });
+    expect(page.textContent).not.toContain(areas.launches.none);
+    await answered();
+    expect(page.textContent).not.toContain(areas.launches.none);
+    listed = [];
+    await press(button(states.retry));
+    expect(page.textContent).toContain(areas.launches.none);
   });
 });
 

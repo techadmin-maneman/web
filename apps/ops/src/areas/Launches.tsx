@@ -27,6 +27,7 @@ import { ActionBar } from "@maneman/ui/ActionBar";
 import { Refusal } from "@maneman/ui/Refusal";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { useSaid } from "../lib/said.ts";
 import { stockPath } from "../route.ts";
 import { OffCities } from "./off-cities.tsx";
@@ -87,7 +88,7 @@ function LaunchRow({ launch, onCancel }: { launch: PincodeLaunch; onCancel: (() 
 
 /** Every launch, those scheduled first; one scheduled cancelled once asked. */
 export function LaunchList() {
-  const [loaded] = useLoad(areasApi.launches);
+  const [loaded, retry, , reread] = useLoad(areasApi.launches);
   const mayCancel = useAccess().mayCall("POST /api/pincode-launches/{id}/cancel");
   const [asking, setAsking] = useState<PincodeLaunch | null>(null);
   const [busy, once] = useOneAtATime();
@@ -105,11 +106,13 @@ export function LaunchList() {
       }
       setAsking(null);
       say(copy.cancelled);
+      await reread();
     });
 
   return (
     <AreaSection id="area-launches" title={copy.title}>
-      {launches.length === 0 && <EmptyState look="panel" line={copy.none} />}
+      {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      {loaded.state === "loaded" && launches.length === 0 && <EmptyState look="panel" line={copy.none} />}
       {asking !== null && (
         <CheckPanel
           question={copy.cancelCheck(asking.city, plainDay(asking.go_live_on))}

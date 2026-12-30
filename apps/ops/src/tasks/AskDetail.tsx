@@ -91,7 +91,7 @@ function Says({ says }: Pick<CallAsk, "says">) {
 
 const LET_GO: AskStands = { outcome: "let_go", decided_by: null };
 
-interface Props extends Omit<AskStepProps, "inDrawer" | "onRefused"> {
+interface Props extends Omit<AskStepProps, "inDrawer" | "lateBeneath"> {
   readonly facts: Facts;
   /** The facts any task has, with these between its client and whose it is. */
   readonly draw: (between: readonly Fact[]) => ReactNode;

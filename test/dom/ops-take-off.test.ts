@@ -1,28 +1,35 @@
-// The six removals that answer what they took (apps/ops/src/lib/take-off.tsx;
+// The removals that answer what they took (apps/ops/src/lib/take-off.tsx;
 // docs/decisions/0478-what-is-taken-off-is-put-back.md, item 8): each goes with one press, its Undo sends back just what the
 // answer gave, and nothing is said to be off while the list shows it on. Every name and number is made up.
 
 import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { putBack, saveFresh, type Partners } from "../../apps/ops/src/api.ts";
+import { putBack, saveFresh, type Partners, type Stock } from "../../apps/ops/src/api.ts";
 import { CityPrices } from "../../apps/ops/src/cities/CityPrices.tsx";
 import type { Cities } from "../../apps/ops/src/cities/types.ts";
+import { FoundUs } from "../../apps/ops/src/clients/FoundUs.tsx";
 import { cities as citiesCopy } from "../../apps/ops/src/content/cities.ts";
-import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
+import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
+import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { partners as partnersCopy } from "../../apps/ops/src/content/partners.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
+import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { HairSystems } from "../../apps/ops/src/packages/HairSystems.tsx";
 import { PackageFoot } from "../../apps/ops/src/packages/PackageFoot.tsx";
 import type { Packages } from "../../apps/ops/src/packages/packages-api.ts";
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import { PartnerRecord } from "../../apps/ops/src/referrals/PartnerRecord.tsx";
+import { PlacesPanel } from "../../apps/ops/src/stock/PlacesPanel.tsx";
 import type { Suppliers } from "../../apps/ops/src/suppliers/suppliers-api.ts";
+import { SupplierItems } from "../../apps/ops/src/suppliers/SupplierItems.tsx";
 import { SupplierRecord } from "../../apps/ops/src/suppliers/SupplierRecord.tsx";
 import { PACKAGES, PRICE_ROWS } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
+import { ROOM, withRoom } from "../../e2e/ops/stock-fixtures.ts";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { SAID } from "../../packages/ui/words.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 import { contractChecked, olderApi } from "./contract-fetch.ts";
@@ -65,6 +72,10 @@ const partners = (isOn: boolean): Partners => ({
   ],
   limits: { max_visits: 12, min_days: 30, max_days: 1095, max_commission: 5_000_000 },
 });
+const ITEM = {
+  ...{ consumable_code: "solvent", their_code: "SV-500", unit_price: 1250, gst_percent: 0, pack_size: 12 },
+  ...{ minimum_order: 24, lead_time_days: 21 },
+};
 const suppliers = (now: {
   readonly retired_at: string | null;
   readonly items: Suppliers["suppliers"][0]["items"];
@@ -96,12 +107,41 @@ const cities = (isOn: boolean): Cities => ({
   today: TODAY,
 });
 
+const LINK = "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21";
+const NEVER = {
+  ...{ heard_from: null, heard_from_other: null, heard_from_at: null, sharing_stopped_at: null, became_lead_at: null },
+  ...{ first_reply_at: null, qualified_at: null, attended_at: null, fitted_at: null, lost_reason: null },
+  ...{ lost_reason_label: null, lost_objection: null, lost_at: null, last_touch_channel: null, last_touch: null },
+};
+const found = (isOn: boolean) => ({
+  ...NEVER,
+  ...{ attributed_channel: null, first_touch: null, touches: 0 },
+  tag: isOn
+    ? { link_id: LINK, link_name: "Palm Court", channel: "society", by: "asha@maneman.test", at: AT, reached_at: AT }
+    : null,
+});
+const linksToTag = {
+  links: [
+    { id: LINK, name: "Palm Court", kind: "society", code: "PC2345", city: null, created_at: AT, retired_at: null },
+  ],
+};
+
+/** Stock with the room, which leaves the list as it closes. */
+const stockWith = (isOn: boolean): Stock => ({
+  ...withRoom,
+  places: withRoom.places.filter(({ id }) => isOn || id !== ROOM),
+});
+const ROOM_NAME = "Gurgaon stockroom";
+
+/** Gives the page its list, as its own read after an Undo does. */
+let readsAgain: (next: unknown) => void = nothing;
 /** A page that keeps the list it was last given, as each screen's own load does. */
 function Page<List>(props: {
   readonly first: List;
   readonly draw: (now: List, set: (next: List) => void) => ReactElement;
 }) {
   const [now, setNow] = useState(props.first);
+  readsAgain = setNow as (next: unknown) => void;
   return props.draw(now, setNow);
 }
 const page = <List>(first: List, draw: (now: List, set: (next: List) => void) => ReactElement) =>
@@ -116,23 +156,47 @@ interface Case {
   readonly named: string;
   readonly list: string;
   readonly listed: (isOn: boolean) => unknown;
+  /** What else it reads, by path. */
+  readonly reads?: Readonly<Record<string, unknown>>;
   readonly off: string;
   /** What the removal answers but for what it took, and that. */
   readonly answers: unknown;
   readonly took: Readonly<Record<string, unknown>>;
   readonly back: string;
   readonly sends: unknown;
+  /** Null for no body. */
   readonly backAnswers: unknown;
   /** 200 where none is given. */
   readonly backStatus?: number;
+  /** How an Undo that comes too late is refused, where not as changed since. */
+  readonly late?: readonly [code: string, status: number];
 }
 
 const DAY = { from: "2027-09-22", was: null };
 const CITY_PRICE = { ...PRICE, item: "service" as const, before: "2027-01-01" };
-const supplierPage = { retired_at: null, items: [] };
+const supplierPage = { retired_at: null, items: [ITEM] };
 const spec = packagesCopy.hairSystems.spec(PATCH);
 
 const CASES: readonly Case[] = [
+  {
+    what: "a stock place",
+    draws: () => page(stockWith(true), (now, onChanged) => createElement(PlacesPanel, { stock: now, onChanged })),
+    ...{ opens: stockPlaces.open(ROOM_NAME), press: stockPlaces.closing.label(ROOM_NAME) },
+    ...{ says: stockPlaces.closed, named: ROOM_NAME, list: "/api/stock", listed: stockWith },
+    ...{ off: `/api/stock/places/${ROOM}`, answers: stockWith(false), took: { undo: true } },
+    ...{ back: `/api/stock/places/${ROOM}`, sends: { active: true }, backAnswers: stockWith(true) },
+    late: ["invalid_request", 400],
+  },
+  {
+    what: "a client's link tag",
+    draws: () => createElement(FoundUs, { clientId: ID, name: "Rohit Malhotra" }),
+    ...{ opens: foundUs.tagging.again, press: foundUs.tagging.removing.label("Rohit Malhotra") },
+    ...{ says: SAID.removed, named: "Rohit Malhotra", list: `/api/clients/${ID}/attribution`, listed: found },
+    reads: { [`/api/clients/${ID}/link-tag/links`]: linksToTag },
+    ...{ off: `/api/clients/${ID}/link-tag/take-off`, answers: {} },
+    ...{ took: { undo: { link_id: LINK, taken_off: true } }, back: `/api/clients/${ID}/link-tag` },
+    ...{ sends: { link_id: LINK, taken_off: true }, backAnswers: null },
+  },
   {
     what: "a hair patch",
     draws: () =>
@@ -204,6 +268,24 @@ const CASES: readonly Case[] = [
     backAnswers: suppliers(supplierPage),
   },
   {
+    what: "a supplier's item",
+    draws: () =>
+      page(suppliers(supplierPage), (now, set) => {
+        const [supplier] = now.suppliers;
+        if (supplier === undefined) throw new Error("none");
+        const onSaved = set as (next: Suppliers) => void;
+        return createElement(SupplierItems, { suppliers: now, supplier, onSaved });
+      }),
+    opens: "Solvent (500 ml)",
+    press: settings.suppliers.item.removing.label("Solvent (500 ml)"),
+    ...{ says: SAID.removed, named: "Solvent (500 ml)", list: "/api/suppliers" },
+    listed: (isOn) => suppliers({ retired_at: null, items: isOn ? [ITEM] : [] }),
+    ...{ off: `/api/suppliers/${ID}/items/solvent/remove`, answers: suppliers({ retired_at: null, items: [] }) },
+    took: { undo_item: { ...ITEM, priced_for: { sku: "bottle", sku_size: 500, currency: "USD" } } },
+    ...{ back: `/api/suppliers/${ID}/items`, backAnswers: suppliers(supplierPage) },
+    sends: { ...ITEM, priced_for: { sku: "bottle", sku_size: 500, currency: "USD" } },
+  },
+  {
     what: "a price to come",
     draws: () =>
       createElement(PriceRow, {
@@ -246,14 +328,20 @@ const lost = () => Promise.reject(new TypeError("offline"));
 const taken = (each: Case) => reply({ ...(each.answers as object), ...each.took });
 
 function api(each: Case, path: string, init: RequestInit): Response | Promise<Response> | undefined {
-  if ((init.method ?? "GET") === "GET") return path === each.list ? (lists?.() ?? reply(each.listed(isOn))) : undefined;
+  if ((init.method ?? "GET") === "GET") {
+    const also = each.reads?.[path];
+    if (also !== undefined) return reply(also);
+    return path === each.list ? (lists?.() ?? reply(each.listed(isOn))) : undefined;
+  }
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
   sent.push({ path, body, key: new Headers(init.headers).get("Idempotency-Key") });
   const answer = next.shift();
   if (answer !== undefined) return answer();
-  if (path === each.back && (each.back !== each.off || body?.paused === false)) {
+  if (path === each.back && (each.back !== each.off || body?.paused === false || body?.active === true)) {
     isOn = true;
-    return Response.json(each.backAnswers, { status: each.backStatus ?? 200 });
+    return each.backAnswers === null
+      ? reply(null)
+      : Response.json(each.backAnswers, { status: each.backStatus ?? 200 });
   }
   if (path !== each.off) return undefined;
   isOn = false;
@@ -318,7 +406,7 @@ describe.each(CASES)("$what taken off", (each) => {
     next = [
       () => {
         isOn = false;
-        return olderApi(each.what === "a city's price" ? reply(null) : reply(each.answers));
+        return olderApi(reply(Object.keys(each.answers as object).length === 0 ? null : each.answers));
       },
     ];
     await press(each.press);
@@ -329,7 +417,7 @@ describe.each(CASES)("$what taken off", (each) => {
   it("that can't be put back now is said by its name", async () => {
     await draw(each);
     await press(each.press);
-    next = [() => no("not_changeable", 409)];
+    next = [() => no(...(each.late ?? (["not_changeable", 409] as const)))];
     await press(SAID.undo);
     expect(said()).toContain(plain(PUT_BACK.not_changeable));
     expect(said()).toContain(plain(each.named));
@@ -400,4 +488,72 @@ it("a package a colleague had retired from another day is said by that day", asy
   await press(each.press);
   expect(said()).toContain(plain(packagesCopy.status.retiring("Fri 1 Oct")));
   expect(button(SAID.undo)).toBeUndefined();
+});
+
+it("a tag a colleague had taken off already is said, though its drawer has gone, with no Undo", async () => {
+  const each = caseOf("a client's link tag");
+  const refresh = vi.fn<(said: string | null) => void>();
+  await draw({ ...each, draws: () => createElement(PageRefresh.Provider, { value: refresh }, each.draws()) });
+  isOn = false;
+  next = [() => no("not_found", 404)];
+  await press(each.press);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(plain(refresh.mock.calls[0]?.[0] ?? "")).toBe(plain(`Rohit Malhotra: ${foundUs.errors.not_found}`));
+  expect(button(SAID.undo)).toBeUndefined();
+  expect(button(foundUs.tagging.open)).toBeDefined();
+});
+
+it("a tag's drawer goes with it, and stays where the tag was refused", async () => {
+  const each = caseOf("a client's link tag");
+  await draw(each);
+  next = [() => no("internal_error", 500)];
+  await press(each.press);
+  expect(document.querySelector("dialog")).not.toBeNull();
+  expect(said()).toContain("Rohit Malhotra");
+  await press(each.press);
+  expect(document.querySelector("dialog")).toBeNull();
+  await press(SAID.undo);
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+it.each([
+  [["active"], stockPlaces.errors.active],
+  [["active", "awaited"], stockPlaces.closing.awaited],
+  [["active", "in_transit"], stockPlaces.closing.in_transit],
+])("a place refused by %j says so by its name, with no second try", async (fields, words) => {
+  const each = caseOf("a stock place");
+  await draw(each);
+  next = [() => Response.json({ error: { code: "invalid_request", request_id: "r", fields } }, { status: 400 })];
+  await press(each.press);
+  expect(said()).toContain(plain(`${ROOM_NAME}: ${words}`));
+  expect(button(SAID.again)).toBeUndefined();
+  expect(button(each.press)).toBeDefined();
+});
+
+it("a place's record goes as it closes, which Undo does not open again; under a closed one it stays off", async () => {
+  const each = caseOf("a stock place");
+  await draw(each);
+  await press(each.press);
+  expect(document.querySelector("dialog")).toBeNull();
+  next = [() => no("invalid_request", 400)];
+  await press(SAID.undo);
+  expect(said()).toContain(plain(`${ROOM_NAME}: ${PUT_BACK.invalid_request}`));
+  expect(button(SAID.again)).toBeUndefined();
+  act(() => {
+    readsAgain(stockWith(true));
+  });
+  expect(button(stockPlaces.open(ROOM_NAME))).toBeDefined();
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+it("a supplier's item leaves with its drawer, which Undo does not open again", async () => {
+  await draw(caseOf("a supplier's item"));
+  await press(caseOf("a supplier's item").press);
+  expect(document.querySelector("dialog")).toBeNull();
+  await press(SAID.undo);
+  act(() => {
+    readsAgain(suppliers(supplierPage));
+  });
+  expect(button("Solvent (500 ml)")).toBeDefined();
+  expect(document.querySelector("dialog")).toBeNull();
 });

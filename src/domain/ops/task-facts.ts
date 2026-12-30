@@ -15,6 +15,7 @@ import { offeredWindow } from "../../policy/next-visit.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import type { SlotSchedule } from "../booking/slot-times.ts";
 import type { HrLeaveType } from "../../providers/hr/index.ts";
+import type { WhyNotTold } from "../../lib/asked-not.ts";
 
 /** A visit's start, an instant. */
 type Instant = string;
@@ -53,7 +54,11 @@ export type TaskFacts =
     }
   | { readonly group: "city_matter"; readonly note: string | null }
   | { readonly group: "remedy_approval"; readonly visits: number; readonly reason: string }
-  | { readonly group: "untold_move"; readonly starts_at: Instant; readonly reason: "no_consent" | "not_sent" }
+  | ({
+      readonly group: "untold_move";
+      readonly starts_at: Instant;
+      readonly reason: "no_consent" | "not_sent";
+    } & WhyNotTold)
   | { readonly group: "move_unanswered"; readonly date: Day; readonly window: BookingWindow; readonly ran_out: boolean }
   | {
       readonly group: "consultation_request";

@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
@@ -114,7 +114,7 @@ function PlanView({
   );
 }
 
-/** Drafts the plan again from the latest forecast; what is refused is said beneath the page's switch. */
+/** Drafts the plan again from the latest forecast; what is refused is said at the window's foot. */
 function useDraftAgain(onPlan: (plan: Plan, said: string) => void) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -189,7 +189,7 @@ function SupplyPlanLoaded(props: {
           onChange={setView}
         />
       </Toolbar>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
+      {failure !== null && <RefusedPress row={copy.title} said={errorText(copy.errors, failure)} again={draft} />}
       {view === "plan" && loaded.state === "loading" && <PanelLoading />}
       {view === "plan" && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {view === "plan" && plan !== null && <PlanView plan={plan} onPlan={onPlan} />}

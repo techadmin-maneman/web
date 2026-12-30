@@ -5,11 +5,15 @@ import { tasks } from "../content.ts";
 interface UntoldMove {
   readonly starts_at: string;
   readonly reason: "no_consent" | "not_sent";
+  readonly said_no?: boolean | undefined;
+  readonly number_wrong?: boolean | undefined;
 }
 
 /** A move the client has not heard of: the start it moved to, then why they were not told. */
-export function untoldMoveOf({ starts_at: start, reason }: UntoldMove): string {
+export function untoldMoveOf({ starts_at: start, reason, ...why }: UntoldMove): string {
   const copy = tasks.subs.untold_move;
   const when = dayTime(start);
-  return reason === "no_consent" ? copy.no_consent(when) : copy.not_sent(when);
+  if (why.number_wrong === true) return copy.number_wrong(when);
+  if (reason === "not_sent") return copy.not_sent(when);
+  return why.said_no === false ? copy.not_told(when) : copy.no_consent(when);
 }

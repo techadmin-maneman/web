@@ -10,6 +10,8 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -101,6 +103,7 @@ export function UpiPaymentAction({
       if (answer.ok) {
         close();
         onRecorded();
+        say({ words: SAID.saved });
       } else setFailed(errorText(copy.errors, { code: answer.code }));
     });
 

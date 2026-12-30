@@ -14,6 +14,7 @@ import { openClient, openTasks } from "./clients-fixtures.ts";
 import { tasks, waiting } from "../../apps/ops/src/content.ts";
 import { callAsks as copy } from "../../apps/ops/src/content/call-asks.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
+import { SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
 
 const KARAN = "karan.bedi@maneman.test";
@@ -87,6 +88,10 @@ test("shows in the drawer what one decides by, and sends a no from it", async ({
 
 /** The line said beneath a task's row, or beneath the task on a client's page. */
 const beneath = (listed: Locator) => listed.locator("+ *");
+
+/** What the message at the foot of the window says of an answer refused, by whose call it is. */
+const refusedOf = (page: Page) => page.locator("[data-messages]").getByRole("alert");
+const refusedWords = (who: string, words: string) => withoutRetry(`${who}: ${words}`, states.retry);
 
 test("says who decided first and what, on a line beneath the row, which stays as it was", async ({ page }) => {
   const api = asking();
@@ -186,11 +191,11 @@ test("keeps both answers after one that did not get through, and says so", async
   const rohit = row(page, ROHIT.name);
   const before = await boxOf(rohit);
   await callOf(rohit, ROHIT.name).click();
-  await expect(beneath(rohit).getByRole("alert")).toHaveText(copy.errors.unknown);
+  await expect(refusedOf(page)).toContainText(refusedWords(ROHIT.name, copy.errors.unknown));
   await expect(callOf(rohit, ROHIT.name)).toBeEnabled();
   expect(await boxOf(rohit)).toEqual(before);
   cut = false;
-  await callOf(rohit, ROHIT.name).click();
+  await page.locator("[data-messages]").getByRole("button", { name: SAID.again }).click();
   await expect(rohit).toHaveCount(0);
 });
 
@@ -209,14 +214,7 @@ const theirs = (): typeof ASKS => ({
   groups: ASKS.groups.slice(0, 1).map((group) => ({ ...group, count: 1, tasks: group.tasks.slice(0, 1) })),
 });
 
-const HOW = {
-  refused: { reply: fails(403, "not_permitted"), words: copy.errors.not_permitted, left: 1 },
-  "too late": {
-    reply: asking().stands({ outcome: "stopped", decided_by: null }),
-    words: copy.ended.stopped,
-    left: 0,
-  },
-};
+const TOO_LATE = { reply: asking().stands({ outcome: "stopped", decided_by: null }), words: copy.ended.stopped };
 
 /** Each page such a task stands on, opened with what a press there is answered: the task, and whose it is. */
 const PAGES = {
@@ -259,22 +257,21 @@ for (const { width, hasTouch } of WINDOWS)
   test.describe(`at ${String(width)}, by ${hasTouch ? "a finger" : "a mouse"}`, () => {
     test.use({ hasTouch, isMobile: hasTouch, viewport: { width, height: 900 } });
     for (const [where, opened] of Object.entries(PAGES))
-      for (const [how, { reply, words, left }] of Object.entries(HOW))
-        test(`says it on a line beneath the task, no part of which moves: ${how}, on ${where}`, async ({ page }) => {
-          const [task, who] = await opened(page, reply);
-          await expect(callOf(task, who)).toBeVisible();
-          const before = await partsOf(task);
-          await callOf(task, who).click();
-          const line = beneath(task);
-          await expect(line.getByRole("alert")).toHaveText(words);
-          expect(await partsOf(task)).toEqual(before);
-          expect((await boxOf(line)).width).toBe((await boxOf(task)).width);
-          await expect(callOf(task, who)).toHaveCount(left);
-          await expect(dontCallOf(task, who)).toHaveCount(left);
-        });
+      test(`says it was too late on a line beneath the task, no part of which moves, on ${where}`, async ({ page }) => {
+        const [task, who] = await opened(page, TOO_LATE.reply);
+        await expect(callOf(task, who)).toBeVisible();
+        const before = await partsOf(task);
+        await callOf(task, who).click();
+        const line = beneath(task);
+        await expect(line.getByRole("alert")).toHaveText(TOO_LATE.words);
+        expect(await partsOf(task)).toEqual(before);
+        expect((await boxOf(line)).width).toBe((await boxOf(task)).width);
+        await expect(callOf(task, who)).toHaveCount(0);
+        await expect(dontCallOf(task, who)).toHaveCount(0);
+      });
 
     test("holds both answers inside their column", async ({ page }) => {
-      const [rohit, who] = await PAGES.Tasks(page, HOW.refused.reply);
+      const [rohit, who] = await PAGES.Tasks(page, TOO_LATE.reply);
       await expect(callOf(rohit, who)).toBeVisible();
       const [first, last, column] = await Promise.all(
         [callOf(rohit, who), dontCallOf(rohit, who), rohit.locator("td").last()].map((part) => part.boundingBox()),
@@ -287,7 +284,7 @@ for (const { width, hasTouch } of WINDOWS)
 
 for (const [where, opened] of Object.entries(PAGES))
   test(`draws the line beneath a task with its words in it, never before them, on ${where}`, async ({ page }) => {
-    const [task, who] = await opened(page, HOW["too late"].reply);
+    const [task, who] = await opened(page, TOO_LATE.reply);
     await expect(callOf(task, who)).toBeVisible();
     const seen = await task.evaluateHandle((node) => {
       const texts: string[] = [];
@@ -296,16 +293,16 @@ for (const [where, opened] of Object.entries(PAGES))
       return texts;
     });
     await callOf(task, who).click();
-    await expect(beneath(task)).toHaveText(HOW["too late"].words);
+    await expect(beneath(task)).toHaveText(TOO_LATE.words);
     const texts = await seen.jsonValue();
-    expect(texts).toContain(HOW["too late"].words);
+    expect(texts).toContain(TOO_LATE.words);
     expect(texts).not.toContain("");
   });
 
 test("moves by the keys from a task past the line beneath it", async ({ page }) => {
-  const [rohit, who] = await PAGES.Tasks(page, HOW.refused.reply);
+  const [rohit, who] = await PAGES.Tasks(page, TOO_LATE.reply);
   await callOf(rohit, who).click();
-  await expect(beneath(rohit)).toHaveText(HOW.refused.words);
+  await expect(beneath(rohit)).toHaveText(TOO_LATE.words);
   await rohit.locator("th button").focus();
   await page.keyboard.press("j");
   await expect(row(page, VIKRAM.name).locator("th button")).toBeFocused();
@@ -321,15 +318,18 @@ for (const [why, [refusal, words]] of Object.entries(REFUSALS))
       const listed = list(page)
         .locator("tr, li")
         .filter({ has: callOf(page, ROHIT.name) });
-      const isPhone = width === 390;
-      // A phone says it beside the buttons, so the next row stays too.
-      const next = isPhone ? [callOf(list(page), VIKRAM.name)] : [];
-      const ofRow = [listed, callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name), ...next];
+      const ofRow = [
+        ...[listed, callOf(listed, ROHIT.name), dontCallOf(listed, ROHIT.name)],
+        callOf(list(page), VIKRAM.name),
+      ];
       const places = (parts: readonly Locator[]) => Promise.all(parts.map((part) => part.boundingBox()));
       await expect(callOf(listed, ROHIT.name)).toBeVisible();
       const before = await places(ofRow);
       await callOf(listed, ROHIT.name).click();
-      await expect((isPhone ? listed : beneath(listed)).getByRole("alert")).toHaveText(words);
+      await expect(refusedOf(page)).toContainText(refusedWords(ROHIT.name, words));
+      const isOffered = words !== copy.errors.not_permitted;
+      const again = page.locator("[data-messages]").getByRole("button", { name: SAID.again });
+      await expect(again).toHaveCount(isOffered ? 1 : 0);
       expect(await places(ofRow)).toEqual(before);
       await page.getByRole("button").filter({ hasText: tasks.groups.call_this_number }).first().click();
       const drawer = page.getByRole("dialog");
@@ -343,7 +343,7 @@ for (const [why, [refusal, words]] of Object.entries(REFUSALS))
       await expect.poll(async () => (await yes.boundingBox())?.x).toBeLessThan(width);
       const opened = await places(ofDrawer);
       await yes.click();
-      await expect(drawer.getByRole("alert")).toHaveText(words);
+      await expect(refusedOf(page)).toContainText(refusedWords(ROHIT.name, words));
       expect(await places(ofDrawer)).toEqual(opened);
       await expect(yes).toBeEnabled();
     });
@@ -402,31 +402,29 @@ test("leaves both answers where they were on a phone after a refusal", async ({ 
   await expect(callOf(listed, ROHIT.name)).toBeVisible();
   const before = await places();
   await callOf(listed, ROHIT.name).click();
-  await expect(listed.getByRole("alert")).toHaveText(copy.errors.unknown);
+  await expect(refusedOf(page)).toContainText(refusedWords(ROHIT.name, copy.errors.unknown));
   expect(await places()).toEqual(before);
 });
 
 for (const [why, [refusal, words]] of Object.entries(REFUSALS))
-  test(`says it beneath the task on a phone's page of the client, which stays as it was, as ${why}`, async ({
-    page,
-  }) => {
+  test(`moves nothing on a phone's page of the client, as ${why}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const [task, who] = await PAGES["the client's page"](page, refusal);
     await expect(callOf(task, who)).toBeVisible();
     const before = await partsOf(task);
     await callOf(task, who).click();
-    await expect(beneath(task).getByRole("alert")).toHaveText(words);
+    await expect(refusedOf(page)).toContainText(refusedWords(who, words));
     expect(await partsOf(task)).toEqual(before);
   });
 
 test("takes the buttons' line off a phone's page of the client once it was too late", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const [task, who] = await PAGES["the client's page"](page, HOW["too late"].reply);
+  const [task, who] = await PAGES["the client's page"](page, TOO_LATE.reply);
   await expect(callOf(task, who)).toBeVisible();
   const words = task.getByText(tasks.groups.call_this_number);
   const before = await boxOf(words);
   await callOf(task, who).click();
-  await expect(beneath(task).getByRole("alert")).toHaveText(HOW["too late"].words);
+  await expect(beneath(task).getByRole("alert")).toHaveText(TOO_LATE.words);
   await expect(task.getByRole("button")).toHaveCount(0);
   await expect(page.locator("#content")).toBeFocused();
   expect(await boxOf(words)).toEqual(before);

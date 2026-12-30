@@ -59,6 +59,8 @@ function warningOf(job: BlockJob): string | null {
 /** When the visit starts: "10:30 am". */
 const timeOf = ({ block }: BlockJob) => clockOf(block.starts_at);
 
+type Person = NonNullable<Props["job"]["block"]["person"]>;
+
 /**
  * The visit's facts, a line each: its kind and length, service, where, the drive, how it stands, the calls it was booked
  * and moved on, who referred, note.
@@ -80,8 +82,16 @@ function rowsOf(block: BlockJob["block"]) {
   ];
 }
 
+/** Why they have not heard of a move, with the number to call where it is theirs. */
+function untoldOf(reason: "no_consent" | "not_sent", person: Person, when: string): string {
+  const copy = dispatch.drawer.untold;
+  const mobile = phoneWords(person.mobile);
+  if (person.number_wrong === true) return copy.number_wrong(when);
+  return copy[reason === "no_consent" && person.said_no === false ? "not_told" : reason](when, mobile);
+}
+
 /** The ways to the client, at the panel's top beneath its head, as the redesign draws them. */
-function Contacts({ person }: { readonly person: NonNullable<Props["job"]["block"]["person"]> }) {
+function Contacts({ person }: { readonly person: Person }) {
   const copy = dispatch.drawer;
   return (
     <div className={styles.contacts}>
@@ -193,14 +203,12 @@ export function BlockDrawer(props: Props) {
       onClose={onClose}
       foot={<Foot {...props} />}
     >
-      {person !== null && <Contacts person={person} />}
+      {person !== null && person.number_wrong !== true && <Contacts person={person} />}
       <DescriptionList items={rows.map(({ key, value, ...row }) => ({ ...row, term: key, details: value }))} />
       <VisitStory visitId={block.appointment_id} clientId={person?.id ?? null} />
       {block.untold !== null && person !== null && (
         <div className={styles.untold}>
-          <p className={typeLook("body", styles.untoldLine)}>
-            {copy.untold[block.untold.reason](movedTo, phoneWords(person.mobile))}
-          </p>
+          <p className={typeLook("body", styles.untoldLine)}>{untoldOf(block.untold.reason, person, movedTo)}</p>
           {onTold !== null && (
             <Button
               icon={VERBS.logCall}

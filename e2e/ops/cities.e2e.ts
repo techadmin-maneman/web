@@ -360,6 +360,39 @@ test("keeps the city prices to their panel, a long city’s and a dear one’s t
   await expectTableFits(page, page.getByRole("region", { name: copy.prices.panel }).getByRole("table"));
 });
 
+// A day broken over three lines beside its button is hard to read, and a table past its panel hides the button.
+test("keeps each price's day on one line and its table in its panel, beside the zones or beneath them", async ({
+  page,
+}) => {
+  const [, soon] = BOOK.prices;
+  const longest = { ...soon, city: "Thiruvananthapuram", valid_from: "2028-12-20" };
+  const prices = [
+    { ...longest, item: "late_fee_replacement", amount: 1_180_000 },
+    { ...longest, city: "Visakhapatnam", item: "hair_system", tier: "essential", amount: 11_800_000 },
+  ];
+  await open(page, { "GET /api/cities": json({ ...BOOK, prices }) });
+  const table = page.getByRole("region", { name: copy.prices.panel }).getByRole("table");
+  const wrong: string[] = [];
+  for (const width of [2200, 1920, 1760, 1680, 1600, 1480, 1440, 1396, 1280, 1256, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(table).toBeVisible();
+    const { past, lines, split } = await table.evaluate((drawn) => {
+      const room = drawn.parentElement ?? drawn;
+      const tall = [...drawn.querySelectorAll("tbody tr")].map((row) => {
+        const words = document.createRange();
+        words.selectNodeContents(row.children[4] ?? row);
+        return words.getClientRects().length;
+      });
+      const [zones, its] = [...document.querySelectorAll("main section")].slice(1, 3);
+      const split = zones?.getBoundingClientRect().top === its?.getBoundingClientRect().top;
+      return { past: room.scrollWidth - room.clientWidth, lines: Math.max(...tall), split };
+    });
+    if (past > 0 || lines !== 1)
+      wrong.push(`${String(width)}: ${String(past)} px past, ${String(lines)} lines, ${split ? "beside" : "beneath"}`);
+  }
+  expect(wrong).toEqual([]);
+});
+
 // Only NCR came with the migrations, and a city could be put in no other zone.
 test("lists each zone with its cities, and adds one as typed", async ({ page }) => {
   await open(page, { "POST /api/zones": json({ zones: ["NCR", "Deccan"] }, 201) });

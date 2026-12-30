@@ -50,6 +50,7 @@ function noticeOf(job: Job, to: Target, landsAt: string | null): { readonly line
   const withPayment = (line: string) => (paid ? `${line} ${copy.carries}` : line);
   if (person === null) return { line: withPayment(copy.noClient), messaged: false };
   if (person.whatsapp_visits) return { line: withPayment(copy.note(fullNameOf(job))), messaged: true };
+  if (person.number_wrong === true) return { line: withPayment(copy.numberWrong), messaged: false };
   return { line: withPayment(copy.call(person.name, phoneWords(person.mobile))), messaged: false };
 }
 
@@ -64,6 +65,7 @@ function sendLabel(job: Job, messaged: boolean, asking: boolean): string {
 function askLine(job: Job): string {
   const person = personOf(job);
   if (person === null || person.whatsapp_visits) return dispatch.move.ask(fullNameOf(job));
+  if (person.number_wrong === true) return dispatch.move.numberWrong;
   return dispatch.move.askCall(person.name, phoneWords(person.mobile));
 }
 

@@ -4,6 +4,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task } from "../api.ts";
@@ -28,8 +30,12 @@ export function StaffTaskDone({
     once(async () => {
       setFailed(null);
       const answer = await tasksApi.markTaskDone(task.id);
-      if (answer.ok) onDone();
-      else setFailed(answer.code);
+      if (!answer.ok) {
+        setFailed(answer.code);
+        return;
+      }
+      onDone();
+      say({ words: SAID.saved });
     });
   const label = copy.doneLabel(task.detail ?? copy.done);
   return (

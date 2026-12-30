@@ -11,7 +11,7 @@ import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { PlaceId } from "../schemas/stock.ts";
-import { STOCK } from "./stock.schemas.ts";
+import { STOCK, StockSchema } from "./stock.schemas.ts";
 import { stockAnswer } from "./stock.ts";
 
 const Name = z
@@ -82,7 +82,16 @@ const changeRoute = opsRoute({
     },
   },
   responses: {
-    200: STOCK,
+    200: {
+      description: "What every place holds",
+      ...json(
+        StockSchema.extend({
+          undo: z.literal(true).optional().openapi({
+            description: "Given where this closed the place: active true opens it again, as its Undo does.",
+          }),
+        }).strict(),
+      ),
+    },
     400: errorResponse(
       "invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to",
     ),
@@ -114,6 +123,6 @@ export function registerOpsStockPlaces(app: App): void {
       written(c),
     );
     if (!changed.ok) return refuse(c, changed.code, changed.fields);
-    return c.json(await stockAnswer(c), 200);
+    return c.json({ ...(await stockAnswer(c)), undo: changed.closed === true ? (true as const) : undefined }, 200);
   });
 }

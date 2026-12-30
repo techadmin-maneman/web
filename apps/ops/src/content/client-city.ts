@@ -13,13 +13,13 @@ export const clientCity = {
   byAddress: "From their address",
   waits: "On the waitlist",
   optedIn: "Gets a message",
-  noConsent: "No consent",
+  notTold: "Won’t be told",
   /** What choosing one we do not serve does, before Save. */
   joins: (city: string, hears: boolean | null) => {
     if (hears === null) return `Joins ${city}’s waitlist.`;
     return hears
       ? `Joins ${city}’s waitlist. Gets a message at launch.`
-      : `Joins ${city}’s waitlist. No consent, no launch message.`;
+      : `Joins ${city}’s waitlist. Won’t be told at launch.`;
   },
   alreadyWaits: (city: string) => `Already on ${city}’s waitlist.`,
   elsewhere: "Somewhere else",

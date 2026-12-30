@@ -31,12 +31,6 @@
   height: var(--small-height);
 }
 
-/* Why Not a client was refused, beneath the head whose button it was. */
-.refused {
-  padding: 0 var(--sp-20) var(--sp-12);
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
 .headWords {
   display: flex;
   flex: 1;

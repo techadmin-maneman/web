@@ -3,7 +3,7 @@
 
 import { Field, Select } from "@maneman/ui/Field";
 import type { components } from "../api-schema.ts";
-import { LEAVE_KINDS } from "../content/common.ts";
+import { LEAVE_KINDS } from "../content/leave-kinds.ts";
 
 export type LeaveKind = NonNullable<components["schemas"]["LeaveDecision"]["leave_type"]>;
 

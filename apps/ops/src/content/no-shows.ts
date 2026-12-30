@@ -138,6 +138,7 @@ export const noShows = {
       not_delivered: "Not delivered · WhatsApp refused it",
       no_consent: "Not sent · client doesn’t take WhatsApp updates",
       not_sent: "Not sent",
+      number_wrong: "Not sent · wrong number",
       none: "No reminder sent",
     },
     /**

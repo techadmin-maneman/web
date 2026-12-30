@@ -9,7 +9,7 @@ import { answer, fails, json } from "./answer.ts";
 import { ARJUN, automatic, pressed, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
-import { LEAVE_KINDS } from "../../apps/ops/src/content/common.ts";
+import { LEAVE_KINDS } from "../../apps/ops/src/content/leave-kinds.ts";
 import { states } from "../../apps/ops/src/content.ts";
 import { chooseDays } from "./period.ts";
 

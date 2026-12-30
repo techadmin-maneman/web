@@ -10212,6 +10212,21 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/cities.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M846",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a message's Try again sends what was pressed, never what the page reads now, and a second refusal in the same words is said again (clear the last one as the press begins)",
+   "source": "#1238 round 1 (logic, ui)",
+   "added": "2026-12-30",
+   "ref": "test/dom/ops-refused-presses.test.ts",
+   "automate": "test"
   }
  ]
 }

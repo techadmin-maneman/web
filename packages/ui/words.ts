@@ -51,6 +51,18 @@ export function unconfirmed(said: string): string {
 /** Whether a refusal's words are ones `unconfirmed` named. */
 export const isUnconfirmed = (said: string): boolean => UNCONFIRMED.has(said);
 
+/** The refusals that stay so however often they are asked: of what their access leaves out. */
+const FOR_GOOD = new Set<string>();
+
+/** A refusal no second try can change, so none is offered (./Refusal.tsx). */
+export function forGood(said: string): string {
+  FOR_GOOD.add(said);
+  return said;
+}
+
+/** Whether a refusal's words are ones `forGood` named. */
+export const isForGood = (said: string): boolean => FOR_GOOD.has(said);
+
 /** What a value changed where it reads says (@maneman/ui/EditableRow). */
 export const EDITING = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" } as const;
 

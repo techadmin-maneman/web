@@ -5,6 +5,7 @@ import { expect, test } from "../support.ts";
 import { json, type OpsReply } from "./fixtures.ts";
 import { detail, keptBoard, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { LEAVE_KINDS } from "../../apps/ops/src/content/leave-kinds.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { standLevel } from "./stand-level.ts";
 
@@ -58,7 +59,7 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
   await expect(row(page, "Imran Qureshi")).toContainText("Sister’s wedding");
   const drawer = await detail(page, "Imran Qureshi");
   // The kind asked for is chosen already; ops may record another.
-  const kind = drawer.getByLabel(opsCopy.LEAVE_KINDS.label);
+  const kind = drawer.getByLabel(LEAVE_KINDS.label);
   await expect(kind).toHaveValue("casual");
   await kind.selectOption("sick");
   const shots = process.env.LEAVE_SHOTS_DIR;

@@ -19,7 +19,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
 import type { paths } from "../api-schema.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
@@ -153,6 +153,8 @@ function ItemCount(props: { item: Item; found: Found; pressed: boolean; onFound:
 }
 
 interface StepProps {
+  /** Why the last press was refused, above the step's buttons. */
+  readonly refusal: ReactNode;
   readonly task: Task;
   /** As it is sent: what an earlier try was refused for goes. */
   readonly onSend: () => void;
@@ -160,7 +162,7 @@ interface StepProps {
 }
 
 /** Each item's boxes, blind: the figure typed, never the ledger's. */
-function Counting({ task, onSend, onAnswer }: StepProps) {
+function Counting({ task, refusal, onSend, onAnswer }: StepProps) {
   const recount = task.task.state === "recount";
   const items = task.items.filter((item) => item.state === (recount ? "recount" : "to_count"));
   const [found, setFound] = useState<Readonly<Record<string, Found>>>({});
@@ -194,6 +196,7 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
         ))}
       </Fieldset>
       {items.length > 0 && <p className={typeLook("secondary", form.set)}>{copy.progress(done, items.length)}</p>}
+      {refusal}
       <ActionBar cancel={<CancelButton />}>
         <Button variant="primary" busy={busy} onClick={missing.press(() => once(save))}>
           {words.save}
@@ -296,7 +299,7 @@ function Differences({ lines, titleId }: { readonly lines: readonly Line[]; read
 }
 
 /** What the ledger held beside what was counted, and the sign-off with why: for a manager. */
-function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly titleId: string }) {
+function SignOff({ task, titleId, refusal, onSend, onAnswer }: StepProps & { readonly titleId: string }) {
   const load = useCallback(() => countsApi.differences(task.task.id), [task.task.id]);
   const [loaded, retry] = useLoad(load);
   const [note, setNote] = useState("");
@@ -335,6 +338,7 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
           />
         )}
       </Field>
+      {refusal}
       <ActionBar>
         <Button variant="primary" busy={busy} onClick={missing.press(() => once(signOff))}>
           {copy.signOff}
@@ -344,16 +348,17 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
   );
 }
 
-function Step({ task, titleId, onSend, onAnswer }: StepProps & { readonly titleId: string }) {
+function Step({ titleId, ...props }: StepProps & { readonly titleId: string }) {
+  const { task } = props;
   const access = useAccess();
   const { state } = task.task;
   if (state === "done") return <Note>{copy.done}</Note>;
   if (state === "sign_off") {
     if (!access.mayCall("POST /api/count-tasks/{id}/sign-off")) return <Note>{copy.waiting}</Note>;
-    return <SignOff task={task} titleId={titleId} onSend={onSend} onAnswer={onAnswer} />;
+    return <SignOff {...props} titleId={titleId} />;
   }
   if (!access.mayCall("POST /api/count-tasks/{id}/counts")) return null;
-  return <Counting key={state} task={task} onSend={onSend} onAnswer={onAnswer} />;
+  return <Counting key={state} {...props} />;
 }
 
 /** What a task counts: its one item, or its class. */
@@ -407,6 +412,7 @@ export function CountTaskPanel({
         <Step
           task={current}
           titleId={titleId}
+          refusal={<Refused errors={copy.errors} failed={failure} />}
           onSend={() => {
             setFailure(null);
           }}
@@ -421,7 +427,6 @@ export function CountTaskPanel({
             ),
         )}
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-        <Refused errors={copy.errors} failed={failure} />
       </div>
     </Drawer>
   );

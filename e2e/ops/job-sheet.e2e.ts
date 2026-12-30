@@ -135,7 +135,7 @@ test("keeps the keyboard in the list as an item is moved, refused and taken off"
   await expect(does(copy.down("Piece refitted"))).toBeFocused();
   refuses = true;
   await does(copy.remove("Piece removed")).press("Enter");
-  await expect(list.getByRole("alert")).toBeVisible();
+  await expect(page.locator("[data-messages]").getByRole("alert")).toContainText("Piece removed: ");
   await expect(does(copy.remove("Piece removed"))).toBeFocused();
   refuses = false;
   await page.keyboard.press("Enter");

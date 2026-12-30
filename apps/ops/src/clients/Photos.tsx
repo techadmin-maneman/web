@@ -17,7 +17,7 @@ import { PanelLoading } from "@maneman/ui/States";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
 import { firstNameOf } from "@rules/lib/names.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { type ShownTryOn, TryOns } from "./TryOns.tsx";
 
@@ -267,7 +267,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
         </Button>
       )}
       {state.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: state.code })} />
+        <RefusedPress row={name} said={errorText(copy.errors, { code: state.code })} again={() => void open()} />
       )}
     </section>
   );

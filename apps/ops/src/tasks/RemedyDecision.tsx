@@ -14,6 +14,8 @@ import { tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { subjectOf } from "../lib/task-links.ts";
 import { typeLook } from "@maneman/ui/type";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import shared from "./tasks.module.css";
 
 const copy = tasks.remedy;
@@ -28,8 +30,12 @@ export function RemedyDecision(props: { group: TaskGroup["group"]; task: Task; o
     once(async () => {
       setRefused(null);
       const answer = await api.decideRemedy(props.task.id, approve);
-      if (answer.ok) props.onDecided();
-      else setRefused({ said: errorText(copy.errors, answer), approve });
+      if (!answer.ok) {
+        setRefused({ said: errorText(copy.errors, answer), approve });
+        return;
+      }
+      props.onDecided();
+      say({ words: SAID.saved });
     });
   return (
     <div className={typeLook("body", shared.cardActions)}>

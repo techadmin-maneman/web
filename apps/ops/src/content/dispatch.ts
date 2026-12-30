@@ -327,6 +327,8 @@ export const dispatch = {
         keptWhole(`Call ${mobile} about the move to ${when}. Doesn’t take WhatsApp updates.`),
       not_sent: (when: string, mobile: string) =>
         keptWhole(`Call ${mobile} about the move to ${when}. WhatsApp failed.`),
+      not_told: (when: string, mobile: string) => keptWhole(`Call ${mobile} about the move to ${when}.`),
+      number_wrong: (when: string) => keptWhole(`Not told of the move to ${when}. Wrong number.`),
     },
     /** The keyboard way to do what the drag does; the board draws the drag alone. */
     move: "Move visit",
@@ -383,6 +385,8 @@ export const dispatch = {
      * they accept (docs/decisions/0115-a-move-to-another-day-waits-for-the-client.md).
      */
     ask: (job: string) => keptWhole(`Moves once ${job} accepts on WhatsApp.`),
+    /** In place of either line that says to call them. */
+    numberWrong: "Wrong number.",
     askCall: (name: string, mobile: string) => keptWhole(`Moves once ${name} agrees. Call them on ${mobile}.`),
     askSend: (job: string) => keptWhole(`Ask ${job} to confirm`),
     asking: "Asking…",
@@ -433,6 +437,7 @@ export const dispatch = {
     moved: {
       messaged: "Moved. WhatsApp message on its way.",
       call: (name: string, mobile: string) => keptWhole(`Moved. Call ${name} on ${mobile} with the new time.`),
+      numberWrong: "Moved. Wrong number.",
       unchanged: (job: string, technician: string) => keptWhole(`${job} is now with ${technician}.`),
       noClient: (job: string) => keptWhole(`${job} moved.`),
     },
@@ -441,6 +446,7 @@ export const dispatch = {
       messaged: (job: string, when: string) => keptWhole(`Asked ${job} on WhatsApp to confirm ${when}.`),
       call: (name: string, mobile: string, when: string) =>
         keptWhole(`Call ${name} on ${mobile} to ask about ${when}.`),
+      numberWrong: (when: string) => keptWhole(`Not asked about ${when}. Wrong number.`),
     },
     withdrawn: (job: string) => keptWhole(`Withdrawn. ${job} stays as booked.`),
     /** Why a move could not be taken back; the board is read again either way. */

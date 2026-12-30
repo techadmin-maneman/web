@@ -129,11 +129,13 @@ for (const [width, height] of [
     await expect(facts).toContainText("14 Dec 2026");
   });
 
-test("says in the chat why a mark was refused, and offers it no more", async ({ page }) => {
+test("says why a mark was refused, and offers it no more", async ({ page }) => {
   await openTheirChat(page, { width: 390, height: 844 }, "refused");
   const chat = page.getByRole("region", { name: thread.title(NUMBER) });
   await chat.getByRole("button", { name: notAClient.label }).press("Enter");
-  await expect(chat.getByText(notAClient.errors.not_a_client)).toBeVisible();
+  const said = page.locator("[data-messages]").getByRole("alert");
+  await expect(said).toContainText(notAClient.errors.not_a_client);
+  await expect(said.getByRole("button")).toHaveCount(0);
   await expect(chat.getByRole("button", { name: notAClient.label })).toHaveCount(0);
   await expect(chat.getByRole("heading")).toBeFocused();
   expect(await axeViolations(page)).toEqual([]);

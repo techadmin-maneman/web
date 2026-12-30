@@ -303,23 +303,30 @@ test("gives the way back from a supplier that is not there a finger's height on 
   expect(reach).toEqual({ above: true, below: true });
 });
 
-test("takes the last item off a supplier's list once asked, the list then empty", async ({ page }) => {
-  const removing = changedBy(BOOK, { ...BOOK, suppliers: [{ ...LUMINA, items: [] }] });
+test("takes the last item off a supplier's list, and Undo brings it back without its drawer", async ({ page }) => {
+  const emptied = { ...BOOK, suppliers: [{ ...LUMINA, items: [] }] };
+  const undo_item = { ...LUMINA.items[0], priced_for: { sku: "bottle", sku_size: 500, currency: "USD" } };
+  const kept = keeping(BOOK);
   await open(page, {
-    "GET /api/suppliers": removing.read,
-    "POST /api/suppliers/{id}/items/{code}/remove": removing.write,
+    "GET /api/suppliers": kept.read,
+    "POST /api/suppliers/{id}/items/{code}/remove": kept.to(emptied, json({ ...emptied, undo_item })),
+    "POST /api/suppliers/{id}/items": kept.to(BOOK),
   });
   await pageOf(page);
   await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
   const item = page.getByRole("dialog", { name: "Solvent (500 ml)" });
-  await item.getByRole("button", { name: copy.item.removing.label("Solvent (500 ml)") }).click();
-  await expect(item.getByText(copy.item.removeQuestion("Solvent (500 ml)", "Lumina Hair Co"))).toBeVisible();
   const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/solvent/remove`);
-  await item.getByRole("button", { name: copy.item.removing.confirm, exact: true }).click();
+  await item.getByRole("button", { name: copy.item.removing.label("Solvent (500 ml)") }).click();
   await sent;
   await expect(page.getByText(copy.item.none)).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Solvent (500 ml)" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: new RegExp(`^${copy.tabs.items}\\s?0$`) })).toBeVisible();
+
+  const back = posted(page, `/api/suppliers/${LUMINA_ID}/items`);
+  await page.getByRole("button", { name: SAID.undo, exact: true }).click();
+  expect((await back).postDataJSON()).toEqual(undo_item);
+  await expect(page.getByRole("button", { name: "Solvent (500 ml)" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Solvent (500 ml)" })).toHaveCount(0);
 });
 
 test("goes back to the list while Add items sends, the write landing and nothing said on the list", async ({

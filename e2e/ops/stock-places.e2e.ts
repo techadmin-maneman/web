@@ -81,7 +81,6 @@ test("gives the keyboard back to a place's row as its drawer closes, or to the f
 
   await opener.click();
   await drawer.getByRole("button", { name: stockPlaces.closing.label(NAME) }).click();
-  await drawer.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
   await expect(drawer.getByRole("button", { name: stockPlaces.change.open })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();

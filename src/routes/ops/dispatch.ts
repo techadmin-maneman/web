@@ -26,6 +26,7 @@ import { PAYMENT_BADGES } from "../../policy/job-visibility.ts";
 import { ProposedMoveSchema } from "../schemas/visits.ts";
 import { WindowHoursSchema } from "../schemas/booking.ts";
 import { CallMarksSchema } from "../schemas/call-marks.ts";
+import { WHY_NOT_TOLD } from "../schemas/why-not-told.ts";
 
 /** An open proposal as the board places it: the client's own view of it, with its technician and its start. */
 const BoardProposedMoveSchema = ProposedMoveSchema.extend({
@@ -45,6 +46,7 @@ const ClientSchema = z
     whatsapp_visits: z.boolean().openapi({
       description: "They have not said no to WhatsApp about their visits, so a move's new window reaches them there.",
     }),
+    ...WHY_NOT_TOLD,
     referred_by: z
       .union([z.string(), z.null()])
       .openapi({ description: "Who invited them, by name; null when they came on their own." }),

@@ -41,6 +41,7 @@ import { paymentsApi } from "./payments-api.ts";
 import { ChargeButton, keepsNothing } from "./ChargeButton.tsx";
 import { DoorPhoto } from "./DoorPhoto.tsx";
 import { Decided } from "./Decided.tsx";
+import { notDeliveredOf } from "./not-sent.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 
 type Choice = "charged" | "waived";
@@ -151,8 +152,7 @@ function messageOf(each: NoShowCase): string {
   if (each.message_state === "delivered" && each.message_delivered_at !== null) {
     return copy.message.delivered(datedOf(each.message_delivered_at));
   }
-  if (each.message_state === "delivered") return copy.message.sent;
-  return copy.message[each.message_state];
+  return notDeliveredOf(each);
 }
 
 /**

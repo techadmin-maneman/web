@@ -13735,7 +13735,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no such client within the caller's cities */
+                /** @description not_found: no such client within the caller's cities; with taken_off, the link is gone */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -13753,9 +13753,27 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
-        /** Take a client's link tag off, which puts back what their touches recorded */
+        /** The same, with no Undo */
         delete: {
             parameters: {
                 query?: never;
@@ -13830,6 +13848,100 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}/link-tag/take-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a client's link tag off, which puts back what their touches recorded, answering what its Undo sends */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken off */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            undo: components["schemas"]["LinkTagNew"];
+                        };
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client within the caller's cities, or one with no tag */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -36846,7 +36958,129 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Stock"];
+                        "application/json": {
+                            consumables: {
+                                code: string;
+                                name: string;
+                                unit: string;
+                                /** @description What it is bought and sent in: bottle, pack. */
+                                sku: string;
+                                /** @description How many of its unit one SKU holds. */
+                                sku_size: number;
+                                /** @description No longer offered, and still held somewhere. */
+                                retired: boolean;
+                                /** @description A technicians' tool, whose pieces are each labelled. */
+                                tool: boolean;
+                                /** @description A hair system, whose pieces are each labelled. */
+                                hair_system: boolean;
+                                reorder_kit: number | null;
+                                reorder_central: number | null;
+                                reorder_store: number | null;
+                            }[];
+                            /** @description Every open place down the tree, the warehouse first, and any closed one still holding stock: those in the caller's cities, a hub with every city of its zone, and the warehouse only with a role given nationally. */
+                            places: {
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                                /** @description A kit's is its technician's name. */
+                                name: string;
+                                /** @description The place it hangs from; null for the warehouse. */
+                                parent_id: string | null;
+                                zone: string | null;
+                                city: string | null;
+                                /** @description Open; a kit is open while its technician is. */
+                                active: boolean;
+                                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
+                                delivery_address: string | null;
+                            }[];
+                            /** @description The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address. */
+                            other_places: {
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "warehouse" | "hub" | "stockroom" | "kit";
+                                /** @description A kit's is its technician's name. */
+                                name: string;
+                                /** @description The place it hangs from; null for the warehouse. */
+                                parent_id: string | null;
+                                zone: string | null;
+                                city: string | null;
+                                /** @description Open; a kit is open while its technician is. */
+                                active: boolean;
+                                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
+                                delivery_address: string | null;
+                            }[];
+                            holdings: {
+                                consumable_code: string;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                place_id: string;
+                                /** @description The sum of the place's rows; below nought is a gap. */
+                                quantity: number;
+                                /** @description At or below the level for its kind of place. */
+                                low: boolean;
+                                /** @description When it was last counted there. */
+                                counted_at: string | null;
+                                /** @description Of its pieces there, those reserved to a client's custom order. */
+                                reserved: number;
+                                /** @description Of what it holds, what may be sent to a visit: less what is expired, recalled, reserved or for repair. */
+                                free: number;
+                                /** @description The lots the place holds some of, soonest to expire first. */
+                                lots: {
+                                    id: string;
+                                    /** @description The supplier's lot, or R- and the day it was received. */
+                                    lot_code: string;
+                                    expires_on: string | null;
+                                    quantity: number;
+                                    /** @description Of it, what may be sent to a visit. */
+                                    free: number;
+                                }[];
+                            }[];
+                            /** @description The latest movements, newest first. */
+                            movements: {
+                                /** Format: date-time */
+                                at: string;
+                                consumable_code: string;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                place_id: string;
+                                /** @description Into the place, positive; out of it, negative. */
+                                quantity: number;
+                                /** @enum {string} */
+                                reason: "received" | "transferred" | "used" | "counted" | "written_off";
+                                /** @description Who: ops' Access identity, a service token by its label on the Staff list, or the technician's ID for a job's use. */
+                                by: string;
+                                note: string | null;
+                            }[];
+                            /** Format: date */
+                            today: string;
+                            /** @description How many days before it expires a lot is listed as expiring, as ops set it. */
+                            expiry_warning_days: number;
+                            max_quantity: number;
+                            /** @description Transfers on their way, the oldest first: those either end of which is within reach. */
+                            in_transit: {
+                                id: string;
+                                consumable_code: string;
+                                quantity: number;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                from: string;
+                                /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
+                                to: string;
+                                /** Format: date-time */
+                                sent_at: string;
+                                sent_by: string;
+                            }[];
+                            /** @description The places the caller may record movements at, of those they see; null where they reach every place. */
+                            recordable_places: string[] | null;
+                            /** @description The zones a hub may be for. */
+                            zones: string[];
+                            /** @description The active cities a stockroom may be in. */
+                            cities: string[];
+                            /**
+                             * @description Given where this closed the place: active true opens it again, as its Undo does.
+                             * @enum {boolean}
+                             */
+                            undo?: true;
+                        };
                     };
                 };
                 /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; active and in_transit for one a transfer is on its way to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
@@ -38191,7 +38425,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** What a supplier supplies of one stock code, set afresh */
+        /** What a supplier supplies of one stock code, set afresh; with priced_for, one taken off put back by its Undo */
         post: {
             parameters: {
                 query?: never;
@@ -38244,6 +38478,42 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "access_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: with priced_for, the supplier or the stock code is gone */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -48582,6 +48852,11 @@ export interface components {
         LinkTagNew: {
             /** Format: uuid */
             link_id: string;
+            /**
+             * @description Given by an Undo alone: the tag goes back only where none stands since it was taken off.
+             * @enum {boolean}
+             */
+            taken_off?: true;
         };
         CampaignLinks: {
             links: components["schemas"]["CampaignLink"][];
@@ -51616,6 +51891,10 @@ export interface components {
             mobile: string;
             /** @description They have not said no to WhatsApp about their visits, so a move's new window reaches them there. */
             whatsapp_visits: boolean;
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
             /** @description Who invited them, by name; null when they came on their own. */
             referred_by: string | null;
         };
@@ -51852,6 +52131,10 @@ export interface components {
              * @enum {string}
              */
             message_state: "delivered" | "sent" | "not_delivered" | "not_sent" | "no_consent" | "none";
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
             /** @description When WhatsApp reported it delivered; null if it never did. */
             message_delivered_at: string | null;
             /** Format: date-time */
@@ -52149,6 +52432,10 @@ export interface components {
              * @enum {string}
              */
             message_state: "delivered" | "sent" | "not_delivered" | "not_sent" | "no_consent" | "none";
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
             message_delivered_at: string | null;
             closed_at: string | null;
         };
@@ -52295,6 +52582,10 @@ export interface components {
             starts_at: string;
             /** @enum {string} */
             reason: "no_consent" | "not_sent";
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
         } | {
             /** @enum {string} */
             group: "move_unanswered";
@@ -54830,6 +55121,48 @@ export interface components {
             /** @description The GST rates an item may carry, in percent. */
             gst_rates: number[];
             undo?: components["schemas"]["TakenOff"];
+            undo_item?: components["schemas"]["SupplierItemTakenOff"];
+        };
+        /** @description One taken off, to be sent back as it is. */
+        SupplierItemTakenOff: {
+            consumable_code: string;
+            their_code: string | null;
+            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
+            unit_price: number | null;
+            /**
+             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
+             * @default 0
+             */
+            gst_percent: number;
+            pack_size: number;
+            minimum_order: number;
+            /** @description As the supplier promises; null until filled in. */
+            lead_time_days: number | null;
+            priced_for?: {
+                sku: string;
+                sku_size: number;
+                currency: string;
+            };
+        };
+        SupplierItem: {
+            consumable_code: string;
+            their_code: string | null;
+            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
+            unit_price: number | null;
+            /**
+             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
+             * @default 0
+             */
+            gst_percent: number;
+            pack_size: number;
+            minimum_order: number;
+            /** @description As the supplier promises; null until filled in. */
+            lead_time_days: number | null;
+            priced_for?: {
+                sku: string;
+                sku_size: number;
+                currency: string;
+            };
         };
         SupplierFields: {
             name: string;
@@ -54846,21 +55179,6 @@ export interface components {
             payment_terms_days: number;
             /** @description How long after a piece is fitted the supplier takes it back if it fails; nought for none. */
             warranty_days: number;
-        };
-        SupplierItem: {
-            consumable_code: string;
-            their_code: string | null;
-            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
-            unit_price: number | null;
-            /**
-             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
-             * @default 0
-             */
-            gst_percent: number;
-            pack_size: number;
-            minimum_order: number;
-            /** @description As the supplier promises; null until filled in. */
-            lead_time_days: number | null;
         };
         SupplierItemsAdded: {
             /** @description Stock codes put on the list with their price and lead time left to fill in. */

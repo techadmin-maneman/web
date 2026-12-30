@@ -291,17 +291,14 @@ export function OrderPanel({
 }) {
   const [printing, setPrinting] = useState(false);
   const [receiving, setReceiving] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
   // A step taken goes with its button: the keyboard goes on to the order's own heading.
   const changed = async (next: Orders, said: string) => {
     await onChanged(next, said);
     goOnFrom(() => document.getElementById(HEADING));
   };
+  // A step refused is said where it was pressed: only one taken comes here.
   const answered = (answer: Answer, said: string) => {
-    if (answer.ok) {
-      setFailure(null);
-      void changed(answer.body, said);
-    } else setFailure({ code: answer.code, fields: answer.fields });
+    if (answer.ok) void changed(answer.body, said);
   };
   return (
     <Panel id={id} opened titleId={HEADING} title={`${copy.number(order.number)} · ${supplierOf(orders, order)}`}>
@@ -316,7 +313,7 @@ export function OrderPanel({
           <ReceiveButtons
             order={order}
             reached={actsAt(orders, order)}
-            onAnswer={answered}
+            onClosed={(next, said) => void changed(next, said)}
             onReceive={() => {
               setReceiving(true);
             }}
@@ -344,7 +341,6 @@ export function OrderPanel({
           setReceiving(false);
         }}
       />
-      <Refused errors={copy.errors} failed={failure} />
       {printing && (
         <OrderSheet
           orders={orders}
