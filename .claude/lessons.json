@@ -10551,6 +10551,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-drawn.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M870",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "answers saved or handled one after another in a queue: one that stalls half way, its headers come and its body not, holds back none after it; the fake reads a body as the browser does",
+   "source": "#1246 R2",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
   }
  ]
 }
