@@ -2,7 +2,7 @@
 // days' consumables against what the kit holds; what was asked of ops, and what is on its way, received once in hand;
 // what goes back to ops, the pieces that came off clients and any expired stock; what it holds, each lot's expiry beside
 // it, low and out in colour; and its tools. Never a cost. Its writes need signal, and say so without it. The screen it
-// stands in is ./KitScreens.tsx.
+// stands in is ./KitScreen.tsx.
 
 import { inSkus, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { fullDate, indiaDate, listDate } from "@maneman/web-kit/dates";

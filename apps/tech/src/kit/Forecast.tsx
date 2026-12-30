@@ -1,6 +1,6 @@
 // The kit's next seven days (docs/prompts/tech-redesign.md, "Kit"): each consumable the visits booked from today on
 // are expected to use, against what the kit holds, and how many more of it they take, in red until it is asked for or
-// on its way; and the way to ask ops for items (./RequestForm.tsx).
+// on its way; and the way to ask ops for items (./RequestScreen.tsx).
 
 import { buttonLook } from "@maneman/ui/Button";
 import { Link } from "@maneman/ui/router";
