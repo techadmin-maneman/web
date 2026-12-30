@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 const ASKS_AGAIN = [
   "apps/ops/src/lib/focus-head.ts",
   "apps/ops/src/lib/go-on-from.ts",
+  "apps/tech/src/lib/after-sheet.ts",
   "packages/ui/Dialog.tsx",
   "packages/ui/DrawerStep.tsx",
   "packages/ui/States.tsx",
