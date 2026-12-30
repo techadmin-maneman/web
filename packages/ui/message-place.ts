@@ -1,5 +1,5 @@
 // Where the message at the foot of the window stands (./Messages.tsx): clear of what is pressed beneath it, and, where it
-// stays until it is answered, with room at the page's end to bring what it lies over out from under it.
+// stands on the page, with room at the page's end to bring what it lies over out from under it.
 
 /** A drawer's or a sheet's own buttons: its foot's, or a form's in its body. */
 const FOOT = "[data-panel-foot]";
@@ -108,7 +108,9 @@ export function makeRoom(host: HTMLElement): void {
 /** Takes that room away, as the message goes, or from a page that has gone from under it: all but what is `still` there. */
 export function takeRoomBack(still: ReadonlySet<HTMLElement> = new Set()): void {
   for (const each of GIVEN) {
-    if (still.has(each)) continue;
+    // Nor from a page scrolled into it: it would move under a finger on its way to its last control.
+    const unused = each.scrollHeight - each.clientHeight - (Number.parseFloat(each.style.paddingBottom) || 0);
+    if (still.has(each) || (each.scrollTop > 0 && each.scrollTop > unused + (OWN.get(each) ?? 0))) continue;
     each.style.paddingBottom = "";
     each.style.scrollPaddingBottom = "";
     GIVEN.delete(each);
