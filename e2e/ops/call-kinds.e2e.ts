@@ -89,7 +89,7 @@ async function added(page: Page): Promise<string> {
   return name;
 }
 
-/** Writes what a kind cannot be approved without: its three texts and its voice. */
+/** Writes what a kind cannot be approved without: its three texts; and picks another voice. */
 async function written(page: Page): Promise<void> {
   await write(page, copy.texts.opening_en, "Hi {first name}, this is Asha from Mane Man.");
   await write(page, copy.texts.opening_hi, "Hi {first name}, मैं Asha बोल रही हूँ, Mane Man से।");

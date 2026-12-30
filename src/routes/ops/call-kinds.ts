@@ -41,7 +41,7 @@ const ShapeSchema = z
   .strict()
   .openapi("CallKindShape", {
     description:
-      "What a version of a kind holds. A text is empty, and the voice null, until someone gives it. The opening lines say " +
+      "What a version of a kind holds. A text is empty until someone gives it. The opening lines say " +
       "the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes.",
   });
 const VersionSchema = z
