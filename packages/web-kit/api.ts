@@ -158,8 +158,8 @@ export interface ClientOptions {
   /** The one place a session that has ended is heard, with the API's code, whichever call met it. */
   readonly onSessionEnded?: (code: string) => void;
   /**
-   * Which session the app is in, read as a call goes and again as it is refused: one asked for in another session says
-   * nothing of this one's end. Without it, every call's refusal is heard.
+   * Which session the app is in, or null with nobody in, read as a call goes and again as it is refused: one asked for
+   * in another session, or in none, says nothing of this one's end. Without it, every call's refusal is heard.
    */
   readonly sessionNow?: () => unknown;
   /** Every answer that reached the API, once read: the technician app sets its signal from it. */
@@ -533,7 +533,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     }
     answered(response);
     const { given, answer } = await refusalAnswer(response, missingCode);
-    if (sessionEnded(response, given) && options.sessionNow?.() === askedIn) {
+    if (sessionEnded(response, given) && askedIn !== null && options.sessionNow?.() === askedIn) {
       options.onSessionEnded?.(given ?? "unknown");
       ended.tell(given ?? "unknown");
     }

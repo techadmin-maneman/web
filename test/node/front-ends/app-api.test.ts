@@ -19,9 +19,11 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 
 describe("a 401", () => {
-  it("tells the app the session has ended, whichever call met it", async () => {
+  it("tells the app the session has ended, whichever call met it while somebody is in", async () => {
     let heard = 0;
     const stop = onSessionEnded(() => (heard += 1));
+    answering(() => json(200, {}));
+    await api.findHome();
     answering(() => json(401, { error: { code: "unauthenticated", request_id: "t" } }));
 
     const answer = await api.payments();

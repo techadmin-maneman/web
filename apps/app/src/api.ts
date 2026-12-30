@@ -317,7 +317,8 @@ export async function sendOwedLogOut(): Promise<void> {
   const owed = phoneEntry();
   const isDone = async () => {
     if (phoneEntry() !== owed) return true;
-    const answer = await client.post("/api/auth/logout", { keepalive: true });
+    // Ahead of an Undo on its way: waiting, it could go after the lock is let go, on the next person's cookie.
+    const answer = await client.post("/api/auth/logout", { keepalive: true, ahead: true });
     if (!answer.ok && answer.status !== 401) return false;
     if (phoneEntry() === owed) rememberSignedOut();
     return true;

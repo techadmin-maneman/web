@@ -8,6 +8,7 @@ import { signedOutHere } from "../../apps/app/src/lib/signed-out.ts";
 import { net, pass } from "./app-home-network.ts";
 import {
   api,
+  VISIT,
   booked,
   close,
   flick,
@@ -174,6 +175,18 @@ it("keeps the next person in where the browser has no locks, and a log out is he
   signIn();
   await pass(8_000);
   expect([shown(), signedOutHere()]).toEqual(["Home", false]);
+});
+
+it("sends the log out at the press, though an Undo is still on its way", async () => {
+  await open();
+  net.writeTakes = 5_000;
+  const undone = api.putBack(() => api.api.removeFitCode(VISIT));
+  await pass(100);
+  session().logOut();
+  await pass(300);
+  expect([atLogin(), net.logOutsSent]).toEqual([true, 1]);
+  await pass(6_000);
+  await undone;
 });
 
 it("has a code wait for the one log out on its way, not for each tried since", async () => {
@@ -582,6 +595,21 @@ describe("two windows", () => {
     expect(signedOutHere()).toBe(false);
     await openAgainOffline();
     expect(shown()).toBe("Home");
+  });
+
+  it("keeps the next person in as a call the other sent once signed out is answered that it is over", async () => {
+    await signedOutInOne();
+    [net.write, net.writeTakes] = ["ended", 3_000];
+    void booked();
+    await pass(100);
+    net.write = "taken";
+    act(() => {
+      document.querySelector<HTMLElement>("#sign-in")?.click();
+    });
+    await pass(1_000);
+    expect(signedOutHere()).toBe(false);
+    await pass(4_000);
+    expect(signedOutHere()).toBe(false);
   });
 
   it("opens the other’s login on the Home of the person who signed in in the first", async () => {

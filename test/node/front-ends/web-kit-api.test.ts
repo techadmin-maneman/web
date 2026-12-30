@@ -526,15 +526,17 @@ describe("a session that has ended", () => {
     expect(heard).toEqual(["unauthorized"]);
   });
 
-  it("is not heard from a call asked for in another session, where the app says which it is in", async () => {
+  it("is not heard from a call asked for in another session or in none, where the app says which it is in", async () => {
     const heard: string[] = [];
-    let session = 1;
+    let session: number | null = 1;
     answering(() => refusal(401, "unauthorized"));
     const options = { sessionNow: () => session, onSessionEnded: () => heard.push(`in ${String(session)}`) };
     const ask = () => createClient<Paths, Code>(options).get("/api/visits/{id}", { path: { id: "a" } });
     const [, asked] = [await ask(), ask()];
     session = 2;
     expect(await asked).toMatchObject({ ok: false, status: 401 });
+    session = null;
+    await ask();
     expect(heard).toEqual(["in 1"]);
   });
 
