@@ -18,6 +18,8 @@ import {
   visit,
   whatStopped,
 } from "../../apps/tech/src/content.ts";
+import { toHindi } from "../../apps/tech/src/lang/hindi.ts";
+import { plain } from "../../test/node/front-ends/plain-text.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
@@ -195,6 +197,22 @@ test.describe("a patch that can’t be serviced", () => {
         cannot_service: true,
       });
     expect(fake.photos).toEqual(["after-hair"]);
+  });
+
+  test("gives its sheet's buttons a finger's width in Hindi, whose word for Take is two letters", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("mm-tech-language", "hi");
+    });
+    const inHindi = (words: string) => ({ name: toHindi(plain(words)), exact: true });
+    const fake = await fakeTech(page);
+    fake.type = "service";
+    fake.service = { tier: "own_patch", name: "Service, your own hair patch" };
+    fake.ownPatch = ACCEPTED;
+    startedThrough(fake, "before_photos");
+    await page.goto(`/jobs/${JOB_ID}/checklist`);
+    await page.getByRole("button", inHindi(copy.action)).click();
+    const take = page.getByRole("dialog", inHindi(copy.title)).getByRole("button", inHindi(copy.take));
+    await expect.poll(async () => (await take.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(48);
   });
 
   test("is not closed by a second tap on the shutter, where the button that closes the visit comes to stand", async ({

@@ -160,9 +160,12 @@
 
 /* Two or three ways on, or out, side by side in equal boxes; one above another where a word has no room. */
 .boxes {
-  --control-pad: var(--sp-8);
-
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--fs-16) * 6.25), 1fr));
   gap: var(--sp-8);
+}
+
+/* On the buttons alone: a sheet one opens is drawn among them, and its own keep their room. */
+.boxes > button {
+  --control-pad: var(--sp-8);
 }
