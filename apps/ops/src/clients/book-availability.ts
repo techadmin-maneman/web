@@ -58,6 +58,7 @@ function useHeld(on: boolean, asked: string): boolean {
  * The fortnight's windows for what is being booked, read again as any of it changes. While a read runs the last
  * answer stays drawn, so nothing jumps; each answer is marked with what it was asked for. `refuse` shuts a start
  * the booking was refused at, offered no more, and reads the days afresh, the panel drawn as it was meanwhile.
+ * `readAgain` reads them for another address, whose drives are its own: a start refused before may be free.
  */
 export function useAvailability(
   clientId: string,
@@ -97,6 +98,10 @@ export function useAvailability(
     setRefused((was) => new Set([...was, startsAt]));
     setRound((was) => was + 1);
   };
+  const readAgain = () => {
+    setRefused(new Set());
+    setRound((was) => was + 1);
+  };
   const shown = loaded.state === "loaded" ? { ...loaded, value: withoutRefused(loaded.value, refused) } : loaded;
-  return { loaded: shown, retry, refuse, reading };
+  return { loaded: shown, retry, refuse, readAgain, reading };
 }

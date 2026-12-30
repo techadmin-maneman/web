@@ -129,11 +129,11 @@ function BuildingSearch({
   );
 }
 
-/** The form's name: read, not shown, in the drawer it opens in, whose own title says it already. */
-function FormTitle({ id }: { id: string }) {
+/** The form's name: read, not shown, in a drawer whose own title says it already; `titled` where that says another. */
+function FormTitle({ id, titled }: { id: string; titled: boolean }) {
   const inDrawer = useContext(InDrawer);
   return (
-    <h3 className={inDrawer ? hiddenLook : typeLook("body", styles.title)} id={id}>
+    <h3 className={inDrawer && !titled ? hiddenLook : typeLook("body", styles.title)} id={id}>
       {copy.title}
     </h3>
   );
@@ -150,6 +150,8 @@ function CancelOrSave({ busy, onCancel }: { busy: boolean; onCancel: () => void 
 }
 
 interface GivenAddressProps {
+  /** Whether it shows its name: the drawer it is in is titled for something else. */
+  readonly titled?: boolean;
   readonly clientId: string;
   /** The address they have, which the form opens with; null for none. */
   readonly address: ClientRecord["address"];
@@ -168,7 +170,7 @@ const cleaned = (sent: Draft) => ({
   landmark: orNull(sent.landmark),
 });
 
-export function GivenAddressForm({ clientId, address, onSaved, onCancel }: GivenAddressProps) {
+export function GivenAddressForm({ titled = false, clientId, address, onSaved, onCancel }: GivenAddressProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(address));
   const [invalid, setInvalid] = useState<readonly AddressPart[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -234,7 +236,7 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         void save();
       }}
     >
-      <FormTitle id={`${formId}-title`} />
+      <FormTitle id={`${formId}-title`} titled={titled} />
       <SaidByForm value>
         <BuildingSearch
           clientId={clientId}

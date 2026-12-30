@@ -42,5 +42,7 @@ export const WAIVING_A_NO_SHOW: RouteNeed = inOwnPlaces("money", "manage");
 export const REFUNDING_A_DISPUTE: RouteNeed = inOwnPlaces("money", "manage");
 /** Closing what a failed refund left to send gives up a client's money, so it asks what sending it does. */
 export const CLOSING_A_REFUND_FOR_LESS: RouteNeed = inOwnPlaces("money", "manage");
+/** Where a client lives and how to get in, for an answer of another area's: as opening them asks, or Growth of a lead. */
+export const OPENING_A_CLIENT: RouteNeed = orGrowthsLead("clients_care", "view");
 /** A technician with no city is seen only nationally, so leaving them without one asks Dispatch MANAGE nationally. */
 export const GIVING_NO_CITY: RouteNeed = need("dispatch", "manage");

@@ -8786,6 +8786,43 @@
             },
             "description": "What a visit of this kind may make good for the client, free and with no late fee, oldest first (docs/decisions/0192-free-remakes.md)."
           },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientAddress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The address the visit would go to, the client's own now, whole or not. Null while they have none, and to a caller who may not open the client's record, nor work for Growth on one still a lead."
+          },
+          "address_pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "That address's pincode, for every caller; empty where it was left out. Null only while they have none."
+          },
+          "address_refusal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "address_required",
+                  "not_served"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the address stops the visit for, as booking it would be refused: address_required, with none or a part missing; not_served, in a pincode we do not come to, or, for a consultation or a one visit, one taking no new clients. No days are given with either. Null where nothing stops it."
+          },
           "days": {
             "type": "array",
             "items": {
@@ -8860,6 +8897,9 @@
           "credits",
           "add_ons",
           "owed",
+          "address",
+          "address_pincode",
+          "address_refusal",
           "days"
         ],
         "additionalProperties": false
@@ -57415,7 +57455,7 @@
             }
           },
           "409": {
-            "description": "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment link for one is open, or the client has just paid for an earlier try of this booking; terms_changed: the client's last credit went on another booking a moment before",
+            "description": "address_required: the client has no address, or a part of it is missing; taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment link for one is open, or the client has just paid for an earlier try of this booking; terms_changed: the client's last credit went on another booking a moment before",
             "content": {
               "application/json": {
                 "schema": {
@@ -57433,6 +57473,7 @@
                               "type": "string",
                               "enum": [
                                 "taken",
+                                "address_required",
                                 "already_booked",
                                 "terms_changed"
                               ]
@@ -57455,7 +57496,7 @@
             }
           },
           "422": {
-            "description": "not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking",
+            "description": "not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking; not_served: their address is in a pincode we do not come to, or, for a consultation or a one visit, one taking no new clients",
             "content": {
               "application/json": {
                 "schema": {
@@ -57473,6 +57514,7 @@
                               "type": "string",
                               "enum": [
                                 "not_bookable",
+                                "not_served",
                                 "no_product",
                                 "no_profile",
                                 "code_not_applicable"
