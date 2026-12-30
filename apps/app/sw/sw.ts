@@ -59,7 +59,9 @@ async function fetchHome(request: Request): Promise<Response> {
   const number = asks;
   const response = await fetch(request);
   if (response.status === 200) {
-    const copy = stamped(response.clone(), request);
+    // Whole before it waits its turn, so one that stalls half way holds back none after it.
+    const whole = new Response(await response.clone().arrayBuffer(), response);
+    const copy = stamped(whole, request);
     // A phone with no room to keep it still shows it.
     keeping = keeping.then(() => keep(copy, number)).catch(noop);
     await keeping;

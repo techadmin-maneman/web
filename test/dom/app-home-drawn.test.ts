@@ -41,8 +41,12 @@ const VISIT = "11111111-1111-4111-8111-111111111111";
 
 /** What the API holds: a word that says which Home is which, and whether use is measured. */
 let held: { word: string; measured: boolean };
+/** A read answered at once whose body comes this much later, as on a signal that stalls. */
+interface Stalls {
+  readonly body: number;
+}
 /** How long each read of Home from now on takes, the last one for all after it; null never answers. */
-let readsTake: (number | null)[];
+let readsTake: (number | Stalls | null)[];
 let writeTakes: number;
 /** What a write answers: taken, refused, or taken with its answer lost. */
 let write: "taken" | "refused" | "lost";
@@ -77,13 +81,23 @@ const me = (): Me => ({
 
 /** A read as the API answers it: what stood when it was asked, however late it comes. */
 async function readHome(): Promise<Response> {
-  const body = me();
+  const body = JSON.stringify(me());
   const takes = readsTake.length > 1 ? readsTake.shift() : readsTake[0];
   if (takes === null || takes === undefined) throw new TypeError("no network");
   out += 1;
-  await after(takes);
-  out -= 1;
-  return Response.json(body);
+  const isLate = typeof takes === "object";
+  const whole = after(isLate ? takes.body : takes).then(() => {
+    out -= 1;
+  });
+  if (!isLate) await whole;
+  const stream = new ReadableStream({
+    start: async (sent) => {
+      await whole;
+      sent.enqueue(new TextEncoder().encode(body));
+      sent.close();
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "application/json" } });
 }
 
 /** A write is done as it is sent, and answered later. */
@@ -113,7 +127,10 @@ async function startWorker(): Promise<Listener> {
   let answers: Listener | undefined;
   const cache = {
     match: (path: string) => Promise.resolve(homesKept.get(path)?.clone()),
-    put: (path: string, kept: Response) => Promise.resolve(void homesKept.set(path, kept)),
+    // As a browser's, it ends once the body has come whole.
+    put: async (path: string, kept: Response) => {
+      homesKept.set(path, new Response(await kept.text(), kept));
+    },
   };
   vi.stubGlobal("caches", {
     open: () => Promise.resolve(cache),
@@ -182,19 +199,20 @@ beforeEach(async () => {
     const url = `${ORIGIN}${path}`;
     return Object.assign(new Request(url, headers === undefined ? {} : { headers }), { toString: () => url });
   };
-  vi.stubGlobal(
-    "fetch",
-    contractChecked("client", (asked: unknown, init) => {
-      if (typeof asked !== "string") return readHome();
-      if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
-      return new Promise<Response>((resolve, reject) => {
-        worker({
-          request: requestOf(asked, init),
-          respondWith: (answer) => void answer.then(resolve, reject),
-          waitUntil: () => undefined,
-        });
+  const fromPage = contractChecked("client", (asked: unknown, init) => {
+    if (typeof asked !== "string") throw new Error("the page asks by an address");
+    if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
+    return new Promise<Response>((resolve, reject) => {
+      worker({
+        request: requestOf(asked, init),
+        respondWith: (answer) => void answer.then(resolve, reject),
+        waitUntil: () => undefined,
       });
-    }),
+    });
+  });
+  // The worker's own read is answered as it comes: the check would hold it until its body is whole.
+  vi.stubGlobal("fetch", (asked: string | Request, init: RequestInit = {}) =>
+    typeof asked === "string" ? fromPage(asked, init) : readHome(),
   );
   root = createRoot(document.body.appendChild(document.createElement("div")));
 });
@@ -368,6 +386,51 @@ it("comes back from a Home kept by a clock that ran fast, opened on a slow netwo
   expect([shown(), session().offline]).toEqual(["Moved", false]);
 });
 
+it("draws a press though a read before it has stalled half way", async () => {
+  await open();
+  readsTake = [{ body: 55_000 }, 100];
+  session().follow();
+  await pass(500);
+  void press();
+  await pass(500);
+  expect([shown(), session().offline]).toEqual(["Home+", false]);
+  await pass(4_000);
+  void choose(false);
+  await pass(500);
+  expect([shown(), session().offline, session().me.person_key]).toEqual(["Home++", false, null]);
+  // The stalled one comes last, and is neither drawn nor kept.
+  await pass(60_000);
+  readsTake = [null];
+  session().follow();
+  await pass(500);
+  expect([shown(), session().offline]).toEqual(["Home++", true]);
+});
+
+it("opens again on a good network after a first read that stalled half way, with nothing kept", async () => {
+  readsTake = [{ body: 55_000 }, 100];
+  act(() => {
+    root.render(createElement(App, { linked: null as never }));
+  });
+  await pass(5_000);
+  expect(shown()).toBeNull();
+  closeApp();
+  await open();
+});
+
+it("gives the kept Home where its own answer stalls half way", async () => {
+  await open();
+  held.word = "Since";
+  readsTake = [{ body: 5_000 }];
+  session().follow();
+  await pass(3_200);
+  expect([shown(), session().offline]).toEqual(["Home", true]);
+  await pass(2_000);
+  readsTake = [null];
+  session().follow();
+  await pass(500);
+  expect(shown()).toBe("Since");
+});
+
 const DAY = 24 * 60 * 60_000;
 const jump = (ms: number) => vi.setSystemTime(Date.now() + ms);
 const PUT_RIGHT = [
@@ -451,7 +514,7 @@ async function live(seed: number): Promise<void> {
     on: () => void once(() => choose(true)),
     clock: () => jump(pick([-2 * DAY, -7_200_000, -60_000, 60_000, 7_200_000, 2 * DAY])),
     network: () => {
-      readsTake = pick([[100], [1_000], [5_000], [5_000, 100], [null]]);
+      readsTake = pick([[100], [1_000], [5_000], [5_000, 100], [null], [{ body: 5_000 }], [{ body: 20_000 }, 100]]);
     },
     stopped: async () => {
       if (out === 0) worker = await startWorker();
