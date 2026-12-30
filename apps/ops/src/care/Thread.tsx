@@ -202,7 +202,7 @@ function ActingHead(props: {
         <RefusedPress
           row={whoOf(conversation)}
           said={errorText(copy.notAClient.errors, refused)}
-          again={refused.code === "not_a_client" ? undefined : refused.again}
+          again={refused.fields?.includes("not_a_client") ? undefined : refused.again}
         />
       )}
     </>
