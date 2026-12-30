@@ -16,10 +16,10 @@ import { notificationsHere, turnOnNotifications, type OnThisPhone } from "./push
 import { typeLook } from "@maneman/ui/type";
 import styles from "./alerts.module.css";
 
-export function AlertsScreen({ back }: { readonly back: string }) {
+export function AlertsScreen() {
   const [loaded, retry] = useLoad(api.alerts);
   return (
-    <CardFrame title={copy.title} back={back}>
+    <CardFrame title={copy.title}>
       {loaded.state === "loaded" && <Inbox alerts={loaded.value} />}
       {loaded.state === "loading" && <Loading onPaper shape="rows" />}
       {loaded.state === "failed" && (

@@ -23,7 +23,7 @@ import { Loading } from "../frame/States.tsx";
 import { ANGLES, anglesRefused, anglesTaken, type TakenAngle } from "../lib/sets.ts";
 import { buzz } from "../lib/haptics.ts";
 import { useScreen } from "../lib/useScreen.ts";
-import { go } from "../route.ts";
+import { leaveFor } from "../route.ts";
 import { useStep } from "../steps/index.ts";
 import { isStorageFull, onStorageFull } from "../store/db.ts";
 import { events as queuedEvents, frames as keptFrames, keepFrame, onChange } from "../store/outbox.ts";
@@ -268,7 +268,7 @@ function CameraHead(props: {
         d={ICONS.cross}
         label={copy.close}
         onClick={() => {
-          go(`/jobs/${props.id}/plan`);
+          leaveFor(`/jobs/${props.id}/plan`);
         }}
       />
       <div className={styles.titles}>

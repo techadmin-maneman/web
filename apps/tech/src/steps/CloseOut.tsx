@@ -17,7 +17,7 @@ import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { clock, dayAfter, lengthOf, metres, todayInIndia, where } from "../lib/when.ts";
 import { CANNOT_SERVICE, NO_PIECE } from "@rules/policy/in-job-steps.ts";
-import { go } from "../route.ts";
+import { go, leaveFor } from "../route.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { FitToday, useFitToday, type FitTodayAt } from "./FitToday.tsx";
 import { Failed, ScreenLoading } from "../frame/States.tsx";
@@ -348,7 +348,7 @@ function NotClosed({ id }: { id: string }) {
         message={copy.notClosed}
         retry={copy.backToJob}
         onRetry={() => {
-          go(`/jobs/${id}`);
+          leaveFor(`/jobs/${id}`);
         }}
       />
     </main>

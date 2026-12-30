@@ -7,14 +7,14 @@ import { classes } from "@maneman/ui/classes";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ReachOps } from "./ReachOps.tsx";
 import { job as copy } from "../content.ts";
-import { go } from "../route.ts";
+import { leaveFor } from "../route.ts";
 import frame from "./frame.module.css";
 import { Failed } from "./States.tsx";
 import styles from "./job-failed.module.css";
 import light from "./light.module.css";
 
 const toToday = () => {
-  go("/");
+  leaveFor("/");
 };
 
 export function JobFailed({

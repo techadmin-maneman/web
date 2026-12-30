@@ -13,7 +13,7 @@ import { sayNow } from "../lang/index.ts";
 import { kindName, kindNameLower } from "../lib/kind.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { arrival, dayAfter, todayInIndia } from "../lib/when.ts";
-import { go } from "../route.ts";
+import { leaveTo } from "../lib/opened-from.ts";
 import { Safety } from "./Safety.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./card-frame.module.css";
@@ -47,8 +47,8 @@ export function CardFrame({
   readonly title: string;
   /** The line under the title; none where the title says enough. */
   readonly sub?: string;
-  /** Where the way back goes: Today, unless the screen opened from the job's. */
-  readonly back?: string;
+  /** The page the arrow goes to where nothing is beneath this one, or what it does: Today, unless the screen says. */
+  readonly back?: string | (() => void);
   /** The bar's actions, none on a screen with nothing to do. */
   readonly foot?: ReactNode;
   /** What an action still waits on, above it. */
@@ -67,7 +67,8 @@ export function CardFrame({
           d={ICONS.back}
           label={copy.back}
           onClick={() => {
-            go(back);
+            if (typeof back === "string") leaveTo(back);
+            else back();
           }}
         />
         <div className={styles.who}>

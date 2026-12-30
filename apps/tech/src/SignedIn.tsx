@@ -12,7 +12,7 @@ import { Said } from "./frame/Said.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
 import { me, update } from "./content.ts";
-import { alertsBack, guideBack, notePage } from "./lib/opened-from.ts";
+import { notePage } from "./lib/opened-from.ts";
 import { routeOf, type Route } from "./route.ts";
 import { useSession } from "./session.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
@@ -83,7 +83,7 @@ function pageFor(route: Route) {
     case "guides":
       return <GuidesScreen />;
     case "guide":
-      return <GuideScreen type={route.type} back={guideBack()} />;
+      return <GuideScreen type={route.type} back="/guides" />;
     case "guideTask":
       return <GuideTaskScreen type={route.type} task={route.task} />;
     case "leave":
@@ -93,7 +93,7 @@ function pageFor(route: Route) {
     case "me":
       return <MeScreen />;
     case "alerts":
-      return <AlertsScreen back={alertsBack()} />;
+      return <AlertsScreen />;
     case "job":
       return <JobScreen id={route.id} />;
     case "options":
