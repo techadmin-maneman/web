@@ -89,8 +89,8 @@ const STYLES = ["packages/ui", "apps/app/src", "apps/ops/src", "apps/tech/src", 
 
 /** What rests on the pressed ground in words of --ui-text or in none, its quiet words nowhere on it. */
 const AT_REST = new Set([
-  "packages/ui/base.css --document-hover",
-  "packages/ui/base.css --segmented-lit",
+  "packages/ui/document-link.module.css --document-hover",
+  "packages/ui/segmented.module.css --segmented-lit",
   "packages/ui/calendar.module.css background",
   "packages/ui/date-range-panel.module.css background",
   "packages/ui/list-row.module.css --row-mark-ground",

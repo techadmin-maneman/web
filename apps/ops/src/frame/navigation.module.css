@@ -24,6 +24,6 @@
 /* The product's name, set off from the lockup by a rule. */
 .product {
   padding-left: var(--sp-8);
-  border-left: var(--hairline) solid var(--nav-divider);
-  color: var(--nav-product);
+  border-left: var(--hairline) solid var(--nav-rule);
+  color: var(--nav-text);
 }

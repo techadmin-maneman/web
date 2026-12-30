@@ -25,7 +25,7 @@
     aspect-ratio: 1 / 1.15;
     height: var(--strip-day-height);
     align-self: stretch;
-    padding: var(--strip-day-pad) 0;
+    padding: var(--strip-day-pad, 0) 0; /* above and beneath its lines */
     border: var(--hairline) solid var(--pick-edge);
     border-radius: var(--radius-control);
     background: var(--pick-ground);

@@ -18,13 +18,6 @@
     inherits: false;
   }
 
-  /* What a page's head keeps free at its title's right (./page-header.module.css), worked out once, on the whole line. */
-  @property --page-head-right {
-    syntax: "<length>";
-    inherits: true;
-    initial-value: 0;
-  }
-
   @property --focus-ring {
     syntax: "*";
     inherits: false;
@@ -96,14 +89,7 @@
     --visit-warning: initial;
     --banner-navy: var(--ink); /* a line across the window (./Banner.tsx), lifted off the page in the console's dark */
     --box-edge: initial; /* a box's edge where its place has one of its own, as the console's bar has none */
-    --panel-width: initial; /* a menu's width, and its least, where its button's place gives one (./Popover.tsx) */
-    --panel-least: initial;
-    /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
-       Unset where they read another role, so each takes the value where it stands. */
-    --initials-ground: initial;
-    --initials-text: initial;
-    --initials-small-size: initial;
-    --initials-small-type: initial;
+    --panel-width: initial; /* a menu's width, where its button's place gives one (./Popover.tsx) */
     /* A line of steps (./Progress.tsx): those done and the one now in the titles' ink and those to come on a rule's
        grey, unless a look draws its own. Unset where they read another role. */
     --progress-now: initial;
@@ -122,10 +108,7 @@
     /* A box of several lines: the room around its words. */
     --area-pad: var(--sp-12) var(--field-inset);
     --area-pad-y: var(--sp-24);
-    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, and a
-       table row's height. */
-    --drawer-width: var(--app-column);
-    --drawer-wide-width: var(--drawer-width);
+    /* A table row's height, which the console and the technician app set for themselves. */
     --table-row-height: auto;
     --table-pad-y: var(--sp-8);
     /* A box to tick, and the keys either side of a count (./Stepper.tsx). */
@@ -157,14 +140,8 @@
     --type-caption-line: calc(18 / 13);
     --type-figure-size: min(var(--fs-28), var(--type-title-max));
     --type-figure-line: calc(34 / 28);
-    /* A time's corner in the grid of times (./TimeGrid.tsx): unset, so it is a control's; an app's look may round it into a pill. */
-    --toggle-radius: initial;
-    /* A figure's tile (./StatTile.tsx): the narrowest a tile in a strip goes. */
-    --stat-min: calc(var(--sp-8) * 17);
-    /* What a look sets (./visit-block.module.css), and how far a block's words clear the line at now, in its cell alone. */
+    /* What a look sets (./visit-block.module.css), which its key reads too. */
     --visit-bar: var(--ui-line);
-    --visit-halo: 0;
-    --badge-height: calc(var(--sp-24) + var(--sp-2)); /* a state's badge (./Badge.tsx) */
     --radio-size: var(--sp-16);
     /* A screen's words from the phone's edge, where a part reaches the edge itself, as the action bar does
        (./ActionBar.tsx). */
@@ -188,10 +165,9 @@
     /* The widest a line of words and a note may run, which the console caps: elsewhere they fill their room. */
     --box-text-max: none;
     --box-note-max: none;
-    /* A form's short field at its narrowest, and its fields' row at its widest (./forms.module.css): one to a line,
-       no wider than a form runs, unless the app stands them side by side. */
+    /* A form's short field at its narrowest (./forms.module.css): one to a line, unless the app stands them side by
+       side. */
     --field-cell: 100%;
-    --fields-max: var(--measure-form);
     /* A screen's widest (./forms.module.css): its room, unless the app caps it. */
     --screen-max: none;
     /* A note's distance from the edge of what holds it (./Note.tsx): nothing on the page, a panel's own inset inside
@@ -211,8 +187,6 @@
     --heads-top: 0;
     /* A name beside its value or its box, where a screen lines them up in two columns. */
     --setting-label-width: 40%;
-    /* The column beside a page's main part (./Layout.tsx's Split, `side`), which the app that draws one sets. */
-    --split-side: auto;
     /* A search box's width (./SearchInput.tsx): its room, unless the app sets its own. */
     --search-width: 100%;
     /* What a side navigation (./side-nav.module.css) shares with other parts, on its ink: the entry one is on, which a
@@ -223,35 +197,16 @@
     --nav-mark: var(--gilt);
     --nav-text: var(--ink-soft);
     --nav-rule: var(--ink-rule);
-    /* The product named beside it, and the rule between them. */
-    --nav-product: var(--nav-text);
-    --nav-divider: var(--nav-rule);
     --nav-urgent-ground: var(--error-on-ink);
     --nav-urgent-text: var(--ink);
     /* The bar at a phone's foot (./TabBar.tsx): how tall it is above the home indicator, its hairline within it, which
        what stands clear of it reads; and how wide its tabs may be. */
     --tab-bar-height: calc(var(--sp-40) * 2);
     --tab-bar-max: none;
-    /* Between a row's tabs (./Tabs.tsx), which a page beside a column may close up; and a count's room, two figures. */
-    --tabs-gap: var(--sp-24);
-    --tab-count-room: calc(var(--type-secondary-size) * 1.2);
     /* A block standing for what is still loading (./States.tsx). */
     --loading-ground: var(--ui-shade);
     /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
     --message-mark: flex;
-    /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, and what is seen on it, an option
-       pointed at or pressed and how many one holds. */
-    --segmented-display: inline-grid;
-    --segment-height: var(--sp-40);
-    --segmented-track: var(--ui-tint);
-    --segmented-lit: var(--ui-pressed);
-    --segmented-pad: var(--sp-12);
-    /* A document's row (./DocumentLink.tsx): a tinted box, unless the app's look draws it between hairlines. */
-    --document-pad: var(--sp-16);
-    --document-edge: var(--hairline) solid var(--ui-line);
-    --document-rule: var(--ui-line);
-    --document-ground: var(--ui-tint);
-    --document-hover: var(--ui-pressed);
     /* A list of rows on a phone (./ListRow.tsx): its edge. */
     --list-edge: var(--hairline) solid var(--ui-line);
     /* Its corner: a card's, but none where a look draws the list as rules with no box. */
@@ -259,8 +214,6 @@
     /* Its rules above the first row and below the last, where a look draws them apart from its box: unset here, so
        each list falls back to its own edge (./list-row.module.css). */
     --list-edge-block: initial;
-    /* On a phone, the room a page's head keeps at the right of its title for what the frame stands there. */
-    --page-head-held: calc(0 * var(--sp-16));
     /* How far a row's words sit from the list's sides: none where the list runs the column's width, as the client's;
        and from its rules above and below. */
     --row-pad-x: var(--sp-16);
@@ -268,18 +221,13 @@
     /* A row's least height: two lines' worth, unless a list of one-line rows sets less. */
     --row-min-height: var(--sp-64);
     /* What a list may set for its rows, unset here so that each falls back in ./list-row.module.css: where their words
-       start and where their own buttons do, their names' colour and their lead's, their figures' weight, and the ground
-       they light to. */
+       start, their names' colour and their lead's, and their figures' weight. */
     --row-pad-start: initial;
-    --row-action-start: initial;
     --row-title-colour: initial;
     --row-lead-colour: initial;
     --row-figure-weight: initial;
-    --row-over: initial;
     /* What a row stands on in the state it is in, set on the row and read by every cell of it (./table.module.css). */
     --row-ground: initial;
-    /* A person's initials in a row, where the app's look sets no --initials-ground. */
-    --row-mark-ground: initial;
     /* How far in from its box what unfolds stands, past the chevron and its gap: 46 px. */
     --fold-in: calc(var(--sp-48) - var(--sp-2));
     /* Where one thing of a list stands (./StepMark.tsx), its disc or ring: 28 px. */
@@ -314,17 +262,6 @@
     --strip-off-text: var(--ui-text-muted);
     /* A day's square: as tall as its width allows, unless the app's look gives its height. */
     --strip-day-height: auto;
-    --strip-day-pad: 0; /* above and beneath its lines */
-    /* A day's times (./TimeChoice.tsx): four to a row a row's height, a taken one shaded, unless the app's look sets its
-       own. */
-    --time-columns: 4;
-    /* The narrowest a time goes: fewer stand to a row where larger text needs more. */
-    --time-min: calc(var(--fs-16) * 4.75);
-    --time-height: var(--tap-row);
-    --time-name-colour: var(--ui-text-muted);
-    --time-taken-ground: var(--ui-shade);
-    --time-taken-edge: transparent;
-    --time-taken-text: var(--ui-text-muted);
     /* A sheet's panel (./Sheet.tsx): a card's white, unless the app's look sets its own. */
     --sheet-ground: var(--ui-raised);
     --sheet-text: var(--ui-text);

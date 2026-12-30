@@ -6,6 +6,21 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* Four to a row a row's height, and a taken one shaded. */
+    --time-columns: 4;
+    /* The narrowest a time goes: fewer stand to a row where larger text needs more. */
+    --time-min: calc(var(--fs-16) * 4.75);
+    --time-height: var(--tap-row);
+    --time-name-colour: var(--ui-text-muted);
+    --time-taken-ground: var(--ui-shade);
+    --time-taken-edge: transparent;
+    --time-taken-text: var(--ui-text-muted);
+  }
+}
+
 @layer ui {
   .periods {
     display: grid;

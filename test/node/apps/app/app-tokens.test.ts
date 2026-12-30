@@ -3,8 +3,9 @@
 // (test/node/site/site-tokens.test.ts): no stylesheet writes a raw value, and every
 // token one uses is defined in tokens.css or tokens-apps.css, or is a
 // property the stylesheet declares for itself, as the compare's divider
-// position is. What the site alone sets for a shared part is in its own tokens,
-// so no app carries it, and the part reads it with a value of its own to fall to.
+// position is. What the site or the console alone sets for a shared part is in its
+// own tokens, so no other carries it, and the part reads it with a value of its own
+// to fall to.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +35,7 @@ const defined = new Set([
   ...tokenNames("packages/ui/base.css"),
 ]);
 
-const siteSets = new Set(tokenNames("site/src/styles/tokens-site.css"));
+const setByOne = new Set(["site/src/styles/tokens-site.css", "apps/ops/src/styles/tokens.css"].flatMap(tokenNames));
 
 describe.each(APPS)("%s’s design tokens", (_app, source) => {
   // An app's own sizes, which it alone reads (apps/<app>/src/styles/tokens.css), are where its raw values are written.
@@ -56,9 +57,9 @@ describe.each(APPS)("%s’s design tokens", (_app, source) => {
     const css = readFileSync(path, "utf8");
     const own = new Set(tokenNames(path));
     const used = [...css.matchAll(/var\((--[a-z0-9-]+)(,?)/g)].map(([, name = "", falls]) => ({ name, falls }));
-    const fromSite = ({ name, falls }: (typeof used)[number]) =>
-      source === "packages/ui" && falls === "," && siteSets.has(name);
-    const missing = used.filter((each) => !appDefined.has(each.name) && !own.has(each.name) && !fromSite(each));
+    const fallsBack = ({ name, falls }: (typeof used)[number]) =>
+      source === "packages/ui" && falls === "," && setByOne.has(name);
+    const missing = used.filter((each) => !appDefined.has(each.name) && !own.has(each.name) && !fallsBack(each));
     expect(missing.map(({ name }) => name)).toEqual([]);
   });
 

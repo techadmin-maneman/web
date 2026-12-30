@@ -2,6 +2,20 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* The circle is on the shade, unless the app's look has its own colours. Unset where they read another role, so each
+       takes the value where it stands. */
+    --initials-ground: initial;
+    --initials-text: initial;
+    --initials-small-size: initial;
+    --initials-small-type: initial;
+    /* In a row, where the app's look sets no --initials-ground. */
+    --row-mark-ground: initial;
+  }
+}
+
 @layer ui {
   .initials {
     --local-size: calc(var(--fs-16) * 2.75);

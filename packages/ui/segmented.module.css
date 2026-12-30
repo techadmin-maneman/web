@@ -5,6 +5,19 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* A quiet track as wide as its words, and what is seen on it, an option
+       pointed at or pressed and how many one holds. */
+    --segmented-display: inline-grid;
+    --segment-height: var(--sp-40);
+    --segmented-track: var(--ui-tint);
+    --segmented-lit: var(--ui-pressed);
+    --segmented-pad: var(--sp-12);
+  }
+}
+
 @layer ui {
   .track {
     display: var(--segmented-display);

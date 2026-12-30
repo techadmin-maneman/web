@@ -4,6 +4,13 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    --badge-height: calc(var(--sp-24) + var(--sp-2));
+  }
+}
+
 @layer ui {
   .badge {
     --type-caption-size: var(--fs-13);
