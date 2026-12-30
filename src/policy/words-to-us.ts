@@ -23,7 +23,11 @@ const PROBLEM = [
   "# If something is wrong with the hair patch they wear",
   "Ask what is wrong and since when, one question at a time, and say Care will be told today.",
 ].join("\n\n");
-const ASKS_FOR_CARE = "# If they ask for a person, or for Care";
+export const FOR_CARE = "If they ask for a person, or for Care";
+const ASKS_FOR_CARE = [
+  `# ${FOR_CARE}`,
+  "Do the same where they want to cancel a visit, or want one booked or moved and you cannot do it, whatever is said above of a call back.",
+].join("\n\n");
 
 const askedOf = (find: Find): string =>
   find.type === "one_of" ? `- ${find.name}: ${find.options.join(", ")}` : `- ${find.name}`;
