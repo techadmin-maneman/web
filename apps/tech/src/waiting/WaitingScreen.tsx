@@ -71,7 +71,6 @@ function Stopped(props: {
             <Button
               variant="secondary"
               size="small"
-
               onClick={() => {
                 go(stepPath(jobId, toCorrect));
               }}
@@ -254,7 +253,7 @@ export function WaitingScreen() {
         <AllSent lost={waiting.lost} />
       ) : (
         <>
-          {/* Unsent work at risk is Today's card alone, as the prototype has it. */}
+          {/* Unsent work at risk is Today's card alone. */}
           <ul className={classes(frame.cards, styles.list)}>
             {jobs.map((id) => (
               <WaitingJob

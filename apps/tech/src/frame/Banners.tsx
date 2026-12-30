@@ -32,7 +32,8 @@ const hearCamera = (hear: () => void) => {
 };
 
 /**
- * The phone has no room for what the technician does, said above whichever screen is showing unless the camera is saying it under its own head.
+ * The phone has no room for what the technician does, said above whichever screen is showing unless the camera is saying
+ * it under its own head.
  */
 export function StorageFull() {
   const full = useStorageFull();
