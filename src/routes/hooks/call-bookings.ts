@@ -204,6 +204,8 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
     log.warn(`${named}_unreadable`);
     return CARE;
   }
+  const ours = callNamed(asked.reference);
+  if (ours !== null && !(await isWithin("call_booking:call", ours.id))) return CARE;
   if (!(await isWithin("call_booking"))) return CARE;
   const doIt = async (): Promise<AnswerOnCall> => {
     const call = await liveCall(c.env.DB, { reference: asked.reference, provider: calling.name, now });

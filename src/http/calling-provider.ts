@@ -20,8 +20,8 @@ interface ProviderAsks {
   readonly now: Date;
   /** Done once an answer can wait no longer. */
   readonly late: Promise<void>;
-  /** Whether it has asked no more than it may in an hour. Not counted, or not in time, stops nobody. */
-  readonly isWithin: (limit: "call_lookup" | "call_booking") => Promise<boolean>;
+  /** Whether it has asked no more than it may in an hour, on the call `of` or on all. Not counted, or not in time, stops nobody. */
+  readonly isWithin: (limit: "call_lookup" | "call_booking" | "call_booking:call", of?: string) => Promise<boolean>;
   /** Closes the alert of refused questions; it never throws. */
   readonly taken: () => Promise<void>;
 }
@@ -48,8 +48,8 @@ export async function askedByProvider(c: Context<AppEnv>): Promise<ProviderAsks 
   }
   return {
     ...{ calling, callers, now, late },
-    isWithin: async (limit) => {
-      const within = takeOne(db, limit, "all", { now, settings }).catch((error: unknown) => {
+    isWithin: async (limit, of = "all") => {
+      const within = takeOne(db, limit, of, { now, settings }).catch((error: unknown) => {
         log.error("callers_hook_not_counted", { error });
         return true;
       });

@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { IMRAN, visit } from "../booking/client-booking-fixtures.ts";
 import { savedAddress } from "../helpers.ts";
-import { type Answer, asksWith, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
+import { type Answer, asksWith, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
 import { PERSON, run } from "./someone-to-call.ts";
 
@@ -53,4 +53,19 @@ it("books no demo beside a visit to come, and moves none that is not there", asy
   await visit(PERSON, "service", "scheduled", FRIDAY_AT, IMRAN);
   const demo = await asks("demo", { reference: await rings(), day: "2026-10-10", time: "15:00" });
   expect(demo).toEqual({ answer: "has_visit", visit: ON_FRIDAY });
+});
+
+it("answers one call 20 times in an hour and no more, which takes nothing from the others", async () => {
+  const reference = await rings();
+  expect((await asks("times", { reference })).answer).not.toBe("call_care");
+  await run(
+    "UPDATE counters SET count = 19 WHERE scope = 'call_booking:call' AND key = ?1",
+    reference.split(".")[0] ?? "",
+  );
+  expect((await asks("times", { reference })).answer).not.toBe("call_care");
+  const counted = () => env.DB.prepare("SELECT count FROM counters WHERE scope = 'call_booking'").first("count");
+  const before = await counted();
+  expect(await asks("times", { reference })).toEqual({ answer: "call_care" });
+  expect(await counted()).toBe(before);
+  expect((await asks("times", { reference: await calls() })).answer).toBe("times");
 });
