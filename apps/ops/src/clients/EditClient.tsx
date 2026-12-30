@@ -126,6 +126,7 @@ function SecondNumbers(props: {
         </span>
         {mayRemove && (
           <DeleteAction
+            act="client.second-number"
             beside
             tone="danger"
             name={words}

@@ -44,7 +44,7 @@ export interface Change {
 }
 
 export interface QuestionProps {
-  /** Which act this asks of (./asks.ts); the console's do not all say yet. */
+  /** Which act this asks of (./asks.ts); none for one asked before typed words are lost. */
   readonly act?: Act | undefined;
   /** The act and its object: "Refund Rs. 2,000". */
   readonly yes: string;

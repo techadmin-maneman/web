@@ -169,6 +169,7 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
       {actions}
       {asking && (
         <ConfirmSheet
+          act="hold.release"
           title={title}
           body={body}
           yes={copy.letGo}

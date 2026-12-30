@@ -278,6 +278,7 @@ function TokenRow({ token, removable, onRemoved }: TokenRowProps) {
       </p>
       {removable && (
         <DeleteAction
+          act="service-token.remove"
           icon={VERBS.delete}
           name={token.label}
           words={words.removing}

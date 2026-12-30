@@ -21,6 +21,12 @@ export interface Came {
 }
 const USED: Came = { tone: "bad", words: "", why: "used" };
 
+const given = (id: string, role: Role): Change => ({
+  write: (revision) => libraryApi.set(id, { revision, role }),
+  isIn: (now) => now.role === role,
+  sets: "role",
+});
+
 export function useItemActs(props: {
   readonly item: Item;
   /** The item as it now stands. */
@@ -46,12 +52,18 @@ export function useItemActs(props: {
     else say({ tone: "warning", words: saysFirst(sent.first, today()) });
     return null;
   };
-  /** A row's change, whose refusal its box says. */
-  const set = async (what: Change): Promise<string | null> => {
+  /**
+   * A row's change or a question's, which says its own refusal. One in use says so at the drawer's foot instead, with
+   * the kinds that use it.
+   */
+  const set = async (what: Change, done: string | null = null): Promise<string | null> => {
     let why: string | null = null;
-    await change(what, ({ words }) => {
-      why = words;
+    setCame(null);
+    const made = await change(what, (refused) => {
+      if (refused.why === "used") setCame(refused);
+      else why = refused.words;
     });
+    if (made !== null && done !== null) onDone(done);
     return why;
   };
   const press = (what: Change, done: ((made: Item) => string) | null) =>
@@ -61,11 +73,6 @@ export function useItemActs(props: {
       if (made !== null && done !== null) onDone(done(made));
     });
   const { id } = item;
-  const given = (role: Role): Change => ({
-    write: (revision) => libraryApi.set(id, { revision, role }),
-    isIn: (now) => now.role === role,
-    sets: "role",
-  });
   return {
     ...{ came, busy, pressed },
     rename: (typed: string): Promise<string | null> => {
@@ -74,22 +81,21 @@ export function useItemActs(props: {
       const write = (revision: string) => libraryApi.set(id, { revision, name });
       return set({ write, isIn: (now) => now.name === name, sets: "name" });
     },
-    giveRole: (role: Role): Promise<string | null> => set(given(role)),
-    /** The same, once whoever moves it out of Prices has said yes: a refusal is said over the drawer. */
-    openUp: (role: Role) => press(given(role), null),
+    /** One out of Prices is asked first. */
+    giveRole: (role: Role) => set(given(id, role)),
     check: () =>
       press({ write: (revision) => libraryApi.check(id, revision) }, (made) =>
         copy.stillRight.done(made.due_at, today()),
       ),
-    goBack: (version: number) => press({ write: (revision) => libraryApi.goBack(id, revision, version) }, null),
+    goBack: (version: number) => set({ write: (revision) => libraryApi.goBack(id, revision, version) }),
     /** Says which kinds use it, as they are known to. */
     sayUsed: () => {
       setCame(USED);
     },
     retire: () =>
-      press(
+      set(
         { write: (revision) => libraryApi.retire(id, revision), isIn: (now) => now.retired !== null },
-        () => copy.retire.done,
+        copy.retire.done,
       ),
     restore: () =>
       press(

@@ -115,6 +115,7 @@ export function useSwitchOff<Change extends Switches>(city: City, send: (change:
   const panel = (
     <>
       <CheckPanel
+        act="city.close"
         question={`${question}${asking.leaves}`}
         busy={busy}
         refused={refused}

@@ -427,6 +427,7 @@ export function StockForm({
       <Refused errors={copy.errors} failed={failure} boxes={drawnBoxes(stock, draft)} />
       {checking ? (
         <CheckPanel
+          act="stock.record"
           lines={effect.lines}
           warnings={effect.warnings}
           busy={step.step === "saving"}

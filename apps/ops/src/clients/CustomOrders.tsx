@@ -224,6 +224,7 @@ function Cancel({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, 
       </RowButton>
       {asking && (
         <ConfirmSheet
+          act="custom-order.cancel"
           title={freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk}
           yes={copy.cancelYes}
           sending={copy.cancelling}

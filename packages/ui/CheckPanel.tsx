@@ -2,6 +2,7 @@
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md), asked as every question is (./ConfirmSheet.tsx), in the
 // words of `review` (./words.ts).
 
+import type { Act } from "./asks.ts";
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
 import type { ReactNode, SyntheticEvent } from "react";
 import { goToUnread } from "./marked.ts";
@@ -10,6 +11,8 @@ import { typeLook } from "./type.ts";
 import look from "./confirm-sheet.module.css";
 
 interface Props {
+  /** Which act it asks of (./asks.ts). */
+  readonly act?: Act;
   /** A one-press action's question, "Pause Acme?"; a change made in boxes is "Review the change". */
   readonly question?: string;
   /** Each change, the old beside the new. */
@@ -38,6 +41,7 @@ export function CheckWarning({ children }: { children: ReactNode }) {
 }
 
 export function CheckPanel({
+  act,
   question,
   lines = [],
   warnings = [],
@@ -56,6 +60,7 @@ export function CheckPanel({
   };
   return (
     <ConfirmSheet
+      act={act}
       title={title}
       body={body}
       yes={review.send}

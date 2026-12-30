@@ -97,6 +97,7 @@ export function LineGroup(props: {
   );
   const check = asking && (
     <CheckPanel
+      act="supply-plan.approve"
       question={copy.group.check(lines.length, where)}
       busy={busy}
       refused={failure === null ? null : errorText(copy.errors, failure)}

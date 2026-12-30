@@ -60,7 +60,15 @@ export function LaunchPanel(props: Props) {
     );
   }
   return (
-    <ConfirmSheet title={label} yes={sendLabel} sending={copy.sending} onYes={onSend} onNo={onCancel} {...sent}>
+    <ConfirmSheet
+      act="area.serve"
+      title={label}
+      yes={sendLabel}
+      sending={copy.sending}
+      onYes={onSend}
+      onNo={onCancel}
+      {...sent}
+    >
       {words}
     </ConfirmSheet>
   );

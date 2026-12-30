@@ -156,6 +156,7 @@ function Rows(props: {
       {found.sharing_stopped_at === null && access.mayCall("POST /api/clients/{id}/stop-sharing") && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="client.stop-sharing"
             icon={VERBS.stop}
             name={props.name}
             words={copy.stopping}

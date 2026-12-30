@@ -121,6 +121,7 @@ export function StaffRecord(props: {
       {props.mayRemove && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="staff.remove"
             icon={VERBS.takeOut}
             name={person.email}
             words={copy.removing}

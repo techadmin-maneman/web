@@ -387,6 +387,7 @@ export function KindAsked(props: AskedProps) {
       const { asks, body, stays, button, no: keep } = copy.discard;
       return (
         <ConfirmSheet
+          act="call-kind.discard"
           title={asks(many)}
           body={isOnCalls(over) ? body : stays}
           yes={button}
@@ -401,6 +402,7 @@ export function KindAsked(props: AskedProps) {
       const { asks, body, button, no: keep } = copy.retire;
       return (
         <ConfirmSheet
+          act="call-kind.retire"
           title={asks(over.name)}
           body={body}
           yes={button}
@@ -415,6 +417,7 @@ export function KindAsked(props: AskedProps) {
       const { version } = asked;
       return (
         <ConfirmSheet
+          act="call-kind.go-back"
           title={asks}
           body={body(over.draft !== null)}
           yes={yes}

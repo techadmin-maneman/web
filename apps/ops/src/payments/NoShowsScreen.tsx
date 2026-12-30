@@ -236,6 +236,7 @@ function ConfirmCharge(props: { each: NoShowCase; onCharge: () => Promise<string
   const [title, more] = askedIn(questionOf(preview));
   return (
     <ConfirmSheet
+      act="no-show.charge"
       title={title}
       body={more}
       yes={keepsNothing(preview) ? copy.closeNoShow : copy.confirmCharge}
