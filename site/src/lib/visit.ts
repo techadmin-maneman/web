@@ -2,7 +2,8 @@
 // as the site's visitor cookie lasts: their first landing, and their latest that a campaign put something in, which a
 // plain visit later never replaces, nor a page opened again with a click they came by. Each such landing is reported to
 // the API, which keeps it as the visitor's touch and answers the reference their WhatsApp message ends with: once the
-// page has loaded, so no report holds up its first paint, or as the page goes where the visitor leaves first. A
+// page has loaded, so no report holds up its first paint, or as the page goes where the visitor leaves first. A report
+// says whether the page was ever on screen; a landing told as not is told again once its page is shown. A
 // friend's or a partner's code in ?ref is remembered as the invite /book carries (./remembered-invite.ts). Storage a
 // browser refuses keeps nothing, and every page works without it.
 
@@ -44,14 +45,17 @@ const stillKept = (at: string): boolean => Date.now() - Date.parse(at) <= KEPT_M
 interface Kept {
   readonly touch: Attribution;
   readonly at: string;
+  /** Whether its page was ever on screen; none on one kept before pages said. */
+  readonly seen?: boolean | undefined;
   /** On the last touch, the ones it replaced, so an old ad's tab opened again never takes its place. */
   readonly before?: readonly Replaced[];
 }
 
-/** A last touch a later one replaced: its click, its landing's moment, and whether the API has yet to answer it. */
+/** A last touch a later one replaced: its click, and what else is kept of its landing, unheard until the API answers. */
 interface Replaced {
   readonly click: string;
   readonly at: string;
+  readonly seen?: boolean | undefined;
   readonly unheard?: boolean;
 }
 
@@ -63,7 +67,24 @@ function replaced(last: Kept): readonly Replaced[] {
   const click = clickOf(last.touch);
   const before = replacedBy(last).filter((each) => each.click !== click);
   if (click === undefined) return before;
-  return [...before, { click, at: last.at, unheard: unheardAt() === last.at }];
+  return [...before, { click, at: last.at, seen: last.seen, unheard: unheardAt() === last.at }];
+}
+
+/**
+ * Marks a landing on screen wherever it is kept now, and to be told again: as the last touch, or as one replaced. One kept
+ * as neither is told by its own page alone, so another ad's mark is never lost to it.
+ */
+function noteSeen(at: string): void {
+  const first = kept(FIRST);
+  if (first?.at === at) keep(FIRST, JSON.stringify({ ...first, seen: true }));
+  const last = kept(LAST);
+  if (last?.at === at) {
+    keep(LAST, JSON.stringify({ ...last, seen: true }));
+    keep(LAST_UNHEARD, at);
+  } else if (last?.before?.some((each) => each.at === at) === true) {
+    const before = last.before.map((each) => (each.at === at ? { ...each, seen: true, unheard: true } : each));
+    keep(LAST, JSON.stringify({ ...last, before }));
+  }
 }
 
 /** Marks a replaced landing answered, on the last touch as it is kept now: another tab may have landed since. */
@@ -143,18 +164,33 @@ const withConsent = (touch: Attribution): Attribution => {
   return answer === null ? touch : { ...touch, ad_consent: answer };
 };
 
+/** A landing this page has to tell of: `seen` as it stands, and as the API last answered it. */
+interface Due {
+  readonly touch: Attribution;
+  readonly at: string;
+  seen: boolean | undefined;
+  answered?: { readonly seen: boolean | undefined };
+}
+
+const owed = (each: Due): boolean => each.answered === undefined || each.answered.seen !== each.seen;
+
 /**
  * Reports a landing to the API, outliving the page where it is `leaving`, and keeps its reference; whether the API kept
  * the touch. Only a page's last word is kept alive: a request so sent counts against the page's first paint.
  */
-async function report(landed: Kept, leaving = false): Promise<boolean> {
+async function report(landed: Due, leaving = false): Promise<boolean> {
+  const { seen } = landed;
   const touch = withMetaCookies(landed.touch, document.cookie);
-  const sending = sendLanding({ ...withConsent(touch), landing_key: landed.at }, leaving);
+  const onScreen = seen === undefined ? {} : { on_screen: seen };
+  const sending = sendLanding({ ...withConsent(touch), landing_key: landed.at, ...onScreen }, leaving);
   reporting.add(sending);
   const ref = await sending;
   reporting.delete(sending);
   if (ref === null) return false;
   keep(REF, ref);
+  landed.answered = { seen };
+  // Shown since: what was answered is no longer all there is to tell.
+  if (owed(landed)) return true;
   if (unheardAt() === landed.at) forget(LAST_UNHEARD);
   heardOf(landed.at);
   return true;
@@ -178,7 +214,7 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
   const touch = attributionFrom(new URL(location.href), document.referrer, document.cookie);
   if (touch.fbclid !== undefined) keep(FBCLID, JSON.stringify({ fbclid: touch.fbclid, at: new Date().toISOString() }));
   if (touch.ref !== undefined && CODE_PATTERN.test(touch.ref)) rememberInvite(touch.ref);
-  const landed: Kept = { touch, at: new Date().toISOString() };
+  const landed: Kept = { touch, at: new Date().toISOString(), seen: onScreen() };
   const keptFirst = kept(FIRST);
   const keptLast = kept(LAST);
   const before = replacedBy(keptLast);
@@ -186,12 +222,10 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
   const again = keptLast !== null && sameAd(touch, keptLast.touch, [...clicks, ...before.map(({ click }) => click)]);
   const campaign = carriesCampaign(touch) && !again;
   // An earlier page's campaign landing the API never answered goes again, under its own key, so it is kept once.
-  const unheard = keptLast !== null && keptLast.at === unheardAt() && keptLast.at !== keptFirst?.at ? keptLast : null;
+  const unheard = keptLast !== null && keptLast.at === unheardAt() ? keptLast : null;
   // So does one a later ad replaced, once its page is opened again.
-  const lost =
-    again && carriesCampaign(touch)
-      ? before.find(({ click, unheard }) => unheard === true && click === clickOf(touch))?.at
-      : undefined;
+  const reopened = again ? before.find(({ click }) => click === clickOf(touch)) : undefined;
+  const lost = reopened?.unheard === true && carriesCampaign(touch);
   if (keptFirst === null) keep(FIRST, JSON.stringify(landed));
   // The first touch lapses before the last: the ad last landed from stays, whatever page is opened then.
   if (campaign || (keptFirst === null && keptLast === null)) {
@@ -199,40 +233,75 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
     keep(LAST_UNHEARD, landed.at);
   }
   if (declineUnsent()) void reportDeclined();
-  const firstDue = keptFirst !== null && visitorRef() === null ? keptFirst : null;
-  const due = [
-    ...(firstDue === null ? [] : [firstDue]),
-    ...(lost === undefined || lost === firstDue?.at ? [] : [{ touch, at: lost }]),
-    ...(unheard === null ? [] : [unheard]),
-    ...(keptFirst === null || campaign ? [landed] : []),
-  ];
-  if (due.length === 0) return;
-  let started = false;
-  /** How many of what is due the API has kept, oldest first. */
-  let done = 0;
-  afterLoad(
-    () => {
-      if (started || stop?.aborted === true) return;
-      started = true;
-      // Oldest first, each once the one before was kept.
-      void (async () => {
-        for (const each of due) {
-          if (!(await report(each))) return;
-          done += 1;
-        }
-      })();
-    },
-    { stop, settleMs },
-  );
+  /** What is due, oldest first, each landing once. */
+  const due: Due[] = [];
+  const owe = ({ touch: from, at, seen }: Kept) => {
+    if (!due.some((each) => each.at === at)) due.push({ touch: from, at, seen });
+  };
+  if (keptFirst !== null && visitorRef() === null) owe(keptFirst);
+  if (lost) owe({ ...reopened, touch });
+  if (unheard !== null) owe(unheard);
+  const isNew = keptFirst === null || campaign;
+  if (isNew) owe(landed);
+  /** The landings this page is, never yet on screen: a new one, and the ad's it opens again. */
+  const own = [isNew ? landed : null, again ? openedAgain(touch, [keptLast, keptFirst], reopened) : null];
+  const unseen = own.filter((each) => each !== null).filter(({ seen }) => seen === false);
+
+  let telling = Promise.resolve();
+  let waiting = due.length > 0;
+  const tell = () => {
+    if (stop?.aborted === true) return;
+    waiting = false;
+    // Oldest first, each once the one before was kept.
+    telling = telling.then(async () => {
+      for (const each of due.filter(owed)) if (!(await report(each))) return;
+    });
+  };
+  if (waiting) afterLoad(tell, { stop, settleMs });
+  if (unseen.length > 0) {
+    onceOnScreen(() => {
+      for (const each of unseen) {
+        noteSeen(each.at);
+        owe(each);
+      }
+      for (const each of due) if (unseen.some(({ at }) => at === each.at)) each.seen = true;
+      // Settled from now where the first telling is over: a page draws nothing while it is hidden.
+      if (!waiting) afterLoad(tell, { stop, settleMs });
+    }, stop);
+  }
+  if (due.length === 0 && unseen.length === 0) return;
   addEventListener(
     "pagehide",
     () => {
-      started = true;
       // What the API has not answered yet goes as the page does; one it had already is kept once.
-      for (const each of due.slice(done)) void report(each, true);
+      for (const each of due.filter(owed)) void report(each, true);
     },
     once(stop),
   );
+}
+
+/** The landing an ad's page opened again is, as it was kept: by its click, else by the ad's tags the last one. */
+function openedAgain(touch: Attribution, landings: readonly (Kept | null)[], replacedOne?: Replaced): Kept | null {
+  if (replacedOne !== undefined) return { ...replacedOne, touch };
+  const click = clickOf(touch);
+  const those = landings.filter((each) => each !== null);
+  return those.find((each) => click === undefined || clickOf(each.touch) === click) ?? null;
+}
+
+const onScreen = (): boolean => document.visibilityState === "visible";
+
+/** Runs as the page is first on screen: at once where it is already. */
+function onceOnScreen(run: () => void, stop?: AbortSignal): void {
+  if (onScreen()) {
+    run();
+    return;
+  }
+  const look = () => {
+    if (!onScreen() || stop?.aborted === true) return;
+    document.removeEventListener("visibilitychange", look);
+    run();
+  };
+  document.addEventListener("visibilitychange", look);
 }
 
 /** A listener heard once, and taken away early where `stop` says. */

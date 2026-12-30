@@ -2,7 +2,8 @@
 // order: the site's real capture on a stand-in page and storage, its reports answered by the real route. With every
 // report answered the two say the same of each landing, the API told of every one by a second visitor; with reports and
 // answers lost, pages left early, spent hours and leads between, no click is kept twice, the browser's last touch never
-// goes back to an older ad, and no landing is lost once each ad is opened again.
+// goes back to an older ad, and no landing is lost once each ad is opened again. With pages opened out of sight, and some
+// shown later, a landing is kept as seen exactly where a page of its ad was on screen.
 
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -59,7 +60,7 @@ const PAGES = [
 const clickOf = (touch: Report | undefined) => touch?.gclid ?? touch?.fbclid;
 
 let clock: number;
-let page: { target: EventTarget; stop: AbortController };
+let page: { target: EventTarget; stop: AbortController; visibility: "visible" | "hidden" };
 /** What becomes of a report: heard and answered, never sent, its answer lost, or the hour's reports spent. */
 let fate: () => "answered" | "unsent" | "unanswered" | "spent";
 let reports: Report[];
@@ -102,9 +103,9 @@ async function settled() {
   }
 }
 
-function open(path: string) {
+function open(path: string, visibility: "visible" | "hidden" = "visible") {
   page.stop.abort();
-  page = { target: new EventTarget(), stop: new AbortController() };
+  page = { target: new EventTarget(), stop: new AbortController(), visibility };
   clock += 60_000;
   vi.setSystemTime(clock);
   vi.stubGlobal("location", new URL(path, HOME));
@@ -115,7 +116,7 @@ beforeEach(async () => {
   await markDatabase();
   clock = Date.parse("2026-12-01T06:00:00.000Z");
   vi.useFakeTimers({ toFake: ["Date"], now: clock });
-  page = { target: new EventTarget(), stop: new AbortController() };
+  page = { target: new EventTarget(), stop: new AbortController(), visibility: "visible" };
   reports = [];
   going = [];
   fate = () => "answered";
@@ -128,7 +129,20 @@ beforeEach(async () => {
       stored.clear();
     },
   });
-  vi.stubGlobal("document", { referrer: "", cookie: "", readyState: "complete" });
+  vi.stubGlobal("document", {
+    referrer: "",
+    cookie: "",
+    readyState: "complete",
+    get visibilityState() {
+      return page.visibility;
+    },
+    addEventListener: (type: string, heard: () => void) => {
+      page.target.addEventListener(type, heard);
+    },
+    removeEventListener: (type: string, heard: () => void) => {
+      page.target.removeEventListener(type, heard);
+    },
+  });
   vi.stubGlobal("addEventListener", (type: string, heard: () => void, options: { once: true }) => {
     page.target.addEventListener(type, heard, options);
   });
@@ -211,3 +225,45 @@ it.each(SEEDS)("lose and double nothing where reports and answers are lost (seed
   }
   expect((await kept(VISITOR)).toSorted()).toEqual(["Cj0_g1", "Cj0_g2", "Cj0_g3", "IwAR_m1", "IwAR_m2", "IwAR_m3"]);
 });
+
+const ALL_WELL = ["answered"] as const;
+const SOME_LOST = ["answered", "answered", "unsent", "unanswered", "spent"] as const;
+
+it.each(SEEDS.flatMap((seed) => [ALL_WELL, SOME_LOST].map((fates) => ({ seed, fates }))))(
+  "keep a landing as seen exactly where its ad's page was on screen (seed $seed, $fates)",
+  async ({ seed, fates }) => {
+    const next = seeded(seed * 1009);
+    const seen = new Set<string>();
+    fate = () => fates[next(fates.length)] ?? "answered";
+    for (let step = 0; step < 20; step += 1) {
+      const path = ADS[next(ADS.length)] ?? "/";
+      const click = clickOf(attributionFrom(new URL(path, HOME), "", "")) ?? "";
+      const becomes = (["visible", "hidden", "hidden", "shown late"] as const)[next(4)];
+      await newHour();
+      open(path, becomes === "visible" ? "visible" : "hidden");
+      if (next(2) === 0) await settled();
+      if (becomes === "shown late") {
+        page.visibility = "visible";
+        page.target.dispatchEvent(new Event("visibilitychange"));
+      }
+      if (becomes === "visible" || becomes === "shown late") seen.add(click);
+      if (next(3) === 0) page.target.dispatchEvent(new Event("pagehide"));
+      await settled();
+    }
+
+    // Each ad opened once more, never on screen: what no report got through goes again, and nothing new is seen.
+    fate = () => "answered";
+    for (const path of ADS) {
+      await newHour();
+      open(path, "hidden");
+      await settled();
+    }
+    const rows = await env.DB.prepare(
+      "SELECT COALESCE(gclid, fbclid) AS click, on_screen FROM touches WHERE visitor_id = ?1 ORDER BY click",
+    )
+      .bind(VISITOR)
+      .all();
+    const every = ["Cj0_g1", "Cj0_g2", "Cj0_g3", "IwAR_m1", "IwAR_m2", "IwAR_m3"];
+    expect(rows.results).toEqual(every.map((click) => ({ click, on_screen: seen.has(click) ? 1 : 0 })));
+  },
+);
