@@ -26,7 +26,7 @@ import { stockToSend } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
 import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
-import { DISMISS, tables } from "../../packages/ui/words.ts";
+import { DISMISS, states, tables, withoutRetry } from "../../packages/ui/words.ts";
 
 const HAIR = {
   code: "hs_essential",
@@ -205,14 +205,14 @@ test("labels the pieces a place held before labels, an item at a time", async ({
   await clipper.click({ force: true });
   expect(tries).toBe(1);
   refused.release();
-  await expect(page.getByText(stockLabels.errors.unknown)).toBeVisible();
+  await expect(page.getByText(withoutRetry(stockLabels.errors.unknown, states.retry))).toBeVisible();
 
   const sent = posted(page, "/api/stock/units");
   await hair.click();
   expect((await sent).postDataJSON()).toEqual({ consumable_code: HAIR.code, place_id: "central", quantity: 4 });
   await expect(labels.getByRole("rowheader", { name: HAIR.name })).toHaveCount(2);
   await expect(hair).toHaveCount(0);
-  await expect(page.getByText(stockLabels.errors.unknown)).toHaveCount(0);
+  await expect(page.getByText(withoutRetry(stockLabels.errors.unknown, states.retry))).toHaveCount(0);
   await expect(clipper).toBeEnabled();
 });
 

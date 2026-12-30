@@ -6,7 +6,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { campaignLinks } from "../../apps/ops/src/content/campaign-links.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
-import { DISMISS, SAID } from "../../packages/ui/words.ts";
+import { DISMISS, SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
@@ -217,7 +217,9 @@ test("says why a tag was not taken off, by the client's name, over the drawer it
   await drawer(page)
     .getByRole("button", { name: copy.removing.label(CLIENT.name) })
     .click();
-  await expect(page.getByText(`${CLIENT.name}: ${foundUs.errors.unknown}`)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(withoutRetry(`${CLIENT.name}: ${foundUs.errors.unknown}`, states.retry))).toBeInViewport({
+    ratio: 1,
+  });
   await expect(page.getByRole("button", { name: SAID.again, exact: true })).toBeVisible();
   await expect(save(page)).toBeVisible();
 });
