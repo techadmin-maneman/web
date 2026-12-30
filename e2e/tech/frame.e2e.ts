@@ -129,3 +129,19 @@ for (const { name, opens } of [
     expect(await names(page)).toEqual(before);
   });
 }
+
+test("a page longer than the phone scrolls beneath its head, and never the window with it", async ({ page }) => {
+  await fakeTech(page);
+  // Its failure holds words for a screen reader alone, which would stretch the window from outside the scroller.
+  await page.route("**/api/tech/leave", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "unavailable", request_id: "leave-ref-1", fields: [] } }),
+    }),
+  );
+  await page.goto("/leave");
+  await expect(page.getByText(techCopy.leave.failed)).toBeAttached();
+  const [tall, shown] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
+  expect(tall).toBe(shown);
+});

@@ -63,7 +63,7 @@
 /* Nothing waiting, as the prototype says it: 16 px in the ink, 24 px under the head. */
 .nothing {
   margin: 0;
-  padding: var(--sp-24) var(--screen-gutter) 0;
+  padding: var(--sp-16) var(--screen-gutter) 0;
   color: var(--ui-text);
 }
 

@@ -12,10 +12,11 @@
 
 .head {
   flex-shrink: 0;
-  padding: 0 var(--screen-gutter);
+  padding: var(--sp-4) var(--screen-gutter);
 }
 
 .body {
+  position: relative; /* a word kept for a screen reader scrolls with it, and never stretches the page */
   flex: 1;
   min-height: calc(var(--sp-40) * 4); /* with less, under strips on a short screen, the whole page scrolls */
   overflow-y: auto;
@@ -27,7 +28,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-12);
-  padding: var(--sp-8) var(--screen-gutter) 0;
+  padding: 0 var(--screen-gutter);
 }
 
 /* A strip above the title (./Strip.tsx). */
