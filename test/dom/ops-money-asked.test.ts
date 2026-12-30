@@ -16,7 +16,8 @@ import { CloseTask } from "../../apps/ops/src/tasks/CloseTask.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
+import { DISMISS, SAID } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -66,6 +67,7 @@ const asked = () => document.querySelector("[data-question] h3")?.textContent ??
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  hearSaid();
   sent = [];
   answers = [];
   const fake = (url: string, init: RequestInit) => {
@@ -86,6 +88,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  forgetSaid();
   vi.unstubAllGlobals();
 });
 
@@ -114,6 +117,26 @@ it("holds the boxes of free visits whose answer was lost, sends the same again, 
   expect(sent[0]?.key).toEqual(expect.any(String));
   expect(sent[1]).toEqual(sent[0]);
   expect(control(copy.change).disabled).toBe(false);
+});
+
+it("says free visits put right were saved where what they hold could not be read after", async () => {
+  const copy = clients.credits;
+  await show(
+    createElement(Payments, {
+      ...{ clientId: ID, payments: [], links: [], invoices: [], advance: null, onCredits: nothing },
+      credits: null,
+    }),
+  );
+  await press(copy.adjust);
+  type(copy.change, "2");
+  act(() => {
+    control("Goodwill").click();
+  });
+  await press(copy.save);
+  answers = [new Response(null, { status: 204 })];
+  await press(copy.adjusts(2));
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(saidNow()?.words).toBe(SAID.saved);
 });
 
 it("names nobody in a refund's question where the name kept is blank", () => {
