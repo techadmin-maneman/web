@@ -598,3 +598,12 @@ it("is asked of afresh each time, never told what an earlier question is", async
   await read();
   expect(asks).toHaveBeenCalledTimes(2);
 });
+
+it("keeps its sheet, and may still be held, as the page it was opened from goes", async () => {
+  draw(VISIT);
+  await shield();
+  expect(mayHold()).toBe(true);
+  draw(null);
+  await pass(700);
+  expect(mayHold()).toBe(true);
+});
