@@ -338,6 +338,13 @@ function useView(stream: MediaStream | null) {
   return { video, attach, ready, setReady };
 }
 
+/** The visit's card on its way, on the camera's dark. */
+const Opening = () => (
+  <div className={styles.screen} data-chrome="camera">
+    <Loading />
+  </div>
+);
+
 export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
   const title = phase === "before" ? copy.before : copy.after;
   const heading = useScreen(title);
@@ -382,7 +389,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
       setTaken((already) => already.filter((one) => one.frameId !== frameId));
     });
 
-  if (loaded.state === "loading") return <Loading />;
+  if (loaded.state === "loading") return <Opening />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
 
   // A refused set says which angles to take again; one ops sent back, what they said (ADR 0246).
@@ -390,56 +397,54 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
   const canCompare = comparable !== null && comparable === compareUrl;
   const refusedCamera = camera.state === "refused";
   return (
-    <div className={styles.look} data-look="light">
-      <main className={styles.screen} data-chrome="camera">
-        <CameraHead id={id} title={title} angle={angle} taken={taken.length} stream={stream} heading={heading} />
-        {canCompare && (
-          <CompareBar
-            label={compareLabel(phase, loaded.value.last_visit)}
-            on={comparing}
-            onToggle={() => {
-              setComparing(!comparing);
+    <main className={styles.screen} data-chrome="camera">
+      <CameraHead id={id} title={title} angle={angle} taken={taken.length} stream={stream} heading={heading} />
+      {canCompare && (
+        <CompareBar
+          label={compareLabel(phase, loaded.value.last_visit)}
+          on={comparing}
+          onToggle={() => {
+            setComparing(!comparing);
+          }}
+        />
+      )}
+      <FullBar />
+      {notice !== null && (
+        <p className={typeLook("secondary", styles.alertBar)} role="alert">
+          {notice}
+        </p>
+      )}
+      <div className={classes(styles.stage, refusedCamera && styles.stageOff)}>
+        {refusedCamera ? (
+          <NoCamera busy={busy} onRetry={reopen} onWithout={() => void send({ phase, unavailable: true })} />
+        ) : (
+          <LiveView
+            attach={attach}
+            onReady={() => {
+              setReady(true);
             }}
+            compare={{ id, phase, angle, on: comparing && canCompare, last: loaded.value.last_visit }}
+            onCompareLoad={setComparable}
+            prompt={promptOf(missed, angle)}
+            missed={missed !== null}
           />
         )}
-        <FullBar />
-        {notice !== null && (
-          <p className={typeLook("secondary", styles.alertBar)} role="alert">
-            {notice}
-          </p>
-        )}
-        <div className={classes(styles.stage, refusedCamera && styles.stageOff)}>
-          {refusedCamera ? (
-            <NoCamera busy={busy} onRetry={reopen} onWithout={() => void send({ phase, unavailable: true })} />
-          ) : (
-            <LiveView
-              attach={attach}
-              onReady={() => {
-                setReady(true);
-              }}
-              compare={{ id, phase, angle, on: comparing && canCompare, last: loaded.value.last_visit }}
-              onCompareLoad={setComparable}
-              prompt={promptOf(missed, angle)}
-              missed={missed !== null}
-            />
-          )}
+      </div>
+      {/* No camera and nothing taken: no strip or shutter, as drawn; once a photo is taken they stay, with Done. */}
+      {!(refusedCamera && taken.length === 0) && (
+        <div className={styles.dock} data-page-foot="">
+          <Tiles taken={taken} now={angle} pictures={pictures} onRetake={(frameId) => void retake(frameId)} />
+          <Controls
+            all={angle === undefined}
+            canRetake={lastOnPhone !== null}
+            canTake={stream !== null && ready}
+            busy={busy}
+            onRetake={() => void retake(lastOnPhone)}
+            onTake={() => void take()}
+            onDone={() => void send({ phase })}
+          />
         </div>
-        {/* No camera and nothing taken: no strip or shutter, as drawn; once a photo is taken they stay, with Done. */}
-        {!(refusedCamera && taken.length === 0) && (
-          <div className={styles.dock} data-page-foot="">
-            <Tiles taken={taken} now={angle} pictures={pictures} onRetake={(frameId) => void retake(frameId)} />
-            <Controls
-              all={angle === undefined}
-              canRetake={lastOnPhone !== null}
-              canTake={stream !== null && ready}
-              busy={busy}
-              onRetake={() => void retake(lastOnPhone)}
-              onTake={() => void take()}
-              onDone={() => void send({ phase })}
-            />
-          </div>
-        )}
-      </main>
-    </div>
+      )}
+    </main>
   );
 }

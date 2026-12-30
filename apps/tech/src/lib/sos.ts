@@ -50,6 +50,8 @@ interface Account {
   readonly jobId: string | null;
   /** The technician who raised it. */
   readonly by: string | null;
+  /** The visit whose shield opened the sheet, until it is closed: kept here, so no page that changes beneath takes it. */
+  readonly shield: string | null;
   /** How many Safety sheets are drawn. */
   readonly sheets: number;
 }
@@ -62,6 +64,7 @@ const NOTHING: Account = {
   unasked: false,
   jobId: null,
   by: null,
+  shield: null,
   sheets: 0,
 };
 
@@ -493,6 +496,16 @@ export function putAway(): void {
 /** A visit's screen opened: one sent from an earlier screen is asked of the API again, as ops may have handled it. */
 export function onNewScreen(): void {
   if (account.sheets === 0 && account.sos.state === "sent" && !account.untold) set({ sos: NONE });
+}
+
+/** A visit's shield is pressed: its sheet opens, and where the SOS stands is read again. */
+export function openSafety(jobId: string): void {
+  set({ shield: jobId });
+  void readSos();
+}
+
+export function closeSafety(): void {
+  set({ shield: null });
 }
 
 /** A Safety sheet drawn, until what it answers is called. */

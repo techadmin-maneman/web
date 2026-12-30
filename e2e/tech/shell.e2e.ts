@@ -123,7 +123,7 @@ test("a phone revoked while the app is open is wiped at its next call, and shows
   await expect(page.getByText(techCopy.session.revoked)).toBeVisible();
   await expect(page.getByText("Rohit M.")).toHaveCount(0);
   await expect(page.getByText("Gate code 4417 · visitor bay B")).toHaveCount(0);
-  await expect(page.getByText(techCopy.today.offline.title)).toHaveCount(0);
+  await expect(page.getByText(techCopy.noSignal.line)).toHaveCount(0);
   expect(await storeOnPhone(page)).toBe(false);
 });
 

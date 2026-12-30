@@ -75,7 +75,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
   return (
     <CardFrame title={card?.client?.name ?? copy.title} {...(sub === null ? {} : { sub })} back={`/jobs/${id}`}>
       <div className={styles.page}>
-        {loaded.state === "loading" && <Loading onPaper />}
+        {loaded.state === "loading" && <Loading />}
         {loaded.state === "failed" && (
           <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
         )}

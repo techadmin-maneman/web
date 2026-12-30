@@ -339,7 +339,6 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   return (
     <form
       className={styles.screen}
-      data-look="light"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();

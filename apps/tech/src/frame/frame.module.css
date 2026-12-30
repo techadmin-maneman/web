@@ -1,7 +1,6 @@
 /*
- * A screen's frame in the technician app, as boards A and B draw it: the phone's height, a head with the way back,
- * a body that scrolls, and a foot that holds the one action above the phone's home bar. The job card, the steps and
- * the waiting list draw it; each screen's own class sets what differs, the head's gap, say.
+ * A screen's frame in the technician app (./CardFrame.tsx, ../steps/StepFrame.tsx, ./JobFailed.tsx): the phone's height,
+ * the shared head at the top, a body that scrolls, and the bar that holds the one action at the foot.
  */
 
 .screen {
@@ -9,26 +8,28 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: var(--tech-night);
 }
 
 .head {
-  display: flex;
   flex-shrink: 0;
-  gap: var(--sp-16);
-  align-items: center;
-  min-height: var(--tech-min);
-  padding: var(--sp-8) var(--sp-20);
-  border-bottom: var(--hairline) solid var(--tech-night-rule);
+  padding: 0 var(--screen-gutter);
 }
 
-.foot {
-  flex-shrink: 0;
-  padding: var(--sp-16) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
-  border-top: var(--hairline) solid var(--tech-night-rule);
+.body {
+  flex: 1;
+  min-height: calc(var(--sp-40) * 4); /* with less, under strips on a short screen, the whole page scrolls */
+  overflow-y: auto;
+  padding-bottom: var(--sp-24);
 }
 
-/* The one action, the column's width. */
-.action {
-  width: 100%;
+/* A strip above the title (./Strip.tsx). */
+.strip {
+  flex-shrink: 0;
+  margin: var(--sp-8) var(--screen-gutter) 0;
+}
+
+/* A question's words above its two buttons (./Interrupted.tsx). */
+.asked {
+  margin: 0 0 var(--sp-16);
+  color: var(--ui-title);
 }

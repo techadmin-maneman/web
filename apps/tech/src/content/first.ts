@@ -81,6 +81,9 @@ export const unsaved = localised({
   line: "Your work isn’t saving.",
 } as const);
 
+/** Above every screen with no signal, where nothing more can be promised. */
+export const noSignal = localised({ line: "No signal" } as const);
+
 /** A screen that failed to draw, which React would otherwise leave blank. */
 export const broken = localised({
   // Neither file draws a screen that failed.

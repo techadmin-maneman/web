@@ -77,7 +77,6 @@ export const today = localised({
     after_photos: "after photos",
   },
   offline: {
-    title: "No signal",
     /** At the top of every screen while there is no signal (../frame/Banners.tsx). */
     bar: "No signal · saved on this phone",
   },

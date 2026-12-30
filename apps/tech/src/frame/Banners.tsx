@@ -2,22 +2,17 @@
 // what they do, and that a job's work stopped reaching us, as when ops moved the job under
 // the phone or the API refused a step.
 
-import { GLYPHS } from "@maneman/brand/icons";
-import { buttonLook } from "@maneman/ui/Button";
-import { Icon } from "@maneman/ui/Icon";
-import { Link } from "@maneman/ui/router";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { changed as copy, storage, today as todayCopy, whatStopped } from "../content.ts";
+import { changed as copy, noSignal, storage, today as todayCopy, whatStopped } from "../content.ts";
 import { jobLabel } from "../lib/kind.ts";
 import { useHeldJobs } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
+import { go } from "../route.ts";
 import { isStorageFull, onStorageFull } from "../store/db.ts";
 import type { HeldJob } from "../store/jobs.ts";
 import { account, type JobAccount } from "../store/outbox.ts";
-import { typeLook } from "@maneman/ui/type";
-import styles from "./banner.module.css";
-import light from "./light.module.css";
 import { apiDate } from "../lib/when.ts";
+import { NoSignalStrip, Strip } from "./Strip.tsx";
 
 /** Whether the phone has just refused a write for want of room (../store/db.ts), as it changes. */
 function useStorageFull(): boolean {
@@ -37,18 +32,13 @@ const hearCamera = (hear: () => void) => {
 };
 
 /**
- * The phone has no room for what the technician does: the prototype's red line, above whichever screen is showing,
- * unless the camera is saying it under its own head.
+ * The phone has no room for what the technician does, said above whichever screen is showing unless the camera is saying it under its own head.
  */
 export function StorageFull() {
   const full = useStorageFull();
   const camera = useSyncExternalStore(hearCamera, () => saidOnCamera > 0);
   if (!full || camera) return null;
-  return (
-    <p className={typeLook("secondary", light.full)} data-ground="card" role="alert">
-      {storage.full}
-    </p>
-  );
+  return <Strip>{storage.full}</Strip>;
 }
 
 /** The camera's line for a full phone, under its head; the frame's line stands aside while it shows. */
@@ -69,18 +59,13 @@ export function CameraStorageFull({ className }: { readonly className: string | 
 }
 
 /**
- * No signal, and the work is kept: the prototype's navy line at the top of every screen, the camera's too. Where the
+ * No signal, and the work is kept, said at the top of every screen, the camera's too. Where the
  * phone is full or has stopped saving, it says no signal alone.
  */
 export function NoSignal() {
   const { lost } = useOutbox();
   const full = useStorageFull();
-  return (
-    <p className={typeLook("secondary", light.noSignal)} data-ground="card" role="status">
-      <Icon d={GLYPHS.cloudOff} size="sm" />
-      <span>{lost || full ? todayCopy.offline.title : todayCopy.offline.bar}</span>
-    </p>
-  );
+  return <NoSignalStrip>{lost || full ? noSignal.line : todayCopy.offline.bar}</NoSignalStrip>;
 }
 
 type StoppedJob = NonNullable<JobAccount["stopped"]>;
@@ -101,15 +86,17 @@ export function Stopped() {
   if (stopped.length === 0) return null;
 
   return (
-    <div className={styles.stopped} data-ground="ink" role="alert">
+    <Strip
+      action={{
+        label: copy.open,
+        onPress: () => {
+          go("/waiting");
+        },
+      }}
+    >
       {stopped.map((each) => (
-        <p className={typeLook("body", styles.stoppedLine)} key={each.job}>
-          {stoppedLine(each, held.get(each.job))}
-        </p>
+        <p key={each.job}>{stoppedLine(each, held.get(each.job))}</p>
       ))}
-      <Link to="/waiting" className={buttonLook({ variant: "onNavy", size: "small", className: styles.open })}>
-        {copy.open}
-      </Link>
-    </div>
+    </Strip>
   );
 }

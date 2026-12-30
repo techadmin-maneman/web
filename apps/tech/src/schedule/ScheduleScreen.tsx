@@ -291,7 +291,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
   const shown = days.find((day) => day.date === date) ?? days[0];
   const jobs = days.reduce((count, day) => count + (day.jobs?.length ?? 0), 0);
   return (
-    <main className={styles.screen} data-look="light">
+    <main className={styles.screen}>
       <header className={classes(styles.head, styles.weekHead)}>
         <h1 className={typeLook("page", styles.title)} id={stripId} ref={heading} tabIndex={-1}>
           {copy.title}
@@ -299,7 +299,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
         <SyncLabel />
         <Weeks from={from} today={today} jobs={days.length > 0 ? jobs : null} />
       </header>
-      {loaded.state === "loading" && <Loading onPaper />}
+      {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}

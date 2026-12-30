@@ -9,8 +9,6 @@
   flex: 1;
   flex-direction: column;
   padding: var(--sp-40) var(--screen-gutter) 0;
-  background: var(--ui-ground);
-  color: var(--ui-text);
 }
 
 /* The mark, and the other language by its name at the right, as the design's sign-in has them. */

@@ -15,11 +15,7 @@ function ruleFor(file: string, selector: string): string {
 }
 
 const BOTTOMS = [
-  [
-    "apps/tech/src/frame/frame.module.css",
-    ".foot",
-    "Next, Capture and Retake, the close-out's Next job, I have arrived and Start job",
-  ],
+  ["apps/tech/src/steps/close-out.module.css", ".foot", "the close-out's Today and Navigate"],
   [
     "packages/ui/action-bar.module.css",
     ".bar",

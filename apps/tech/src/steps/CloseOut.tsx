@@ -33,11 +33,9 @@ import {
 } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
 import type { KeptClosure } from "../store/records.ts";
-import { classes } from "@maneman/ui/classes";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
-import light from "../frame/light.module.css";
 import { changedAt } from "./own-patch-standing.ts";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
 import { AdvanceLink } from "./Advance.tsx";
@@ -343,7 +341,7 @@ export function outcomeNow(
 /** A job that is not closed, with the way back to it. */
 function NotClosed({ id }: { id: string }) {
   return (
-    <main className={classes(frame.screen, light.paperScreen)} data-look="light">
+    <main className={frame.screen} data-ground="card">
       <Failed
         message={copy.notClosed}
         retry={copy.backToJob}
@@ -397,7 +395,7 @@ export function CloseOut({ id }: { id: string }) {
   const closing = waiting.events.some((event) => event.job_id === id && event.kind === "outcome");
 
   return (
-    <main className={classes(frame.screen, light.paperScreen)} data-look="light">
+    <main className={frame.screen} data-ground="card">
       <section className={styles.closed} data-page-end="">
         <span className={outcome === "no_show" || early !== null ? styles.markQuiet : styles.mark} aria-hidden="true">
           <Icon d={ICONS.tick} size="lg" />
@@ -428,7 +426,7 @@ export function CloseOut({ id }: { id: string }) {
         <WhatsNext later={later} todayLoaded={day.state === "loaded"} names={names} />
       </section>
 
-      <div className={classes(frame.foot, light.paperFoot, styles.foot)} data-page-foot="">
+      <div className={styles.foot} data-page-foot="">
         <Button
           variant={later?.address === null || later === null ? "primary" : "secondary"}
           size="action"

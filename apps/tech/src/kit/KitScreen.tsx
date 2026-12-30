@@ -282,7 +282,7 @@ export function KitScreen() {
     if (kit !== null) setReadAt(apiDate().toISOString());
   }, [kit]);
   return (
-    <main className={styles.screen} data-look="light">
+    <main className={styles.screen} data-ground="card">
       <header className={styles.head}>
         <div>
           <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
@@ -292,7 +292,7 @@ export function KitScreen() {
         </div>
         <SyncLabel wraps />
       </header>
-      {kit === null && loaded.state === "loading" && <Loading onPaper shape="rows" />}
+      {kit === null && loaded.state === "loading" && <Loading shape="rows" />}
       {kit === null && loaded.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}

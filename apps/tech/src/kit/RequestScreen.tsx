@@ -270,7 +270,7 @@ export function RequestScreen() {
       {loaded.state === "failed" ? (
         <Failed message={kitCopy.failed} retry={kitCopy.retry} onRetry={retry} requestId={loaded.requestId} />
       ) : (
-        <Loading onPaper />
+        <Loading />
       )}
     </CardFrame>
   );

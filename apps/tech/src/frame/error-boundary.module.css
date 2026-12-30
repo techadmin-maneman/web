@@ -1,9 +1,7 @@
 /* What ./ErrorBoundary.tsx alone draws. */
 
-/* A screen that failed to draw: the new look's paper, filling the column as every screen does. */
+/* A screen that failed to draw: filling the column as every screen does. */
 .broken {
   flex: 1;
-  padding: var(--sp-24) var(--sp-20);
-  background: var(--ui-ground);
-  color: var(--ui-text);
+  padding: var(--sp-24) var(--screen-gutter);
 }

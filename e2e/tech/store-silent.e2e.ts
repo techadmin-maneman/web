@@ -17,6 +17,7 @@ import {
   signIn,
   signOff,
   steps,
+  noSignal,
   today,
   unsaved,
   visit,
@@ -161,7 +162,7 @@ test("says it of a store that refuses, as of one that does not answer, and of no
   await expect(unsavedLine(page)).toBeVisible();
 
   const alone = async () => {
-    await expect(page.getByText(today.offline.title, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(noSignal.line, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(today.offline.bar, { exact: true })).toHaveCount(0);
   };
   // The camera opens on the API's card, so it is opened while there is signal to read it.

@@ -13,6 +13,7 @@ import {
   notHome,
   steps,
   tabs,
+  noSignal,
   today,
   whatStopped,
 } from "../../../apps/tech/src/content.ts";
@@ -44,7 +45,7 @@ const sources = files(SOURCE).filter((path) => path.endsWith(".ts") || path.ends
 
 describe("the technician app’s content", () => {
   it("says the design’s words for the offline banner", () => {
-    expect(DESIGN).toContain(today.offline.title);
+    expect(DESIGN).toContain(noSignal.line);
   });
 
   it("says the prototype’s words for Today, its tabs and signing out", () => {

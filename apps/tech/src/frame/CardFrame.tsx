@@ -2,9 +2,8 @@
 // is and the line beneath, a body that scrolls, and the bar at the foot holding the screen's actions, with the line
 // that says what one still waits on.
 
-import { ICONS } from "@maneman/brand/icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
-import { IconButton } from "@maneman/ui/IconButton";
+import { ScreenHead } from "@maneman/ui/ScreenHead";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
@@ -15,8 +14,7 @@ import { useScreen } from "../lib/useScreen.ts";
 import { arrival, dayAfter, todayInIndia } from "../lib/when.ts";
 import { leaveTo } from "../lib/opened-from.ts";
 import { Safety } from "./Safety.tsx";
-import { typeLook } from "@maneman/ui/type";
-import styles from "./card-frame.module.css";
+import styles from "./frame.module.css";
 
 /** The day, written only when it is not today: "Tomorrow", or "Fri 27 Sep". */
 function dayOf(date: string): string | null {
@@ -42,6 +40,7 @@ export function CardFrame({
   foot = null,
   helper,
   safety,
+  ground = "card",
   children,
 }: {
   readonly title: string;
@@ -55,29 +54,29 @@ export function CardFrame({
   readonly helper?: string | false | null | undefined;
   /** On a visit's screen, the visit: the shield in the header opens Safety (./Safety.tsx). */
   readonly safety?: string;
+  /** The page's grey, for a screen whose parts stand in cards; else white, as a card is. */
+  readonly ground?: "card" | "page";
   readonly children: ReactNode;
 }) {
   const heading = useScreen(title);
   return (
-    <main className={styles.screen} data-look="light">
+    <main className={styles.screen} data-ground={ground === "card" ? "card" : undefined}>
       <header className={styles.head}>
-        <IconButton
-          className={styles.back}
-          data-leaves=""
-          d={ICONS.back}
-          label={copy.back}
-          onClick={() => {
-            if (typeof back === "string") leaveTo(back);
-            else back();
-          }}
+        <ScreenHead
+          size="page"
+          title={title}
+          line={sub}
+          backLabel={copy.back}
+          back={
+            typeof back === "string"
+              ? () => {
+                  leaveTo(back);
+                }
+              : back
+          }
+          end={safety === undefined ? undefined : <Safety jobId={safety} />}
+          headingRef={heading}
         />
-        <div className={styles.who}>
-          <h1 className={typeLook("section", styles.name)} ref={heading} tabIndex={-1}>
-            {title}
-          </h1>
-          {sub !== undefined && <p className={typeLook("secondary", styles.when)}>{sub}</p>}
-        </div>
-        {safety !== undefined && <Safety jobId={safety} className={styles.safety} />}
       </header>
       <div className={styles.body} data-page-end="">
         {children}

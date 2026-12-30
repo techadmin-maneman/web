@@ -20,6 +20,7 @@ import { shots } from "../tech/steps-fixtures.ts";
 import {
   signIn as signInWords,
   notHome,
+  noSignal,
   today,
   job,
   capture as captureWords,
@@ -382,7 +383,7 @@ test("the deployed service worker keeps the shell and no API answer", async ({ p
   await context.setOffline(true);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "1 job today" })).toBeVisible();
-  await expect(page.getByText(today.offline.title)).toBeVisible();
+  await expect(page.getByText(noSignal.line)).toBeVisible();
   await context.setOffline(false);
 });
 

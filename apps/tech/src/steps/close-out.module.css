@@ -122,7 +122,10 @@
 /* Today and Navigate side by side, Navigate the wider. */
 .foot {
   display: flex;
+  flex-shrink: 0;
   gap: var(--sp-8);
+  padding: var(--sp-16) var(--screen-gutter) calc(var(--sp-24) + env(safe-area-inset-bottom));
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .today {

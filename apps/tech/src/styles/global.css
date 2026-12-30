@@ -1,10 +1,8 @@
 /*
  * The technician app's base: the brand tokens, the apps' layer and the fonts
- * (packages/brand), the page every app starts from (packages/ui), the new look
- * for the screens redrawn (./look.css), and the one column the design is drawn
- * at. A screen not yet redrawn stands on the ink, with off-white text and gold
- * on the one primary action; a redrawn one on the new look's white. Components
- * style themselves in their own .module.css, with tokens only.
+ * (packages/brand), the page every app starts from (packages/ui), the app's look
+ * (./look.css), and the one column the design is drawn at. Components style
+ * themselves in their own .module.css, with tokens only.
  */
 
 @import "@maneman/brand/tokens.css";
@@ -14,26 +12,25 @@
 @import "@maneman/ui/base.css";
 @import "./look.css";
 
-/*
- * Keyboard focus is white on this app's ink: gold marks the one primary action
- * and nothing else (ADR 0025, item 59). Its buttons are drawn for a gloved hand:
- * the one primary action and a field 56 px, nothing under 48.
- */
 body {
-  --focus-colour: var(--on-ink);
-  --action-height: var(--btn-lg);
-  --small-height: var(--tech-min);
-  --small-text: var(--type-body-size);
-  --field-height: var(--btn-lg);
+  background: var(--ui-ground);
+  color: var(--ui-text);
+}
 
-  background: var(--tech-night);
-  color: var(--on-ink);
+/* A white screen is white to the window's edges, past the column it stands in and beneath the lines above it. */
+body:has(main[data-ground="card"]) {
+  background: var(--white);
+}
+
+/* The camera's dark, the same way. */
+body:has([data-chrome="camera"]) {
+  background: var(--camera-900);
 }
 
 /*
  * The column is exactly the screen's height. A screen with one action scrolls
- * only its body, so its head and foot stay in view; Today and Waiting scroll
- * the column. Not hidden: that would strand the bottom of a long list.
+ * only its body, so its head and foot stay in view; Today and Me scroll the
+ * column. Not hidden: that would strand the bottom of a long list.
  * Centred, not stretched, on a wider screen.
  */
 #root {

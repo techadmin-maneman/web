@@ -87,7 +87,7 @@ const draw = (visit: string | null, by: string | null = technician) => {
 };
 const shield = async () => {
   act(() => {
-    page.querySelector("button")?.click();
+    page.querySelector<HTMLElement>(`button[aria-label="${safety.open}"]`)?.click();
   });
   await pass(700);
 };

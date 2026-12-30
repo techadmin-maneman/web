@@ -131,7 +131,7 @@ export function MeScreen() {
   }
 
   return (
-    <main className={styles.screen} data-look="light">
+    <main className={styles.screen}>
       <header className={styles.head}>
         <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
           {copy.title}

@@ -1,30 +1,32 @@
 // A job ops cancelled, or gave to another technician, while the phone held it (docs/decisions/0246-closed-and-sent-back.md):
-// said once, in a dialog over whatever screen is showing, as the prototype words it: whose visit,
-// with a call to ops beside the way back to Today. The banner above every screen (./Banners.tsx) goes on saying it, and
+// said once, in a sheet over whatever screen is showing: whose visit, with a call to ops beside the way back to Today,
+// which alone closes it. It waits while a Safety sheet is open (./Safety.tsx) and gives way to one that opens, since
+// nothing stands over an SOS. The strip above every screen (./Banners.tsx) goes on saying it, and
 // Pending uploads keeps what was recorded (docs/decisions/0246-closed-and-sent-back.md, decision 8).
 
 import { GLYPHS } from "@maneman/brand/icons";
 
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { Dialog } from "@maneman/ui/Dialog";
-import { classes } from "@maneman/ui/classes";
-import { ARRIVE } from "@maneman/ui/motion";
 import { Icon } from "@maneman/ui/Icon";
+import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { api, type Alert, type Alerts } from "../api.ts";
 import { interrupted as copy, ops } from "../content.ts";
 import { jobLabel } from "../lib/kind.ts";
+import { useFocusAfter } from "../lib/after-sheet.ts";
+import { useSos } from "../lib/sos.ts";
 import { useHeldJobs } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { go } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
 import { typeLook } from "@maneman/ui/type";
-import styles from "./interrupted.module.css";
+import styles from "./frame.module.css";
+import reach from "./reach-ops.module.css";
 
-/** The jobs already said, for as long as the app is open: Back to Today closes the dialog for that job. */
+/** The jobs already said, for as long as the app is open: Back to Today closes the sheet for that job. */
 const said = new Set<string>();
 
 /** A write the API answered with the job cancelled, given to someone else, by whom, or closed. */
@@ -38,7 +40,7 @@ interface Whose {
   readonly job: string;
 }
 
-/** The dialog's title: whom a job went to, or that it was closed or cancelled. */
+/** The sheet's title: whom a job went to, or that it was closed or cancelled. */
 function titleOf(event: Queued, whose: Whose): string {
   const { name, job } = whose;
   const to = event.moved?.technician ?? null;
@@ -70,7 +72,7 @@ function alertTitle(alert: Alert, whose: Whose): string {
   return name === null ? copy.cancelled(job) : copy.cancelledOf(name);
 }
 
-/** What the dialog says, and of which job: a refused write's, or else an alert's. */
+/** What the sheet says, and of which job: a refused write's, or else an alert's. */
 function shownOf(
   event: Queued | undefined,
   alerted: Alert | undefined,
@@ -88,51 +90,53 @@ function shownOf(
   return { jobId, title: alertTitle(alerted, whose) };
 }
 
+const nothing = () => undefined;
+
+function Said({ title, onToday }: { readonly title: string; readonly onToday: () => void }) {
+  const titleId = useId();
+  useFocusAfter();
+  return (
+    <Sheet labelledBy={titleId} held outsideTapCloses={false} onClose={nothing}>
+      <SheetPanel whole>
+        <h2 className={typeLook("section", styles.asked)} id={titleId}>
+          {title}
+        </h2>
+        <div className={reach.reach}>
+          <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
+            <Icon d={GLYPHS.phone} size="sm" />
+            <span>{ops.call}</span>
+          </ButtonLink>
+          <Button variant="primary" size="action" onClick={onToday}>
+            {copy.today}
+          </Button>
+        </div>
+      </SheetPanel>
+    </Sheet>
+  );
+}
+
 export function Interrupted() {
   const waiting = useOutbox();
   const held = useHeldJobs(waiting);
   const [alerts] = useLoad(api.alerts);
   const [, setSaid] = useState(0);
+  const { sheets } = useSos();
   const event = waiting.events.find((one) => interruption(one) && !said.has(one.job_id));
   const alerted = event === undefined ? alertedOf(alerts, todayInIndia()) : undefined;
   const shown = shownOf(event, alerted, held);
-  if (shown === null) return null;
+  if (shown === null || sheets > 0) return null;
 
   const { jobId, title } = shown;
-  const close = () => {
-    said.add(jobId);
-    setSaid(said.size);
-  };
   return (
-    <Dialog
-      labelledBy="interrupted-title"
-      className={classes(styles.dialog, ARRIVE)}
-      canClose={false}
-      onDismiss={close}
-    >
-      {/* The dialog opens above every screen's own look, so it carries the new look itself. */}
-      <div className={styles.panel} data-look="light">
-        <h2 className={typeLook("section", styles.title)} id="interrupted-title">
-          {title}
-        </h2>
-        <div className={styles.actions}>
-          <ButtonLink variant="secondary" size="action" className={styles.action} href={`tel:+${OPS_NUMBER}`}>
-            <Icon d={GLYPHS.phone} size="sm" />
-            <span>{ops.call}</span>
-          </ButtonLink>
-          <Button
-            variant="primary"
-            size="action"
-            className={styles.action}
-            onClick={() => {
-              close();
-              go("/");
-            }}
-          >
-            {copy.today}
-          </Button>
-        </div>
-      </div>
-    </Dialog>
+    // By its job, so a second press on one never answers the next.
+    <Said
+      key={jobId}
+      title={title}
+      onToday={() => {
+        said.add(jobId);
+        setSaid(said.size);
+        go("/");
+      }}
+    />
   );
 }

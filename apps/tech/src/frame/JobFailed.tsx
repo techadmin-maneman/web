@@ -2,16 +2,13 @@
 // no browser Back to fall back on. A job that is not this technician's says so, rather than offering a retry that
 // cannot help.
 
-import { ICONS } from "@maneman/brand/icons";
-import { classes } from "@maneman/ui/classes";
-import { IconButton } from "@maneman/ui/IconButton";
+import { ScreenHead } from "@maneman/ui/ScreenHead";
 import { ReachOps } from "./ReachOps.tsx";
 import { job as copy } from "../content.ts";
 import { leaveFor } from "../route.ts";
 import frame from "./frame.module.css";
 import { Failed } from "./States.tsx";
 import styles from "./job-failed.module.css";
-import light from "./light.module.css";
 
 const toToday = () => {
   leaveFor("/");
@@ -25,9 +22,9 @@ export function JobFailed({
   readonly onRetry: () => void;
 }) {
   return (
-    <main className={classes(frame.screen, light.paperScreen)} data-look="light">
-      <header className={classes(frame.head, light.paperHead)}>
-        <IconButton data-leaves="" d={ICONS.back} label={copy.backToToday} onClick={toToday} />
+    <main className={frame.screen}>
+      <header className={frame.head}>
+        <ScreenHead size="page" back={toToday} backLabel={copy.backToToday} />
       </header>
       <div className={styles.body} data-page-end="">
         {failed.gone ? (

@@ -6,8 +6,9 @@
 
 import { SkipLink } from "@maneman/ui/SkipLink";
 import { UnsentSos } from "./frame/Safety.tsx";
+import { NoSignalStrip } from "./frame/Strip.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
-import { session as sessionCopy } from "./content/first.ts";
+import { noSignal, session as sessionCopy } from "./content/first.ts";
 import { useLanguage } from "./lang/index.ts";
 import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
 import { useReplayTriggers } from "./lib/useReplayTriggers.ts";
@@ -15,23 +16,15 @@ import { useSessionLifecycle } from "./lib/useSessionLifecycle.ts";
 import { useFetchedAhead, useSignedIn } from "./lib/useSignedIn.ts";
 import { SignIn } from "./login/SignIn.tsx";
 import { usePath } from "./route.ts";
-import { SessionContext, useOnline, type Session } from "./session.ts";
+import { SessionContext, useNoNetwork, useOnline, type Session } from "./session.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import { Loading } from "./frame/States.tsx";
 import styles from "./app.module.css";
 
-/** The app opening: whether there is a session is being asked, or its screens are on their way. */
-function Opening() {
-  return (
-    <div className={styles.checking}>
-      <Loading />
-    </div>
-  );
-}
-
+/** The app's screens, once their part of it is here. */
 function Screens({ path }: { readonly path: string }) {
   const SignedIn = useSignedIn();
-  return SignedIn === null ? <Opening /> : <SignedIn path={path} />;
+  return SignedIn === null ? <Loading /> : <SignedIn path={path} />;
 }
 
 /** What there is once there is a session: the SOS, and the screens as soon as they are here. */
@@ -57,17 +50,18 @@ export function App() {
   const { state, keeping, check, signOut } = useSessionLifecycle();
   const path = usePath();
   const online = useOnline();
-  useReplayTriggers(online, check);
+  const noNetwork = useNoNetwork();
+  useReplayTriggers({ online, noNetwork, check });
   useFetchedAhead(state.kind === "out");
 
   switch (state.kind) {
     case "checking":
-      return <Opening />;
+      return <Loading />;
     case "leaving":
       return (
         <>
           <UnsentSos technician={null} />
-          <main className={styles.leaving} data-look="light">
+          <main className={styles.leaving}>
             <p role="status">{sessionCopy.signingOut}</p>
           </main>
         </>
@@ -76,6 +70,7 @@ export function App() {
       // The sign-in's one main landmark, so its heading and the code's status are inside one.
       return (
         <>
+          {noNetwork && <NoSignalStrip>{noSignal.line}</NoSignalStrip>}
           <Unsaved />
           <UnsentSos technician={null} />
           <main className={styles.out}>

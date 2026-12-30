@@ -351,7 +351,10 @@ async function run(seed: number): Promise<void> {
       document.querySelector<HTMLElement>(selector)?.click();
     });
   };
+  /** Whether the sheet open now is the visit's, from its shield, and not the one that opens by itself. */
+  let byShield = false;
   const shut = () => {
+    byShield = false;
     const open = sheet();
     press(`dialog[open] button[aria-label="${safety.close}"]`);
     // A browser says so itself; jsdom does not.
@@ -366,14 +369,16 @@ async function run(seed: number): Promise<void> {
   };
   const steps: Record<string, () => Promise<void> | void> = {
     raise: async () => {
-      if (sheet() === null && signedIn) press("button");
+      if (sheet() === null && signedIn) {
+        press("button");
+        byShield = true;
+      }
       await rest();
       const button = sheet()?.querySelector("button[aria-describedby]");
       if (button === null || button === undefined) return;
-      const byItself = button.closest('[data-look="light"]') !== null;
       const made = vi.spyOn(crypto, "randomUUID");
       act(() => {
-        void app.raiseSos(byItself ? { on: "alarm", jobId: null } : { on: "visit", jobId: person.visit });
+        void app.raiseSos(byShield ? { on: "visit", jobId: person.visit } : { on: "alarm", jobId: null });
       });
       const key = made.mock.results[0]?.value as string;
       made.mockRestore();
@@ -443,6 +448,7 @@ async function run(seed: number): Promise<void> {
     },
     out: () => {
       signedIn = false;
+      byShield = false;
       act(app.signedOutSos);
       draw();
     },

@@ -1,4 +1,4 @@
-/* Call ops and WhatsApp ops, side by side (./ReachOps.tsx); one above the other where a label would break, as at 360 px
+/* Two buttons side by side, as Call ops and WhatsApp ops (./ReachOps.tsx, ./Interrupted.tsx); one above the other where a label would break, as at 360 px
    or with larger text. The labels stand at the middle, so the buttons' own padding gives way to them. */
 
 .reach {

@@ -54,7 +54,7 @@ export function PayslipsScreen() {
   return (
     <CardFrame title={copy.title} back="/me">
       <div className={styles.page}>
-        {loaded.state === "loading" && <Loading onPaper shape="rows" />}
+        {loaded.state === "loading" && <Loading shape="rows" />}
         {loaded.state === "failed" && (
           <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
         )}

@@ -1,11 +1,4 @@
-/* The ink ground while the app asks the API whether there is a session. */
-
-.checking {
-  flex: 1;
-  background: var(--tech-night);
-}
-
-/* Signing out, on the ground of the screen it was asked from and of the sign-in it opens. */
+/* Signing out. */
 .leaving {
   flex: 1;
   padding: var(--sp-16) var(--screen-gutter);
@@ -16,7 +9,7 @@
   font-size: var(--fs-16);
 }
 
-/* The sign-in's landmark: the column's full height, so its light ground reaches the foot. */
+/* The sign-in's landmark: the column's full height. */
 .out {
   display: flex;
   flex: 1;

@@ -17,7 +17,7 @@ const reload = () => {
 };
 
 const failure = (
-  <main className={styles.broken} data-look="light">
+  <main className={styles.broken}>
     <Broken
       title={copy.message}
       main={
