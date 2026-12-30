@@ -38,4 +38,6 @@ settings. How he has it speak is the brand's voice, which is kept out of this re
   before agents are switched on.
 - An opening line written for another voice keeps the name it says.
 - A changed brand tone reaches every kind at once, untried, as any file of the library does.
+- Whoever manages either team's calls may add, change or retire the brand tone, as they may any file the other team uses. Each act is in
+  Activity, and a file retired can be brought back.
 - The part on visits goes from a kind once its agent has the tools to book.
