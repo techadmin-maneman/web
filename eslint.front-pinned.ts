@@ -9,7 +9,6 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/app/src/profile/AddressForm.tsx": { fn: 118 },
   "apps/app/src/profile/ConsentList.tsx": { fn: 81 },
   "apps/app/src/refer/share-flow.ts": { fn: 98 },
-  "apps/ops/src/clients/BookVisit.tsx": { fn: 83 },
   "apps/ops/src/dispatch/DispatchScreen.tsx": { fn: 106 },
   "apps/ops/src/tasks/TaskActions.tsx": { fn: 90 },
   "apps/tech/src/camera/CaptureScreen.tsx": { fn: 96 },
