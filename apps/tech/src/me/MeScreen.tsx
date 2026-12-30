@@ -1,8 +1,8 @@
 // Me (docs/prompts/tech-redesign.md, "Me"), in the new look: the technician's own pages, what waits to send, the way to
-// ops, and signing out, which lives here alone, each in a card of its own. Signing out wipes the phone, so with work unsent it asks first, and says how many uploads it
-// would lose. With no signal the session stays open and nothing is wiped, and it says so (../session.ts). Who they
-// are, their quality and this month's incentives head it (./Standing.tsx). Guides, language and alerts come with their
-// screens.
+// ops, and signing out, which lives here alone, each in a card of its own. Signing out wipes the phone, so with work
+// unsent it asks first, and says how many uploads it would lose. With no signal the session stays open and nothing is
+// wiped, and it says so (../session.ts). Who they are, their quality and this month's incentives head it
+// (./Standing.tsx). Guides, language and alerts come with their screens.
 
 import { Button } from "@maneman/ui/Button";
 import { Card } from "@maneman/ui/Card";
@@ -87,7 +87,7 @@ function Account({ onContact }: { readonly onContact: () => void }) {
   const titleId = useId();
   return (
     <Card as="section" labelledBy={titleId}>
-      <SectionHead id={titleId} title={copy.account} />
+      <SectionHead stands="plain" id={titleId} title={copy.account} />
       <ListRows label={copy.account}>
         <ListRow title={guides.title} to="/guides" />
         <ListRow title={copy.leave} end={withOps > 0 ? copy.withOps(withOps) : undefined} to="/leave" />

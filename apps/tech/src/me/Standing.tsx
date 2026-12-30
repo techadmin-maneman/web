@@ -33,12 +33,12 @@ function Waiting(props: { readonly loaded: Loaded<unknown>; readonly failed: str
   if (props.loaded.state === "loading") return <p className={typeLook("secondary", styles.quiet)}>{me.loading}</p>;
   if (props.loaded.state !== "failed") return null;
   return (
-    <div className={typeLook("secondary", styles.quiet)} role="alert">
-      <p className={styles.failedLine}>{props.failed}</p>
+    <div className={typeLook("secondary", styles.failed)} role="alert">
+      <span>{props.failed}</span>
+      {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
       <Button variant="secondary" size="small" onClick={props.onRetry}>
         {me.retry}
       </Button>
-      {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
     </div>
   );
 }
@@ -48,7 +48,7 @@ export function Quality() {
   const copy = me.quality;
   return (
     <Card as="section" labelledBy="me-quality">
-      <SectionHead id="me-quality" title={copy.title} end={copy.days} />
+      <SectionHead stands="plain" id="me-quality" title={copy.title} end={copy.days} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
       {loaded.state === "loaded" && (
         <dl className={styles.lines}>
@@ -80,7 +80,7 @@ export function Incentives() {
   const total = lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
   return (
     <Card as="section" labelledBy="me-incentives">
-      <SectionHead id="me-incentives" title={copy.title(month)} end={copy.upTo(plainDate(today))} />
+      <SectionHead stands="plain" id="me-incentives" title={copy.title(month)} end={copy.upTo(plainDate(today))} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
       {loaded.state === "loaded" && lines.length === 0 && (
         <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>

@@ -195,11 +195,11 @@ export function LeaveScreen() {
     <CardFrame title={copy.title} back="/me" ground="page">
       <div className={frame.cards}>
         <Card>
-          <SectionHead title={copy.askTitle} />
+          <SectionHead stands="plain" title={copy.askTitle} />
           <Ask asks={asks} onAsked={setAfter} />
         </Card>
         <Card>
-          <SectionHead title={copy.askedTitle} />
+          <SectionHead stands="plain" title={copy.askedTitle} />
           {asks === null && loaded.state === "loading" && <Loading shape="rows" />}
           {asks === null && loaded.state === "failed" && (
             <Failed

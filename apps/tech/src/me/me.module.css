@@ -38,7 +38,8 @@
   margin-top: var(--sp-16);
 }
 
-.quiet {
+.quiet,
+.failed {
   margin: var(--sp-8) 0 0;
   color: var(--ui-text-soft);
 }
@@ -83,8 +84,10 @@
   white-space: nowrap;
 }
 
-.failedLine {
-  margin: 0 0 var(--sp-4);
+.failed {
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: start;
 }
 
 .total {
