@@ -16,7 +16,7 @@ const CLEAR: Readonly<Record<string, string>> = {
   "apps/app/src/login/MobileScreen.tsx": "signed out, with no message drawn",
   "apps/tech/src/App.tsx": "signed out, with no message drawn; its pages with tabs are marked there",
   "apps/tech/src/frame/ErrorBoundary.tsx": "one line and its button, at the top of the window",
-  "apps/tech/src/kit/KitScreen.tsx": "in the page with tabs, marked in App.tsx",
+  "apps/tech/src/kit/KitScreens.tsx": "in the page with tabs, marked in App.tsx",
   "apps/tech/src/me/MeScreen.tsx": "in the page with tabs, marked in App.tsx",
   "apps/tech/src/schedule/ScheduleScreen.tsx": "in the page with tabs, marked in App.tsx",
   "apps/tech/src/today/TodayScreen.tsx": "in the page with tabs, marked in App.tsx",

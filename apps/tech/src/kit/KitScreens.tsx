@@ -1,12 +1,15 @@
-// Kit's screen: its head, and the kit once it is read (./KitBody.tsx), which the phone does not keep (./part.ts).
+// The kit's two screens: each its head, and what it draws once the kit is read (./KitBody.tsx, ./RequestForm.tsx), which
+// the phone does not keep (./part.ts).
 
 import { useLoad } from "@maneman/ui/useLoad";
 import { typeLook } from "@maneman/ui/type";
 import { useEffect, useState } from "react";
+import type { Kit } from "../api.ts";
+import { kit as copy } from "../content.ts";
+import { CardFrame } from "../frame/CardFrame.tsx";
 import { ReachOps } from "../frame/ReachOps.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
-import { kit as copy } from "../content.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { apiDate, clock } from "../lib/when.ts";
 import { kitPart, readKit } from "./part.ts";
@@ -45,5 +48,23 @@ export function KitScreen() {
       {kit !== null && part !== null && <part.KitBody kit={kit} onKit={setAfter} />}
       {askOps && <ReachOps className={styles.reach} />}
     </main>
+  );
+}
+
+export function RequestScreen() {
+  const [loaded, retry] = useLoad(readKit);
+  // The kit as first read, so nothing read later changes what is under a thumb or takes the form away.
+  const [kit, setKit] = useState<Kit | null>(null);
+  if (kit === null && loaded.state === "loaded") setKit(loaded.value);
+  const part = kitPart.here();
+  if (kit !== null && part !== null) return <part.RequestForm kit={kit} />;
+  return (
+    <CardFrame title={copy.request.title} back="/kit">
+      {loaded.state === "failed" ? (
+        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
+      ) : (
+        <Loading />
+      )}
+    </CardFrame>
   );
 }
