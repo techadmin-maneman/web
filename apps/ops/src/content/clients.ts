@@ -5,7 +5,7 @@ import { lengthShort } from "@maneman/web-kit/visit-length";
 import { driveWords, percentTyped, quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED, visitCount } from "./common.ts";
-import { clientTabs } from "./shell.ts";
+import { pageTabs } from "./shell.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const clients = {
@@ -123,7 +123,7 @@ export const clients = {
   /** A figure the head has nothing for yet. */
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
-  tabs: clientTabs,
+  tabs: pageTabs.clients,
   logCall: {
     open: "Log a call",
     title: (name: string) => keptWhole(`Call with ${name}`),

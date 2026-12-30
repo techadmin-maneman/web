@@ -4,7 +4,7 @@ import { daysFromTo, hoursFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { amountOf, counted, percent, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { technicianTabNames } from "./shell.ts";
+import { pageTabs } from "./shell.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 /**
@@ -94,7 +94,7 @@ export const technicians = {
     tabsLabel: (name: string) => keptWhole(`${name}: week, hours, leave, phones and kit`),
     notFound: "No longer on the roster.",
   },
-  tabs: technicianTabNames,
+  tabs: pageTabs.technicians,
   /** A technician's state on the roster, as its Status column says it. */
   states: { working: "Working", away: "Away", kit_short: "Kit short", training: "In training" },
   /** Above the roster, where the kits couldn’t be read: nobody’s state can say Kit short. */

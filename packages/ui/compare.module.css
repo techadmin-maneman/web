@@ -9,9 +9,8 @@
 @layer base, ui;
 
 @layer base {
-  /* Here and not in base.css, so an app that draws no slider doesn't load them. */
+  /* The ink, the line and the handle, unless the app's look sets its own: an app that draws no slider loads none. */
   :root {
-    /* A before and after (./Compare.tsx): the ink, its gilt line and handle, unless the app's look sets its own. */
     --compare-ground: var(--ink-frame);
     --compare-line: var(--white);
     --compare-line-width: var(--rule-strong);
