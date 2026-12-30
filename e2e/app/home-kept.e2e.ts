@@ -2,15 +2,91 @@
 // before the client signed out, or before what they just did, comes late and is not kept over it. Every order of answers,
 // presses and openings is tried in test/dom/app-home-drawn.test.ts, on a phone's cache made for the test.
 
-import type { BrowserContext, Page } from "@playwright/test";
+import { createServer, request, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+import type { Page } from "@playwright/test";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
-import { expect, test } from "../support.ts";
+import { expect, test as base } from "../support.ts";
 import { loggedIn } from "./profile-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
-test.use({ serviceWorkers: "allow" });
-
 const HOME = "/api/me";
+const HOST = `app.localhost:${String(PORTS.app)}`;
+
+/** The network between the phone and the app's server. */
+interface Network {
+  readonly origin: string;
+  /** The API answers the next Home at once, and its answer waits on its way. The ones after it go through. */
+  readonly holdNextHome: () => void;
+  readonly isHolding: () => boolean;
+  /** Sends the held answer on, and waits until it is sent. */
+  readonly letGo: () => Promise<void>;
+}
+
+/** The app's server's answer to a request, asked for on the app's own host. */
+function answered(asked: IncomingMessage): Promise<{ readonly from: IncomingMessage; readonly body: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const headers = { ...asked.headers, host: HOST };
+    if (headers.origin !== undefined) headers.origin = `http://${HOST}`;
+    const { method, url } = asked;
+    const onward = request({ host: "127.0.0.1", port: PORTS.app, path: url, method, headers }, (from) => {
+      const parts: Buffer[] = [];
+      from.on("data", (part: Buffer) => parts.push(part));
+      from.on("end", () => {
+        resolve({ from, body: Buffer.concat(parts) });
+      });
+    });
+    onward.on("error", reject);
+    asked.pipe(onward);
+  });
+}
+
+/**
+ * A server of the test's own and no route of Playwright's: with any route set, Playwright turns off the browser's cache,
+ * where Chromium holds a second read of an address behind one not yet answered.
+ */
+const test = base.extend<{ network: Network }>({
+  network: async ({ browserName: _ }, use) => {
+    let holdsNext = false;
+    let held: (() => Promise<void>) | null = null;
+    const server = createServer((asked, res) => {
+      const isHeld = holdsNext && asked.url === HOME;
+      if (isHeld) holdsNext = false;
+      answered(asked).then(
+        ({ from, body }) => {
+          const send = () =>
+            new Promise<void>((sent) => {
+              delete from.headers["transfer-encoding"];
+              res.writeHead(from.statusCode ?? 502, from.headers).end(body, sent);
+            });
+          if (isHeld) held = send;
+          else void send();
+        },
+        () => res.destroy(),
+      );
+    });
+    await new Promise<void>((ready) => {
+      server.listen(0, "127.0.0.1", ready);
+    });
+    await use({
+      origin: `http://app.localhost:${String((server.address() as AddressInfo).port)}`,
+      holdNextHome: () => {
+        holdsNext = true;
+      },
+      isHolding: () => held !== null,
+      letGo: async () => {
+        await held?.();
+      },
+    });
+    server.closeAllConnections();
+    server.close();
+  },
+  baseURL: async ({ network }, use) => {
+    await use(network.origin);
+  },
+});
+
+test.use({ serviceWorkers: "allow" });
 
 /** Whether the client is measured, as the Home kept on the phone has it; null with none kept. */
 function keptMeasured(page: Page): Promise<boolean | null> {
@@ -20,86 +96,48 @@ function keptMeasured(page: Page): Promise<boolean | null> {
   }, HOME);
 }
 
-/** Has the service worker take the page, and keep its Home. */
-async function keepHome(page: Page): Promise<void> {
+/** Home kept by the service worker, then read again, as when the connection comes back, with that answer held. */
+async function keptAndReadAgain(page: Page, network: Network): Promise<void> {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  // The login's stand-in for Turnstile (e2e/support.ts) is done with, and the browser has its cache back.
+  await page.unrouteAll();
+  await page.context().unrouteAll();
   await page.reload();
   // Drawn, so the app hears the connection come back; the Home kept before the page was loaded again says nothing of it.
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect.poll(() => keptMeasured(page)).toBe(true);
-}
-
-/**
- * Home read again, as when the connection comes back, and answered by the API as it is now, with the answer held on its
- * way to the phone. The reads after it go through.
- */
-async function lateHome(page: Page, context: BrowserContext): Promise<{ readonly arrives: () => Promise<void> }> {
-  let letGo = (): void => undefined;
-  const released = new Promise<void>((resolve) => {
-    letGo = resolve;
-  });
-  let isAnswered = false;
-  // The context's route reaches the service worker's own requests. Only the browser resolves app.localhost, so Home is
-  // fetched from the app's server by its address.
-  await context.route(
-    `**${HOME}`,
-    async (route) => {
-      const response = await route.fetch({
-        url: `http://127.0.0.1:${String(PORTS.app)}${HOME}`,
-        headers: { ...route.request().headers(), host: `app.localhost:${String(PORTS.app)}` },
-      });
-      expect(response.status()).toBe(200);
-      isAnswered = true;
-      await released;
-      await route.fulfill({ response });
-    },
-    { times: 1 },
-  );
-  const asked = context.waitForEvent("request", (request) => {
-    return request.serviceWorker() !== null && new URL(request.url()).pathname === HOME;
-  });
+  network.holdNextHome();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  const late = await asked;
-  await expect.poll(() => isAnswered).toBe(true);
-  return {
-    arrives: async () => {
-      letGo();
-      await (await late.response())?.finished();
-    },
-  };
+  await expect.poll(network.isHolding).toBe(true);
 }
 
-test("signed out with Home on its way, the app opens with no signal on the login", async ({ page, context }) => {
+test("signed out with Home on its way, the app opens with no signal on the login", async ({ page, network }) => {
   await loggedIn(page);
-  await keepHome(page);
-  const late = await lateHome(page, context);
+  await keptAndReadAgain(page, network);
 
   await page.getByRole("button", { name: appCopy.profile.logout }).click();
   const login = page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title });
   await expect(login).toBeVisible();
-  await late.arrives();
+  await network.letGo();
 
-  await context.setOffline(true);
+  await page.context().setOffline(true);
   await page.goto("/");
   await expect(login).toBeVisible();
   expect(await keptMeasured(page)).toBeNull();
 });
 
-test("measurement turned off with Home on its way stays off on the phone, opened with no signal", async ({
-  page,
-  context,
-}) => {
+test("measurement turned off with Home on its way is kept as off at once, and stays off", async ({ page, network }) => {
   await loggedIn(page, "privacy");
-  await keepHome(page);
-  const late = await lateHome(page, context);
+  await keptAndReadAgain(page, network);
 
   const measured = page.getByRole("switch", { name: appCopy.profile.usage.name });
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "false");
+  // Read again though the older read has no answer yet.
   await expect.poll(() => keptMeasured(page)).toBe(false);
-  await late.arrives();
+  await network.letGo();
 
-  await context.setOffline(true);
+  await page.context().setOffline(true);
   await page.goto("/");
   await expect(page.getByRole("status").filter({ hasText: appCopy.states.offline })).toBeVisible();
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();

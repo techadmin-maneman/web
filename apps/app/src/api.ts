@@ -140,13 +140,14 @@ function measureUsage(measured: boolean) {
 
 /**
  * Home, and whether the answer is too old to draw: a newer one has come fresh, or Home was forgotten, since it was asked
- * for. Each read goes by itself (its headers keep it from being shared), so none waits on one that has stalled.
+ * for. Each read goes by itself, so none waits on one that has stalled: a call with headers of its own is not shared, and
+ * without this one Chromium holds a second read of an address until the first is answered, the service worker's too.
  */
 async function readHome(): Promise<Answer<Me> & { readonly isOld: boolean }> {
   await first;
   asked += 1;
   const mine = asked;
-  const answer = await client.get(HOME_PATH, { headers: {} });
+  const answer = await client.get(HOME_PATH, { headers: { "Cache-Control": "no-cache" } });
   const isOld = mine < oldest;
   if (answer.ok && !answer.cached && !isOld) oldest = mine;
   return { ...answer, isOld };

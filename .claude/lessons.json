@@ -10649,6 +10649,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-changes.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M877",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a read that must not wait on one that has stalled: Chromium holds a second GET of an address behind the first for 20 s unless it goes past the cache; tried against a server that holds the answer, never a Playwright route, as any route set turns that cache off",
+   "source": "78c, before its review",
+   "added": "2026-12-30",
+   "ref": "e2e/app/home-kept.e2e.ts",
+   "automate": "test"
   }
  ]
 }
