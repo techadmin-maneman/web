@@ -35,7 +35,7 @@ export function goToMarked(from: Element): void {
   if (box !== null) showWithLine(box);
 }
 
-/** Shows it, then the line in it or named by it, as it can stand taller than the screen; again once the line is open. */
+/** Shows it, then its line, in it or named by it; both again once the line is open, if the keyboard is still there. */
 function showWithLine(box: Element): void {
   const named = (box.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
   const lines = [box.querySelector('[role="alert"]'), ...named].filter((line) => line !== null);
@@ -44,5 +44,8 @@ function showWithLine(box: Element): void {
   };
   show();
   const opening = lines.flatMap((line) => ("getAnimations" in line ? line.getAnimations({ subtree: true }) : []));
-  if (opening.length > 0) void Promise.allSettled(opening.map(({ finished }) => finished)).then(show);
+  if (opening.length === 0) return;
+  void Promise.allSettled(opening.map(({ finished }) => finished)).then(() => {
+    if (box.matches(MARKED) && box.contains(document.activeElement)) show();
+  });
 }
