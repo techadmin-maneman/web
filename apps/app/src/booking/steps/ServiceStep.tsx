@@ -123,42 +123,54 @@ export function ServiceStep(props: {
       {props.services.some((service) => service.price.amount > 0) && (
         <p className={typeLook("caption", styles.gst)}>{pricesIncludeGst}</p>
       )}
-      <Marked words={needs.at("service")}>
-        {kinds.map((kind) => (
-          <div key={kind} className={bookingSheet.kind}>
-            <SectionHead size="group" stands="plain" level={3} id={`booking-kind-${kind}`} title={VISIT_TYPES[kind]} />
-            <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
-              {props.services
-                .filter((service) => kindOf(service) === kind)
-                .map((service) => (
-                  <ChoiceCard
-                    key={service.tier}
-                    className={styles.serviceCard}
-                    name="booking-service"
-                    checked={service.type === props.chosen?.type && service.tier === props.chosen.tier}
-                    onChange={() => {
-                      props.onChoose(service);
-                    }}
-                  >
-                    <span className={styles.serviceWords}>
-                      <span className={NAME_LOOK}>{service.name}</span>
-                      {service.type === "first_fit" && service.tier === props.recommended?.tier && (
-                        <span className={typeLook("caption", classes(strong, styles.recommended))}>
-                          {booking.recommended(props.recommended.by)}
-                        </span>
-                      )}
-                      {service.description !== null && <span className={LINE_LOOK}>{service.description}</span>}
-                      <span className={TIME_LOOK}>{booking.length(service.minutes)}</span>
-                      {service.oneVisit === true && <span className={TIME_LOOK}>{home.oneVisit.unpriced}</span>}
-                    </span>
-                    {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
-                  </ChoiceCard>
-                ))}
-            </div>
-          </div>
-        ))}
-      </Marked>
+      <Services {...props} kinds={kinds} missed={needs.at("service")} />
       <AddOnChoice chosen={props.chosen} {...props.addOns} />
     </Frame>
+  );
+}
+
+/** The services themselves, and that none is chosen once a press has found so. */
+function Services(
+  props: Pick<Parameters<typeof ServiceStep>[0], "services" | "chosen" | "recommended" | "onChoose"> & {
+    kinds: readonly ReturnType<typeof kindOf>[];
+    missed: string | null;
+  },
+) {
+  return (
+    <Marked words={props.missed}>
+      {props.kinds.map((kind) => (
+        <div key={kind} className={bookingSheet.kind}>
+          <SectionHead size="group" stands="plain" level={3} id={`booking-kind-${kind}`} title={VISIT_TYPES[kind]} />
+          <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
+            {props.services
+              .filter((service) => kindOf(service) === kind)
+              .map((service) => (
+                <ChoiceCard
+                  key={service.tier}
+                  className={styles.serviceCard}
+                  name="booking-service"
+                  checked={service.type === props.chosen?.type && service.tier === props.chosen.tier}
+                  onChange={() => {
+                    props.onChoose(service);
+                  }}
+                >
+                  <span className={styles.serviceWords}>
+                    <span className={NAME_LOOK}>{service.name}</span>
+                    {service.type === "first_fit" && service.tier === props.recommended?.tier && (
+                      <span className={typeLook("caption", classes(strong, styles.recommended))}>
+                        {booking.recommended(props.recommended.by)}
+                      </span>
+                    )}
+                    {service.description !== null && <span className={LINE_LOOK}>{service.description}</span>}
+                    <span className={TIME_LOOK}>{booking.length(service.minutes)}</span>
+                    {service.oneVisit === true && <span className={TIME_LOOK}>{home.oneVisit.unpriced}</span>}
+                  </span>
+                  {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
+                </ChoiceCard>
+              ))}
+          </div>
+        </div>
+      ))}
+    </Marked>
   );
 }
