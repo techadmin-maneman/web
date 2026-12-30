@@ -7,16 +7,12 @@ import { HELPER } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as copy, visit as visitCopy, whatStopped } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { nextStep, stageOf, stepsToFix, type Stage } from "../lib/progress.ts";
-import { type OnSheet, useStill } from "../lib/still.ts";
-import { type KeptLoad, useJob } from "../lib/useDay.ts";
-import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
-import { useRefreshTick } from "../lib/useRefreshTick.ts";
 import { apiDate, dayAfter, todayInIndia } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
@@ -24,6 +20,7 @@ import { CardFrame, nameOf, whenOf } from "../frame/CardFrame.tsx";
 import { leaveJob } from "../lib/opened-from.ts";
 import { CheckInFailed, useCheckIn } from "./CheckIn.tsx";
 import { JobCard } from "./JobCard.tsx";
+import { type SheetNews, useJobPage } from "./useJobPage.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./job-screen.module.css";
@@ -95,7 +92,7 @@ function footFor(stage: Stage, job: Job, queued: readonly Queued[]): ReactNode {
 }
 
 /** A job today, at the door: Check in, or At the door once checked in; how far a failed one was measured. */
-function AtTheJob({ job, queued, onSheet }: { job: Job; queued: readonly Queued[]; onSheet: OnSheet }) {
+function AtTheJob({ job, queued, sheets }: { job: Job; queued: readonly Queued[]; sheets: SheetNews }) {
   const checkIn = useCheckIn(job, queued);
   if (checkIn.here) {
     return (
@@ -118,7 +115,7 @@ function AtTheJob({ job, queued, onSheet }: { job: Job; queued: readonly Queued[
           </Button>
         }
       >
-        <JobCard job={job} onSheet={onSheet} />
+        <JobCard job={job} sheets={sheets} />
       </CardFrame>
     );
   }
@@ -145,30 +142,21 @@ function AtTheJob({ job, queued, onSheet }: { job: Job; queued: readonly Queued[
       }
     >
       {checkIn.failed !== null && <CheckInFailed distance={checkIn.failed.distance} radius={job.checkin_radius_m} />}
-      <JobCard job={job} onSheet={onSheet} />
+      <JobCard job={job} sheets={sheets} />
     </CardFrame>
   );
 }
 
-/** Nothing read yet, for a job first drawn beneath a Safety sheet. */
-const UNREAD: { readonly loaded: KeptLoad<Job>; readonly queued: readonly Queued[] } = {
-  loaded: { state: "loading" },
-  queued: [],
-};
-
 export function JobScreen({ id }: { id: string }) {
-  const waiting = useOutbox();
-  const tick = useRefreshTick();
-  const [newest, retry] = useJob(id, `${signatureOf(waiting)} ${String(tick)}`);
-  const [hasSheet, onSheet] = useState(false);
-  const { loaded, queued } = useStill({ loaded: newest, queued: waiting.events }, UNREAD, hasSheet);
+  const { drawn, retry, sheets } = useJobPage(id);
+  const { loaded, queued } = drawn;
 
   if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
 
   const job = loaded.value;
   const stage = stageOf(job, queued, todayInIndia());
-  if (stage === "door") return <AtTheJob job={job} queued={queued} onSheet={onSheet} />;
+  if (stage === "door") return <AtTheJob job={job} queued={queued} sheets={sheets} />;
 
   const line = stateLine(stage, job);
   return (
@@ -192,7 +180,7 @@ export function JobScreen({ id }: { id: string }) {
           <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} />
         </ListRows>
       )}
-      <JobCard job={job} onSheet={onSheet} />
+      <JobCard job={job} sheets={sheets} />
     </CardFrame>
   );
 }

@@ -23,8 +23,7 @@ import { ScreenLoading } from "../frame/States.tsx";
 import { callLink } from "../lib/navigate.ts";
 import { buzz } from "../lib/haptics.ts";
 import { outcomeOf, stageOf, theWait } from "../lib/progress.ts";
-import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
-import { useJob } from "../lib/useDay.ts";
+import { type OnSheet, useHolds } from "../lib/still.ts";
 import { clock, countdown, metres, todayInIndia } from "../lib/when.ts";
 import { go, redirect, stepPath } from "../route.ts";
 import { useSession } from "../session.ts";
@@ -42,6 +41,7 @@ import {
 import { CardFrame, nameOf } from "../frame/CardFrame.tsx";
 import { takeArrived, useCheckIn } from "./CheckIn.tsx";
 import { whatsAppState } from "./receipt.ts";
+import { type JobPage, useJobPage } from "./useJobPage.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./door.module.css";
@@ -208,9 +208,19 @@ function closeHelperOf(wait: Wait, called: boolean, photographed: boolean): stri
 }
 
 /** The note for ops, Close as no-show with what it waits on, and the question before it closes. */
-function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready: boolean; helper: string | null }) {
+function CloseNoShow(props: {
+  job: Job;
+  who: string;
+  ready: boolean;
+  helper: string | null;
+  /** The API refused the last close as too early. */
+  isEarly: boolean;
+  onSheet: OnSheet;
+}) {
+  const { job, who, ready, helper } = props;
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
+  useHolds(confirming, props.onSheet);
   const [busy, once] = useOneAtATime();
   // The no-show is the outbox's from here: whether the API refused it as early is its to remember.
   const close = () =>
@@ -252,6 +262,11 @@ function CloseNoShow({ job, who, ready, helper }: { job: Job; who: string; ready
           {copy.door.close}
         </Button>
       </div>
+      {props.isEarly && (
+        <p className={typeLook("secondary", classes(strong, styles.early))} role="alert">
+          {copy.door.early}
+        </p>
+      )}
       {confirming && (
         <ConfirmSheet
           act="no-show.close"
@@ -279,9 +294,10 @@ function checkedInAt(job: Job, queued: readonly Queued[]): number | null {
 /**
  * Whether At the door is not this job's now, sending the technician back to the job when it is not: the visit begun or
  * closed, a check-in measured too far or refused as early, or none made. A no-show on its way keeps it; so does a
- * check-in landing, which for a moment reads as neither the card's nor the phone's.
+ * check-in landing, which for a moment reads as neither the card's nor the phone's. Heard beneath a sheet, it goes as the
+ * sheet closes.
  */
-function useAway(job: Job, queued: readonly Queued[]): boolean {
+function useAway(job: Job, queued: readonly Queued[], isCovered: boolean): boolean {
   const { here, known, failed } = useCheckIn(job, queued);
   const stage = stageOf(job, queued, todayInIndia());
   // A no-show still on its way closes the job on the phone first; its own close goes on to the summary, or stays here
@@ -294,21 +310,47 @@ function useAway(job: Job, queued: readonly Queued[]): boolean {
     if (here) setWasHere(true);
   }, [here]);
   // A check-in the API refused as early is no check-in: the job says when it opens.
-  const away =
+  const isNotHere =
     (stage !== "door" && !closing) ||
     failed !== null ||
     checkInRefusedAsEarly(queued, job.id) ||
     (known && !here && !wasHere);
+  const away = isNotHere && !isCovered;
   useEffect(() => {
     if (away) redirect(`/jobs/${job.id}`);
   }, [away, job.id]);
   return away;
 }
 
-function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
-  const away = useAway(job, queued);
-  const { wait, calledAt, photographedAt, known, again } = useDoor(job, queued);
+function DoorCamera(props: { jobId: string; onKept: () => void; onCancel: () => void }) {
+  return (
+    <OnePhoto
+      words={copy.camera}
+      onTaken={async ({ photo }) => {
+        await Promise.all([keepDoorFrame(props.jobId, photo.blob), keepPhotographed(props.jobId)]);
+        buzz();
+        props.onKept();
+      }}
+      onCancel={props.onCancel}
+    />
+  );
+}
+
+/** `job` and `queued` are as drawn, `newest` as last read. */
+function AtTheDoor(props: {
+  job: Job;
+  queued: readonly Queued[];
+  newest: JobPage["newest"];
+  isCovered: boolean;
+  onSheet: OnSheet;
+}) {
+  const { job, queued, newest, onSheet } = props;
+  const known = newest.loaded.state === "loaded" ? newest.loaded.value : job;
+  const away = useAway(known, newest.queued, props.isCovered);
+  const door = useDoor(job, queued);
+  const { wait, calledAt, photographedAt } = door;
   const [shooting, setShooting] = useState(false);
+  useHolds(shooting, onSheet);
   // How far the check-in that brought them here was measured, said once over the door.
   const [arrived] = useState(() => takeArrived(job.id));
   const [starting, once] = useOneAtATime();
@@ -337,37 +379,37 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
         </Button>
       }
     >
-      <Timer job={job} wait={wait} who={who} known={known} />
+      <Timer job={job} wait={wait} who={who} known={door.known} />
       <section className={styles.section} aria-labelledby="door-needed">
         <SectionHead title={copy.door.needed} id="door-needed" />
         <NeededList
-          key={known}
+          key={door.known}
           job={job}
           who={who}
           calledAt={calledAt}
           photographedAt={photographedAt}
-          onCalled={again}
+          onCalled={door.again}
           onTake={() => {
             setShooting(true);
           }}
         />
-        <CloseNoShow job={job} who={who} ready={ready} helper={closeHelperOf(wait, called, photographed)} />
-        {refusedAsEarly(queued, job.id) && (
-          <p className={typeLook("secondary", classes(strong, styles.early))} role="alert">
-            {copy.door.early}
-          </p>
-        )}
+        <CloseNoShow
+          job={job}
+          who={who}
+          ready={ready}
+          helper={closeHelperOf(wait, called, photographed)}
+          isEarly={refusedAsEarly(queued, job.id)}
+          onSheet={onSheet}
+        />
       </section>
       {arrived !== undefined && <Toast>{copy.door.arrived(arrived === null ? null : metres(arrived))}</Toast>}
       {/* Over the screen, so what was typed for ops stays while the photograph is taken. */}
       {shooting && (
-        <OnePhoto
-          words={copy.camera}
-          onTaken={async ({ photo }) => {
-            await Promise.all([keepDoorFrame(job.id, photo.blob), keepPhotographed(job.id)]);
-            buzz();
+        <DoorCamera
+          jobId={job.id}
+          onKept={() => {
             setShooting(false);
-            again();
+            door.again();
           }}
           onCancel={() => {
             setShooting(false);
@@ -379,9 +421,11 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
 }
 
 export function DoorScreen({ id }: { id: string }) {
-  const waiting = useOutbox();
-  const [loaded, retry] = useJob(id, signatureOf(waiting));
+  const { drawn, newest, retry, isCovered, sheets } = useJobPage(id);
+  const { loaded, queued } = drawn;
   if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
-  return <AtTheDoor job={loaded.value} queued={waiting.events} />;
+  return (
+    <AtTheDoor job={loaded.value} queued={queued} newest={newest} isCovered={isCovered} onSheet={sheets.onSheet} />
+  );
 }

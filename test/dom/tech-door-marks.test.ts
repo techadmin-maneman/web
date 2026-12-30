@@ -30,6 +30,8 @@ vi.mock("../../apps/tech/src/lib/useDay.ts", () => ({
 }));
 vi.mock("../../apps/tech/src/session.ts", () => ({ useSession: () => ({ offline: false }) }));
 vi.mock("../../apps/tech/src/lib/progress.ts", () => ({
+  closed: () => false,
+  done: () => new Set(),
   outcomeOf: () => null,
   stageOf: () => "door",
   theWait: () => ({ confirmed: true, endsAt: null }),

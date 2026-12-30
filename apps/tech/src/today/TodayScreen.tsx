@@ -13,7 +13,7 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
 import { atRisk as atRiskCopy, changed, queue, titles, today as copy } from "../content.ts";
 import { sayNow } from "../lang/index.ts";
-import type { Sent } from "../job/index.ts";
+import { heard as heardOf, type Sent, TellNext, type Telling } from "../job/index.ts";
 import { rowState } from "../lib/progress.ts";
 import { keepCards, useDay, useNames } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
@@ -31,7 +31,6 @@ import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import { LaterToday, Tomorrow } from "./LaterToday.tsx";
 import { NextJob } from "./NextJob.tsx";
-import { TellNext, type Telling, heard as heardOf } from "./TellNext.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 
@@ -107,7 +106,7 @@ function useCard(id: string | undefined, round: number): Job | null {
 
 /** All Today is drawn from, read again as the app comes back to the front, finds signal, and every few minutes. */
 function useToday(date: string) {
-  const { atRisk } = useSession();
+  const { atRisk, offline } = useSession();
   const tick = useRefreshTick();
   const [day, retry] = useDay(date, tick);
   const [tomorrow] = useDay(dayAfter(date), tick);
@@ -123,7 +122,7 @@ function useToday(date: string) {
   const card = useCard(next?.id, round);
   const sentBack = (day.state === "loaded" ? day.sentBack : undefined) ?? keptBack;
   const unsent = events.length > 0 || frames.some((each) => !isOfPatch(each));
-  const newest = { day, tomorrow, yesterday, events, lost, heard, names, jobs, states, next, card, sentBack };
+  const newest = { day, tomorrow, yesterday, events, offline, lost, heard, names, jobs, states, next, card, sentBack };
   return [{ ...newest, mayLose: atRisk && unsent && !lost }, retry] as const;
 }
 
@@ -302,6 +301,7 @@ export function TodayScreen() {
           telling={telling}
           isChanged={today.isChanged}
           events={events}
+          offline={today.offline}
           sent={sent[telling.job.id] ?? {}}
           onWent={(preset, words) => {
             const at = new Date().toISOString();

@@ -89,11 +89,18 @@ async function keepAnswer(
 }
 
 /** The API's answer, asked for again where a write of one of its jobs landed while it was out: it may be from before. */
-async function sinceLandings<A>(ask: () => Promise<A>, jobsOf: (answer: A) => readonly string[]): Promise<A> {
+async function sinceLandings<A>(
+  ask: () => Promise<A>,
+  jobsOf: (answer: A) => readonly string[],
+  /** Whether the first answer stands, where the second is this. */
+  isNone: (answer: A) => boolean = () => false,
+): Promise<A> {
   const asked = landings();
   const answer = await ask();
   const before = landings() > asked && jobsOf(answer).some((id) => landedSince(asked, id));
-  return before ? sinceLandings(ask, jobsOf) : answer;
+  if (!before) return answer;
+  const next = await sinceLandings(ask, jobsOf, isNone);
+  return isNone(next) ? answer : next;
 }
 
 export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummary[]>> {
@@ -101,6 +108,8 @@ export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummar
   const answer = await sinceLandings(
     () => api.jobs(date),
     (day) => (day.ok ? day.body.jobs.map((job) => job.id) : []),
+    // Newer than the list the phone kept, which would stand in for it.
+    (day) => !day.ok && unreachable(day),
   );
   if (answer.ok) {
     const { jobs, settled, sent_back: sentBack } = answer.body;

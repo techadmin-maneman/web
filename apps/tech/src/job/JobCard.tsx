@@ -17,7 +17,6 @@ import { useCallback, useId, useState } from "react";
 import type { HairProfile, Job } from "../api.ts";
 import { badges, job as copy, options as optionsCopy, profile as profileCopy } from "../content.ts";
 import { theirs } from "../lang/index.ts";
-import type { OnSheet } from "../lib/still.ts";
 import { todayInIndia, where } from "../lib/when.ts";
 import { keptDay } from "../store/jobs.ts";
 import { HowDone } from "../guides/index.ts";
@@ -26,6 +25,7 @@ import { ClientRecord } from "./ClientRecord.tsx";
 import { driveLine, type Drive } from "./drive-line.ts";
 import { Reschedule } from "./Reschedule.tsx";
 import { TellClient } from "./TellClient.tsx";
+import type { SheetNews } from "./useJobPage.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./job-card.module.css";
@@ -166,8 +166,7 @@ function ClientBlock({ block }: { block: Block | null }) {
   );
 }
 
-/** `onSheet` hears as one of its sheets opens and closes, for the page to stand still beneath it. */
-export function JobCard({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
+export function JobCard({ job, sheets }: { job: Job; sheets: SheetNews }) {
   if (job.address === null) {
     // A past visit's card has locked again, and opens no more: only one to come opens, at its hour.
     const past = job.day === "past";
@@ -195,8 +194,8 @@ export function JobCard({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
             {note}
           </p>
         )}
-        <TellClient job={job} onSheet={onSheet} />
-        <Reschedule job={job} onSheet={onSheet} />
+        <TellClient job={job} sheets={sheets} />
+        <Reschedule job={job} sheets={sheets} />
       </section>
       <ClientRecord job={job} />
       <ClientBlock block={answersOf(job)} />

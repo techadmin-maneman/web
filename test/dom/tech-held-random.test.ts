@@ -13,6 +13,7 @@ import { sheetDrawn } from "../../apps/tech/src/lib/sos.ts";
 import { useStill } from "../../apps/tech/src/lib/still.ts";
 import { SessionContext } from "../../apps/tech/src/session.ts";
 import type { Queued } from "../../apps/tech/src/store/outbox.ts";
+import type { Telling } from "../../apps/tech/src/job/TellNext.tsx";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { card, jobsToday, NOTHING_DONE, todayInIndia } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -23,7 +24,14 @@ openDialogsAsJsdomCan();
 
 const JOB_ID = "22222222-2222-4222-8222-222222222221";
 const ON_MY_WAY = { preset: "on_the_way", minutes: 20 };
-const WORD = { id: "word", job_id: JOB_ID, kind: "update", state: "waiting", body: ON_MY_WAY } as unknown as Queued;
+const WORD = {
+  id: "word",
+  job_id: JOB_ID,
+  kind: "update",
+  state: "waiting",
+  body: ON_MY_WAY,
+  queued_at: Infinity,
+} as unknown as Queued;
 
 /** What became of the word pressed: sent, skipped by the API, kept for want of signal, or refused. */
 type Became = "sent" | "skipped" | "no signal" | "refused";
@@ -43,7 +51,7 @@ vi.mock("@maneman/web-kit/sw-update", async (original) => ({
 }));
 vi.mock("@maneman/web-kit/load-or-reload", () => ({ loadOrReload: (load: () => Promise<unknown>) => load() }));
 
-const { TellNext, heard } = await import("../../apps/tech/src/today/TellNext.tsx");
+const { TellNext, heard } = await import("../../apps/tech/src/job/TellNext.tsx");
 const { TodayScreen } = await import("../../apps/tech/src/today/TodayScreen.tsx");
 const { wipe } = await import("../../apps/tech/src/store/db.ts");
 const { onlinePart } = await import("../../apps/tech/src/lib/parts.ts");
@@ -71,14 +79,15 @@ const JOB = {
 } as unknown as Job;
 
 type Tell = Parameters<typeof TellNext>[0];
-type Newest = Parameters<typeof heard>[1] & Pick<Tell, "events">;
+type Newest = Parameters<typeof heard>[1] & Pick<Tell, "events" | "offline">;
+type Told = Pick<Tell, "sent" | "onWent" | "onClose"> & { readonly telling: Telling };
 
 /** The sheet as Today draws it: a change is heard from the newest list, and shown once no Safety sheet is open. */
-function Sheet({ newest, ...tell }: Omit<Tell, "isChanged" | "events"> & { readonly newest: Newest }) {
-  const [telling, setTelling] = useState<Tell["telling"] | null>(tell.telling);
+function Sheet({ newest, ...tell }: Told & { readonly newest: Newest }) {
+  const [telling, setTelling] = useState<Told["telling"] | null>(tell.telling);
   const told = heard(telling, newest);
   if (told !== telling) setTelling(told);
-  const now = { events: newest.events, isChanged: told?.isChanged === true };
+  const now = { events: newest.events, offline: newest.offline, isChanged: told?.isChanged === true };
   return createElement(TellNext, { ...tell, ...useStill(now, now) });
 }
 
@@ -104,7 +113,7 @@ describe("what Today and Schedule remember, in any order", () => {
     let isTold = false;
     const telling = { job: JOB, who: "Rohit", startsAt: STARTS_AT, isChanged: false };
     const safety: (() => void)[] = [];
-    let drawn = { isTold: false, stopped: false, waits: false };
+    let drawn = { isTold: false, stopped: false, waits: false, offline: false };
     for (let step = 0; step < STEPS; step += 1) {
       const list = oneOf(next, LISTS);
       const [state, fromPhone] = oneOf(next, [
@@ -124,24 +133,24 @@ describe("what Today and Schedule remember, in any order", () => {
           day: { state, fromPhone, value: list.rows },
           states: new Map(closed ? [[JOB_ID, "closed"]] : []),
           events,
+          offline,
         },
         sent: {},
         onWent: () => (marks += 1),
         onClose: () => undefined,
       } as unknown as Parameters<typeof Sheet>[0];
-      const session = { offline } as Parameters<typeof SessionContext.Provider>[0]["value"];
       act(() => {
-        root.render(createElement(SessionContext.Provider, { value: session }, createElement(Sheet, props)));
+        root.render(createElement(Sheet, props));
       });
       isTold ||= state === "loaded" && (list.changed || closed);
-      if (safety.length === 0) drawn = { isTold, stopped, waits };
+      if (safety.length === 0) drawn = { isTold, stopped, waits, offline };
       if (next() < 0.3) {
         act(() => {
           const close = safety.pop();
           if (close === undefined) safety.push(sheetDrawn());
           else {
             close();
-            drawn = { isTold, stopped, waits };
+            drawn = { isTold, stopped, waits, offline };
           }
         });
       }
@@ -153,7 +162,7 @@ describe("what Today and Schedule remember, in any order", () => {
       expect(button?.disabled).toBe(drawn.isTold || drawn.stopped || drawn.waits);
       if (drawn.isTold) expect(sheet?.textContent).toContain(copy.changed.title);
       else if (drawn.stopped) expect(sheet?.textContent).toContain(copy.tell.unsent);
-      else if (drawn.waits) expect(sheet?.textContent).toContain(offline ? today.offline.bar : copy.tell.unsent);
+      else if (drawn.waits) expect(sheet?.textContent).toContain(drawn.offline ? today.offline.bar : copy.tell.unsent);
       // Nothing beneath a Safety sheet can be pressed.
       if (safety.length > 0) continue;
 

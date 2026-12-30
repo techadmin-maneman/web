@@ -58,9 +58,10 @@ describe("the technician's asks on the job", () => {
   const job = (asked: Job["reschedule_asked"]) =>
     ({ id: "job-1", progress: { outcome: null }, reschedule_asked: asked }) as unknown as Job;
 
+  const sheets = { change: null, events: [], offline: false, onSheet: () => undefined };
   const draw = (asked: Job["reschedule_asked"]) => {
     act(() => {
-      root.render(createElement(Reschedule, { job: job(asked), onSheet: () => undefined }));
+      root.render(createElement(Reschedule, { job: job(asked), sheets }));
     });
   };
 
