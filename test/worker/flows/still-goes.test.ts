@@ -279,8 +279,7 @@ const STEPS: readonly Step[] = [
   {
     ...{ flow: "own", step: "care", template: "own_patch_care_v1", source: OWN_PATCH_CARE },
     given: done("service", 0, { tier: "own_patch" }),
-    // Its words say "today", so the code's own goes on that day alone too.
-    cases: [NOTHING, ["three days passed", "neither goes", null, 3 * DAY]],
+    cases: [NOTHING, THREE_DAYS],
   },
   {
     ...{ flow: "own", step: "nudge", template: "own_patch_nudge_v1", source: OWN_PATCH_NUDGE, isPromotional: true },

@@ -13,6 +13,7 @@ import {
   NEXT_VERSION,
   SUBMITTED_TEMPLATES,
   type ApprovedTemplate,
+  versionsOf,
 } from "../../../src/config/approved-templates.ts";
 import { HINDI_APPROVED } from "../../../src/config/hindi-templates.ts";
 import { isKnownTemplate, TEMPLATES, type TemplateName } from "../../../src/config/message-templates.ts";
@@ -79,13 +80,24 @@ describe("the rows against the code's templates", () => {
     }
   });
 
-  it.each(Object.entries(NEXT_VERSION))("%s is the one sent while %s waits for WhatsApp", async (first, next) => {
-    await markTemplate("awaiting", next);
-    const deps = fakeDependencies();
-    const { name, approved, forms } = await fromTheRows(first as TemplateName, deps);
-    expect(deps.alerts).toEqual([]);
-    expect({ name, approved, form: forms.en }).toEqual({ name: first, approved: true, form: approvedTemplate(name) });
-  });
+  const CHAINS = MESSAGES.map((message) => ({ message, versions: versionsOf(message) }));
+
+  it.each(CHAINS.filter(({ versions }) => versions.length > 1))(
+    "$message goes as the version before while the newer ones wait for WhatsApp",
+    async ({ message, versions }) => {
+      for (const before of versions.slice(0, -1).toReversed()) {
+        await markTemplate("awaiting", versions[versions.indexOf(before) + 1] ?? message);
+        const deps = fakeDependencies();
+        const { name, approved, forms } = await fromTheRows(message, deps);
+        expect(deps.alerts).toEqual([]);
+        expect({ name, approved, form: forms.en }).toEqual({
+          name: before,
+          approved: true,
+          form: approvedTemplate(before),
+        });
+      }
+    },
+  );
 
   it("hold every text the code has, whether or not it goes today, no other, and never the login code's", async () => {
     const { results } = await env.DB.prepare(
@@ -126,8 +138,7 @@ describe("the rows against the code's templates", () => {
   });
 
   it("give the first version where WhatsApp has approved none", async () => {
-    await markTemplate("awaiting", "consultation_booked_v1");
-    await markTemplate("awaiting", "consultation_booked_v2");
+    for (const version of versionsOf("consultation_booked_v1")) await markTemplate("awaiting", version);
     expect(await fromTheRows("consultation_booked_v1")).toMatchObject({
       name: "consultation_booked_v1",
       approved: false,
@@ -135,9 +146,9 @@ describe("the rows against the code's templates", () => {
   });
 
   it("give no Hindi while the version in force has none approved, though the one before it has", async () => {
-    await markTemplate("awaiting", "consultation_booked_v2", "hi");
+    await markTemplate("awaiting", "consultation_booked_v3", "hi");
     const { name, forms } = await fromTheRows("consultation_booked_v1");
-    expect({ name, hindi: forms.hi }).toEqual({ name: "consultation_booked_v2", hindi: null });
+    expect({ name, hindi: forms.hi }).toEqual({ name: "consultation_booked_v3", hindi: null });
   });
 
   it("are not asked for a template never submitted to WhatsApp, which has none", async () => {
@@ -158,11 +169,11 @@ describe("the rows against the code's templates", () => {
 
   it("give the code's text where their Hindi alone asks for what the message lacks", async () => {
     await env.DB.prepare(
-      "UPDATE message_template_texts SET takes = '[1,3,99]' WHERE name = 'consultation_booked_v2' AND language = 'hi'",
+      "UPDATE message_template_texts SET takes = '[1,3,99]' WHERE name = 'consultation_booked_v3' AND language = 'hi'",
     ).run();
     const deps = fakeDependencies();
     const { forms } = await fromTheRows("consultation_booked_v1", deps);
-    expect(forms.hi).toEqual(approvedTemplate("consultation_booked_v2", "hi"));
+    expect(forms.hi).toEqual(approvedTemplate("consultation_booked_v3", "hi"));
     expect(deps.alerts).toHaveLength(1);
   });
 
@@ -177,14 +188,14 @@ describe("the rows against the code's templates", () => {
   });
 
   it.each([
-    ["status = 'paused'", "consultation_booked_v2 is broken (status: "],
-    ["buttons = '[{'", "consultation_booked_v2 is broken (buttons: not JSON). Meanwhile its messages use"],
+    ["status = 'paused'", "consultation_booked_v3 is broken (status: "],
+    ["buttons = '[{'", "consultation_booked_v3 is broken (buttons: not JSON). Meanwhile its messages use"],
     [
       "takes = '[1]'",
-      "consultation_booked_v2 is broken (its text and its params do not match). Meanwhile its messages use",
+      "consultation_booked_v3 is broken (its text and its params do not match). Meanwhile its messages use",
     ],
   ])("tell ops what is wrong where %s", async (change, told) => {
-    await env.DB.prepare(`UPDATE message_template_texts SET ${change} WHERE name = 'consultation_booked_v2'`).run();
+    await env.DB.prepare(`UPDATE message_template_texts SET ${change} WHERE name = 'consultation_booked_v3'`).run();
     const deps = fakeDependencies();
     await fromTheRows("consultation_booked_v1", deps);
     expect(deps.alerts).toEqual([expect.stringContaining(told)]);
@@ -240,34 +251,33 @@ describe("a message sent through MSG91", () => {
 
   it("goes in the text of its rows, and keeps the version it went as", async () => {
     await env.DB.prepare(
-      "UPDATE message_template_texts SET body = 'Hi {{1}}.', takes = '[1]' WHERE name = 'consultation_booked_v2'",
+      "UPDATE message_template_texts SET body = 'Hi {{1}}.', takes = '[1]' WHERE name = 'consultation_booked_v3'",
     ).run();
     const { deps, bodies } = sending();
     const id = await confirm(deps);
     expect(JSON.parse(bodies()[0] ?? "")).toMatchObject({
       payload: {
         template: {
-          name: "consultation_booked_v2",
+          name: "consultation_booked_v3",
           to_and_components: [{ components: { body_1: { type: "text", value: "Rohit" } } }],
         },
       },
     });
-    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v2" });
+    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v3" });
     expect(await env.DB.prepare("SELECT text FROM outbound_messages WHERE id = ?1").bind(id).first("text")).toBe(
       "Hi Rohit.",
     );
   });
 
   it("is skipped while WhatsApp has approved no version of it", async () => {
-    await markTemplate("awaiting", "consultation_booked_v1");
-    await markTemplate("awaiting", "consultation_booked_v2");
+    for (const version of versionsOf("consultation_booked_v1")) await markTemplate("awaiting", version);
     const { deps, bodies } = sending();
     expect(await kept(await confirm(deps))).toEqual({ state: "skipped", template_version: null });
     expect(bodies()).toEqual([]);
   });
 
   it.each([
-    ["the text's row is gone", "DELETE FROM message_template_texts WHERE name = 'consultation_booked_v2'"],
+    ["the text's row is gone", "DELETE FROM message_template_texts WHERE name = 'consultation_booked_v3'"],
     ["its Hindi alone is gone", "DELETE FROM message_template_texts WHERE language = 'hi'"],
     ["its text is empty", "UPDATE message_template_texts SET body = '', takes = '[]'"],
     [
@@ -302,7 +312,7 @@ describe("a message sent through MSG91", () => {
     const { deps, bodies } = sending();
     const first = await confirm(deps, 2);
     expect(bodies()).toEqual(asBefore.bodies());
-    expect(await kept(first)).toEqual({ state: "sent", template_version: "consultation_booked_v2" });
+    expect(await kept(first)).toEqual({ state: "sent", template_version: "consultation_booked_v3" });
     await env.DB.prepare("DELETE FROM outbound_messages").run();
     await confirm(deps);
     expect(bodies()).toHaveLength(2);
@@ -316,7 +326,7 @@ describe("a message sent through MSG91", () => {
     const { deps, bodies } = sending();
     const id = await confirm(deps, 2);
     expect(bodies()).toHaveLength(1);
-    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v2" });
+    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v3" });
     await fromTheRows("visit_moved_v1", deps);
     expect(await openAlerts()).toEqual([{ key: "template_rows:all", count: 2 }]);
     expect(deps.alerts).toEqual([expect.stringContaining("they could not be read. Meanwhile every message uses")]);
@@ -330,7 +340,7 @@ describe("a message sent through MSG91", () => {
     const { deps, bodies } = sending();
     const id = await confirm(deps, 2);
     expect(bodies()).toHaveLength(1);
-    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v2" });
+    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v3" });
     await fromTheRows("visit_moved_v1", deps);
     expect(await openAlerts()).toEqual([{ key: "template_rows:all", count: 2 }]);
     expect(deps.alerts).toEqual([expect.stringContaining("they are empty. Meanwhile every message uses")]);
@@ -371,7 +381,7 @@ describe("a message sent through MSG91", () => {
       },
     });
     const handed = await sendContent(deps, MOBILE, {
-      template: "tryon_result_v2",
+      template: "tryon_result_v3",
       params: ["Rohit", "https://maneman.in/book"],
       inChat: { text: "Your look", buttons: { kind: "replies", replies: [{ id: "book", title: "Book" }] } },
     });

@@ -14,7 +14,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { build, lastCode, start, useClock } from "../app/client-auth-fixtures.ts";
-import { aVisit } from "../fixtures/index.ts";
+import { aVisit, markTemplate } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import {
   appFor,
@@ -90,6 +90,8 @@ beforeEach(async () => {
 
 describe("a client who has never written to us", () => {
   it("has a chat, closed, with each message of ours in full and its buttons, and waits on nobody", async () => {
+    // The version before the look's newest, which has a button.
+    await markTemplate("awaiting", "tryon_result_v3");
     await sendResult("m1");
     const [chat] = await listed();
     expect(chat).toMatchObject({

@@ -61,10 +61,10 @@ describe("messaging: sending a result", () => {
     ).toEqual({});
 
     expect(sent).toHaveLength(1);
-    // Greeted by first name, with where to book the consultation that shows the look for real.
+    // Greeted by first name; where to book is for a version with a button, which this one has not.
     expect(sent[0]).toMatchObject({
       to: "+919810000001",
-      template: "tryon_result_v2",
+      template: "tryon_result_v3",
       params: ["Arjun", "http://localhost:4321/book"],
     });
     expect(sent[0]?.media?.type).toBe("image/png");
