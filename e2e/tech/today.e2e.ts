@@ -1,7 +1,7 @@
 // Today, in the new look: the next job with the way there, the rest of the day, tomorrow, the empty day, the no-signal
 // bar, and one job's card with its locked version.
 
-import type { Page } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -594,6 +594,24 @@ for (const [what, change] of [
     });
     await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
     await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeDisabled();
+
+    // The list read next with no signal, from the phone, then not at all: what the API said still holds.
+    const unavailable = { status: 503, json: { error: { code: "unavailable", request_id: "test" } } };
+    for (const [ends, fails] of [
+      ["requestfailed", (route: Route) => route.abort("internetdisconnected")],
+      ["requestfinished", (route: Route) => route.fulfill(unavailable)],
+    ] as const) {
+      await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, fails);
+      const read = (request: Request) => request.url().endsWith(`/api/tech/jobs?date=${todayInIndia()}`);
+      const isRead = ends === "requestfailed" ? page.waitForEvent(ends, read) : page.waitForEvent(ends, read);
+      await page.evaluate(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await isRead;
+      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+      await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
+      await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeDisabled();
+    }
   });
 }
 

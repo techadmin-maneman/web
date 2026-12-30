@@ -16,9 +16,13 @@ import { answered } from "./render-hook.ts";
 openDialogsAsJsdomCan();
 
 const JOB_ID = "22222222-2222-4222-8222-222222222221";
-const WORD = { id: "word", job_id: JOB_ID, kind: "update", state: "waiting" } as unknown as Queued;
+const ON_MY_WAY = { preset: "on_the_way", minutes: 20 };
+const WORD = { id: "word", job_id: JOB_ID, kind: "update", state: "waiting", body: ON_MY_WAY } as unknown as Queued;
 
 const STOPPED: Queued = { ...WORD, id: "step", kind: "check_in", state: "superseded" };
+
+/** A set of the visit's photographs still on the phone, ahead of the word. */
+const PHOTOS: Queued = { ...WORD, id: "set", kind: "before_photos" };
 
 /** What the queue's round leaves, and how it ends. */
 let left: readonly Queued[] = [];
@@ -64,9 +68,9 @@ function open(events: readonly Queued[], offline = false): void {
 const word = (label: string) =>
   [...document.querySelectorAll<HTMLButtonElement>("dialog button")].find((each) => each.textContent.trim() === label);
 
-async function press(): Promise<void> {
+async function press(label = copy.tell.onTheWay(20)): Promise<void> {
   await act(async () => {
-    word(copy.tell.onTheWay(20))?.click();
+    word(label)?.click();
     await answered();
   });
 }
@@ -121,6 +125,27 @@ describe("a word sent from Today", () => {
     await press();
     expect(saidNow()).toBeNull();
     expect(marked).toEqual(["on_the_way"]);
+  });
+
+  it("is said not to have gone, and marked as nothing, where another window's word was waiting in its place", async () => {
+    went = true;
+    open([]);
+    await press(copy.tell.late(20));
+    expect(saidNow()).toMatchObject({ words: copy.tell.unsent, tone: "failed" });
+    expect(marked).toEqual([]);
+  });
+
+  it.each([
+    ["behind photographs that would not go up, with signal", [PHOTOS, WORD], false, undefined],
+    ["behind them with none", [PHOTOS, WORD], true, today.offline.bar],
+    ["alone", [WORD], false, today.offline.bar],
+  ])("says there is no signal only where there is none: %s", async (_where, waiting, offline, said) => {
+    left = waiting;
+    round = () => Promise.resolve({ stopped: "offline" });
+    open([], offline);
+    await press();
+    expect(saidNow()?.words).toBe(said);
+    expect(marked).toEqual([]);
   });
 
   it.each([

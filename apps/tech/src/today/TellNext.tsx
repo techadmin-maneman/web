@@ -3,11 +3,13 @@
 // of the word. "Sent" is said, and marked, only of one the API answered it sent.
 
 import { say } from "@maneman/ui/say";
-import type { Job } from "../api.ts";
+import { useState } from "react";
+import type { EventBody, Job } from "../api.ts";
 import { job as jobCopy, today as copy } from "../content.ts";
 import { MessageSheet, type OnSent, type Sent } from "../job/index.ts";
 import { useFocusAfter } from "../lib/after-sheet.ts";
 import type { RowState } from "../lib/progress.ts";
+import { isSetWrite } from "../lib/sets.ts";
 import type { useDay } from "../lib/useDay.ts";
 import { useSession } from "../session.ts";
 import { events as queuedNow, type Queued, replay, wordSent } from "../store/outbox.ts";
@@ -34,9 +36,8 @@ function hasChanged({ job, startsAt }: Telling, { day, states }: Known): boolean
 }
 
 /** Why no word can go now: the queue keeps one a visit, and holds all behind a step that was stopped. */
-function whyNot(telling: Telling, known: Known, isOffline: boolean): string | null {
-  if (hasChanged(telling, known)) return jobCopy.changed.title;
-  const theirs = known.events.filter((event) => event.job_id === telling.job.id);
+function whyNot(jobId: string, events: readonly Queued[], isOffline: boolean): string | null {
+  const theirs = events.filter((event) => event.job_id === jobId);
   if (theirs.some((event) => event.state === "refused" || event.state === "superseded")) return jobCopy.tell.unsent;
   if (!theirs.some((event) => event.kind === "update" && event.state === "waiting")) return null;
   return isOffline ? copy.offline.bar : jobCopy.tell.unsent;
@@ -49,17 +50,29 @@ const SAID_WITHIN_MS = 15_000;
  * What became of the word in the queue's next round; null for one still to go, or stopped, which other lines say. Its
  * first try alone: one sent again after its answer was lost is answered as not sent, though the client was told.
  */
-async function roundOf(word: Queued): Promise<"sent" | "not-sent" | "no-signal" | null> {
+async function roundOf(word: Queued, isOffline: boolean): Promise<"sent" | "not-sent" | "no-signal" | null> {
   const { stopped } = await replay();
-  if ((await queuedNow()).some((event) => event.id === word.id)) return stopped === "offline" ? "no-signal" : null;
+  const left = await queuedNow();
+  if (left.some((event) => event.id === word.id)) {
+    // A photograph that would not go up ends a round as no signal does, and holds the words after it.
+    const isBehindASet = left.some((event) => event.job_id === word.job_id && isSetWrite(event));
+    return stopped === "offline" && (isOffline || !isBehindASet) ? "no-signal" : null;
+  }
   const went = wordSent(word.id);
   if (went === undefined) return null;
   return went ? "sent" : "not-sent";
 }
 
-async function sayWhatBecame(word: Queued, words: string, onWent: () => void): Promise<void> {
+/** The words of what the queue holds: another window's, where one was waiting there as this one was pressed. */
+function wordsOf(word: Queued): string | null {
+  const { preset, minutes } = word.body as EventBody<"update">;
+  if (minutes === null) return null;
+  return preset === "on_the_way" ? jobCopy.tell.onTheWay(minutes) : jobCopy.tell.late(minutes);
+}
+
+async function sayWhatBecame(word: Queued, words: string, isOffline: boolean, onWent: () => void): Promise<void> {
   const pressed = Date.now();
-  const became = await roundOf(word).catch(() => null);
+  const became = await roundOf(word, isOffline).catch(() => null);
   if (became === "sent") onWent();
   if (became === null || Date.now() - pressed > SAID_WITHIN_MS) return;
   if (became === "sent") say({ words: jobCopy.tell.sent(words) });
@@ -78,9 +91,16 @@ export function TellNext(props: {
   const { telling, onWent, onClose } = props;
   const { offline } = useSession();
   useFocusAfter();
+  // Kept until the sheet closes: the phone's own list, read once the signal goes, may still have the visit as it was.
+  const [isChanged, setIsChanged] = useState(false);
+  if (!isChanged && hasChanged(telling, props.known)) setIsChanged(true);
   const kept: OnSent = (preset, words, word) => {
     onClose();
-    void sayWhatBecame(word, words, () => {
+    if (wordsOf(word) !== words) {
+      say({ words: jobCopy.tell.unsent, tone: "failed" });
+      return;
+    }
+    void sayWhatBecame(word, words, offline, () => {
       onWent(preset, words);
     });
   };
@@ -89,7 +109,7 @@ export function TellNext(props: {
       job={telling.job}
       who={telling.who}
       sent={props.sent}
-      whyNot={whyNot(telling, props.known, offline)}
+      whyNot={isChanged ? jobCopy.changed.title : whyNot(telling.job.id, props.known.events, offline)}
       onSent={kept}
       onClose={onClose}
     />

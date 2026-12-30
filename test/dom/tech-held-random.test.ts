@@ -18,7 +18,8 @@ import { answered, renderHook } from "./render-hook.ts";
 openDialogsAsJsdomCan();
 
 const JOB_ID = "22222222-2222-4222-8222-222222222221";
-const WORD = { id: "word", job_id: JOB_ID, kind: "update", state: "waiting" } as unknown as Queued;
+const ON_MY_WAY = { preset: "on_the_way", minutes: 20 };
+const WORD = { id: "word", job_id: JOB_ID, kind: "update", state: "waiting", body: ON_MY_WAY } as unknown as Queued;
 
 /** What became of the word pressed: sent, skipped by the API, kept for want of signal, or refused. */
 type Became = "sent" | "skipped" | "no signal" | "refused";
@@ -79,6 +80,8 @@ describe("what Today and Schedule remember, in any order", () => {
     forgetSaid();
     hearSaid();
     let marks = 0;
+    // Once the API has said so it stays said, whatever is read after, until the sheet closes.
+    let isTold = false;
     for (let step = 0; step < STEPS; step += 1) {
       const list = oneOf(next, LISTS);
       const [state, fromPhone] = oneOf(next, [
@@ -112,7 +115,7 @@ describe("what Today and Schedule remember, in any order", () => {
         (each) => each.textContent.trim() === copy.tell.onTheWay(20),
       );
       expect(sheet?.textContent).toContain(copy.tell.title("Rohit"));
-      const isTold = state === "loaded" && !fromPhone && (list.changed || closed);
+      isTold ||= state === "loaded" && !fromPhone && (list.changed || closed);
       expect(button?.disabled).toBe(isTold || stopped || waits);
       if (isTold) expect(sheet?.textContent).toContain(copy.changed.title);
       else if (stopped) expect(sheet?.textContent).toContain(copy.tell.unsent);
