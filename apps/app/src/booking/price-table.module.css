@@ -10,10 +10,10 @@
   height: var(--sp-48);
   padding: 0;
   border-bottom: var(--hairline) solid var(--ui-line);
-  text-align: left;
 }
 
 .table .name {
+  text-align: left;
   overflow-wrap: anywhere;
 }
 
@@ -24,8 +24,6 @@
 
 .table .amount {
   padding-left: calc(var(--sp-8) + var(--sp-2));
-  text-align: right;
-  white-space: nowrap;
 }
 
 .line .amount {

@@ -5,8 +5,9 @@
 import { ICONS } from "@maneman/brand/icons";
 import { isFocusLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { IconButton } from "@maneman/ui/IconButton";
-import { Table } from "@maneman/ui/Table";
+import { FIGURE, Table } from "@maneman/ui/Table";
 import { typeLook } from "@maneman/ui/type";
 import { rupees } from "@maneman/web-kit/money";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
@@ -43,7 +44,7 @@ function Row({ name, look = "line", children }: { name: ReactNode; look?: RowLoo
       <th scope="row" className={typeLook(type, styles.name)}>
         {name}
       </th>
-      <td className={typeLook(type, styles.amount)}>{children}</td>
+      <td className={typeLook(type, classes(FIGURE, styles.amount))}>{children}</td>
     </tr>
   );
 }
