@@ -7,7 +7,9 @@ import { Button } from "@maneman/ui/Button";
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
+import { Card } from "@maneman/ui/Card";
 import { ChoiceGroup, Field, Radio, TextInput } from "@maneman/ui/Field";
+import { say } from "@maneman/ui/say";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -24,6 +26,7 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { leave as copy, reference } from "../content.ts";
 import { useNoNetwork } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
+import frame from "../frame/frame.module.css";
 import styles from "./leave.module.css";
 
 /** Why an ask did not go through; `requestId` is the API's, to quote to ops. */
@@ -81,6 +84,7 @@ function Ask(props: { readonly balances: LeaveRequests["balances"]; readonly onA
       const answer = await api.askLeave(why === "" ? asked : { ...asked, note: why });
       if (answer.ok) {
         setNote("");
+        say({ words: copy.sent });
         onAsked(answer.body);
       } else {
         setProblem({ words: answer.status === 400 ? copy.badDates : copy.notDone, requestId: answer.requestId });
@@ -145,44 +149,50 @@ export function LeaveScreen() {
   // of it keeps the form, and what was typed, where it is.
   if (asks === null && loaded.state === "loading" && !retried) {
     return (
-      <CardFrame title={copy.title} back="/me">
-        <div className={styles.page}>
-          <Loading />
+      <CardFrame title={copy.title} back="/me" ground="page">
+        <div className={frame.cards}>
+          <Card>
+            <Loading />
+          </Card>
         </div>
       </CardFrame>
     );
   }
   return (
-    <CardFrame title={copy.title} back="/me">
-      <div className={styles.page}>
-        <SectionHead title={copy.askTitle} size="section" stands="first" />
-        <Ask balances={asks?.balances ?? null} onAsked={setAfter} />
-        <SectionHead title={copy.askedTitle} className={styles.section} />
-        {asks === null && loaded.state === "loading" && <Loading shape="rows" />}
-        {asks === null && loaded.state === "failed" && (
-          <Failed
-            message={copy.failed}
-            retry={copy.retry}
-            onRetry={() => {
-              setRetried(true);
-              retry();
-            }}
-            requestId={loaded.requestId}
-          />
-        )}
-        {asks !== null &&
-          (asks.requests.length === 0 ? (
-            <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
-          ) : (
-            <ul className={styles.list}>
-              {asks.requests.map((each) => (
-                <li key={each.id} className={typeLook("secondary", styles.row)}>
-                  <span>{daysOf(each.from, each.to)}</span>
-                  <span className={TONES[each.state]}>{copy.states[each.state]}</span>
-                </li>
-              ))}
-            </ul>
-          ))}
+    <CardFrame title={copy.title} back="/me" ground="page">
+      <div className={frame.cards}>
+        <Card>
+          <SectionHead title={copy.askTitle} />
+          <Ask balances={asks?.balances ?? null} onAsked={setAfter} />
+        </Card>
+        <Card>
+          <SectionHead title={copy.askedTitle} />
+          {asks === null && loaded.state === "loading" && <Loading shape="rows" />}
+          {asks === null && loaded.state === "failed" && (
+            <Failed
+              message={copy.failed}
+              retry={copy.retry}
+              onRetry={() => {
+                setRetried(true);
+                retry();
+              }}
+              requestId={loaded.requestId}
+            />
+          )}
+          {asks !== null &&
+            (asks.requests.length === 0 ? (
+              <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
+            ) : (
+              <ul className={styles.list}>
+                {asks.requests.map((each) => (
+                  <li key={each.id} className={typeLook("secondary", styles.row)}>
+                    <span>{daysOf(each.from, each.to)}</span>
+                    <span className={TONES[each.state]}>{copy.states[each.state]}</span>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </Card>
       </div>
     </CardFrame>
   );

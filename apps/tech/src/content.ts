@@ -1595,6 +1595,8 @@ export const leave = localised({
   ask: "Ask for leave",
   badDates: "Check the dates",
   notDone: "That didn’t go through. Try again.",
+  /** At the foot, once ops have the ask. */
+  sent: "Sent.",
   askedTitle: "Your requests",
   none: "No requests yet.",
   states: { asked: "With ops", approved: "Approved", declined: "Declined" },

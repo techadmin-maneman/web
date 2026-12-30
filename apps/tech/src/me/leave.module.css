@@ -1,13 +1,6 @@
 /* Leave (./LeaveScreen.tsx) in the new look: the two days in one box, the line why, Ask; then the asks, each with
    where it stands, approved in the ink, declined in the error's colour. */
 
-/* The screen inside the job's frame, whose body keeps no gutter of its own. */
-.page {
-  --place-inset: 0;
-
-  padding: 0 var(--screen-gutter);
-}
-
 /* The fields' words are 15 px here, where the look's are 17. */
 .form {
   display: grid;
@@ -18,10 +11,6 @@
 .problem {
   margin: 0;
   color: var(--ui-error);
-}
-
-.section {
-  margin-top: var(--sp-24);
 }
 
 .quiet {
@@ -40,8 +29,11 @@
   gap: var(--sp-12);
   justify-content: space-between;
   padding: var(--sp-12) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
   color: var(--ui-text);
+}
+
+.row:not(:last-child) {
+  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .asked {
