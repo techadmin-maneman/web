@@ -60,7 +60,7 @@
     width: 100%;
     height: var(--field-height);
     padding: 0 var(--sp-12);
-    border: var(--hairline) solid var(--ui-line-control);
+    border: var(--hairline) solid var(--box-edge, var(--ui-line-control));
     border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);
@@ -72,9 +72,13 @@
     background: var(--ui-pressed);
   }
 
-  /* The field's box without its arrow, as wide as its words: the header's Mine, beside the search. */
+  /* The field's box without its arrow, as wide as its words and never less than a square: the header's Mine, beside the
+     search, and a phone's account. */
   .box {
+    flex: 1;
+    justify-content: center;
     width: auto;
+    min-width: var(--field-height);
   }
 
   /* How many are new, beside the box's words, drawn as the navigation's counts are. */
@@ -95,8 +99,8 @@
     align-items: center;
     gap: var(--sp-12);
     width: 100%;
-    min-height: var(--tap);
-    padding: var(--sp-8) var(--sp-12);
+    min-height: var(--sp-48);
+    padding: var(--sp-4) var(--sp-12);
     border: 0;
     background: none;
     color: var(--nav-text-current);
@@ -125,12 +129,14 @@
 
   /* What a menu says of the frame it stands in (./beside-panel.module.css). */
   .panel {
+    --box-edge: initial; /* on its white, a box in it has its edge, whatever its button's place says */
     --row-height: var(--sp-40);
     --row-pad: calc(var(--sp-8) + var(--sp-2));
+    --segmented-pad: var(--sp-8);
 
     display: flex;
     flex-direction: column;
-    min-width: calc(var(--sp-8) * 29);
+    min-width: var(--panel-width, var(--panel-least, calc(var(--sp-8) * 29)));
     padding: calc(var(--sp-4) + var(--sp-2));
   }
 
@@ -152,10 +158,12 @@
     padding: var(--sp-8) var(--row-pad, var(--sp-12));
     border-bottom: var(--hairline) solid var(--ui-line);
     color: var(--ui-text-muted);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .group {
+    --segmented-display: grid; /* the choice in it fills the panel */
+
     display: flex;
     flex-direction: column;
     gap: var(--sp-8);
@@ -170,11 +178,6 @@
 
   .groupLabel {
     color: var(--ui-text-muted);
-  }
-
-  .groupControls {
-    display: flex;
-    gap: var(--sp-4);
   }
 
   /* As wide as the panel is without it, never widening it. */

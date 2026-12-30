@@ -66,12 +66,7 @@ export const nav = (folded: boolean) => (
             expanded={!folded}
             onClick={nothing}
           />
-          <NavAccount
-            label={`${FRAME.account}, ${PEOPLE.karan}`}
-            initials="KB"
-            name={PEOPLE.karan}
-            detail={FRAME.signedIn}
-          >
+          <NavAccount label={`${FRAME.account}, ${PEOPLE.karan}`} name={PEOPLE.karan} detail={FRAME.signedIn}>
             {(close) => <PopoverItem onClick={close}>{FRAME.signOut}</PopoverItem>}
           </NavAccount>
         </>

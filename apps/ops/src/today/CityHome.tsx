@@ -2,6 +2,7 @@
 // today and the concerns open; beside Needs you, each technician's day, and who is away. Its sentence is how much of
 // the day is booked.
 
+import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -14,7 +15,7 @@ import { useCity } from "../lib/city.ts";
 import { SECTION_NAMES } from "../route.ts";
 import { roadFigures } from "./DispatchHome.tsx";
 import { countOf } from "./homes.ts";
-import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
+import { AsideList, boardFigure, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { useReadState } from "./reads.ts";
 import { awayToday, useRoadState, type Road } from "./road.ts";
 import { todayApi } from "./today-api.ts";
@@ -53,19 +54,18 @@ function technicians(road: Road): AsideRow[] {
   });
 }
 
-export function CityHome({ board, needs }: { readonly board: Tasks; readonly needs: ReactNode }) {
+export function CityHome({ board, needs }: { readonly board: Loaded<Tasks>; readonly needs: ReactNode }) {
   const { road, pending } = useRoadState();
   const { city } = useCity();
   const { visits, late } = roadFigures(road, pending);
   const collected = useCollected().figure;
   const booked = road?.board.utilisation.find((day) => day.date === road.date)?.percent;
   useHeading(booked === undefined ? undefined : copy.greeting.city(city, booked));
-  const concerns: Shown = {
+  const concerns = boardFigure(board, (tasks) => countOf(tasks, "grievance"), {
     label: SECTION_NAMES.grievances,
-    value: countOf(board, "grievance"),
     tone: STATE_TONES.concern.open,
     page: "grievances",
-  };
+  });
   return (
     <HomeLayout
       figures={[visits, late, collected, concerns]}

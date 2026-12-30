@@ -1,4 +1,4 @@
-// What an Undo that could not put a thing back says. In a file of its own, as the console's first page has no use for it.
+// What a press says that is safe to send twice and was refused: an Undo, and an SOS marked handled.
 
 import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
 

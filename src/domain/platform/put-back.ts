@@ -43,13 +43,14 @@ export async function putBackAsTaken(
   given: {
     readonly update: D1PreparedStatement;
     readonly stands: D1PreparedStatement;
-    readonly entry: AuditEntry;
+    /** A statement of its own where it is worked out of the rows written, none where none were. */
+    readonly entry: AuditEntry | D1PreparedStatement;
     readonly now: Date;
   },
 ): Promise<PutBack> {
   const [updated, , now] = await db.batch<{ same: number }>([
     given.update,
-    auditIfChanged(db, given.entry, given.now),
+    "action" in given.entry ? auditIfChanged(db, given.entry, given.now) : given.entry,
     given.stands,
   ]);
   if ((updated?.meta.changes ?? 0) > 0) return "restored";

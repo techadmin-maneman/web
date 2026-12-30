@@ -167,7 +167,9 @@ test("says so when the board cannot be read, and reads it on Try again", async (
     "GET /api/dispatch": json(BOARD),
   });
   await page.goto("/today");
-  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  // Said where its rows would stand; the figures of the other reads are drawn all the same.
+  await expect(page.getByRole("region", { name: copy.needs }).getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: new RegExp(`^${copy.tiles.visits}`) })).toBeVisible();
   up = true;
   await page.getByRole("button", { name: states.retry }).click();
   await expect(page.getByRole("region", { name: copy.needs })).toContainText(tasks.groups.replacement_order);

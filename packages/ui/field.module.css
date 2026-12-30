@@ -43,7 +43,7 @@
     width: 100%;
     margin-top: var(--field-gap);
     padding: var(--sp-12) var(--field-inset);
-    border: var(--hairline) solid var(--ui-line-control);
+    border: var(--hairline) solid var(--box-edge, var(--ui-line-control));
     border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);

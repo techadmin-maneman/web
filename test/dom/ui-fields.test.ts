@@ -654,9 +654,15 @@ describe("the fields' look", () => {
   it("edges a field at 3:1 against paper and white, as ADR 0025 item 36 rules for every field", () => {
     const tokens = readFileSync("packages/brand/tokens.css", "utf8");
     const ticks = readFileSync("packages/ui/ticks.module.css", "utf8");
-    const edge = "border: var(--hairline) solid var(--ui-line-control);";
-    expect(/^ {2}\.box \{[^}]*\}/m.exec(css)?.[0]).toContain(edge);
-    expect(/^ {2}\.tick \{[^}]*\}/m.exec(ticks)?.[0]).toContain(edge);
+    const base = readFileSync("packages/ui/base.css", "utf8");
+    // A place may give its boxes an edge of its own, and none has one until it does.
+    expect(/^ {2}\.box \{[^}]*\}/m.exec(css)?.[0]).toContain(
+      "border: var(--hairline) solid var(--box-edge, var(--ui-line-control));",
+    );
+    expect(base).toContain("--box-edge: initial;");
+    expect(/^ {2}\.tick \{[^}]*\}/m.exec(ticks)?.[0]).toContain(
+      "border: var(--hairline) solid var(--ui-line-control);",
+    );
     expect(tokens).toContain("--ui-line-control: var(--stone);");
     expect(css).not.toContain("--ui-line)");
   });

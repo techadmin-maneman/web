@@ -11,7 +11,8 @@ import {
   windowAt,
   type SlotTimes,
 } from "../../policy/slot-times.ts";
-import { auditStatementIfDeleted, auditStatementIfWritten, type AuditEntry } from "../platform/audit.ts";
+import { auditStatementIfWritten, opsEntry, type AuditEntry, type Written } from "../platform/audit.ts";
+import { auditIfChanged, putBackAsTaken, type PutBack } from "../platform/put-back.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { z } from "zod";
 import { storedJson } from "../../lib/stored-json.ts";
@@ -105,35 +106,93 @@ type SlotTimesSet =
   /** Before the earliest day a change may apply from, which is said; or a visit was booked there meanwhile. */
   | { readonly kind: "too_soon"; readonly earliest: string };
 
+/** No visit is held or booked on a day or later, bound with its first instant in India. */
+const nothingFrom = (day: string, instant: string) =>
+  `NOT EXISTS (SELECT 1 FROM slot_holds WHERE state = 'held' AND date >= ${day})
+           AND NOT EXISTS (
+             SELECT 1 FROM appointments WHERE deleted_at IS NULL
+               AND ${statusIn("status", VISIT_LIVE)} AND window_start >= ${instant})`;
+
+/** A change of times as it was withdrawn, with the day of the one before it; null for the times in code. */
+export interface TimesTaken {
+  readonly appliesFrom: string;
+  readonly times: SlotTimes;
+  readonly before: string | null;
+}
+
+const LAST = "SELECT MAX(applies_from) FROM slot_times";
+/** A change's own columns, as its row and the entry of its withdrawal both hold them. */
+const heldAs = ({ appliesFrom, times }: Omit<TimesTaken, "before">) =>
+  [appliesFrom, JSON.stringify(times.unitStarts), times.dayEnd] as const;
+
 /**
- * Withdraws the last change of times, audited in the same batch: only while no visit is booked or held on its day or
- * later, so nobody was offered its times. Another change set after it is withdrawn first.
+ * Withdraws the last change of times, audited in the same batch, and answers what it took: only while no visit is booked
+ * or held on its day or later, so nobody was offered its times. Another change set after it is withdrawn first.
  */
 export async function withdrawSlotTimes(
   db: D1Database,
-  input: { readonly appliesFrom: string; readonly now: Date; readonly audit: AuditEntry },
-): Promise<"withdrawn" | "not_found" | "in_use"> {
+  input: Written & { readonly appliesFrom: string },
+): Promise<TimesTaken | "not_found" | "in_use"> {
+  const { appliesFrom, now } = input;
   const change = await db
-    .prepare("SELECT id FROM slot_times WHERE applies_from = ?1")
-    .bind(input.appliesFrom)
-    .first<{ id: string }>();
+    .prepare("SELECT id, unit_starts, day_end FROM slot_times WHERE applies_from = ?1")
+    .bind(appliesFrom)
+    .first<Pick<ChangeRow, "unit_starts" | "day_end"> & { id: string }>();
   if (change === null) return "not_found";
-  const fromInstant = indiaInstant(input.appliesFrom, "00:00").toISOString();
-  await db.batch([
+  const { id, ...times } = change;
+  const subject = { kind: "slot_times", id: appliesFrom };
+  const entry = opsEntry(input, "slot_times.withdraw", subject, { applies_from: appliesFrom, ...times });
+  const [gone, , left] = await db.batch<{ last: string | null; stands: number }>([
     db
       .prepare(
         `DELETE FROM slot_times WHERE id = ?1
-           AND NOT EXISTS (SELECT 1 FROM slot_times WHERE applies_from > ?2)
-           AND NOT EXISTS (SELECT 1 FROM slot_holds WHERE state = 'held' AND date >= ?2)
-           AND NOT EXISTS (
-             SELECT 1 FROM appointments WHERE deleted_at IS NULL
-               AND ${statusIn("status", VISIT_LIVE)} AND window_start >= ?3)`,
+           AND NOT EXISTS (SELECT 1 FROM slot_times WHERE applies_from > ?2) AND ${nothingFrom("?2", "?3")}`,
       )
-      .bind(change.id, input.appliesFrom, fromInstant),
-    auditStatementIfDeleted(db, input.audit, input.now, { table: "slot_times", column: "id", value: change.id }),
+      .bind(id, appliesFrom, indiaInstant(appliesFrom, "00:00").toISOString()),
+    auditIfChanged(db, entry, now),
+    db.prepare(`SELECT (${LAST}) AS last, EXISTS (SELECT 1 FROM slot_times WHERE id = ?1) AS stands`).bind(id),
   ]);
-  const left = await db.prepare("SELECT 1 FROM slot_times WHERE id = ?1").bind(change.id).first();
-  return left === null ? "withdrawn" : "in_use";
+  const now_ = left?.results[0];
+  if (gone?.meta.changes !== 1) return now_?.stands === 1 ? "in_use" : "not_found";
+  const unitStarts = storedJson(UNIT_STARTS, times.unit_starts, "slot_times.unit_starts");
+  return { appliesFrom, times: { unitStarts, dayEnd: times.day_end }, before: now_?.last ?? null };
+}
+
+/**
+ * A change withdrawn, set again as it was: while its day is still to come, the last change is the one that was before
+ * it, and no visit is booked or held on its day or later. Its day may be nearer than a new change's, so it is one a
+ * withdrawal's own entry holds.
+ */
+export function putBackSlotTimes(db: D1Database, input: Written & { readonly undo: TimesTaken }): Promise<PutBack> {
+  const { undo, actor, now } = input;
+  const { appliesFrom, before } = undo;
+  const held = heldAs(undo);
+  return putBackAsTaken(db, {
+    update: db
+      .prepare(
+        `INSERT INTO slot_times (id, applies_from, unit_starts, day_end, set_by, set_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6
+         WHERE ?2 > ?7 AND (${LAST}) IS ?8 AND (?8 IS NULL OR ?8 < ?2) AND ${nothingFrom("?2", "?9")}
+           AND EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'slot_times' AND subject_id = ?2
+             AND action = 'slot_times.withdraw' AND detail ->> 'unit_starts' = ?3 AND detail ->> 'day_end' = ?4)`,
+      )
+      .bind(
+        ...[crypto.randomUUID(), ...held, actor.id, now.toISOString()],
+        ...[indiaDate(now), before, indiaInstant(appliesFrom, "00:00").toISOString()],
+      ),
+    stands: db
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM slot_times WHERE applies_from = ?1 AND unit_starts = ?2 AND day_end = ?3) AS same`,
+      )
+      .bind(...held),
+    entry: opsEntry(
+      input,
+      "slot_times.set",
+      { kind: "slot_times", id: appliesFrom },
+      { applies_from: appliesFrom, put_back: true },
+    ),
+    now,
+  });
 }
 
 /**
@@ -166,11 +225,7 @@ export async function setSlotTimes(
       .prepare(
         `INSERT INTO slot_times (id, applies_from, unit_starts, day_end, set_by, set_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6
-         WHERE NOT EXISTS (SELECT 1 FROM slot_times WHERE applies_from >= ?2)
-           AND NOT EXISTS (SELECT 1 FROM slot_holds WHERE state = 'held' AND date >= ?2)
-           AND NOT EXISTS (
-             SELECT 1 FROM appointments WHERE deleted_at IS NULL
-               AND ${statusIn("status", VISIT_LIVE)} AND window_start >= ?7)`,
+         WHERE NOT EXISTS (SELECT 1 FROM slot_times WHERE applies_from >= ?2) AND ${nothingFrom("?2", "?7")}`,
       )
       .bind(
         id,

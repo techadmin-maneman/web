@@ -1,5 +1,5 @@
 // What is taken off and put back in any order (docs/decisions/0478-what-is-taken-off-is-put-back.md, item 8): seeded acts on
-// each of the nine things that answer what they took, one to three at once, days passing between them. An Undo sends only
+// each of ten things that answer what they took, one to three at once, days passing between them. An Undo sends only
 // what some removal answered, however old and however often. After every step what stands, every answer and every entry are
 // those of the rule, worked out beside it in memory for one order of the acts at once. A failure names its seed.
 
@@ -116,6 +116,30 @@ function priced(stands: Stands, one: Act, today: string): Made {
   return { ...nothing({ ...stands, [day]: amount }, true), entries: 1 };
 }
 
+/** Days closed, each with its reason: one removal takes three days' run, whatever of it is closed. */
+function closed(stands: Stands, one: Act, today: string): Made {
+  if (one.act === "set") return { ...nothing({ ...stands, [one.day]: one.amount }, true), entries: 1 };
+  if (one.act === "off") {
+    const gone = Object.keys(stands)
+      .filter((day) => day >= one.day && day <= runTo(one.day))
+      .sort();
+    if (gone.length === 0) return nothing(stands, false);
+    const days = gone.map((date) => ({ date, reason: stands[date] }));
+    return { stands: gone.reduce(without, stands), ok: true, undo: { from: one.day, city: null, days }, entries: 1 };
+  }
+  if (one.act !== "back") throw new Error("no such act");
+  const toCome = (one.undo.days as { date: string; reason: string }[]).filter(({ date }) => date >= today);
+  const open = toCome.filter(({ date }) => stands[date] === undefined);
+  if (open.length === 0)
+    return nothing(
+      stands,
+      toCome.some(({ date, reason }) => stands[date] === reason),
+    );
+  const back = Object.fromEntries(open.map(({ date, reason }) => [date, reason]));
+  return { ...nothing({ ...stands, ...back }, true), entries: 1 };
+}
+const runTo = (day: string) => new Date(Date.parse(day) + 48 * HOURS).toISOString().slice(0, 10);
+
 type Call = readonly [path: string, body?: unknown, method?: "POST" | "DELETE"];
 interface Thing {
   readonly rule: (stands: Stands, one: Act, today: string) => Made;
@@ -137,6 +161,18 @@ const goneFrom = (column: string, table: string, which: string) =>
   `SELECT 'off' AS name, ${column} AS value FROM ${table} WHERE ${which} AND ${column} IS NOT NULL`;
 
 const thingsOf = (supplier: string, partner: string): Readonly<Record<string, Thing>> => ({
+  "closed days": {
+    rule: closed,
+    reads: "SELECT date AS name, reason AS value FROM visit_blackouts",
+    call: (one) => {
+      if (one.act === "back") return ["/api/blackouts/restore", { undo: one.undo }];
+      if (one.act === "off") return ["/api/blackouts/remove", { from: one.day, to: runTo(one.day) }];
+      const [from, reason] = one.act === "set" ? [one.day, one.amount] : ["", ""];
+      return ["/api/blackouts", { from, to: from, reason }];
+    },
+    values: ["Diwali", "Rain"],
+    entries: ["blackout.remove", "blackout.add"],
+  },
   "a hair patch": {
     rule: dated,
     reads: goneFrom("retired_date", "consumables", "code = 'solvent'"),

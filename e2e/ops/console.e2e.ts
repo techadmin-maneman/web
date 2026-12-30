@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, DISCOUNT_CODES, fails, json, SETTINGS, TASKS, TASKS_READ_ON, TECHNICIANS } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
+import { stock as stockCopy } from "../../apps/ops/src/content/stock.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
 const VIEWS_SETTINGS = rolesOf([{ department: "admin", level: "view", geography: "national", place: null }]);
@@ -184,6 +185,48 @@ test("titles each page by what it is, and says where it sits", async ({ page }) 
   await expect(page).toHaveTitle("Services and fees · Settings · Mane Man Ops");
 });
 
+test("names the page and the one above it whole in the bar, at the narrowest desk", async ({ page }) => {
+  await answer(page, { "GET /api/tasks": json(TASKS) });
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/settings/booking");
+  await expect(page.getByRole("banner").getByRole("button", { name: opsCopy.shell.mine.label(0) })).toBeVisible();
+  const crumbs = page.getByRole("banner").getByRole("navigation", { name: opsCopy.shell.crumbs });
+  const last = crumbs.getByRole("listitem").last();
+  await expect(last).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await last.evaluate((name) => name.scrollWidth - name.clientWidth)).toBe(0);
+});
+
+test("keeps the search and the city where they stand as the tasks come", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await answer(page, {
+    "GET /api/tasks": async (route) => {
+      await held;
+      return json(TASKS)(route);
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/today");
+  const bar = page.getByRole("banner");
+  const [search, city] = [bar.getByRole("combobox"), bar.getByRole("button", { name: opsCopy.tables.allCities })];
+  await expect(city).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const placed = async () => [await search.boundingBox(), await city.boundingBox()];
+  const waiting = await placed();
+  expect(waiting).not.toContain(null);
+  release();
+  await expect(bar.getByRole("button", { name: opsCopy.shell.mine.label(0) })).toBeVisible();
+  expect(await placed()).toEqual(waiting);
+});
+
+test("draws the menu's scroll bar thin, in the menu's own colour", async ({ page }) => {
+  await page.goto("/stock");
+  const entries = navigation(page).getByRole("list").first();
+  await expect(entries).toHaveCSS("scrollbar-width", "thin");
+  await expect(entries).toHaveCSS("scrollbar-color", "rgb(51, 67, 95) rgba(0, 0, 0, 0)");
+});
+
 test("says who is signed in, at the navigation's foot and in the account's panel", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: opsCopy.shell.account.named("") }).click();
@@ -202,6 +245,63 @@ test("signs out through Access, where Access stands in front", async ({ page }) 
     "href",
     "/cdn-cgi/access/logout",
   );
+});
+
+test("draws the frame at its approved weights and widths at a desk", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/stock");
+  const menu = navigation(page);
+  await expect(menu.locator("li > span").nth(1)).toHaveCSS("font-weight", "600");
+  await expect(menu.getByRole("link", { name: opsCopy.shell.sections.stock, exact: true })).toHaveCSS(
+    "font-weight",
+    "600",
+  );
+  const bar = page.getByRole("banner");
+  const crumbs = bar.getByRole("navigation", { name: opsCopy.shell.crumbs });
+  await expect(crumbs.getByRole("listitem").last()).toHaveCSS("font-weight", "500");
+  // Each menu is as wide as its button, where its words fit.
+  for (const [button, width] of [
+    [bar.getByRole("button", { name: opsCopy.tables.allCities }), 152],
+    [menu.locator("button[aria-expanded]").last(), 212],
+  ] as const) {
+    await button.click();
+    const panel = page.locator("[popover]:popover-open:not([data-leaving])");
+    await expect.poll(async () => (await panel.boundingBox())?.width).toBe(width);
+    expect((await button.boundingBox())?.width).toBe(width);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+  }
+});
+
+test("draws a phone's head at its approved sizes, its search edged in forced colours", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/stock");
+  await expect(heading(page, opsCopy.shell.sections.stock).locator("> span")).toHaveCSS("font-size", "24px");
+  const icon = page.getByRole("main").getByRole("button", { name: stockCopy.upload.title });
+  await expect.poll(async () => await icon.boundingBox()).toMatchObject({ width: 48, height: 48 });
+  await page.emulateMedia({ forcedColors: "active" });
+  const search = page.getByRole("button", { name: opsCopy.shell.search });
+  await expect(search).toHaveCSS("border-top-width", "1px");
+  await expect(search).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+});
+
+test("keeps a long address inside the account's sheet, at twice the text on the narrowest phone", async ({ page }) => {
+  const who = "venkatanarasimha.raghunathan@maneman.in";
+  await answer(page, { "GET /api/whoami": signedIn(who, true, ONLY_SIGNED_IN) });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: opsCopy.shell.account.label("VR") }).click();
+  const sheet = page.getByRole("dialog", { name: "Venkatanarasimha Raghunathan" });
+  await expect(sheet.getByText(who)).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const past = await sheet.evaluate((dialog: HTMLElement) =>
+    [dialog, ...dialog.querySelectorAll<HTMLElement>("*")]
+      .filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).overflowX !== "visible")
+      .map((part) => part.textContent),
+  );
+  expect(past).toEqual([]);
 });
 
 test("keeps the theme chosen, and draws the console dark", async ({ page }) => {
@@ -244,7 +344,7 @@ test("says the sign-in has run out when Access turns a call away, and offers the
   await page.goto("/waitlist");
   const lapsed = page.getByRole("alert").filter({ hasText: "Your session has expired" });
   await expect(lapsed).toBeVisible();
-  await expect(lapsed.getByRole("button", { name: opsCopy.shell.reload })).toBeVisible();
+  await expect(page.getByRole("button", { name: opsCopy.shell.reload })).toBeVisible();
   await expect(page.getByText("You are offline")).toHaveCount(0);
 });
 

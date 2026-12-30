@@ -363,12 +363,30 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
           tone="navy"
           icon={ACTION_ICONS.refreshCw}
           action={
-            <Button variant="onNavy" size="small">
+            <Button variant="primary" size="small">
               {SAID.update.action}
             </Button>
           }
         >
           {SAID.update.line}
+        </Banner>
+      ),
+    ],
+    [
+      "A title and two buttons",
+      () => (
+        <Banner
+          tone="red"
+          icon={GLYPHS.wrong}
+          title={SAID.linkNotSent}
+          action={
+            <>
+              {ways.other}
+              {ways.main}
+            </>
+          }
+        >
+          {SAID.linkEnds}
         </Banner>
       ),
     ],

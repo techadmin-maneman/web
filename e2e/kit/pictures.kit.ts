@@ -46,8 +46,6 @@ const TOO_WIDE = [
   ["TabBar", "Chosen"],
   ["TabBarItem", "Pressed"],
   ["TabBarItem", "Keyboard focus"],
-  ["NavAccount", "At rest"],
-  ["NavAccount", "Keyboard focus"],
   ["TimelineKinds", "Chosen"],
   // Wider than its box by design, as the hours beneath are.
   ["TableScroll", "Plain: Keyboard focus"],

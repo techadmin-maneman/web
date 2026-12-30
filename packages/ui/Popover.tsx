@@ -279,24 +279,26 @@ export function PopoverChoice({
   );
 }
 
-/** A few controls in the panel under their name, as the theme's three are. */
+/**
+ * One choice in the panel under its name, as the theme's three are: a group that is called so itself (./Segmented.tsx),
+ * so the name over it is for the eye alone.
+ */
 export function PopoverGroup({
   label,
   note,
   children,
 }: {
   readonly label: string;
-  /** A line beneath the controls, running on within the panel's width: why the choice has no effect yet, say. */
+  /** A line beneath the choice, running on within the panel's width: why the choice has no effect yet, say. */
   readonly note?: string | null | undefined;
   readonly children: ReactNode;
 }) {
-  const id = useId();
   return (
-    <div className={styles.group} role="group" aria-labelledby={id}>
-      <span className={typeLook("secondary", styles.groupLabel)} id={id}>
+    <div className={styles.group}>
+      <span className={typeLook("secondary", styles.groupLabel)} aria-hidden="true">
         {label}
       </span>
-      <div className={styles.groupControls}>{children}</div>
+      {children}
       {typeof note === "string" && <p className={typeLook("secondary", styles.groupNote)}>{note}</p>}
     </div>
   );

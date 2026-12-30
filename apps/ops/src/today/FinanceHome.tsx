@@ -1,6 +1,7 @@
 // Finance's home on Today (ADR 0227): the money collected today, the UPI payments to record, the charges to decide and
 // the payments owed; beside Needs you, today's payments, the latest first. Its sentence is what was collected today.
 
+import type { Loaded } from "@maneman/ui/useLoad";
 import type { Success } from "@maneman/web-kit/api";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, todayInIndia } from "@maneman/web-kit/dates";
@@ -15,7 +16,7 @@ import { useHeading } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
 import { clientPath } from "../route.ts";
 import { useCollected } from "./CityHome.tsx";
-import { AsideList, HomeLayout, type AsideRow, type Shown } from "./HomeLayout.tsx";
+import { AsideList, boardFigure, HomeLayout, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { countOf } from "./homes.ts";
 import { useReadState } from "./reads.ts";
 import { todayApi } from "./today-api.ts";
@@ -58,24 +59,26 @@ function latest(payments: readonly Payment[]): AsideRow[] {
     }));
 }
 
-export function FinanceHome({ board, needs }: { readonly board: Tasks; readonly needs: ReactNode }) {
+export function FinanceHome({ board, needs }: { readonly board: Loaded<Tasks>; readonly needs: ReactNode }) {
   const { payments, pending } = useTodaysPayments();
   const collected = useCollected(takenNote(payments, pending));
   useHeading(collected.amount === null ? undefined : copy.greeting.finance(collected.amount));
   const figures: Shown[] = [
     collected.figure,
-    { label: copy.tiles.upi, value: countOf(board, "upi_due"), tone: STATE_TONES.payment.upi_due, page: "tasks" },
-    {
+    boardFigure(board, (tasks) => countOf(tasks, "upi_due"), {
+      label: copy.tiles.upi,
+      tone: STATE_TONES.payment.upi_due,
+      page: "tasks",
+    }),
+    boardFigure(board, (tasks) => countOf(tasks, "no_show_decision") + countOf(tasks, "no_show_dispute"), {
       label: copy.tiles.charges,
-      value: countOf(board, "no_show_decision") + countOf(board, "no_show_dispute"),
       page: "payments",
-    },
-    {
+    }),
+    boardFigure(board, (tasks) => countOf(tasks, "payment_owed"), {
       label: taskWords.groups.payment_owed,
-      value: countOf(board, "payment_owed"),
       tone: STATE_TONES.payment.owed,
       page: "tasks",
-    },
+    }),
   ];
   return (
     <HomeLayout

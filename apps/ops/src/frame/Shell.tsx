@@ -4,13 +4,16 @@
 // head carries the search and the person signed in.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { Banner } from "@maneman/ui/Banner";
 import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Initials, LeadMark } from "@maneman/ui/Initials";
+import { Page as PageBody } from "@maneman/ui/Page";
 import { PageHeader, PageTitle } from "@maneman/ui/PageHeader";
 import { Link, usePath, wasRedirected } from "@maneman/ui/router";
 import { SkipLink } from "@maneman/ui/SkipLink";
@@ -51,7 +54,6 @@ import { PhoneTabs } from "./PhoneTabs.tsx";
 import { HeaderSearch, PhoneSearch } from "./Search.tsx";
 import { PageHead, type RecordHead } from "./PageHead.tsx";
 import { GroupTabs } from "./SectionGroups.tsx";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./shell.module.css";
 
 /**
@@ -74,18 +76,25 @@ export function OpsButtonLink({ to, ...props }: ComponentProps<typeof ButtonLink
 /** Said once, over whichever screen is open, when Access stops letting the console's calls through. */
 function Lapsed() {
   return (
-    <div className={styles.lapsed} role="alert">
-      <p className={typeLook("body", styles.lapsedLine)}>{shell.lapsed}</p>
-      <Button
-        variant="primary"
-        size="small"
-        onClick={() => {
-          window.location.reload();
-        }}
-      >
-        {shell.reload}
-      </Button>
-    </div>
+    <Banner
+      tone="amber"
+      icon={GLYPHS.warning}
+      role="alert"
+      className={styles.strip}
+      action={
+        <Button
+          variant="primary"
+          size="small"
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          {shell.reload}
+        </Button>
+      }
+    >
+      {shell.lapsed}
+    </Banner>
   );
 }
 
@@ -101,9 +110,9 @@ export function useNotListed(): boolean {
 function NotListed() {
   if (!useNotListed()) return null;
   return (
-    <div className={styles.lapsed} role="status">
-      <p className={typeLook("body", styles.lapsedLine)}>{shell.notListed}</p>
-    </div>
+    <Banner tone="amber" icon={GLYPHS.warning} role="status" className={styles.strip}>
+      {shell.notListed}
+    </Banner>
   );
 }
 
@@ -275,7 +284,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
       </div>
       {!phone && (narrow ? <PhoneSearch /> : <HeaderSearch className={styles.search} />)}
       <CityPicker className={styles.city} />
-      <Mine />
+      <Mine className={styles.mine} />
     </header>
   );
 }
@@ -304,6 +313,47 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
   const standing = useStandsUnder(route, recordHead);
   const crumbs = crumbsOf(standing, record, useMayCall());
   const title = pageTitleOf(standing, record);
+  // Two columns only where a record sets its facts beside its head (PageAside); otherwise neither is drawn.
+  const body = (
+    <div className={styles.frame}>
+      <div className={styles.lead}>
+        <PageHeader
+          className={flush ? styles.flushHead : styles.head}
+          title={heading ?? title}
+          titleRef={headingRef}
+          meta={sub}
+          over={over}
+          mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
+          {...recordParts(record, recordHead)}
+          actions={<div className={styles.actions} ref={setActions} />}
+          tabs={
+            route.page === "settings" || route.page === "more" || record !== undefined ? undefined : (
+              <GroupTabs route={route} />
+            )
+          }
+        />
+        {phone && (
+          <div className={styles.phoneTools}>
+            <PhoneSearch boxed />
+            <Account />
+          </div>
+        )}
+        {/* Dispatch lists the cities over its own visits; elsewhere the city is on More. */}
+        {phone && route.page === "today" && <CityChips className={styles.chips} />}
+        <div aria-live="polite" className={styles.live}>
+          {note !== null && (
+            <InlineMessage tone="note" className={styles.note}>
+              {note}
+            </InlineMessage>
+          )}
+        </div>
+        <PageHead value={{ ...told, actions, aside }}>
+          <PageTitle value={title}>{children}</PageTitle>
+        </PageHead>
+      </div>
+      <div className={styles.aside} ref={setAside} />
+    </div>
+  );
   return (
     <div className={styles.console}>
       <SkipLink
@@ -321,45 +371,7 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
         <MessageBanner />
         <NotListed />
         <main id="content" ref={main} tabIndex={-1} className={flush ? styles.flushPage : styles.page}>
-          {/* Two columns only where a record sets its facts beside its head (PageAside); otherwise neither is drawn. */}
-          <div className={styles.frame}>
-            <div className={styles.lead}>
-              <PageHeader
-                className={flush ? styles.flushHead : styles.head}
-                title={heading ?? title}
-                titleRef={headingRef}
-                meta={sub}
-                over={over}
-                mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
-                {...recordParts(record, recordHead)}
-                actions={<div className={styles.actions} ref={setActions} />}
-                tabs={
-                  route.page === "settings" || route.page === "more" || record !== undefined ? undefined : (
-                    <GroupTabs route={route} />
-                  )
-                }
-              />
-              {phone && (
-                <div className={styles.phoneTools}>
-                  <PhoneSearch edged />
-                  <Account />
-                </div>
-              )}
-              {/* Dispatch lists the cities over its own visits; elsewhere the city is on More. */}
-              {phone && route.page === "today" && <CityChips className={styles.chips} />}
-              <div aria-live="polite" className={styles.live}>
-                {note !== null && (
-                  <InlineMessage tone="note" className={styles.note}>
-                    {note}
-                  </InlineMessage>
-                )}
-              </div>
-              <PageHead value={{ ...told, actions, aside }}>
-                <PageTitle value={title}>{children}</PageTitle>
-              </PageHead>
-            </div>
-            <div className={styles.aside} ref={setAside} />
-          </div>
+          {flush ? body : <PageBody width="full">{body}</PageBody>}
         </main>
         {phone && <PhoneTabs route={route} className={styles.tabs} />}
       </div>

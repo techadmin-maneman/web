@@ -20,8 +20,9 @@
     flex-shrink: 0;
     align-items: center;
     gap: var(--sp-12);
+    box-sizing: border-box;
     min-height: var(--header-h);
-    padding: 0 calc(var(--sp-20) + var(--sp-2));
+    padding: var(--sp-8) var(--sp-12) 0 calc(var(--sp-20) + var(--sp-2));
     color: var(--nav-text-current);
   }
 
@@ -34,10 +35,12 @@
     gap: var(--sp-2);
     min-height: 0;
     margin: 0;
-    padding: 0 calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
+    padding: var(--sp-4) calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
     overflow-x: hidden;
     overflow-y: auto;
     list-style: none;
+    scrollbar-color: var(--nav-current) transparent;
+    scrollbar-width: thin;
   }
 
   /* A group of entries under its name; the groups stand apart from each other. */
@@ -70,22 +73,15 @@
     border-top: var(--hairline) solid var(--nav-rule);
   }
 
-  /* The person signed in: the foot's whole width, their initials in a square, their name over their e-mail.
+  /* The person signed in: the foot's whole width, their initials, their name over their e-mail.
      Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
   .account.account {
+    --initials-ground: var(--nav-current);
+    --initials-text: var(--nav-text-current);
+    --panel-width: calc(var(--nav-width) - var(--sp-20)); /* inside the column, as its button is */
+
     display: flex;
     width: 100%;
-  }
-
-  .initials {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: var(--sp-32);
-    height: var(--sp-32);
-    background: var(--nav-current);
-    font-size: var(--fs-13);
-    color: var(--nav-text-current);
   }
 
   .person {
@@ -139,7 +135,8 @@
     color: var(--nav-text-current);
   }
 
-  .item[aria-current] {
+  .item[aria-current],
+  .subItem[aria-current="page"] {
     font-weight: var(--weight-semibold);
   }
 
@@ -210,10 +207,9 @@
     text-decoration: none;
   }
 
+  /* The one block is its entry's. */
   .subItem[aria-current="page"] {
-    background: var(--nav-current);
     color: var(--nav-text-current);
-    font-weight: var(--weight-medium);
   }
 
   .subItem:focus-visible {
@@ -242,7 +238,7 @@
 
     .nav[data-folded="true"] .head {
       justify-content: center;
-      padding: 0;
+      padding-inline: 0;
     }
 
     .nav[data-folded="true"] .item {

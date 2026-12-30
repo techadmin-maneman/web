@@ -1,7 +1,7 @@
 // Who is signed in, and what they may do. The API keeps the rules and says which calls go ahead for them; the console
 // leaves out the sections and the buttons that would be refused. Asked once per load of the console.
 
-import { dataChanged, useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { createContext, useContext, useMemo } from "react";
 import { NATIONAL, type CallerAccess, type Place } from "@rules/policy/access.ts";
 import type { RouteNeed } from "@rules/policy/console-routes.ts";
@@ -58,6 +58,13 @@ function useStaff(): Whoami["staff"] | undefined {
 export function useAccessSettled(): boolean {
   const [loaded] = useLoad(whoami);
   return loaded.state !== "loading" || answered !== null;
+}
+
+const READING = { state: "loading" } as const;
+
+/** A page's read, still on its way until whoami has answered too: what it drew before then might be taken away again. */
+export function useOnceSettled<T>(loaded: Loaded<T>): Loaded<T> {
+  return useAccessSettled() || loaded.state === "failed" ? loaded : READING;
 }
 
 export function useMayCall(): MayCall {
