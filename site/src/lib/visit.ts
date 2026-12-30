@@ -1,17 +1,17 @@
 // Where this visitor came from (docs/decisions/0288-attribution-and-conversions.md), kept in this browser for as long
 // as the site's visitor cookie lasts: their first landing, and their latest that a campaign put something in, which a
-// plain visit later never replaces. Each such landing is reported to the API, which keeps it as the visitor's touch
-// and answers the reference their WhatsApp message ends with: once the page has loaded, so no report holds up its
-// first paint, or as the page goes where the visitor leaves first. A friend's or a partner's code in ?ref is
-// remembered as the invite /book carries (./remembered-invite.ts). Storage a browser refuses keeps nothing, and every page works
-// without it.
+// plain visit later never replaces, nor a page opened again with a click they came by. Each such landing is reported to
+// the API, which keeps it as the visitor's touch and answers the reference their WhatsApp message ends with: once the
+// page has loaded, so no report holds up its first paint, or as the page goes where the visitor leaves first. A
+// friend's or a partner's code in ?ref is remembered as the invite /book carries (./remembered-invite.ts). Storage a
+// browser refuses keeps nothing, and every page works without it.
 
 import { CODE_PATTERN } from "@rules/config/invite-codes.ts";
 import { REF_PATTERN } from "@rules/config/ref-tokens.ts";
 import { consentAnswer } from "./analytics.ts";
 import type { Attribution } from "./api.ts";
 import { sendDecline, sendLanding } from "./landing-api.ts";
-import { attributionFrom, carriesCampaign, sameAd, withMetaCookies } from "./attribution.ts";
+import { attributionFrom, carriesCampaign, clickOf, sameAd, withMetaCookies } from "./attribution.ts";
 import { rememberInvite } from "./remembered-invite.ts";
 
 const FIRST = "mm_first_touch";
@@ -43,6 +43,30 @@ const KEPT_MS = 396 * 86_400_000;
 interface Kept {
   readonly touch: Attribution;
   readonly at: string;
+  /** On the last touch, the ones it replaced, so an old ad's tab opened again never takes its place. */
+  readonly before?: readonly Replaced[];
+}
+
+/** A last touch a later one replaced: its click, and its landing's moment while the API has not answered it. */
+interface Replaced {
+  readonly click: string;
+  readonly unheard?: string;
+}
+
+/** What the landing after this one keeps of it and of those before it. */
+function replaced(last: Kept): readonly Replaced[] {
+  const click = clickOf(last.touch);
+  const before = (last.before ?? []).filter((each) => each.click !== click);
+  if (click === undefined) return before;
+  return [...before, unheardAt() === last.at ? { click, unheard: last.at } : { click }];
+}
+
+/** Marks a replaced landing answered, on the last touch as it is kept now: another tab may have landed since. */
+function heardOf(at: string): void {
+  const last = kept(LAST);
+  if (last?.before?.some(({ unheard }) => unheard === at) !== true) return;
+  const before = last.before.map((each) => (each.unheard === at ? { click: each.click } : each));
+  keep(LAST, JSON.stringify({ ...last, before }));
 }
 
 function kept(key: string): Kept | null {
@@ -127,6 +151,7 @@ async function report(landed: Kept, leaving = false): Promise<boolean> {
   if (ref === null) return false;
   keep(REF, ref);
   if (unheardAt() === landed.at) forget(LAST_UNHEARD);
+  heardOf(landed.at);
   return true;
 }
 
@@ -151,17 +176,25 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
   const landed: Kept = { touch, at: new Date().toISOString() };
   const keptFirst = kept(FIRST);
   const keptLast = kept(LAST);
-  const campaign = carriesCampaign(touch) && (keptLast === null || !sameAd(touch, keptLast.touch));
+  const before = keptLast?.before ?? [];
+  const clicks = [keptFirst, keptLast].map((each) => each?.touch && clickOf(each.touch));
+  const again = keptLast !== null && sameAd(touch, keptLast.touch, [...clicks, ...before.map(({ click }) => click)]);
+  const campaign = carriesCampaign(touch) && !again;
   // An earlier page's campaign landing the API never answered goes again, under its own key, so it is kept once.
   const unheard = keptLast !== null && keptLast.at === unheardAt() && keptLast.at !== keptFirst?.at ? keptLast : null;
+  // So does one a later ad replaced, once its page is opened again.
+  const lost =
+    again && carriesCampaign(touch) ? before.find(({ click }) => click === clickOf(touch))?.unheard : undefined;
   if (keptFirst === null) keep(FIRST, JSON.stringify(landed));
   if (keptFirst === null || campaign) {
-    keep(LAST, JSON.stringify(landed));
+    keep(LAST, JSON.stringify(keptLast === null ? landed : { ...landed, before: replaced(keptLast) }));
     keep(LAST_UNHEARD, landed.at);
   }
   if (declineUnsent()) void reportDeclined();
+  const firstDue = keptFirst !== null && visitorRef() === null ? keptFirst : null;
   const due = [
-    ...(keptFirst !== null && visitorRef() === null ? [keptFirst] : []),
+    ...(firstDue === null ? [] : [firstDue]),
+    ...(lost === undefined || lost === firstDue?.at ? [] : [{ touch, at: lost }]),
     ...(unheard === null ? [] : [unheard]),
     ...(keptFirst === null || campaign ? [landed] : []),
   ];

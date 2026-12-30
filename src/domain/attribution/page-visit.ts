@@ -1,7 +1,8 @@
 // A page's report of its visitor's landing (docs/decisions/0288-attribution-and-conversions.md): their first, and any
 // later one a campaign put something in, is a touch. A plain visit later records nothing, so a visitor who comes back
 // by typing the address never takes the last touch from the campaign that brought them; a landing sent again, by its
-// own key, records nothing more. A browser that declined the cookie bar keeps its touches declined, in whatever order
+// own key, records nothing more, nor does a page opened again with a click its visitor landed by, unless it carries a
+// code of ours (docs/decisions/0399-one-tap-on-an-ad-one-landing.md). A browser that declined the cookie bar keeps its touches declined, in whatever order
 // the two reach the API (./touches.ts).
 
 import { carriesCampaign } from "../../policy/channels.ts";
@@ -39,7 +40,8 @@ export async function recordVisit(
 ): Promise<{ readonly ref: string }> {
   const { ref, personId } = await seeVisitor(db, visit.visitorId, visit.now);
   const carried = carriedOf(visit.page);
-  const resolved = await resolveCodes(db, codesOf(visit.page));
+  const codes = codesOf(visit.page);
+  const resolved = await resolveCodes(db, codes);
   const campaign =
     resolved.linkId !== null ||
     carriesCampaign({
@@ -69,6 +71,8 @@ export async function recordVisit(
     declared: null,
     adConsent: visit.page.ad_consent ?? null,
     landingKey: visit.landingKey,
+    // Any code sent, held or not: the site, which keeps the same rule, cannot tell which are.
+    unlessLanded: codes.ref === null && codes.soc === null && codes.offer === null,
     // A page's touch keeps no address or browser: only a lead's is sent to Meta.
     userAgent: null,
     clientIp: null,

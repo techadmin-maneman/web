@@ -136,6 +136,8 @@ export interface NewTouch {
   readonly adNotice?: string | null;
   /** A page's own mark for its landing: one sent again records nothing more. */
   readonly landingKey?: string | null;
+  /** A page opened again with a click its visitor already landed by records nothing (docs/decisions/0399). */
+  readonly unlessLanded?: boolean;
   /** When the visitor landed from the Meta click the touch carries, where an earlier touch of theirs carried it. */
   readonly clickLandedAt?: Date | null;
 }
@@ -148,6 +150,14 @@ export interface NewTouch {
 const DECLINED = `(?3 = 'site' AND ?30 IS NOT 'granted'
   AND EXISTS (SELECT 1 FROM visitors WHERE id = ?4 AND declined_at IS NOT NULL))`;
 const UNLESS_DECLINED = (value: string) => `CASE WHEN ${DECLINED} THEN NULL ELSE ${value} END`;
+
+/**
+ * The visitor already landed by this landing's click: its gclid, or where it has none its fbclid. Read in the insert
+ * itself, so two tabs' reports arriving together are one touch. A lead's touch, which has no landing key, is no
+ * landing: it can reach the API before its landing's report.
+ */
+const LANDED = `EXISTS (SELECT 1 FROM touches WHERE visitor_id = ?4 AND landing_key IS NOT NULL
+  AND CASE WHEN ?12 IS NULL THEN gclid IS NULL AND fbclid = ?15 ELSE gclid = ?12 END)`;
 
 export interface RecordedTouch {
   readonly id: string;
@@ -224,9 +234,10 @@ export function touchStatement(
          utm_content, utm_term, gclid, gbraid, wbraid, fbclid, fbc, fbp, ctwa_clid, ad_source_id, ad_source_url,
          referrer, landing_path, invite_code, code_kind, link_id, declared_channel, declared_by, channel,
          campaign_signal, ad_consent, user_agent, client_ip, ad_notice, landing_key)
-       VALUES (?1, ?2, ?3, (SELECT id FROM visitors WHERE id = ?4), ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
+       SELECT ?1, ?2, ?3, (SELECT id FROM visitors WHERE id = ?4), ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
          ${UNLESS_DECLINED("?16")}, ${UNLESS_DECLINED("?17")}, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29,
-         CASE WHEN ${DECLINED} THEN 'denied' ELSE ?30 END, ${UNLESS_DECLINED("?31")}, ${UNLESS_DECLINED("?32")}, ?33, ?34)
+         CASE WHEN ${DECLINED} THEN 'denied' ELSE ?30 END, ${UNLESS_DECLINED("?31")}, ${UNLESS_DECLINED("?32")}, ?33, ?34
+       WHERE NOT (?35 AND ${LANDED})
        ON CONFLICT (visitor_id, landing_key) WHERE landing_key IS NOT NULL DO NOTHING`,
     )
     .bind(
@@ -264,6 +275,7 @@ export function touchStatement(
       denied ? null : touch.clientIp,
       touch.adNotice ?? null,
       touch.landingKey ?? null,
+      touch.unlessLanded === true ? 1 : 0,
     );
   return { statement, recorded };
 }
