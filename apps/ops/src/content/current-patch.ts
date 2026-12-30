@@ -2,7 +2,7 @@
 // (docs/decisions/0407-the-patch-they-wear.md).
 
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const currentPatch = {
   title: "Hair patch",
@@ -43,6 +43,7 @@ export const currentPatch = {
   },
   welcomed: "Marked. Welcome message on its way.",
   errors: {
+    unconfirmed: UNCONFIRMED,
     not_permitted: NOT_PERMITTED,
     kind: "Choose a type.",
     fitted_month: "Pick a month.",

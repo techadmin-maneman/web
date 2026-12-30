@@ -3,7 +3,6 @@
 
 import { Field, Select } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
-import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -18,11 +17,11 @@ import {
   type Answer,
   DayEntry,
   Entry,
+  HAND_ERRORS,
+  HandForm,
   type Order,
   REFUND_REASONS,
   refusedAt,
-  ReviewOrSend,
-  type Step,
 } from "./CustomOrderByHand.tsx";
 
 interface RefundDraft {
@@ -97,26 +96,12 @@ export function HandRefundForm(props: {
     reference: "",
     refundedOn: "",
   });
-  const [step, setStep] = useState<Step>("editing");
   const [failure, setFailure] = useState<Failure | null>(null);
   const reference = draft.reference.trim().toUpperCase();
   const missing = useMissing<string>(
     { reference: reference === "" ? "" : null, refunded_on: draft.refundedOn === "" ? "" : null },
-    refusedAt(copy.errors, failure),
+    refusedAt(HAND_ERRORS, failure),
   );
-  const send = async () => {
-    setStep("saving");
-    const answer = await clientsApi.refundCustomOrderByHand(order.id, {
-      reason: draft.reason,
-      reference,
-      refunded_on: draft.refundedOn,
-    });
-    if (answer.ok) props.onDone(answer);
-    else {
-      setFailure({ code: answer.code, fields: answer.fields });
-      setStep("editing");
-    }
-  };
   const cancelled = order.status === "paid" && order.po_number !== null;
   const lines = [
     copy.handRefund.paidBack(rupees(order.amount), plainDay(draft.refundedOn), reference),
@@ -126,27 +111,36 @@ export function HandRefundForm(props: {
     copy.handRefund.told,
   ];
   return (
-    <div>
+    <HandForm
+      title={copy.refundLabel(copy.number(order.number))}
+      act="custom-order.record-refund"
+      tone="danger"
+      sum={rupees(order.amount)}
+      way="to"
+      lines={lines}
+      errors={HAND_ERRORS}
+      boxes={REFUND_BOXES}
+      onRefused={setFailure}
+      press={missing.press}
+      send={() =>
+        clientsApi.refundCustomOrderByHand(order.id, {
+          reason: draft.reason,
+          reference,
+          refunded_on: draft.refundedOn,
+        })
+      }
+      onDone={props.onDone}
+      onCancel={props.onCancel}
+    >
       <Note>{copy.handRefund.note(copy.handRefund.paidThus[order.paid_by ?? ""] ?? "", rupees(order.amount))}</Note>
       <RefundFields
         order={order}
         draft={draft}
         edit={(change) => {
           setDraft({ ...draft, ...change });
-          setStep("editing");
         }}
         refused={missing.at}
       />
-      <Refused errors={copy.errors} failed={failure?.code === "reference_used" ? null : failure} boxes={REFUND_BOXES} />
-      <ReviewOrSend
-        act="custom-order.record-refund"
-        step={step}
-        press={missing.press}
-        check={{ lines }}
-        setStep={setStep}
-        send={send}
-        onCancel={props.onCancel}
-      />
-    </div>
+    </HandForm>
   );
 }

@@ -31,6 +31,7 @@ import { LINKS_TITLE_ID, MoneyRecords } from "./MoneyRecords.tsx";
 import { SendAdvance } from "./SendAdvance.tsx";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Refused } from "@maneman/ui/Refusal";
+import { SAID } from "@maneman/ui/words";
 import { whyRefused, useAsk, useUnsure } from "../lib/ask.ts";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -110,10 +111,8 @@ function CreditSection({
                 credits={credits}
                 onDone={(balance) => {
                   // Null where it could not be read after it: the page reads for itself after any write.
-                  if (balance !== null) {
-                    onCredits(balance.visits > 0 ? balance : null);
-                    say(creditCopy.saved(balance.visits));
-                  }
+                  if (balance !== null) onCredits(balance.visits > 0 ? balance : null);
+                  say(balance === null ? SAID.saved : creditCopy.saved(balance.visits));
                   close();
                 }}
               />
@@ -232,6 +231,10 @@ export function Payments({
   useEffect(() => {
     if (said !== null) focusIfLost(document.getElementById(LINKS_TITLE_ID));
   }, [said, advance]);
+  // None can be sent while one is open or paid, so the last sent has landed, and its form went with the offer.
+  useEffect(() => {
+    if (advance === null) clientsApi.letAdvanceLinkGo(clientId);
+  }, [advance, clientId]);
   return (
     <div className={styles.visits}>
       <MoneyRecords

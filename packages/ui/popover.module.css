@@ -2,6 +2,14 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* The panel's least width, where its button's place gives one (./Popover.tsx). */
+    --panel-least: initial;
+  }
+}
+
 @layer ui {
   .root {
     position: relative;

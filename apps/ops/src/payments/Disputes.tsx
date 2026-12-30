@@ -122,7 +122,14 @@ function AskRefund({
   onYes: () => Promise<string | null>;
   onNo: () => void;
 }) {
-  return <ConfirmSheet act="dispute.refund" {...askRefund(tookWhat(each), each.person?.name ?? null)} {...answers} />;
+  return (
+    <ConfirmSheet
+      act="dispute.refund"
+      {...askRefund(tookWhat(each), each.person?.name ?? null)}
+      tone="danger"
+      {...answers}
+    />
+  );
 }
 
 function Dispute({ each, now, may, onRuled }: DisputeProps) {

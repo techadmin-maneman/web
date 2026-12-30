@@ -4,7 +4,6 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
-import { BackButton } from "@maneman/ui/CancelButton";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Checkbox, Fieldset } from "@maneman/ui/Field";
@@ -167,10 +166,10 @@ export function useMerge(clientId: string, onMerged: (merged: Merged) => void) {
 type Merge = ReturnType<typeof useMerge>;
 
 /**
- * Merge, once staff say they spoke to the client, and the way back to the search; above them, where the foot keeps it in
- * view, that it is for good, the tick, and why it was refused.
+ * Merge, once staff say they spoke to the client; above it, where the foot keeps it in view, that it is for good, the
+ * tick, and why it was refused.
  */
-export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void }) {
+export function MergeFoot({ merge }: { merge: Merge }) {
   const missing = useMissing({ spoke: merge.spoke ? null : "" });
   return (
     <>
@@ -190,7 +189,6 @@ export function MergeFoot({ merge, onBack }: { merge: Merge; onBack: () => void 
           <Refused failed={merge.failed} errors={copy.errors} boxes={[]} />
         </div>
       )}
-      <BackButton disabled={merge.busy} onClick={onBack} />
       <Button
         variant="primary"
         busy={merge.busy}

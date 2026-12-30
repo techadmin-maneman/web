@@ -19,9 +19,10 @@ import {
   missingParts,
   type AddressField,
   type AddressPart,
+  type RequiredPart,
 } from "@maneman/web-kit/address";
 import { type AddressGiven, type ClientRecord } from "../api.ts";
-import { NOT_PERMITTED, OFFLINE } from "../content.ts";
+import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "../content.ts";
 import { givenAddress } from "../content/given-address.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./address.module.css";
@@ -159,6 +160,12 @@ interface GivenAddressProps {
   readonly onCancel: () => void;
 }
 
+/** What goes in a box that is one of those `left` out. */
+function saidUnder(part: AddressPart, left: readonly RequiredPart[]): string | null {
+  const missing = left.find((each) => each === part);
+  return missing === undefined ? null : copy.missing[missing];
+}
+
 /** The address as it is sent: a part left empty is none. */
 const cleaned = (sent: Draft) => ({
   ...sent,
@@ -170,9 +177,11 @@ const cleaned = (sent: Draft) => ({
   landmark: orNull(sent.landmark),
 });
 
+const ERRORS = { not_permitted: NOT_PERMITTED, offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: copy.failed };
+
 export function GivenAddressForm({ titled = false, clientId, address, onSaved, onCancel }: GivenAddressProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(address));
-  const [invalid, setInvalid] = useState<readonly AddressPart[]>([]);
+  const [invalid, setInvalid] = useState<readonly RequiredPart[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   // One token for the whole search, made when the form opens.
   const [sessionToken] = useState(() => crypto.randomUUID());
@@ -196,14 +205,14 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
       setProblem(null);
       const answer = await clientsApi.saveGivenAddress(clientId, { ...cleaned(sent), session_token: sessionToken });
       if (!answer.ok) {
-        setProblem(errorText({ not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: copy.failed }, answer));
+        setProblem(errorText(ERRORS, answer));
         return;
       }
       onSaved(answer.body);
     });
 
   const field = ({ part, maxLength, required, inputMode }: AddressField) => (
-    <Field key={part} label={LABELS[part]} error={invalid.includes(part) ? copy.invalid : null}>
+    <Field key={part} label={LABELS[part]} error={saidUnder(part, invalid)}>
       {(control) => (
         <TextInput
           {...control}
@@ -249,7 +258,7 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
           onChoose={(chosen) => {
             setDraft((was) => withPicked(was, chosen));
           }}
-          error={invalid.includes("line1") ? copy.invalid : null}
+          error={saidUnder("line1", invalid)}
         />
         {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
       </SaidByForm>

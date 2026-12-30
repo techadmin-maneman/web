@@ -2,7 +2,7 @@
 // (docs/decisions/0446-who-may-be-called.md): on the task's row on Tasks, and in its drawer.
 
 import { clockOf } from "@maneman/web-kit/dates";
-import { FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 /** Where they left their number with us. */
 const WHERE = {
@@ -42,5 +42,5 @@ export const callAsks = {
   notProved: (mobile: string) => `${mobile}, not\u00a0proved`,
   left: (day: string, at: string, where: keyof typeof WHERE) => `${day}, ${clockOf(at)}, ${WHERE[where]}`,
   says: "What the call would say",
-  errors: { not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: FAILED },
+  errors: { not_permitted: NOT_PERMITTED, offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: FAILED },
 } as const;

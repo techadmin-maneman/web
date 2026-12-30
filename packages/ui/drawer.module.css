@@ -3,6 +3,14 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    --drawer-width: var(--app-column);
+    --drawer-wide-width: var(--drawer-width); /* a wide one's */
+  }
+}
+
 @layer ui {
   .drawer {
     /* A box is as wide as the drawer or its cell of a form's grid, not its own width, so boxes one under another end

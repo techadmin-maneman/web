@@ -1,15 +1,17 @@
 // "Edit client", the pencil in the head of a client's page, for Care managers and admins: their name, their second
-// numbers, each with Remove, and the way to merge another record of theirs into one (./MergeClients.tsx). One drawer holds each step, so what was typed is there again on the way back
-// (docs/decisions/0397-merging-two-clients.md).
+// numbers, each with Remove, and the way to merge another record of theirs into one (./MergeClients.tsx). One drawer
+// holds the name, the search a step over it and the merge a step over that, so what was typed is there again on the way
+// back (docs/decisions/0397-merging-two-clients.md).
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
-import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { TextField } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Refused } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
@@ -191,37 +193,6 @@ function EditDrawer(props: {
   const to = (next: Step) => () => {
     setStep(next);
   };
-  if (step === "merge")
-    return (
-      <Drawer
-        title={copy.merge.title}
-        busy={merge.busy}
-        onClose={onClose}
-        foot={<MergeFoot merge={merge} onBack={to("find")} />}
-      >
-        <StepBody>
-          <TwoRecords merge={merge} />
-        </StepBody>
-      </Drawer>
-    );
-  if (step === "find")
-    return (
-      <Drawer
-        title={copy.merge.with(calledOf(client.name, client.mobile))}
-        onClose={onClose}
-        foot={<BackButton onClick={to("name")} />}
-      >
-        <FindOther
-          text={text}
-          onText={setText}
-          found={found}
-          onPick={(other) => {
-            setStep("merge");
-            void merge.pick(other);
-          }}
-        />
-      </Drawer>
-    );
   return (
     <Drawer title={copy.open} busy={saving[0]} onClose={onClose}>
       <NameStep
@@ -234,6 +205,29 @@ function EditDrawer(props: {
         onNumbers={props.onNumbers}
         onFind={mayMerge ? to("find") : null}
       />
+      {step !== "name" && (
+        <DrawerStep title={copy.merge.with(calledOf(client.name, client.mobile))} onBack={to("name")}>
+          <FindOther
+            text={text}
+            onText={setText}
+            found={found}
+            onPick={(other) => {
+              setStep("merge");
+              void merge.pick(other);
+            }}
+          />
+          {step === "merge" && (
+            <DrawerStep
+              title={copy.merge.title}
+              busy={merge.busy}
+              onBack={to("find")}
+              foot={<MergeFoot merge={merge} />}
+            >
+              <TwoRecords merge={merge} />
+            </DrawerStep>
+          )}
+        </DrawerStep>
+      )}
     </Drawer>
   );
 }

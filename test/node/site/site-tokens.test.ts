@@ -123,11 +123,18 @@ describe("design tokens", () => {
     );
     // The apps' column and card widths, which base.css gives the apps' drawers, columns and menus: the site draws none.
     const appsLayout = new Set(["--app-column", "--skeleton-card"]);
+    // What the console alone sets for a part, which falls to its own value here.
+    const consoleSets = new Set(
+      [...readFileSync("apps/ops/src/styles/tokens.css", "utf8").matchAll(/(--[a-z0-9-]+)\s*:/g)].map(
+        ([, name]) => name,
+      ),
+    );
     const missing = [{ path: TOKENS, css: readFileSync(TOKENS, "utf8") }, ...sharedStyles()].flatMap(
       ({ path, css }) => {
         const local = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1] ?? ""));
         const allowed = path === "packages/ui/base.css" ? appsLayout : new Set<string>();
-        return [...css.matchAll(/var\((--[a-z0-9-]+)/g)]
+        return [...css.matchAll(/var\((--[a-z0-9-]+)(,?)/g)]
+          .filter(([, name, falls]) => falls === "" || !consoleSets.has(name))
           .map((match) => match[1] ?? "")
           .filter((name) => !defined.has(name) && !base.has(name) && !local.has(name) && !allowed.has(name))
           .map((name) => `${path}: ${name}`);

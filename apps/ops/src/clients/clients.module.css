@@ -79,21 +79,9 @@
   overflow-wrap: anywhere;
 }
 
-.noteForm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  width: 100%;
-}
-
 .noteActions {
   display: flex;
   gap: var(--sp-8);
-}
-
-/* As far beneath the buttons as they are beneath the box. */
-.noteRefused {
-  margin: 0;
 }
 
 .panel {

@@ -2,8 +2,9 @@
 // client's address meanwhile: a kind or a time picked, the days moved on and back, Book pressed, an address saved in the
 // drawer, one changed in another tab; half of them from a task that hands on a window. A booking is sent only for a time
 // the person picked since the days were last theirs to pick from, or the first in the window handed on while they have
-// picked none and changed neither the kind, the days nor a whole address; never the first free one in its place; and Book is ready while there is such a time. Nothing
-// of a booking is drawn while the address stops it, and an address saved ends what was said of a time refused before it.
+// picked none and changed neither the kind, the days nor a whole address; never the first free one in its place; and
+// Book is ready while there is such a time. Nothing of a booking is drawn while the address stops it, and an address
+// saved ends what was said of a time refused before it.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

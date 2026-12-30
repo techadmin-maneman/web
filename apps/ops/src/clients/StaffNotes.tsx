@@ -1,8 +1,9 @@
 // Staff's notes on the client, at the right of their page: what to bear in mind, each with who wrote it and when,
-// changed or taken off where it stands. Add, in the card's head, opens a drawer to write one. A change made over
-// someone else's reads the page again (src/routes/ops/staff-notes.ts).
+// taken off where it stands. Change opens a drawer on its words, and Add, in the card's head, one to write another. A
+// change made over someone else's reads the page again (src/routes/ops/staff-notes.ts).
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Panel } from "@maneman/ui/Panel";
 import { STAFF_NOTE_MAX_CHARS } from "@rules/policy/staff-notes.ts";
@@ -14,18 +15,21 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
+import { useAsksFirst } from "@maneman/ui/leave-first";
 import { Toast } from "@maneman/ui/Toast";
 import { sayKept } from "@maneman/ui/one-undo";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
-import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { isRefused, useLoad } from "@maneman/ui/useLoad";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useCallback, useRef, useState } from "react";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
+import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { staffName } from "../lib/who.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -43,52 +47,10 @@ interface Note {
   readonly written_at: string;
 }
 
-/** The box a note is written or changed in, with Save and Cancel. */
-function NoteForm({
-  initial,
-  onSave,
-  onCancel,
-}: {
-  initial: string;
-  onSave: (body: string) => Promise<Failure | null>;
-  onCancel: () => void;
-}) {
-  const [body, setBody] = useState(initial);
-  const [refused, setRefused] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  const save = () =>
-    once(async () => {
-      setRefused(await onSave(body.trim()));
-    });
-  return (
-    <div className={styles.noteForm}>
-      <Field label={copy.label}>
-        {(control) => (
-          <TextArea
-            {...control}
-            autoFocus
-            value={body}
-            maxLength={STAFF_NOTE_MAX_CHARS}
-            onChange={(event) => {
-              setBody(event.currentTarget.value);
-            }}
-          />
-        )}
-      </Field>
-      <Refused className={styles.noteRefused} errors={copy.errors} failed={refused} />
-      <div className={styles.noteActions}>
-        <CancelButton disabled={busy} onClick={onCancel} />
-        <Button variant="primary" busy={busy} busyLabel={copy.saving} onClick={() => void save()}>
-          {copy.save}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 /** The drawer's form a note is written in, with Add note and Cancel; an empty one is refused on its box. */
 function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]) => void; onCancel: () => void }) {
   const [body, setBody] = useState("");
+  const box = useFocusOnMount<HTMLTextAreaElement>();
   return (
     <AddForm
       title={copy.formTitle}
@@ -106,7 +68,7 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
           {(control) => (
             <TextArea
               {...control}
-              autoFocus
+              ref={box}
               value={body}
               maxLength={STAFF_NOTE_MAX_CHARS}
               onChange={(event) => {
@@ -120,16 +82,93 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
   );
 }
 
-/** The note being changed, as its box opened on it, and how far down the list it stood. */
+/** The note being changed, as its drawer opened on it, and the button that opened it. */
 interface Changing {
   readonly note: Note;
-  readonly at: number;
+  readonly from: HTMLElement;
 }
 
-/** The notes with the one being changed among them where a colleague's change has taken it off: its box keeps its words. */
-function withChanging(notes: readonly Note[], changing: Changing | null): readonly Note[] {
-  if (changing === null || notes.some((note) => note.id === changing.note.id)) return notes;
-  return notes.toSpliced(changing.at, 0, changing.note);
+/**
+ * The drawer's form a note is changed in, its words in the box. A colleague's change meanwhile leaves what is typed. A
+ * change writes a note in the name of whoever makes it, so Undo, which would sign a colleague's words again, is not
+ * offered. Once one may have been made, its box is held: only the same goes again, and why that is refused may be the
+ * first's doing, so it is not said.
+ */
+function ChangeNoteForm(props: {
+  clientId: string;
+  note: Note;
+  onNotes: (notes: readonly Note[]) => void;
+  onClose: () => void;
+}) {
+  const { note, onClose } = props;
+  const [body, setBody] = useState(note.body);
+  const box = useFocusOnMount<HTMLTextAreaElement>();
+  const [refused, setRefused] = useState<Failure | null>(null);
+  const [unsure, setUnsure] = useState(false);
+  const [busy, once] = useOneAtATime();
+  const first = useAsksFirst("changing", busy, unsure);
+  const save = () =>
+    once(async () => {
+      const typed = body.trim();
+      if (refused === null && typed === note.body) {
+        first.untouch();
+        onClose();
+        return;
+      }
+      setRefused(null);
+      const answer = heardOfAdd(await clientsApi.writeStaffNote(props.clientId, typed, note.id));
+      if (!answer.ok) {
+        const isUnsure = mayBeIn(answer.code) || (unsure && boxError(copy.errors, answer, "body") === null);
+        setUnsure(isUnsure);
+        setRefused(isUnsure ? { ...answer, code: "unconfirmed" } : answer);
+        return;
+      }
+      first.untouch();
+      props.onNotes(answer.body.notes);
+      say({ words: SAID.saved });
+      onClose();
+    });
+  return (
+    <form
+      noValidate
+      {...first.listens}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <Field label={copy.label} className={form.field} error={boxError(copy.errors, refused, "body")}>
+        {(control) => (
+          <TextArea
+            {...control}
+            ref={box}
+            value={body}
+            maxLength={STAFF_NOTE_MAX_CHARS}
+            disabled={unsure}
+            onChange={(event) => {
+              setBody(event.currentTarget.value);
+            }}
+          />
+        )}
+      </Field>
+      <Refused errors={copy.errors} failed={refused} boxes={["body"]} />
+      <ActionBar
+        cancel={
+          <CancelButton
+            disabled={busy}
+            onClick={() => {
+              first.ask(onClose);
+            }}
+          />
+        }
+      >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+          {copy.save}
+        </Button>
+      </ActionBar>
+      {first.question}
+    </form>
+  );
 }
 
 /** Taking a note off, and why the last one asked for stays. */
@@ -160,38 +199,7 @@ function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void)
   };
 }
 
-/** Saves a note changed, and closes its box, but no other's. */
-function useWrite(props: Pick<Parameters<typeof NoteList>[0], "clientId" | "onNotes" | "changing" | "setChanging">) {
-  const { clientId, onNotes, changing, setChanging } = props;
-  const latest = useRef(changing);
-  useLayoutEffect(() => {
-    latest.current = changing;
-  });
-  /** What was typed in each refused with its box gone: there again as it is taken up. */
-  const typed = useRef(new Map<string, string>());
-  const write = async (body: string, note: Note) => {
-    const replaces = note.id;
-    const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
-    // Another note may have been taken up meanwhile: its box stays, and what became of this one is said at the foot.
-    const isStill = latest.current?.note.id === replaces;
-    if (!answer.ok) {
-      if (!isStill) {
-        typed.current.set(replaces, body);
-        say({ words: `${firstWords(note.body)}: ${errorText(copy.errors, answer)}`, tone: "failed" });
-      }
-      return { code: answer.code, fields: answer.fields };
-    }
-    typed.current.delete(replaces);
-    onNotes(answer.body.notes);
-    if (isStill) setChanging(null);
-    say({ words: SAID.saved });
-    return null;
-  };
-  const wordsOf = (note: Note) => typed.current.get(note.id) ?? note.body;
-  return { write, wordsOf, forget: (note: Note) => typed.current.delete(note.id) };
-}
-
-/** The notes, the one being changed if any, and the box to add one. */
+/** The notes, each with Change and Take off for whoever may, and the drawer to add one. */
 function NoteList(props: {
   clientId: string;
   notes: readonly Note[];
@@ -201,50 +209,38 @@ function NoteList(props: {
   adding: boolean;
   onAdded: () => void;
   onCancel: () => void;
-  changing: Changing | null;
-  setChanging: (changing: Changing | null) => void;
+  onChange: (changing: Changing) => void;
 }) {
-  const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
-  const { write, wordsOf, forget } = useWrite(props);
+  const { clientId, notes, onNotes, mayWrite } = props;
   const { refusal, takeOff } = useTakeOff(clientId, onNotes);
-  const close = () => {
-    if (changing !== null) forget(changing.note);
-    setChanging(null);
-  };
-  const listed = withChanging(notes, changing);
   return (
     <>
-      {listed.length === 0 && <EmptyState look="line" line={copy.none} />}
+      {notes.length === 0 && <EmptyState look="line" line={copy.none} />}
       <ul className={styles.notes}>
-        {listed.map((note, at) =>
-          changing?.note.id === note.id ? (
-            <li key={note.id}>
-              <NoteForm initial={wordsOf(note)} onSave={(body) => write(body, note)} onCancel={close} />
-            </li>
-          ) : (
-            <li key={note.id} className={styles.noteItem}>
-              <p className={typeLook("body", styles.noteBody)}>{note.body}</p>
-              <span className={typeLook("secondary")}>
-                {copy.by(staffName(note.written_by), plainDate(todayInIndia(Date.parse(note.written_at))))}
+        {notes.map((note) => (
+          <li key={note.id} className={styles.noteItem}>
+            <p className={typeLook("body", styles.noteBody)}>{note.body}</p>
+            <span className={typeLook("secondary")}>
+              {copy.by(staffName(note.written_by), plainDate(todayInIndia(Date.parse(note.written_at))))}
+            </span>
+            {mayWrite && (
+              <span className={styles.noteActions}>
+                <RowButton
+                  icon={VERBS.change}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    props.onChange({ note, from: event.currentTarget });
+                  }}
+                >
+                  {copy.change}
+                </RowButton>
+                <RowButton icon={VERBS.delete} onClick={() => void takeOff(note)}>
+                  {copy.takeOff}
+                </RowButton>
               </span>
-              {mayWrite && (
-                <span className={styles.noteActions}>
-                  <RowButton
-                    icon={VERBS.change}
-                    onClick={() => {
-                      setChanging({ note, at });
-                    }}
-                  >
-                    {copy.change}
-                  </RowButton>
-                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note)}>
-                    {copy.takeOff}
-                  </RowButton>
-                </span>
-              )}
-            </li>
-          ),
-        )}
+            )}
+          </li>
+        ))}
       </ul>
       {refusal}
       {props.adding && (
@@ -281,6 +277,16 @@ function Strip({ clientId }: { clientId: string }) {
     setAdding(false);
     requestAnimationFrame(() => opener.current?.focus());
   };
+  const onNotes = (notes: readonly Note[]) => {
+    answered({ notes: [...notes] });
+  };
+  // The keyboard goes back to the note's Change, or to Add where that note has gone.
+  const stopChanging = () => {
+    setChanging(null);
+    requestAnimationFrame(() => {
+      (changing?.from.isConnected === true ? changing.from : opener.current)?.focus();
+    });
+  };
   return (
     <Panel
       titleId="staff-notes"
@@ -303,14 +309,11 @@ function Strip({ clientId }: { clientId: string }) {
     >
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {/* A box being typed in stays through a read that gets no answer. */}
-      {(loaded.state === "loaded" || changing !== null) && (
+      {loaded.state === "loaded" && (
         <NoteList
           clientId={clientId}
-          notes={valueOfLoad(loaded)?.notes ?? []}
-          onNotes={(notes) => {
-            answered({ notes: [...notes] });
-          }}
+          notes={loaded.value.notes}
+          onNotes={onNotes}
           mayWrite={mayWrite}
           adding={adding}
           onAdded={() => {
@@ -318,9 +321,14 @@ function Strip({ clientId }: { clientId: string }) {
             stop();
           }}
           onCancel={stop}
-          changing={changing}
-          setChanging={setChanging}
+          onChange={setChanging}
         />
+      )}
+      {/* Outside the list, so what is typed stays through a read that gets no answer. */}
+      {changing !== null && (
+        <Drawer title={copy.label} onClose={stopChanging}>
+          <ChangeNoteForm clientId={clientId} note={changing.note} onNotes={onNotes} onClose={stopChanging} />
+        </Drawer>
       )}
       {added && <Toast>{copy.added}</Toast>}
     </Panel>

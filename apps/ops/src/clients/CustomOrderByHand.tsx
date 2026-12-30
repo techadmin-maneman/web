@@ -5,22 +5,29 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { CheckPanel } from "@maneman/ui/CheckPanel";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DatePicker } from "@maneman/ui/DatePicker";
-import { Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerChanged } from "@maneman/ui/hold-open";
+import { useAsksFirst } from "@maneman/ui/leave-first";
 import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inCurrency, paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useState } from "react";
+import { useContext, useState, type ReactNode } from "react";
+import type { Answer as Answered } from "../api.ts";
+import { askRecorded } from "../content/common.ts";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import type { CustomOrders } from "./RaiseCustomOrder.tsx";
+import { useAsk, useUnsure } from "../lib/ask.ts";
+import { mayBeIn } from "../lib/may-be-in.ts";
+import { ClientName } from "./client-name.ts";
 import { clientsApi } from "./clients-api.ts";
 
 export type Order = CustomOrders["orders"][number];
@@ -36,8 +43,8 @@ type Way = (typeof WAYS)[number];
 /** Whether the order was paid outside Razorpay, so its refund is paid back from the bank and recorded. */
 export const paidByHand = (order: Order): boolean => WAYS.some((way) => way === order.paid_by);
 
-/** Editing the boxes, reviewing what sending them does, or sending them. */
-export type Step = "editing" | "checking" | "saving";
+/** The words of a refusal here, where Razorpay has no part in it. */
+export const HAND_ERRORS = { ...copy.errors, unavailable: copy.errors.unknown };
 
 /** A reference used already is said on its box; any other refusal by the box it names, else above its buttons. */
 export function refusedAt(errors: Readonly<Record<string, string>>, failure: Failure | null) {
@@ -47,42 +54,90 @@ export function refusedAt(errors: Readonly<Record<string, string>>, failure: Fai
       : boxError(errors, failure, box);
 }
 
-/** The boxes reviewed, or Review and Cancel beneath them. */
-export function ReviewOrSend(props: {
+/**
+ * A payment or a refund made outside Razorpay, written down: its boxes, Review, and the question that records it. The API
+ * goes on once the money is written, so one that failed then, or whose answer never came, is said to be unconfirmed: its
+ * boxes are held, only the same goes again, and why that is refused may be the first's doing, so it is not said.
+ */
+export function HandForm(props: {
+  title: string;
   act: "custom-order.record-payment" | "custom-order.record-refund";
-  step: Step;
-  /** The press of Review, once nothing is missing. */
+  tone?: "danger";
+  /** What was paid, and which way. */
+  sum: string;
+  way: "from" | "to";
+  /** What recording it does. */
+  lines: readonly string[];
+  errors: Readonly<Record<string, string>>;
+  boxes: readonly string[];
+  /** The refusal of a box, which the box says. */
+  onRefused: (failure: Failure | null) => void;
   press: ReturnType<typeof useMissing>["press"];
-  check: { lines: readonly string[]; warnings?: readonly string[] };
-  setStep: (step: Step) => void;
-  send: () => Promise<void>;
+  /** Null until its boxes hold all it sends. */
+  send: (() => Promise<Answered<CustomOrders>>) | null;
+  onDone: (answer: Answer) => void;
   onCancel: () => void;
+  children: ReactNode;
 }) {
-  if (props.step === "editing") {
-    return (
-      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
-        <Button
-          variant="primary"
-          onClick={props.press(() => {
-            props.setStep("checking");
-          })}
-        >
+  const { errors, sum, way, send } = props;
+  const name = useContext(ClientName);
+  const { asking, ask, close } = useAsk();
+  const { unsure, lost, heard } = useUnsure(asking);
+  const first = useAsksFirst("changing", false, unsure);
+  const ofABox = (failure: Failure) => props.boxes.some((box) => refusedAt(errors, failure)(box) !== null);
+  const sent = async (sending: Promise<Answered<CustomOrders>>) => {
+    const answer = await sending;
+    if (answer.ok || ofABox(answer) || !(unsure || mayBeIn(answer.code))) return answer;
+    return { ...answer, code: "unconfirmed" as const };
+  };
+  const record = async (sending: Promise<Answered<CustomOrders>>) => {
+    props.onRefused(null);
+    const answer = await heard(sent(sending));
+    if (!answer.ok && !ofABox(answer)) return errorText(errors, answer);
+    if (answer.ok) {
+      first.untouch();
+      props.onDone(answer);
+    } else {
+      props.onRefused(answer);
+      close();
+    }
+    return null;
+  };
+  const asked = askRecorded(sum, way, name ?? "");
+  return (
+    <form noValidate {...first.listens} onSubmit={props.press(ask)}>
+      <Fieldset legend={props.title} legendLook="hidden" className={form.inDrawer} disabled={unsure}>
+        <DrawerChanged value={first.changed}>{props.children}</DrawerChanged>
+      </Fieldset>
+      <Refused errors={errors} failed={lost} />
+      <ActionBar
+        cancel={
+          <CancelButton
+            onClick={() => {
+              first.ask(props.onCancel);
+            }}
+          />
+        }
+      >
+        <Button type="submit" variant="primary">
           {copy.pay.review}
         </Button>
       </ActionBar>
-    );
-  }
-  return (
-    <CheckPanel
-      act={props.act}
-      lines={props.check.lines}
-      warnings={props.check.warnings}
-      busy={props.step === "saving"}
-      onSend={() => void props.send()}
-      onBack={() => {
-        props.setStep("editing");
-      }}
-    />
+      {first.question}
+      {asking && send !== null && (
+        <ConfirmSheet
+          act={props.act}
+          yes={asked.yes}
+          title={name === null ? undefined : asked.title}
+          tone={props.tone}
+          body={props.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          onYes={() => record(send())}
+          onNo={close}
+        />
+      )}
+    </form>
   );
 }
 
@@ -225,9 +280,8 @@ function PaymentForm(props: {
     reference: "",
     paidOn: "",
   });
-  const [step, setStep] = useState<Step>("editing");
   const [failure, setFailure] = useState<Failure | null>(null);
-  const errors = { ...copy.errors, amount: copy.pay.onlyPrice(rupees(order.amount)) };
+  const errors = { ...HAND_ERRORS, amount: copy.pay.onlyPrice(rupees(order.amount)) };
   const reference = draft.reference.trim().toUpperCase();
   const missing = useMissing<string>(
     {
@@ -238,21 +292,6 @@ function PaymentForm(props: {
     },
     refusedAt(errors, failure),
   );
-  const send = async () => {
-    if (draft.way === "") return;
-    setStep("saving");
-    const answer = await clientsApi.recordCustomOrderPayment(order.id, {
-      amount: paiseFromRupees(draft.amount),
-      method: draft.way,
-      reference,
-      paid_on: draft.paidOn,
-    });
-    if (answer.ok) props.onDone(answer);
-    else {
-      setFailure({ code: answer.code, fields: answer.fields });
-      setStep("editing");
-    }
-  };
   const lines = [
     copy.pay.paid(
       rupees(paiseFromRupees(draft.amount)),
@@ -263,28 +302,39 @@ function PaymentForm(props: {
     copy.pay.receipt,
     copy.pay.poDrafted(props.supplier, inCurrency(order.supplier_price, order.currency)),
   ];
+  const method = draft.way === "" ? null : draft.way;
   return (
-    <div>
+    <HandForm
+      title={copy.pay.title(copy.number(order.number))}
+      act="custom-order.record-payment"
+      sum={rupees(paiseFromRupees(draft.amount))}
+      way="from"
+      {...{ lines, errors }}
+      boxes={PAYMENT_BOXES}
+      onRefused={setFailure}
+      press={missing.press}
+      send={
+        method &&
+        (() =>
+          clientsApi.recordCustomOrderPayment(order.id, {
+            amount: paiseFromRupees(draft.amount),
+            method,
+            reference,
+            paid_on: draft.paidOn,
+          }))
+      }
+      onDone={props.onDone}
+      onCancel={props.onCancel}
+    >
       <PaymentFields
         order={order}
         draft={draft}
         edit={(change) => {
           setDraft({ ...draft, ...change });
-          setStep("editing");
         }}
         refused={missing.at}
       />
-      <Refused errors={errors} failed={failure?.code === "reference_used" ? null : failure} boxes={PAYMENT_BOXES} />
-      <ReviewOrSend
-        act="custom-order.record-payment"
-        step={step}
-        press={missing.press}
-        check={{ lines }}
-        setStep={setStep}
-        send={send}
-        onCancel={props.onCancel}
-      />
-    </div>
+    </HandForm>
   );
 }
 

@@ -8,6 +8,7 @@ import { activity } from "../content/activity.ts";
 import { shell } from "../content/shell.ts";
 import { staffName } from "../lib/who.ts";
 import {
+  CLIENT_LOOKS,
   CONSOLE_CALLS,
   DEMO_BOOKED_ON_A_CALL,
   DONE,
@@ -56,7 +57,11 @@ const CALLS: Readonly<Record<string, Readonly<Partial<Record<string, string>>>>>
 
 /** A call that only read: a page opened, a client's record or a visit where it names one. */
 function readOf(entry: Entry): string {
-  if (entry.subject?.kind === "person") return copy.opened.record;
+  if (entry.subject?.kind === "person") {
+    const call = routeOf(entry.detail);
+    const look = call === null ? undefined : CLIENT_LOOKS[`${call.method} ${call.route}`];
+    return look ?? copy.opened.record;
+  }
   if (entry.subject?.kind === "appointment") return copy.opened.visit;
   return copy.opened.page[entry.surface];
 }
