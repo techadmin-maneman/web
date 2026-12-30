@@ -804,7 +804,7 @@ Indexes:
 
 Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 
-Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`, `0347_a_kind_that_books_and_moves.sql`.
+Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`, `0348_a_kind_that_books_and_moves.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -930,7 +930,7 @@ Indexes:
 
 Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 
-Made by `0336_call_tries.sql`; changed by `0347_a_kind_that_books_and_moves.sql`.
+Made by `0336_call_tries.sql`; changed by `0348_a_kind_that_books_and_moves.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
