@@ -93,6 +93,7 @@ export function ChangedOutside(props: Props) {
       {refusal !== null && <Refusal said={refusal} />}
       {isAsked && (
         <ConfirmSheet
+          act="call-kind.use-outside"
           title={outside.asks}
           body={outside.replaces(lost)}
           yes={outside.use}

@@ -29,6 +29,12 @@
     display: none;
   }
 
+  /* What a screen puts in the question stands in its words' own column. No question of the two apps holds any, so the
+     rule is here and not in ./confirm-sheet.module.css, which they load. */
+  [data-given] {
+    display: contents;
+  }
+
   /* On a phone the act takes what No leaves of the row. */
   @media (max-width: 600px) {
     .answers {

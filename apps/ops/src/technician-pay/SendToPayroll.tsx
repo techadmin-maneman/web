@@ -1,17 +1,16 @@
 // Send to payroll on Money › Technician pay (./PayStatement.tsx): the page's button, and the question it opens.
 
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Note } from "@maneman/ui/Note";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { sumOf } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
 import { technicianPay } from "../content/technician-pay.ts";
-import { AskFirst } from "../lib/AskFirst.tsx";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
 const copy = technicianPay.statement;
@@ -39,69 +38,62 @@ interface SendProps {
  * payroll refused, who are sent again from it over the same figures until newer ones come.
  */
 function SendQuestion({ month, onRead, onSent, onClose }: SendProps & { readonly onClose: () => void }) {
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [sending, once] = useOneAtATime();
   const load = useCallback(async () => {
     const answer = await technicianPayApi.payStatement(month);
     if (answer.ok) onRead(answer.body);
     return answer;
   }, [month, onRead]);
   const [statement, retry, , reread] = useLoad(load);
-  const send = () =>
-    once(async () => {
-      setRefusal(null);
-      const answer = await technicianPayApi.sendToPayroll(month);
-      if (!answer.ok) {
-        setRefusal(answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer));
-        return;
-      }
-      const { refused } = answer.body;
-      onSent(refused === 0);
-      if (refused === 0) {
-        onClose();
-        return;
-      }
-      setRefusal(copy.payroll.refused(refused));
-      void reread();
-    });
+  const send = async () => {
+    const answer = await technicianPayApi.sendToPayroll(month);
+    if (!answer.ok) return answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer);
+    const { refused } = answer.body;
+    onSent(refused === 0);
+    if (refused === 0) {
+      onClose();
+      return null;
+    }
+    void reread();
+    return copy.payroll.refused(refused);
+  };
   return (
-    <AskFirst
+    <ConfirmSheet
+      act="pay.send"
       title={copy.payroll.ask(copy.monthName(month))}
-      act={copy.payroll.sendMonth(copy.monthName(month))}
-      busy={sending}
-      waits={statement.state !== "loaded"}
-      refusal={refusal}
-      onAct={() => void send()}
-      onClose={onClose}
+      yes={copy.payroll.sendMonth(copy.monthName(month))}
+      ready={statement.state === "loaded"}
+      onYes={send}
+      onNo={onClose}
     >
       {statement.state === "loading" && <PanelLoading shape="line" />}
       {statement.state === "failed" && <PanelFailed onRetry={retry} requestId={statement.requestId} />}
       {statement.state === "loaded" && <Note>{coveredBy(statement.value.lines)}</Note>}
-    </AskFirst>
+    </ConfirmSheet>
   );
 }
 
 /** Send to payroll for the month: the page's button, and the question it opens. */
 export function SendToPayroll(props: SendProps) {
   const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => button.current?.focus());
-  };
   return (
     <>
       <Button
         variant="primary"
         size="control"
-        ref={button}
         onClick={() => {
           setOpen(true);
         }}
       >
         {copy.payroll.send}
       </Button>
-      {open && <SendQuestion {...props} onClose={close} />}
+      {open && (
+        <SendQuestion
+          {...props}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

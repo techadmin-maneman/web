@@ -102,6 +102,7 @@ export function RoleRecord(props: {
       {mayShape && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="role.delete"
             name={role.name}
             words={
               holders.length === 0

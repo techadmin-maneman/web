@@ -23,13 +23,19 @@ export function heldBack(reply: Reply): { readonly reply: Reply; readonly releas
   };
 }
 
+/** Out of use: disabled, or in what a question holds still while its act is sent. */
+async function expectOutOfUse(control: Locator): Promise<void> {
+  await expect
+    .poll(() => control.evaluate((element) => element.closest(":disabled, [aria-disabled='true'], [inert]") !== null))
+    .toBe(true);
+}
+
 /** Every box and button in the drawer out of use, the one pressed showing it is busy, and no way to close it. */
 export async function expectSending(drawer: Locator): Promise<void> {
   const busy = drawer.locator("button[aria-busy='true']");
   await expect(busy).toHaveCount(1);
-  for (const box of await drawer.locator("input, select, textarea").all()) await expect(box).toBeDisabled();
-  for (const button of await drawer.locator("button:not([aria-busy='true'])").all())
-    await expect(button).toBeDisabled();
+  for (const box of await drawer.locator("input, select, textarea").all()) await expectOutOfUse(box);
+  for (const button of await drawer.locator("button:not([aria-busy='true'])").all()) await expectOutOfUse(button);
   await drawer.page().keyboard.press("Escape");
   await expect(busy).toHaveCount(1);
 }

@@ -17,6 +17,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { RECORD } from "../../e2e/ops/fixtures/clients.ts";
+import { decidesVisits } from "../../apps/ops/src/content/common.ts";
 import { openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
 import { Shell } from "../../apps/ops/src/frame/Shell.tsx";
 import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
@@ -57,14 +58,11 @@ let asked: string[];
 let posted: { path: string; body: unknown }[];
 /** What deciding a remedy answers. */
 let decided: () => Response | Promise<Response>;
-/** The remedies the panel reads. */
-let remedies: (typeof AWAITING)[];
 
 beforeEach(() => {
   // The year its days are in, so that none of them is said with it.
   vi.useFakeTimers({ now: new Date("2026-09-21T06:00:00Z"), toFake: ["Date"] });
   decided = () => Response.json({ ok: true });
-  remedies = [AWAITING];
   // The drawers open beside the page, as modal dialogs (../../packages/ui/Drawer.tsx).
   openDialogsAsJsdomCan();
   // A chat opened brings its pane into view, which jsdom cannot scroll.
@@ -152,7 +150,8 @@ beforeEach(() => {
         );
       }
       if (address.pathname === "/api/quick-replies") return Promise.resolve(Response.json({ replies: [LATE] }));
-      if (address.pathname === "/api/remedies") return Promise.resolve(Response.json({ remedies, more: false }));
+      if (address.pathname === "/api/remedies")
+        return Promise.resolve(Response.json({ remedies: [AWAITING], more: false }));
       if (address.pathname === `/api/clients/${ARJUN.person?.id ?? ""}`) {
         const [booked] = RECORD.visits.upcoming;
         const visit = { ...booked, date: "2026-09-24", starts_at: "2026-09-24T06:30:00.000Z" };
@@ -502,6 +501,8 @@ describe("the Messages page", () => {
       }
     });
     await press(copy.remedy.give);
+    expect(posted).toEqual([]);
+    await press(copy.remedy.gives(1));
     expect(posted.at(-1)).toEqual({
       path: `/api/clients/${ARJUN.person?.id ?? ""}/remedies`,
       body: { visits: 1, reason: "fit_problem", note: "Edge lifting." },
@@ -509,82 +510,46 @@ describe("the Messages page", () => {
     expect(document.body.textContent).toContain(copy.remedy.given(1));
   });
 
-  it("lets a manager approve a remedy awaiting them", async () => {
-    await showSettings();
-    const panel = document.body.querySelector('[aria-labelledby="remedies"]') ?? page;
-    expect(panel.textContent).toContain(copy.remedy.states.awaiting);
+  /** A button of the question a remedy is decided in, or of its row. */
+  const pressIn = async (within: Element | null, label: string) => {
     await act(async () => {
-      document.body
-        .querySelector<HTMLButtonElement>(`button[aria-label="${copy.remedy.approveLabel("Arjun Mehta")}"]`)
+      [...(within?.querySelectorAll("button") ?? [])]
+        .find((each) => (each.getAttribute("aria-label") ?? each.textContent) === label)
         ?.click();
       await answered();
     });
-    expect(asked).toContain(`/api/remedies/${AWAITING.id}/approve`);
+  };
+  const question = () => document.querySelector("dialog[open]");
+
+  it("lets a manager approve a remedy awaiting them, once asked", async () => {
+    await showSettings();
+    const panel = document.body.querySelector('[aria-labelledby="remedies"]') ?? page;
+    expect(panel.textContent).toContain(copy.remedy.states.awaiting);
+    const approved = `/api/remedies/${AWAITING.id}/approve`;
+    await pressIn(document.body, copy.remedy.approveLabel("Arjun Mehta"));
+    await pressIn(question(), DISMISS.cancel);
+    expect(question()).toBeNull();
+    await pressIn(document.body, copy.remedy.approveLabel("Arjun Mehta"));
+    expect(asked).not.toContain(approved);
+    await pressIn(question(), decidesVisits(true, AWAITING.visits));
+    expect(asked.filter((path) => path === approved)).toHaveLength(1);
+    expect(question()).toBeNull();
   });
 
-  it("says why a remedy could not be decided, for whom, and reads the list again only when it has gone", async () => {
-    // A write in a test before is read again 250 ms later (packages/ui/useLoad.ts), and nothing on the page says when.
-    await new Promise((landed) => setTimeout(landed, 300));
+  it("says in the question why a remedy could not be decided, and takes no word of it on No", async () => {
     await showSettings();
-    const press = async (label: string) => {
-      await act(async () => {
-        document.body.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.click();
-        await answered();
-      });
-    };
-    const reads = () => asked.filter((path) => path === "/api/remedies").length;
+    const decline = decidesVisits(false, AWAITING.visits);
 
     decided = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
-    const brought = vi.spyOn(Element.prototype, "scrollIntoView");
-    await press(copy.remedy.approveLabel("Arjun Mehta"));
-    const why = copy.remedy.refused("Arjun Mehta", copy.remedy.errors.unknown);
-    expect(said()).toEqual([why]);
-    // The row pressed may be far beneath it.
-    expect(brought.mock.contexts.map((each) => (each as Element).textContent)).toContain(why);
-    brought.mockRestore();
-    expect(document.body.textContent).toContain(copy.remedy.states.awaiting);
-    expect(reads()).toBe(1);
+    await pressIn(document.body, copy.remedy.declineLabel("Arjun Mehta"));
+    await pressIn(question(), decline);
+    expect(said()).toEqual([copy.remedy.errors.unknown]);
 
     decided = () => Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
-    await press(copy.remedy.declineLabel("Arjun Mehta"));
-    expect(said()).toEqual([copy.remedy.refused("Arjun Mehta", copy.remedy.errors.not_found)]);
-    expect(reads()).toBe(2);
-
-    decided = () => Response.json({ ok: true });
-    await press(copy.remedy.approveLabel("Arjun Mehta"));
-    expect(said()).toEqual([]);
-  });
-
-  it("says both of two remedies refused at once, and neither once another is decided", async () => {
-    remedies = [
-      AWAITING,
-      { ...AWAITING, id: AWAITING.id.replace(/^6/, "7"), person: { ...AWAITING.person, name: "Vikram Rao" } },
-    ];
-    await showSettings();
-    const answers: ((answer: Response) => void)[] = [];
-    decided = () =>
-      new Promise((done) => {
-        answers.push(done);
-      });
-    const press = async (name: string) => {
-      await act(async () => {
-        document.body
-          .querySelector<HTMLButtonElement>(`button[aria-label="${copy.remedy.approveLabel(name)}"]`)
-          ?.click();
-        await answered();
-      });
-    };
-    for (const name of ["Arjun Mehta", "Vikram Rao"]) await press(name);
-    await act(async () => {
-      for (const answer of answers)
-        answer(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
-      await answered();
-    });
-    expect(said()).toEqual(
-      ["Arjun Mehta", "Vikram Rao"].map((who) => copy.remedy.refused(who, copy.remedy.errors.unknown)),
-    );
-    decided = () => Response.json({ ok: true });
-    await press("Vikram Rao");
+    await pressIn(question(), decline);
+    expect(said()).toEqual([copy.remedy.errors.not_found]);
+    await pressIn(question(), DISMISS.cancel);
+    expect(question()).toBeNull();
     expect(said()).toEqual([]);
   });
 

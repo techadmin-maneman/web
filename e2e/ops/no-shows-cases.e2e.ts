@@ -25,12 +25,16 @@ import {
 import { FIRST, QUEUE, MONEY, CASE, PREVIEW, open, disputeCard } from "./no-shows-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { yesTo } from "./question.ts";
 
 const SECOND = "Visit of Mon 20 Sep";
 
 const DECIDED_TODAY = opsCopy.noShows.decided.title;
 
 /** A case in the queue, found by the visit it heads. */
+/** The question's button, once a case is to be waived. */
+const waives = (page: Page) => yesTo(page, { title: opsCopy.noShows.queue.askWaive, yes: opsCopy.noShows.queue.waive });
+
 const caseOf = (page: Page, visit: string) =>
   page.getByRole("region", { name: QUEUE }).getByRole("listitem").filter({ hasText: visit });
 
@@ -273,6 +277,7 @@ test("lists the cases ruled on today with their ruling, and reads them and the d
     page.waitForRequest((request) => request.url().includes("/api/payments")),
   ]);
   await first.getByRole("button", { name: opsCopy.noShows.queue.waive }).click();
+  await waives(page).click();
   await readAgain;
 });
 
@@ -301,6 +306,7 @@ test("counts what still waits once a ruling reads the list again, the case ruled
   const first = caseOf(page, FIRST);
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("They were stuck in the lift; we have their call");
   await first.getByRole("button", { name: opsCopy.noShows.queue.waive }).click();
+  await waives(page).click();
   await reread;
   await expect(head(DISPUTES.disputes.length)).toBeVisible();
   expect(DISPUTES.disputes.length).toBe(waiting - NO_SHOWS.cases.length);
@@ -336,6 +342,7 @@ test("waives a case with its reason, and the case leaves the queue", async ({ pa
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("They were stuck in the lift; we have their call");
   const sent = page.waitForRequest((request) => request.url().includes("/decision") && request.method() === "POST");
   await first.getByRole("button", { name: opsCopy.noShows.queue.waive }).click();
+  await waives(page).click();
   expect((await sent).postDataJSON()).toEqual({
     decision: "waived",
     reason: "They were stuck in the lift; we have their call",
@@ -353,6 +360,7 @@ test("says so when someone else has ruled on the case already", async ({ page })
   const first = caseOf(page, FIRST);
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("Nobody came down");
   await first.getByRole("button", { name: opsCopy.noShows.queue.waive }).click();
+  await waives(page).click();
   await expect(page.getByText(opsCopy.noShows.queue.errors.not_found)).toBeVisible();
   await expect(page.getByText(FIRST)).toBeVisible();
 });

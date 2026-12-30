@@ -115,6 +115,7 @@ export function LaunchList() {
       {loaded.state === "loaded" && launches.length === 0 && <EmptyState look="panel" line={copy.none} />}
       {asking !== null && (
         <CheckPanel
+          act="launch.cancel"
           question={copy.cancelCheck(asking.city, plainDay(asking.go_live_on))}
           busy={busy}
           refused={code === null ? null : errorText(copy.errors, { code })}

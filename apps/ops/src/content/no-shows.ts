@@ -168,6 +168,7 @@ export const noShows = {
     /** A charge that would keep nothing, as a free consultation's: the case is closed, not charged. */
     closeNoShow: "Close as no-show",
     waive: "Waive",
+    askWaive: "Waive this no-show?",
     /**
      * A charge is asked about once more, with what it keeps of what was paid and what it refunds, since it
      * cannot be taken back here.

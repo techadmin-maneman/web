@@ -93,6 +93,7 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
       )}
       {asking && (
         <ConfirmSheet
+          act="technician.revoke-phone"
           yes={copy.confirm}
           body={copy.warning}
           sending={copy.revoking}

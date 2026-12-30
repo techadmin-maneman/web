@@ -3,16 +3,19 @@
 // dashboard, so it offers neither.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
-import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { Refusal } from "@maneman/ui/Refusal";
 import { useRefreshPage } from "@maneman/ui/refresh";
+import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { type Task } from "../api.ts";
 import { clients, tasks } from "../content.ts";
+import { askLink } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
+import { useAsk } from "../lib/ask.ts";
 import { useSaid } from "../lib/said.ts";
 import shared from "./tasks.module.css";
 import { tasksApi } from "./tasks-api.ts";
@@ -26,12 +29,9 @@ const errorLine = (code: string): string => errorText(copy.errors, { code });
 
 export function PaymentLinkActions({ task, subject }: { task: Task; subject: string }) {
   const [said, say] = useSaid();
-  const [failed, setFailed] = useState<string | null>(null);
-  /** An answer that nothing went, which another press would not change. */
-  const [unsent, setUnsent] = useState<string | null>(null);
   /** The address, where the browser would not copy it: shown to copy by hand. */
   const [byHand, setByHand] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
+  const { asking, ask, close } = useAsk();
   const refresh = useRefreshPage();
   const mayResend = useAccess().mayCall("POST /api/payment-links/{id}/resend");
   const link = task.facts.group === "payment_owed" ? task.facts : null;
@@ -41,8 +41,6 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
 
   const copyLink = async (address: string) => {
     say(null);
-    setFailed(null);
-    setUnsent(null);
     setByHand(null);
     try {
       await navigator.clipboard.writeText(address);
@@ -52,23 +50,21 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
     }
   };
 
-  const resend = () =>
-    once(async () => {
-      say(null);
-      setFailed(null);
-      setUnsent(null);
-      const answer = await tasksApi.resendPaymentLink(task.id);
-      if (!answer.ok) setFailed(errorLine(answer.code));
-      // A link that closed meanwhile is read again, so its row says so and offers nothing more to send.
-      else if (answer.body.outcome === "closed") refresh(copy.outcomes.closed);
-      else {
-        // An outcome this build does not know yet is shown as a failure, never as done.
-        const known = (copy.outcomes as Partial<Record<string, string>>)[answer.body.outcome];
-        if (known === undefined) setFailed(errorLine(answer.body.outcome));
-        else if (NOT_SENT.has(answer.body.outcome)) setUnsent(known);
-        else say(known);
-      }
-    });
+  /** Null once it went, or once there is no more to send; else why nothing went. */
+  const resend = async () => {
+    say(null);
+    const answer = await tasksApi.resendPaymentLink(task.id);
+    if (!answer.ok) return errorLine(answer.code);
+    // An outcome this build does not know yet is shown as a failure, never as done.
+    const known = (copy.outcomes as Partial<Record<string, string>>)[answer.body.outcome];
+    if (known === undefined) return errorLine(answer.body.outcome);
+    if (NOT_SENT.has(answer.body.outcome)) return known;
+    close();
+    // A link that closed meanwhile is read again, so its row says so and offers nothing more to send.
+    if (answer.body.outcome === "closed") refresh(known);
+    else say(known);
+    return null;
+  };
 
   return (
     <>
@@ -81,15 +77,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
             onClick={() => void copyLink(url)}
           />
         )}
-        {mayResend && (
-          <IconButton
-            size="small"
-            d={VERBS.send}
-            label={`${busy ? copy.sending : copy.resend} · ${subject}`}
-            busy={busy}
-            onClick={() => void resend()}
-          />
-        )}
+        {mayResend && <IconButton size="small" d={VERBS.send} label={`${copy.resend} · ${subject}`} onClick={ask} />}
       </span>
       {byHand !== null && (
         <span className={shared.byHand}>
@@ -97,8 +85,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
         </span>
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <RefusedPress row={subject} said={unsent} />
-      <RefusedPress row={subject} said={failed} again={() => void resend()} />
+      {asking && <ConfirmSheet act="link.send" {...askLink(rupees(link.amount))} onYes={resend} onNo={close} />}
     </>
   );
 }

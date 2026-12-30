@@ -123,6 +123,7 @@ function PointRecord(props: {
       {mayChange && point.deletable && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="qc-point.delete"
             name={point.name}
             send={() => qcPointsApi.delete(point.id)}
             refusal={(code) => errorText(copy.errors, { code })}

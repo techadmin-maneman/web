@@ -229,6 +229,8 @@ describe("closing what a failed refund left to send", () => {
     fill(refund.label, refund.agreed);
     expect(boxOf(refund.ownWords)).toBeNull();
     await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent).toEqual([]);
+    await press(buttonIn(document, refund.yes));
     expect(sent.map((each) => each.body)).toEqual([{ reason: refund.agreed, left: 200_000 }]);
     expect(onClosed).toHaveBeenCalledOnce();
   });
@@ -246,6 +248,7 @@ describe("closing what a failed refund left to send", () => {
     fill(refund.label, refund.agreed);
     fill(refund.label, "own");
     await press(buttonIn(drawer(), tasks.close.confirm));
+    await press(buttonIn(document, refund.yes));
     expect(sent.map((each) => each.body)).toEqual([{ reason: "Kept for the next visit.", left: 200_000 }]);
   });
 
@@ -258,6 +261,7 @@ describe("closing what a failed refund left to send", () => {
     await press(opener(refund.open));
     fill(refund.label, refund.agreed);
     await press(buttonIn(drawer(), tasks.close.confirm));
+    await press(buttonIn(document, refund.yes));
     expect(drawer()?.textContent).toContain(refund.errors[code]);
     expect(drawer()?.textContent).not.toContain(refund.errors[other]);
     expect(onClosed).not.toHaveBeenCalled();

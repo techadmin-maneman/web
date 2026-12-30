@@ -46,12 +46,15 @@ export function PieceList({ units, onUnits }: Scanned) {
 
 /** The box a label is scanned or typed in, which adds its piece once. */
 export function LabelBox({ units, onUnits }: Scanned) {
+  const changed = useContext(DrawerChanged);
   return (
     <ScanField
       className={classes(form.field, form.wide)}
       words={copy.scan}
       onScan={(label) => {
-        if (!units.includes(label)) onUnits([...units, label]);
+        if (units.includes(label)) return;
+        changed();
+        onUnits([...units, label]);
       }}
     />
   );

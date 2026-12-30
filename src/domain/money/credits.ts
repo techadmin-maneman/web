@@ -330,22 +330,22 @@ export const ADJUST_REASONS = ["correction", "goodwill"] as const;
 /**
  * Ops putting a balance right by hand, with the audit entry in the same batch: a change that is not recorded
  * does not happen (ADR 0031). Visits added are a grant from ops, which expires as any grant does; visits taken
- * away are adjust entries drawn on the live grants, soonest to expire first. Null, and nothing written, when
+ * away are adjust entries drawn on the live grants, soonest to expire first. False, and nothing written, when
  * more are taken away than the person has.
  */
 export async function adjustCredits(
   db: D1Database,
   input: { personId: string; visits: number; audit: AuditEntry; now: Date },
-): Promise<Balance | null> {
+): Promise<boolean> {
   const { personId, visits, now } = input;
   const adjustmentId = crypto.randomUUID();
   const changes =
     visits > 0
       ? [grantCredits(db, { personId, visits, source: "ops", sourceId: adjustmentId, now })]
       : await takeAway(db, { personId, visits: -visits, adjustmentId, now });
-  if (changes === null) return null;
+  if (changes === null) return false;
   await db.batch([...changes, auditStatement(db, input.audit, now)]);
-  return creditBalance(db, personId, now);
+  return true;
 }
 
 /**

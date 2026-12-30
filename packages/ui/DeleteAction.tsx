@@ -6,6 +6,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useState } from "react";
+import type { Act } from "./asks.ts";
 import { Button, type ButtonProps } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
@@ -60,6 +61,7 @@ function Opener(props: {
 }
 
 export function DeleteAction<Body>({
+  act,
   name,
   tone = "destructive",
   words: copy = deleting,
@@ -74,6 +76,8 @@ export function DeleteAction<Body>({
   onCancel,
   onAsking,
 }: {
+  /** Which act it asks of (./asks.ts). */
+  readonly act?: Act;
   /** What is deleted, as the page names it. */
   readonly name: string;
   /** Destructive for what cannot be undone; danger for what can be put back; primary for a page's main switch. */
@@ -130,6 +134,7 @@ export function DeleteAction<Body>({
       )}
       {asking && (
         <ConfirmSheet
+          act={act}
           title={title}
           body={body}
           yes={copy.confirm}

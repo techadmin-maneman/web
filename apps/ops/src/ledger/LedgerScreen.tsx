@@ -257,7 +257,13 @@ function PaymentRow({ row, onOpen }: { row: Payment; onOpen: (row: Payment) => v
       ))}
       {/* Finance give back what is left of a payment here, without opening the client's page. */}
       <td className={ACTIONS}>
-        <RefundPayment entry={row} titleId="ledger-payments" inFull={row.kind === "advance"} listed />
+        <RefundPayment
+          entry={row}
+          name={row.person?.name}
+          titleId="ledger-payments"
+          inFull={row.kind === "advance"}
+          listed
+        />
       </td>
     </tr>
   );

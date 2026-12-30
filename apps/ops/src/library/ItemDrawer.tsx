@@ -178,47 +178,47 @@ type Asked =
   /** Out of Prices, to this role. */
   | { readonly what: "open"; readonly role: Role };
 
-interface Asking {
-  readonly title: string;
-  readonly body: string;
-  readonly yes: string;
-  readonly no: string;
-  readonly act: () => Promise<void>;
-}
-function questionOf(asked: Asked, item: Item, acts: ItemActs): Asking {
+function Question({ asked, item, acts, onAnswer }: { asked: Asked; item: Item; acts: ItemActs; onAnswer: () => void }) {
+  /** Sent, and the question gone once nothing refused it. */
+  const answers = (send: () => Promise<string | null>) => ({
+    onYes: async () => {
+      const refused = await send();
+      if (refused === null) onAnswer();
+      return refused;
+    },
+    onNo: onAnswer,
+  });
   switch (asked.what) {
     case "retire": {
       const { asks, body, button: yes, no } = copy.retire;
-      return { title: asks(item.name), body, yes, no, act: acts.retire };
+      return (
+        <ConfirmSheet act="library.retire" title={asks(item.name)} {...{ body, yes, no }} {...answers(acts.retire)} />
+      );
     }
     case "back": {
       const { asks: title, body, opens, yes, no } = copy.history;
       const wasPrices = item.versions.find(({ version }) => version === asked.version)?.role === "prices";
       const said = wasPrices && item.role !== "prices" ? opens : body;
-      return { title, body: said(item.used_by.length > 0), yes, no, act: () => acts.goBack(asked.version) };
+      return (
+        <ConfirmSheet
+          act="library.go-back"
+          body={said(item.used_by.length > 0)}
+          {...{ title, yes, no }}
+          {...answers(() => acts.goBack(asked.version))}
+        />
+      );
     }
     case "open": {
       const { asks: title, body, yes, no } = copy.openUp;
-      return { title, body, yes, no, act: () => acts.openUp(asked.role) };
+      return (
+        <ConfirmSheet
+          act="library.out-of-prices"
+          {...{ title, body, yes, no }}
+          {...answers(() => acts.giveRole(asked.role))}
+        />
+      );
     }
   }
-}
-
-function Question({ asked, item, acts, onAnswer }: { asked: Asked; item: Item; acts: ItemActs; onAnswer: () => void }) {
-  const { title, body, yes, no, act } = questionOf(asked, item, acts);
-  return (
-    <ConfirmSheet
-      title={title}
-      body={body}
-      yes={yes}
-      no={no}
-      onYes={() => {
-        onAnswer();
-        void act();
-      }}
-      onNo={onAnswer}
-    />
-  );
 }
 
 function Foot({ item, acts, onReplace, onRetire }: Record<"onReplace" | "onRetire", () => void> & OpenItem) {

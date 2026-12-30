@@ -24,7 +24,7 @@ test("cancels an order, with why", async ({ page }) => {
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   const opener = panel.getByRole("button", { name: copy.order.cancel });
   await opener.click();
-  const drawer = page.getByRole("dialog", { name: copy.order.cancel });
+  const drawer = page.getByRole("dialog", { name: copy.order.askCancel("PO-0007") });
   await drawer.getByRole("button", { name: DISMISS.keep }).click();
   await expect(drawer).toHaveCount(0);
   await expect(opener).toBeFocused();

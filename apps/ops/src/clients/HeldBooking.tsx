@@ -8,9 +8,10 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { IconButton } from "@maneman/ui/IconButton";
-import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { Refusal } from "@maneman/ui/Refusal";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { askLink } from "../content/common.ts";
+import { useAsk } from "../lib/ask.ts";
 import { askedIn, DISMISS } from "@maneman/ui/words";
 import { indiaDate, clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -76,14 +77,9 @@ export function HeldLinkActions({
   const [said, say] = useSaid();
   /** How many copies were refused since one was not, so another is said as the first was; 0 for none. */
   const [uncopied, setUncopied] = useState(0);
-  const [failed, setFailed] = useState<string | null>(null);
-  /** An answer that nothing went, which another press would not change. */
-  const [unsent, setUnsent] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
+  const { asking, ask, close } = useAsk();
   const maySend = useAccess().mayCall("POST /api/holds/{id}/send-link");
   const copyLink = async () => {
-    setFailed(null);
-    setUnsent(null);
     try {
       await navigator.clipboard.writeText(url);
       setUncopied(0);
@@ -93,35 +89,25 @@ export function HeldLinkActions({
       setUncopied((times) => times + 1);
     }
   };
-  const send = () =>
-    once(async () => {
-      setFailed(null);
-      setUnsent(null);
-      const answer = await clientsApi.sendHeldLink(holdId);
-      if (!answer.ok) setFailed(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
-      else if (answer.body.outcome === "not_texted") setUnsent(linkCopy.outcomes.not_texted);
-      else say(linkCopy.outcomes[answer.body.outcome]);
-    });
+  const send = async () => {
+    const answer = await clientsApi.sendHeldLink(holdId);
+    if (!answer.ok) return errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code });
+    if (answer.body.outcome === "not_texted") return linkCopy.outcomes.not_texted;
+    close();
+    say(linkCopy.outcomes[answer.body.outcome]);
+    return null;
+  };
   const about = subject === "" ? "" : ` · ${subject}`;
   return (
     <div>
       <span className={styles.heldActions}>
         {lead}
         <IconButton size="small" d={VERBS.copy} label={`${linkCopy.copy}${about}`} onClick={() => void copyLink()} />
-        {maySend && (
-          <IconButton
-            size="small"
-            d={VERBS.send}
-            label={`${busy ? linkCopy.sending : linkCopy.resend}${about}`}
-            busy={busy}
-            onClick={() => void send()}
-          />
-        )}
+        {maySend && <IconButton size="small" d={VERBS.send} label={`${linkCopy.resend}${about}`} onClick={ask} />}
       </span>
       {uncopied > 0 && <NotCopied key={uncopied} said={shown ? copy.notCopied : copy.notCopiedHere(url)} />}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <RefusedPress row={subject === "" ? undefined : subject} said={unsent} />
-      <RefusedPress row={subject === "" ? undefined : subject} said={failed} again={() => void send()} />
+      {asking && <ConfirmSheet act="link.send" {...askLink(null)} onYes={send} onNo={close} />}
     </div>
   );
 }
@@ -169,6 +155,7 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
       {actions}
       {asking && (
         <ConfirmSheet
+          act="hold.release"
           title={title}
           body={body}
           yes={copy.letGo}

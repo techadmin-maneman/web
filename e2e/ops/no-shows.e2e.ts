@@ -208,6 +208,10 @@ test("takes Refund and Uphold only once the note is written, and sends the rulin
     [RULE]: json({ ruled: true }),
   });
   await card.getByRole("button", { name: opsCopy.noShows.dispute.refund }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Refund/ })
+    .click();
   expect((await sent).postDataJSON()).toEqual({ ruling: "refunded", reason: "The bell was broken that week" });
   await expect(page.getByText(DISPUTED)).toBeHidden();
   await expect(
