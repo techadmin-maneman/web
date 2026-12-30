@@ -10304,7 +10304,7 @@
     "form"
    ],
    "check": "automated",
-   "text": "a default handed on (a window, a date) that outlives the person's own pick or stands on a day nobody asked for: each half of the rule has a fixed case that fails with that half taken out, and a random model checks both ways, what is sent and that a standing pick can be",
+   "text": "a default handed on (a window, a date) that outlives the person's own pick or stands on a day nobody asked for: each half of the rule has a fixed case that fails with that half taken out, and a random model checks both ways, what is sent and that a standing pick can be sent",
    "source": "#1239 R1 and R2 logic",
    "added": "2026-12-30",
    "ref": "test/dom/ops-book-visit-address.test.ts",

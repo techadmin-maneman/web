@@ -178,7 +178,10 @@ describe("ruling on a disputed charge", () => {
       return;
     }
     await press(button(pressed));
-    await sendsOnceAsked(askRefund(rupees(first?.kept ?? 0), null).yes);
+    const { yes } = askRefund(rupees(first?.kept ?? 0), null);
+    // Red, as every refund's last press is.
+    expect(button(yes).className).toMatch(/destructive/);
+    await sendsOnceAsked(yes);
   });
 });
 

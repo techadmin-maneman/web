@@ -191,11 +191,14 @@ test("keeps both answers after one that did not get through, and says so", async
   const rohit = row(page, ROHIT.name);
   const before = await boxOf(rohit);
   await callOf(rohit, ROHIT.name).click();
-  await expect(refusedOf(page)).toContainText(refusedWords(ROHIT.name, copy.errors.unknown));
+  await expect(refusedOf(page)).toContainText(refusedWords(ROHIT.name, copy.errors.unconfirmed));
   await expect(callOf(rohit, ROHIT.name)).toBeEnabled();
   expect(await boxOf(rohit)).toEqual(before);
   cut = false;
-  await page.locator("[data-messages]").getByRole("button", { name: SAID.again }).click();
+  // It may have been done, so what it offers is a look: not decided, the task is still there to be pressed again.
+  await page.locator("[data-messages]").getByRole("button", { name: SAID.check }).click();
+  await expect(refusedOf(page)).toHaveCount(0);
+  await callOf(rohit, ROHIT.name).click();
   await expect(rohit).toHaveCount(0);
 });
 

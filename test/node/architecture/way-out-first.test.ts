@@ -12,8 +12,6 @@ const PLACES = ["cancel", "foot"];
 /** The files with one way out that stands elsewhere, and what it stands in. */
 const ELSEWHERE: Readonly<Record<string, string>> = {
   "apps/ops/src/care/CareTeam.tsx": "a member's row, inside their record: ticket 28",
-  "apps/ops/src/clients/MergeClients.tsx": "the drawer's foot, which EditClient.tsx hands it",
-  "apps/ops/src/clients/StaffNotes.tsx": "a note written in the page: ticket 22",
   "apps/ops/src/cohorts/CohortSend.tsx": "a check not read yet, in the page: ticket 27",
   "apps/ops/src/deletion-requests/DeletionDecision.tsx": "a decision's row: ticket 24",
   "apps/ops/src/dispatch/SendBack.tsx": "a visit's line of the story: ticket 28",

@@ -9,9 +9,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Stock } from "../../apps/ops/src/api.ts";
 import { RemedyForm } from "../../apps/ops/src/care/Remedies.tsx";
 import { clientsApi } from "../../apps/ops/src/clients/clients-api.ts";
+import { HandForm } from "../../apps/ops/src/clients/CustomOrderByHand.tsx";
 import { Payments } from "../../apps/ops/src/clients/Payments.tsx";
 import { clients } from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { StockForm } from "../../apps/ops/src/stock/StockForm.tsx";
 import { STOCK } from "../../e2e/ops/fixtures/stock.ts";
@@ -76,6 +79,8 @@ interface Form {
   readonly asks: string;
   readonly box: string;
   readonly says: string;
+  /** The box its last refusal is of, where one of none may still be the first's doing. */
+  readonly settledAt?: string;
 }
 
 const FORMS: Readonly<Record<string, Form>> = {
@@ -92,6 +97,34 @@ const FORMS: Readonly<Record<string, Form>> = {
     asks: clients.credits.save,
     box: clients.credits.change,
     says: clients.credits.errors.unconfirmed,
+  },
+  "clients/CustomOrderByHand.tsx": {
+    draws: createElement(Drawer, {
+      title: copy.pay.open,
+      onClose: nothing,
+      children: createElement(HandForm, {
+        ...{ title: copy.pay.open, act: "custom-order.record-payment", sum: "Rs. 45,000", way: "from", lines: [] },
+        ...{ errors: { unconfirmed: UNCONFIRMED, amount: copy.pay.onlyPrice("Rs. 45,000") }, boxes: ["amount"] },
+        ...{ onRefused: nothing, onDone: nothing, onCancel: nothing },
+        press: (go) => (event) => {
+          event.preventDefault();
+          go();
+        },
+        send: () =>
+          clientsApi.recordCustomOrderPayment(ID, {
+            ...{ amount: 4_500_000, method: "upi", reference: "UTIB0004411", paid_on: "2026-09-21" },
+          }),
+        children: createElement("label", null, copy.pay.amount, createElement("input")),
+      }),
+    }),
+    fill: () => {
+      type(copy.pay.amount, "45000");
+      return Promise.resolve();
+    },
+    asks: copy.pay.review,
+    box: copy.pay.amount,
+    says: UNCONFIRMED,
+    settledAt: "amount",
   },
   "care/Remedies.tsx": {
     draws: createElement(RemedyForm, { personId: ID }),
@@ -186,7 +219,8 @@ it.each(Object.entries(FORMS))("%s says why it is held, whatever becomes of its 
   await press(answersOf()[1]);
   expect([saysSo(), isHeld()], "stopped").toEqual([true, true]);
   if (question() === null) await press(named(form.asks));
-  answers = [Response.json({ error: { code: "invalid_request", request_id: "r" } }, { status: 400 })];
+  const fields = form.settledAt === undefined ? {} : { fields: [form.settledAt] };
+  answers = [Response.json({ error: { code: "invalid_request", request_id: "r", ...fields } }, { status: 400 })];
   await press(answersOf()[1]);
   expect([saysSo(), isHeld()], "refused").toEqual([false, false]);
   expect(sent[0]?.key).toEqual(expect.any(String));

@@ -2,6 +2,17 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    --document-pad: var(--sp-16);
+    --document-edge: var(--hairline) solid var(--ui-line);
+    --document-rule: var(--ui-line);
+    --document-ground: var(--ui-tint);
+    --document-hover: var(--ui-pressed);
+  }
+}
+
 @layer ui {
   .document {
     composes: held from "./pressed.module.css";

@@ -14,7 +14,7 @@ import { yearInIndia } from "@maneman/web-kit/dates";
 import { bodyOf, fitOf, historyOf } from "@maneman/web-kit/hair-profile";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { type ClientHairProfile, type HairProfileView } from "../api.ts";
-import { clients, NOT_PERMITTED, OFFLINE } from "../content.ts";
+import { clients, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "../content.ts";
 import { EDITING } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -91,7 +91,10 @@ function LatestRows(props: {
       return copy.moved;
     }
     if (answer.status === 400 && answer.fields.length > 0) return refusedIn(row, answer.fields);
-    return errorText({ not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: copy.failed }, answer);
+    return errorText(
+      { not_permitted: NOT_PERMITTED, offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: copy.failed },
+      answer,
+    );
   };
   return (
     <div className={styles.rows}>

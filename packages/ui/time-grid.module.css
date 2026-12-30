@@ -2,6 +2,14 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* A time's corner: unset, so it is a control's; an app's look may round it into a pill. */
+    --toggle-radius: initial;
+  }
+}
+
 @layer ui {
   /* Over everything, where the script places it beside the box (./useBeside.ts). */
   .popover {

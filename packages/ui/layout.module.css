@@ -2,6 +2,14 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* The column beside a page's main part (Split's `side`), which the app that draws one sets. */
+    --split-side: auto;
+  }
+}
+
 @layer ui {
   .stack {
     display: flex;

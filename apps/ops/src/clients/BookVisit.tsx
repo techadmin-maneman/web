@@ -6,11 +6,12 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { clockOf } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { type BookingWindow, type VisitAvailability, type VisitBooked, type VisitToBook } from "../api.ts";
 import { useAvailability } from "./book-availability.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -19,6 +20,8 @@ import styles from "./book-visit.module.css";
 import { HeldLinkActions } from "./HeldBooking.tsx";
 import { payLines } from "./book-pays.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { givenAddress } from "../content/given-address.ts";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
 import { copy, type Choice, kindOf } from "./book-slot.ts";
@@ -27,7 +30,7 @@ import { useNameAsked } from "./BookName.tsx";
 import { AddressFirst, type SavedAddress } from "./BookAddress.tsx";
 import { BookingBody, comesTo, type Prefill, TITLE_ID, unpicked, useAsked } from "./BookingBody.tsx";
 
-const NOTE = typeLook("body", shared.note);
+const READING = <p className={typeLook("body", shared.note)}>{copy.loading}</p>;
 
 /** A replacement's "Replaces MM-ESS-0000061-R.", where the hair system in wear is known; nothing for any other visit. */
 const replacesLine = (choice: Choice, prefill: Prefill): string =>
@@ -159,6 +162,11 @@ function BookFoot(props: {
   );
 }
 
+/** What the booking is drawn in: a drawer of its own, or a step of the one that opened it, with Back. */
+function Frame({ step, onClose, ...rest }: ComponentProps<typeof Drawer> & { title: string; step: boolean }) {
+  return step ? <DrawerStep {...rest} onBack={onClose} /> : <Drawer {...rest} onClose={onClose} />;
+}
+
 /** Whom a visit is booked for: their number stands for the name where they have given none. */
 interface BookedFor {
   readonly clientId: string;
@@ -166,6 +174,8 @@ interface BookedFor {
   /** Left out where they are sure to have a name. */
   readonly mobile?: string | undefined;
   readonly prefill: Prefill;
+  /** Whether the drawer it opens from holds it, as a step. */
+  readonly step?: boolean;
   /** An address saved for them here, for a page that shows it. */
   readonly onAddress?: (address: SavedAddress) => void;
 }
@@ -181,43 +191,42 @@ interface BookingDrawerProps extends BookedFor {
  * It stays open as the booking is sent: left then, a visit would be booked with ops never told, and booked again.
  */
 function BookingDrawer(props: BookingDrawerProps) {
-  const { clientId, name, mobile = "", prefill, onBooked, onDismiss } = props;
+  const { clientId, name, mobile = "", prefill, step = false, onBooked, onDismiss } = props;
   const asked = useAsked(prefill);
   const { choice, picked, setPicked, from, addOns: ticked } = asked;
   const [failed, setFailed] = useState<string | null>(null);
   const [turnedAway, setTurnedAway] = useState(false);
+  const [given, setGiven] = useState(false);
   const [busy, once] = useOneAtATime();
   const named = useNameAsked(name, busy);
   const read = useAvailability(clientId, choice, { tier: picked.tier, from, addOns: ticked });
   const { loaded, reading, readAgain } = read;
-  const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), busy, onClose: onDismiss };
+  const frame = { step, titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), busy, onClose: onDismiss };
 
   if (loaded.state !== "loaded")
-    return (
-      <Drawer {...frame}>
-        {loaded.state === "failed" ? <Unreadable onRetry={read.retry} /> : <p className={NOTE}>{copy.loading}</p>}
-      </Drawer>
-    );
+    return <Frame {...frame}>{loaded.state === "failed" ? <Unreadable onRetry={read.retry} /> : READING}</Frame>;
 
   const offered = loaded.value;
-  const { address, address_refusal: stopped } = offered;
+  const { address, address_pincode: pincode, address_refusal: stopped } = offered;
   // The time picked was for another address, or another kind: at the next, it may be no time of theirs.
   if (stopped !== null && picked.start !== undefined) setPicked(unpicked);
   const onSaved = (saved: SavedAddress) => {
     props.onAddress?.(saved);
+    say({ words: givenAddress.saved });
     setFailed(null);
+    setGiven(stopped === "address_required");
     // A window asked for was at the address before, where it was a whole one.
     if (stopped === "not_served") setPicked(unpicked);
     readAgain();
   };
   // Put right elsewhere meanwhile, the address is no longer why.
   if (turnedAway && !reading.finding && stopped !== "address_required") setTurnedAway(false);
-  const addressing = { clientId, address, pincode: offered.address_pincode, finding: reading.finding, onSaved };
+  const addressing = { clientId, address, pincode, finding: reading.finding, given, onSaved };
   if (stopped === "address_required")
     return (
-      <Drawer {...frame}>
+      <Frame {...frame}>
         <AddressFirst {...addressing} titleId={TITLE_ID} refused={turnedAway} onCancel={onDismiss} />
-      </Drawer>
+      </Frame>
     );
 
   const comes = comesTo(asked, offered, failed);
@@ -250,7 +259,7 @@ function BookingDrawer(props: BookingDrawerProps) {
   const lines = () => footLines(choice, prefill, offered, { covered: cover !== "", addOns });
   const blocked = refused === "no_profile" || reading.finding;
   return (
-    <Drawer
+    <Frame
       {...frame}
       onSubmit={(event) => {
         event.preventDefault();
@@ -267,7 +276,7 @@ function BookingDrawer(props: BookingDrawerProps) {
         nameBox={named.box}
         onFailed={setFailed}
       />
-    </Drawer>
+    </Frame>
   );
 }
 
@@ -295,14 +304,15 @@ export function BookVisit({
       />
     );
   return (
-    <Drawer
-      titleId="book-visit-title"
+    <Frame
+      step={whose.step === true}
+      titleId={TITLE_ID}
       title={copy.title(typed ?? whose.name)}
       onClose={() => {
         onClose(booked);
       }}
     >
       <Booked booked={booked} />
-    </Drawer>
+    </Frame>
   );
 }

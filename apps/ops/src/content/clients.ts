@@ -753,6 +753,7 @@ export const clients = {
     recommended: (name: string) => keptWhole(`${name}, as recommended`),
     errors: {
       not_found: "That package or client is gone.",
+      unconfirmed: UNCONFIRMED,
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
       unknown: FAILED,

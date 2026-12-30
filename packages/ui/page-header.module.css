@@ -2,6 +2,21 @@
 
 @layer base, ui;
 
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  /* What the head keeps free at its title's right, worked out once, on the whole line. */
+  @property --page-head-right {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  :root {
+    /* On a phone, the room a page's head keeps at the right of its title for what the frame stands there. */
+    --page-head-held: calc(0 * var(--sp-16));
+  }
+}
+
 @layer ui {
   .header {
     container: page-head / inline-size;

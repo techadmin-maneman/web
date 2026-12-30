@@ -227,6 +227,18 @@ describe("an entry as a sentence", () => {
     expect(sentenceText(said)).toBe("Ops Lead opened the record of Neha Kapoor");
   });
 
+  it("says which of a client's lists was opened, and only that a page was where the list was everyone's", () => {
+    const neha = { kind: "person", id: "0190a000-0000-7000-8000-0000000000aa", label: "Neha Kapoor" };
+    const said = (path: string, subject: Entry["subject"]) =>
+      sentenceText(sentenceOf(entry({ subject, detail: { method: "GET", route: path, path } })));
+
+    expect(said("/api/conversations", neha)).toBe("Ops Lead opened the messages with Neha Kapoor");
+    expect(said("/api/tasks", neha)).toBe("Ops Lead opened the tasks for Neha Kapoor");
+    expect(said("/api/activity", neha)).toBe("Ops Lead opened the activity for Neha Kapoor");
+    expect(said("/api/visits/availability", neha)).toBe("Ops Lead opened the visit times for Neha Kapoor");
+    expect(said("/api/tasks", null)).toBe("Ops Lead opened a page in the console");
+  });
+
   it("reads asking what cancelling a visit gives back as opening it, not as the cancel", () => {
     const cancel = { method: "POST", route: "/api/visits/:id/cancel", path: "/api/visits/v-1/cancel" };
     const said = sentenceOf(

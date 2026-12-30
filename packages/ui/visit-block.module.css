@@ -19,6 +19,8 @@
     --visit-replacement-ground: var(--ui-shade);
     /* Over the wash of a state's badge on a kind's fill: a dark theme lays the card's own ground there. */
     --visit-state-ground: transparent;
+    /* How far a block's words clear the line at now, in its cell alone. */
+    --visit-halo: 0;
   }
 }
 

@@ -242,14 +242,19 @@ function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
 
 /**
  * Keeps a write's key until an answer of the API's says what became of it: the same one sent again is then never done
- * twice. A call that is not keyed has no such doubt: with no answer it is offline.
+ * twice. A key another write has kept since this one went is that write's, and stays. A call that is not keyed has no
+ * such doubt: with no answer it is offline.
  */
 function hearing(keys: Keys, sent: string | null, key: string | null) {
-  const wasLost = sent !== null && keys.get(sent)?.isLost === true;
+  const before = sent === null ? undefined : keys.get(sent);
+  const wasLost = before?.isLost === true;
   return <A extends Answer<unknown>>(answer: A): A | typeof OFFLINE | typeof UNCONFIRMED => {
     const given: Answer<unknown> = answer;
     if (sent === null || key === null) return given === UNCONFIRMED ? OFFLINE : answer;
     const isLost = saysNothing(given, wasLost);
+    const kept = keys.get(sent)?.key;
+    const isAnothers = kept !== undefined && kept !== key && kept !== before?.key;
+    if (isAnothers) return isLost ? UNCONFIRMED : answer;
     if (isLost || given === OFFLINE) keys.set(sent, { key, isLost });
     else keys.delete(sent);
     return isLost ? UNCONFIRMED : answer;
