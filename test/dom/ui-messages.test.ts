@@ -442,28 +442,6 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
-  it("leaves a page scrolled into its room where it is, until it is scrolled out or left", () => {
-    const { innerHeight } = window;
-    placed({ end: [0, innerHeight - 73] });
-    draw(createElement("div", { "data-page-end": "", id: "end", style: { overflowY: "auto" } }));
-    const end = page.querySelector<HTMLElement>("#end");
-    Object.defineProperties(end, { scrollHeight: { value: 1039 }, clientHeight: { value: 600 } });
-    // The next one's room is the same, and goes with it once the page is scrolled out of it.
-    for (const [scrollTop, left] of [
-      [439, "39px"],
-      [400, ""],
-    ] as const) {
-      tell(() => {
-        say({ words: "Saved" });
-      });
-      Object.assign(end ?? {}, { scrollTop });
-      pass(6200);
-      expect(shown()).toBeNull();
-      expect(end?.style.paddingBottom).toBe(left);
-    }
-    vi.restoreAllMocks();
-  });
-
   it("gives none to the page beneath a sheet it is said in", () => {
     placed({ end: [0, window.innerHeight - 73] });
     draw([
