@@ -18,6 +18,8 @@ import { DISMISS } from "./words.ts";
 
 interface DrawerStepProps {
   readonly title: string;
+  /** Its title's id, as a drawer's: where what it holds sends the keyboard to it. */
+  readonly titleId?: string | undefined;
   /** A line beneath the title, as a drawer's: whose payment it is, and how much. */
   readonly sub?: ReactNode;
   readonly onBack: () => void;
@@ -54,7 +56,8 @@ function giveBack(opener: HTMLElement | null, dialog: HTMLElement | null, frames
 type Place = NonNullable<ComponentProps<typeof StepPlace>["value"]>;
 
 function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: Place; element: HTMLElement }) {
-  const id = useId();
+  const own = useId();
+  const id = props.titleId ?? own;
   const body = useRef<HTMLDivElement>(null);
   const { open, pressed, held, close } = place;
   const isShown = !place.isUnder(id);

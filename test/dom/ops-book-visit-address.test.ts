@@ -13,6 +13,8 @@ import { clientsApi } from "../../apps/ops/src/clients/clients-api.ts";
 import { clients } from "../../apps/ops/src/content.ts";
 import { givenAddress } from "../../apps/ops/src/content/given-address.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { Drawer } from "../../packages/ui/Drawer.tsx";
+import { DISMISS } from "../../packages/ui/words.ts";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -267,6 +269,24 @@ it("says nothing over the form where none has been pressed", async () => {
   await open();
   expect(all("form")).toHaveLength(1);
   expect(all('[role="alert"]')).toEqual([]);
+});
+
+it("is a step of the drawer it opens from, with Back to what was there", async () => {
+  refusalOf = () => null;
+  const onClose = vi.fn();
+  const prefill = { choice: "service" as const };
+  const booking = createElement(BookVisit, { clientId: "c1", name: "Rohit Malhotra", prefill, step: true, onClose });
+  const holds = { title: "A call", onClose: vi.fn(), children: booking };
+  await act(async () => {
+    root.render(createElement(Drawer, holds));
+    await vi.dynamicImportSettled();
+  });
+  expect(all("dialog")).toHaveLength(1);
+  expect(document.activeElement?.id).toBe(TITLE_ID);
+  expect(document.activeElement?.textContent).toBe(copy.title("Rohit Malhotra"));
+  act(() => all(`button[aria-label="${DISMISS.back}"]`).at(-1)?.click());
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(null);
+  expect(holds.onClose).not.toHaveBeenCalled();
 });
 
 const book = () => all('button[type="submit"]').map((each) => [each.textContent, (each as HTMLButtonElement).disabled]);
