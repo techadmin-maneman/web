@@ -1,10 +1,12 @@
 // What Today and Schedule remember, in random orders of what may happen to it, the same for a seed each time: the sheet of
 // words opened for one client (apps/tech/src/today/TellNext.tsx), the page held beneath a Safety sheet (lib/still.ts), and a
-// part of the app that is fetched as it is wanted (lib/parts.ts). Every name and number is made up.
+// part of the app that is fetched as it is wanted (lib/parts.ts); and Today itself (today/TodayScreen.tsx), with the phone's
+// own store and the API's answers. Every name and number is made up.
 
+import "fake-indexeddb/auto";
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { job as copy, today } from "../../apps/tech/src/content.ts";
 import { sheetDrawn } from "../../apps/tech/src/lib/sos.ts";
@@ -12,6 +14,8 @@ import { useStill } from "../../apps/tech/src/lib/still.ts";
 import { SessionContext } from "../../apps/tech/src/session.ts";
 import type { Queued } from "../../apps/tech/src/store/outbox.ts";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
+import { card, jobsToday, NOTHING_DONE, todayInIndia } from "../../e2e/tech/fixtures.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered, renderHook } from "./render-hook.ts";
 
@@ -25,8 +29,10 @@ const WORD = { id: "word", job_id: JOB_ID, kind: "update", state: "waiting", bod
 type Became = "sent" | "skipped" | "no signal" | "refused";
 let became: Became = "sent";
 
-vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
-  queue: () => Promise.resolve(WORD),
+const queue = vi.fn(() => Promise.resolve(WORD));
+vi.mock("../../apps/tech/src/store/outbox.ts", async (original) => ({
+  ...(await original<object>()),
+  queue: () => queue(),
   replay: () => Promise.resolve({ stopped: became === "no signal" ? "offline" : null }),
   events: () => Promise.resolve(became === "no signal" || became === "refused" ? [WORD] : []),
   wordSent: () => (became === "sent" ? true : became === "skipped" ? false : undefined),
@@ -38,6 +44,8 @@ vi.mock("@maneman/web-kit/sw-update", async (original) => ({
 vi.mock("@maneman/web-kit/load-or-reload", () => ({ loadOrReload: (load: () => Promise<unknown>) => load() }));
 
 const { TellNext, heard } = await import("../../apps/tech/src/today/TellNext.tsx");
+const { TodayScreen } = await import("../../apps/tech/src/today/TodayScreen.tsx");
+const { wipe } = await import("../../apps/tech/src/store/db.ts");
 const { onlinePart } = await import("../../apps/tech/src/lib/parts.ts");
 
 const SEEDS = Array.from({ length: 40 }, (_, seed) => seed + 1);
@@ -74,7 +82,7 @@ function Sheet({ newest, ...tell }: Omit<Tell, "isChanged" | "events"> & { reado
   return createElement(TellNext, { ...tell, ...useStill(now, now) });
 }
 
-/** What the list may say of the visit, and whether that is a change to it that the API has just told. */
+/** What the list may say of the visit, and whether that is a change to it. */
 const LISTS = [
   { rows: [{ id: JOB_ID, starts_at: STARTS_AT }], changed: false },
   { rows: [{ id: "another" }, { id: JOB_ID, starts_at: STARTS_AT }], changed: false },
@@ -92,7 +100,7 @@ describe("what Today and Schedule remember, in any order", () => {
     forgetSaid();
     hearSaid();
     let marks = 0;
-    // Once the API has said so it stays said, whatever is read after, until the sheet closes.
+    // Once a list has said so it stays said, whatever is read after, until the sheet closes.
     let isTold = false;
     const telling = { job: JOB, who: "Rohit", startsAt: STARTS_AT, isChanged: false };
     const safety: (() => void)[] = [];
@@ -125,7 +133,7 @@ describe("what Today and Schedule remember, in any order", () => {
       act(() => {
         root.render(createElement(SessionContext.Provider, { value: session }, createElement(Sheet, props)));
       });
-      isTold ||= state === "loaded" && !fromPhone && (list.changed || closed);
+      isTold ||= state === "loaded" && (list.changed || closed);
       if (safety.length === 0) drawn = { isTold, stopped, waits };
       if (next() < 0.3) {
         act(() => {
@@ -210,5 +218,116 @@ describe("what Today and Schedule remember, in any order", () => {
       expect(new Set(brought)).toEqual(new Set([isHere]));
       expect(part.here()).toBe(isHere ? "part" : null);
     }
+  });
+});
+
+const TODAY = todayInIndia();
+const [FIRST, ...REST] = jobsToday(TODAY);
+if (FIRST === undefined) throw new Error("the day has no visit");
+const AS_IT_WAS = [FIRST, ...REST];
+
+/** What the API may answer for the day while the sheet of words is open on its first visit, and whether that changes it. */
+const READS = [
+  { day: AS_IT_WAS, changed: false },
+  { day: REST, changed: true },
+  { day: [{ ...FIRST, starts_at: FIRST.arrives_by }, ...REST], changed: true },
+  { day: "no signal", changed: false },
+  { day: "fails", changed: false },
+] as const;
+
+/** The API with one answer for today's list, and Rohit's card; `asked` counts today's reads. */
+function theApi() {
+  const api = { day: READS[0].day as (typeof READS)[number]["day"], asked: 0 };
+  const reply = (url: string) => {
+    if (url.includes("/alerts")) return Promise.reject(new TypeError("Failed to fetch"));
+    if (!url.includes("/jobs?")) return Response.json(card(TODAY, NOTHING_DONE));
+    const isToday = url.includes(TODAY);
+    if (isToday) api.asked += 1;
+    if (isToday && api.day === "no signal") return Promise.reject(new TypeError("Failed to fetch"));
+    if (isToday && api.day === "fails")
+      return Response.json({ error: { code: "unavailable", request_id: "r", fields: [] } }, { status: 503 });
+    return Response.json({ date: TODAY, jobs: isToday ? api.day : [], settled: true, sent_back: [] });
+  };
+  vi.stubGlobal("fetch", contractChecked("tech", reply));
+  return api;
+}
+
+/** Time for the API and the phone's store to answer, and for the page to hear. */
+async function turns(): Promise<void> {
+  for (let turn = 0; turn < 25; turn += 1) await answered();
+}
+
+/** The app comes back to the front, which reads the day again. */
+const readAgain = () => {
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+};
+
+const buttonOf = (name: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+    (each) => (each.getAttribute("aria-label") ?? each.textContent).trim() === name,
+  );
+
+describe("Today, its sheet of words open while the day is read again and Safety sheets come and go", () => {
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await wipe();
+  });
+
+  it.each(SEEDS)("sends no word for a visit the API has said is not as it was, seed %i", async (seed) => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    const next = numbers(seed);
+    const api = theApi();
+    queue.mockClear();
+    became = "sent";
+    const page = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(page);
+    const session = { offline: false, atRisk: false } as Parameters<typeof SessionContext.Provider>[0]["value"];
+    act(() => {
+      root.render(createElement(SessionContext.Provider, { value: session }, createElement(TodayScreen)));
+    });
+    await turns();
+    act(() => buttonOf(today.message("Rohit"))?.click());
+    expect(document.querySelector("dialog")?.textContent).toContain(copy.tell.title("Rohit"));
+
+    const word = () => buttonOf(copy.tell.onTheWay(20));
+    const safety: (() => void)[] = [];
+    let [isTold, isDrawnTold] = [false, false];
+    for (let step = 0; step < 12; step += 1) {
+      if (next() < 0.35) {
+        act(() => {
+          const close = safety.pop();
+          if (close === undefined) safety.push(sheetDrawn());
+          else close();
+        });
+      } else {
+        // As it was, more often than not: changed at once, it stays so, and the orders after it say nothing.
+        const read = oneOf(next, [READS[0], READS[0], READS[0], ...READS]);
+        const before = api.asked;
+        api.day = read.day;
+        readAgain();
+        // Read again, with the signal gone, while the phone keeps that answer: the phone's own list has it alone.
+        if (next() < 0.4) {
+          for (let turn = Math.floor(next() * 4); turn >= 0; turn -= 1) await answered();
+          expect(api.asked).toBe(before + 1);
+          api.day = "no signal";
+          readAgain();
+        }
+        await turns();
+        expect(api.asked).toBeGreaterThan(before);
+        isTold ||= read.changed;
+      }
+      if (safety.length === 0) isDrawnTold = isTold;
+      expect(word()?.disabled).toBe(isDrawnTold);
+    }
+    act(() => safety.pop()?.());
+    await act(async () => {
+      word()?.click();
+      await answered();
+    });
+    expect(queue).toHaveBeenCalledTimes(isTold ? 0 : 1);
+    act(() => {
+      root.unmount();
+    });
+    page.remove();
   });
 });

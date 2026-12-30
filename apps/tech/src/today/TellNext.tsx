@@ -18,7 +18,7 @@ export interface Telling {
   readonly job: Job;
   readonly who: string;
   readonly startsAt: string;
-  /** Whether the API has said since that it is not as it was. */
+  /** Whether a list has said since that it is not as it was. */
   readonly isChanged: boolean;
 }
 
@@ -28,16 +28,19 @@ interface Known {
   readonly states: ReadonlyMap<string, RowState | null>;
 }
 
-/** Whether a list the API has just given still has the visit theirs, at that time and to do. */
+/**
+ * Whether a list no longer has the visit theirs, at that time and to do. The phone's own counts too: it is the API's last
+ * answer, and may be all that is left of one that came while a later read was out.
+ */
 function hasChanged({ job, startsAt }: Telling, { day, states }: Known): boolean {
-  if (day.state !== "loaded" || day.fromPhone) return false;
+  if (day.state !== "loaded") return false;
   const row = day.value.find((each) => each.id === job.id);
   return row?.starts_at !== startsAt || states.get(job.id) === "closed";
 }
 
 /**
- * `telling` once `newest` is heard: changed from when the API first says the visit is not as it was, whatever is read
- * after, since the phone's own list may still have it so. `newest` is as last read, not as held beneath a Safety sheet.
+ * `telling` once `newest` is heard: changed from when a list first says the visit is not as it was, whatever is read
+ * after, or not read. `newest` is as last read, not as held beneath a Safety sheet.
  */
 export const heard = (telling: Telling | null, newest: Known): Telling | null =>
   telling === null || telling.isChanged || !hasChanged(telling, newest) ? telling : { ...telling, isChanged: true };
