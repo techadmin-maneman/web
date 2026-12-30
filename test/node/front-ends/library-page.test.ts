@@ -120,11 +120,16 @@ const OPEN_ALONE = [
 /** A part with no look at all, which a page opens from a button of its own. */
 const UNSEEN = ["FileInput"];
 
+/** What a `DatePicker` and a `DateRange` open, pictured as theirs. */
+const OPENED = new Set(["DayPopover", "DaySheet", "RangePopover", "RangeSheet"]);
+
 const shown = new Set(LIBRARY_SAMPLES.map(({ part }) => part));
 
 describe("the library's page", () => {
   it("shows every part the package exports", () => {
-    const missing = modules.flatMap(({ text }) => drawnBy(text)).filter((part) => !shown.has(part));
+    const missing = modules
+      .flatMap(({ text }) => drawnBy(text))
+      .filter((part) => !shown.has(part) && !OPENED.has(part));
     expect(missing).toEqual(UNSEEN);
   });
 

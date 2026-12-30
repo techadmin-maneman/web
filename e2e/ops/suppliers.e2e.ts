@@ -14,7 +14,7 @@ import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
-import { askedIn, LIST_TOOLS, tables } from "../../packages/ui/words.ts";
+import { LIST_TOOLS, SAID, tables } from "../../packages/ui/words.ts";
 import { drawerNamed } from "./form-drawer.ts";
 
 const copy = settingsCopy.suppliers;
@@ -170,17 +170,17 @@ test("changes a supplier's value where it reads, the rest sent as they stand", a
   });
 });
 
-test("retires a supplier once asked", async ({ page }) => {
-  await open(page, { "POST /api/suppliers/{id}/retire": json(BOOK) });
+test("retires a supplier with one press", async ({ page }) => {
+  const retired_at = "2027-09-21T06:00:00.000Z";
+  const retired = { ...BOOK, suppliers: [{ ...LUMINA, retired_at }] };
+  const retiring = changedBy(BOOK, retired, json({ ...retired, undo: { from: retired_at, was: null } }));
+  await open(page, { "GET /api/suppliers": retiring.read, "POST /api/suppliers/{id}/retire": retiring.write });
   const record = await pageOf(page);
-  await record.getByRole("button", { name: copy.retiring.label("Lumina Hair Co") }).click();
-  // The record is a page, so the question opens a drawer of its own.
-  const [title, detail] = askedIn(copy.retiring.warning("Lumina Hair Co"));
-  const question = page.getByRole("dialog", { name: title, exact: true });
-  await expect(question).toContainText(detail ?? "");
   const sent = posted(page, `/api/suppliers/${LUMINA_ID}/retire`);
-  await question.getByRole("button", { name: copy.retiring.confirm, exact: true }).click();
+  await record.getByRole("button", { name: copy.retiring.label("Lumina Hair Co") }).click();
   await sent;
+  await expect(page.getByRole("status").filter({ hasText: copy.retired })).toBeVisible();
+  await expect(page.getByRole("button", { name: SAID.undo, exact: true })).toBeVisible();
 });
 
 test("adds ten items in one go, each blank figure a badge, and fills one through its Change", async ({ page }) => {

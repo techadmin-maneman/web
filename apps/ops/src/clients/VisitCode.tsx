@@ -7,7 +7,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -109,7 +109,7 @@ export function CodeLines({ visit, personId, onCode }: OnVisit & { readonly pers
           />
         )}
       </span>
-      {failure !== null && <Refusal said={failure} />}
+      <RefusedPress row={code.code} said={failure} again={() => void remove()} />
     </>
   );
 }

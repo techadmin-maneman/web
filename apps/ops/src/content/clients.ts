@@ -119,9 +119,6 @@ export const clients = {
     /** The fitted step of a client whose own hair patch we have serviced, never fitted one of ours. */
     serviced: "First service",
   },
-  /** The head's free service visits, as the client's Home writes them: "2 · use by 3 Jan 2028". */
-  creditLine: (visits: number, expiry: string | null) =>
-    keptWhole(expiry === null ? String(visits) : `${String(visits)} · use by ${expiry}`),
   /** A figure the head has nothing for yet. */
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
@@ -268,12 +265,10 @@ export const clients = {
         unknown: FAILED,
       },
     },
-    noUpcoming: "Nothing booked.",
     /** A client with no visit to come, on the Visits tab: what falls due next. */
     nothingBooked: "Nothing booked",
     dueOn: (kind: string, date: string) => keptWhole(`${kind} due ${date}.`),
     bookKind: (kind: string) => keptWhole(`Book a ${kind.toLowerCase()}`),
-    noPast: "No past visits.",
     /** A booking that refunded its payment by itself, which no board draws. The client is told. */
     autoRefunds: {
       title: "Refunded bookings",
@@ -316,10 +311,6 @@ export const clients = {
       withDrive: (name: string, minutes: number) =>
         keptWhole(minutes <= 0 ? name : `${name} · ${driveWords(minutes, null)}`),
       anyone: "Anyone available",
-      /** The day along the hours: who is free at each start, and the visits already on their day. */
-      dayLabel: (date: string) => keptWhole(`Free starts on ${date}`),
-      /** A start that picks that technician too: "11:30 am", read as "11:30 am with Imran Qureshi". */
-      pickWith: (technician: string) => keptWhole(` with ${technician}`),
       earlier: "Earlier days",
       later: "Later days",
       noDays: "No one is free on these days.",

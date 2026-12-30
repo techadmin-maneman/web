@@ -5,9 +5,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, empty, fails, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
-import { askedIn, DISMISS, review } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS, review, SAID } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { expectTableFits } from "./table-fits.ts";
@@ -316,21 +316,48 @@ test("opens a city's own price on the GST its kind of thing carries, theirs to c
   await expect(gst).toHaveValue("18");
 });
 
-test("withdraws a city’s price still to come, asked first", async ({ page }) => {
-  await open(page, { "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": empty() });
+test("withdraws a city’s price still to come with one press, and Undo puts it back", async ({ page }) => {
+  const undo = {
+    ...{ item: "service", tier: "standard", amount: 472_000, gst_percent: 18, valid_from: "2027-10-01" },
+    before: null,
+  };
+  const withdrawing = changedBy(BOOK, { ...BOOK, prices: BOOK.prices.slice(0, 1) }, json({ undo }));
+  await open(page, {
+    "GET /api/cities": withdrawing.read,
+    "POST /api/cities/{name}/prices/withdraw": withdrawing.write,
+    "POST /api/cities/{name}/prices": json({ price: BOOK.prices[1] }, 201),
+  });
   const prices = page.getByRole("region", { name: copy.prices.panel });
   // A replacement's own row is priced by its hair system now (ADR 0348) and read by nothing, so it is not listed or
   // counted: the head counts the one row the table lists.
   await expect(prices.getByRole("row")).toHaveCount(2);
   await expect(prices.getByText("1", { exact: true })).toBeVisible();
-  await prices
-    .getByRole("button", { name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai") })
-    .click();
-  const asked = page.getByRole("dialog", {
-    name: copy.prices.withdrawing.warning(copy.prices.items.service, "Mumbai", "Fri 1 Oct 2027"),
+  const button = prices.getByRole("button", {
+    name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai"),
   });
-  await asked.getByRole("button", { name: copy.prices.withdrawing.confirm, exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: copy.prices.withdrawn })).toBeVisible();
+  // The last column of half a page's table is given the least it can take: the button is as wide as its words all the same.
+  const spills = await button.evaluate((one) => {
+    const words = document.createRange();
+    words.selectNodeContents(one);
+    const [its, box] = [words.getBoundingClientRect(), one.getBoundingClientRect()];
+    return its.left < box.left || its.right > box.right;
+  });
+  expect(spills, "the button holds its words").toBe(false);
+  await button.click();
+  await expect(prices.getByText(copy.prices.none)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: SAID.removed })).toBeVisible();
+  const back = page.waitForRequest((request) => request.method() === "POST");
+  await page.getByRole("button", { name: SAID.undo, exact: true }).click();
+  expect((await back).postDataJSON()).toEqual(undo);
+});
+
+// A table wider than its panel slides beneath its rows' buttons, which would cover the year a price starts in.
+test("keeps the city prices to their panel, a long city’s and a dear one’s too", async ({ page }) => {
+  const [, soon] = BOOK.prices;
+  const dear = { ...soon, item: "hair_system", tier: "essential", amount: 4_720_000, valid_from: "2027-10-20" };
+  const prices = [soon, { ...dear, city: "Navi Mumbai" }, { ...dear, city: "Visakhapatnam" }];
+  await open(page, { "GET /api/cities": json({ ...BOOK, prices }) });
+  await expectTableFits(page, page.getByRole("region", { name: copy.prices.panel }).getByRole("table"));
 });
 
 // Only NCR came with the migrations, and a city could be put in no other zone.

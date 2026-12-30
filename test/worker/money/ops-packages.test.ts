@@ -16,10 +16,15 @@ import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 
 let ops: App;
 
-const HEADERS = { "Content-Type": "application/json", Origin: "https://maneman.test" };
+const HEADERS = { Origin: "https://maneman.test" };
 
 const send = (method: string, path: string, body?: unknown) =>
-  request(ops, path, { method, headers: HEADERS, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  request(ops, path, {
+    method,
+    ...(body === undefined
+      ? { headers: HEADERS }
+      : { headers: { ...HEADERS, "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
 
 interface Price {
   amount_ex_gst: number;

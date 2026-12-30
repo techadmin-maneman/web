@@ -18,6 +18,7 @@ import {
   isOffered,
   deleteConsumable,
   retireConsumable,
+  undoRetirement,
   type Consumable,
 } from "../../domain/inventory/consumables.ts";
 import { expectedUse, servicesForUse, setExpectedUse } from "../../domain/inventory/expected-use.ts";
@@ -30,6 +31,7 @@ import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
 import { Level, ShelfLife, SkuSize, UnitCost } from "../schemas/consumables.ts";
+import { TakenOffSchema, UNDO_LATE, UNDO_WRONG, UndoBody } from "../schemas/taken-off.ts";
 
 const Name = z.string().trim().regex(CONSUMABLE_NAME).openapi({
   description: "A letter or a digit first, then letters, digits, spaces and . , ' ( ) & / + % -; at most 60.",
@@ -122,6 +124,7 @@ const ConsumablesSchema = z
     max_unit_cost: z.number().int(),
     max_expected: z.number().int(),
     max_reorder_level: z.number().int(),
+    undo: TakenOffSchema.optional(),
   })
   .strict()
   .openapi("Consumables");
@@ -219,11 +222,13 @@ const retireRoute = opsRoute({
 const restoreRoute = opsRoute({
   method: "post",
   path: "/api/consumables/{code}/restore",
-  summary: "Offer a retired consumable again",
-  request: { params: code },
+  summary: "Offer a retired consumable again; with undo, as it stood before that retirement",
+  request: { params: code, body: UndoBody },
   responses: {
     200: CONSUMABLES,
+    400: errorResponse(UNDO_WRONG),
     404: errorResponse("not_found: no such consumable"),
+    409: errorResponse(UNDO_LATE),
   },
 });
 
@@ -386,22 +391,7 @@ export function registerOpsConsumables(app: App): void {
     return c.json(await answer(c), 200);
   });
 
-  app.openapi(retireRoute, async (c) => {
-    const today = indiaDate(c.var.deps.now());
-    const { from } = c.req.valid("json");
-    const saved = await retireConsumable(c.env.DB, c.req.valid("param").code, from, { ...written(c), today });
-    if (saved === null) return refuse(c, "not_found");
-    if (!saved.ok) return refuse(c, "invalid_request", saved.fields);
-    await closeStaleLowStock(c.env.DB, c.var.deps);
-    return c.json(await answer(c), 200);
-  });
-
-  app.openapi(restoreRoute, async (c) => {
-    const today = indiaDate(c.var.deps.now());
-    const saved = await retireConsumable(c.env.DB, c.req.valid("param").code, null, { ...written(c), today });
-    if (saved === null) return refuse(c, "not_found");
-    return c.json(await answer(c), 200);
-  });
+  registerRetirement(app);
 
   app.openapi(deleteRoute, async (c) => {
     const deleted = await deleteConsumable(c.env.DB, c.req.valid("param").code, written(c));
@@ -418,6 +408,30 @@ export function registerOpsConsumables(app: App): void {
       ...written(c),
     });
     if (!saved.ok) return refuse(c, "invalid_request", saved.fields);
+    return c.json(await answer(c), 200);
+  });
+}
+
+function registerRetirement(app: App): void {
+  app.openapi(retireRoute, async (c) => {
+    const today = indiaDate(c.var.deps.now());
+    const { from } = c.req.valid("json");
+    const saved = await retireConsumable(c.env.DB, c.req.valid("param").code, from, { ...written(c), today });
+    if (saved === null) return refuse(c, "not_found");
+    if (!saved.ok) return refuse(c, "invalid_request", saved.fields);
+    await closeStaleLowStock(c.env.DB, c.var.deps);
+    return c.json({ ...(await answer(c)), undo: saved.undo }, 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { undo } = c.req.valid("json");
+    if (undo !== undefined) {
+      const back = await undoRetirement(c.env.DB, c.req.valid("param").code, undo, written(c));
+      return back === "restored" ? c.json(await answer(c), 200) : refuse(c, back);
+    }
+    const today = indiaDate(c.var.deps.now());
+    const saved = await retireConsumable(c.env.DB, c.req.valid("param").code, null, { ...written(c), today });
+    if (saved === null) return refuse(c, "not_found");
     return c.json(await answer(c), 200);
   });
 }

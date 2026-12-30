@@ -3,8 +3,17 @@
 // a price in the book is, and an old one stays for what was sold under it.
 
 import { exGst } from "../../config/gst.ts";
-import { priceRefusal, type PriceItem, type PriceRefusal } from "./price-book.ts";
+import {
+  dayBefore,
+  type HeldPrice,
+  type PriceItem,
+  type PriceRefusal,
+  priceRefusal,
+  type PriceTaken,
+  putBackPrice,
+} from "./price-book.ts";
 import { amountOf } from "./price-lookup.ts";
+import { auditIfChanged, type PutBack } from "../platform/put-back.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 
 /** One of a city's own prices, as Admin › Cities lists it. */
@@ -37,6 +46,10 @@ export async function cityPrices(db: D1Database, on: string): Promise<CityPrice[
     return { ...row, amount: amountOf(row), in_force: inForce };
   });
 }
+
+/** The entry of a price set in a city. */
+const setIn = (city: string, detail: AuditEntry["detail"]) =>
+  ({ action: "city_price.set", subject: { kind: "city", id: city }, detail }) as const;
 
 /** A city's own price as ops set one: what the client pays there, GST included. */
 export interface CityPriceChange {
@@ -81,15 +94,13 @@ export async function setCityPrice(
       db,
       {
         ...audit,
-        action: "city_price.set",
-        subject: { kind: "city", id: price.city },
-        detail: {
+        ...setIn(price.city, {
           item: price.item,
           tier: price.tier,
           valid_from: price.valid_from,
           amount: price.amount,
           gst_percent: price.gst_percent,
-        },
+        }),
       },
       now,
     ),
@@ -97,23 +108,22 @@ export async function setCityPrice(
   return null;
 }
 
-/** A city's price still to come taken back, so the price in force there stays; false for none still to come. */
+/** A city's price still to come taken back, so the price in force there stays, answering what went; null for none. */
 export async function withdrawCityPrice(
   db: D1Database,
   price: Pick<CityPriceChange, "city" | "item" | "tier" | "valid_from">,
   audit: Omit<AuditEntry, "action" | "subject">,
   { now, today }: { readonly now: Date; readonly today: string },
-): Promise<boolean> {
-  const held = await db
-    .prepare("SELECT 1 FROM city_prices WHERE item = ?1 AND tier = ?2 AND city = ?3 AND valid_from = ?4 AND ?4 > ?5")
-    .bind(price.item, price.tier, price.city, price.valid_from, today)
-    .first();
-  if (held === null) return false;
-  await db.batch([
+): Promise<PriceTaken | null> {
+  const { city, item, tier, valid_from } = price;
+  const [gone, , next] = await db.batch<HeldPrice & { before: string | null }>([
     db
-      .prepare("DELETE FROM city_prices WHERE item = ?1 AND tier = ?2 AND city = ?3 AND valid_from = ?4")
-      .bind(price.item, price.tier, price.city, price.valid_from),
-    auditStatement(
+      .prepare(
+        `DELETE FROM city_prices WHERE item = ?1 AND tier = ?2 AND city = ?3 AND valid_from = ?4 AND ?4 > ?5
+         RETURNING amount_ex_gst, gst_percent, amount_paise AS amount`,
+      )
+      .bind(item, tier, city, valid_from, today),
+    auditIfChanged(
       db,
       {
         ...audit,
@@ -123,6 +133,21 @@ export async function withdrawCityPrice(
       },
       now,
     ),
+    dayBefore(db, "city_prices", [item, tier, city], valid_from),
   ]);
-  return true;
+  const held = gone?.results[0];
+  if (held === undefined) return null;
+  const before = next?.results[0]?.before ?? null;
+  return { item, tier, valid_from, amount: amountOf(held), gst_percent: held.gst_percent, before };
 }
+
+/** A city's price taken back, set again by its Undo. */
+export const undoCityPriceWithdrawal = (
+  db: D1Database,
+  { city, price }: { readonly city: string; readonly price: PriceTaken },
+  audit: Omit<AuditEntry, "action" | "subject">,
+  now: Date,
+): Promise<PutBack> => {
+  const { before: _, ...detail } = price;
+  return putBackPrice(db, { city, price, entry: { ...audit, ...setIn(city, detail) }, now });
+};

@@ -247,6 +247,7 @@ describe("the Undo of a figure that holds from a day", () => {
     const plain = reply;
     reply = (path) => {
       const isDated = path === "/api/prices" || path.startsWith("/api/technician-pay/");
+      if (path === "/api/prices/withdraw") return { prices: PRICE_ROWS, undo: { ...day, ...holds } };
       if (path.startsWith("/api/prices/")) return { prices: PRICE_ROWS };
       return isDated ? { ...(plain(path) as object), replaced } : plain(path);
     };

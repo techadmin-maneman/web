@@ -8,22 +8,19 @@ import { addCity, type CityFields } from "../../domain/cities/city-changes.ts";
 import { cityNamed, techniciansByCity } from "../../domain/cities/cities.ts";
 import { deletableCities } from "../../domain/cities/city-delete.ts";
 import { changeCitySwitching } from "../../domain/clients/city-off.ts";
-import { cityPrices, setCityPrice, withdrawCityPrice } from "../../domain/money/city-prices.ts";
 import { cityRules, setCityRule } from "../../domain/cities/city-rules.ts";
 import { removeRegistration, setRegistration, stateRegistrations } from "../../domain/cities/gst-registrations.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
-import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { activeWithinReach } from "../../http/active-within-reach.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { CITY_SETTING_NAMES } from "../../policy/city-settings.ts";
-import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { cityRuleConflict } from "../../http/setting-standing.ts";
-import { PRICE_TIER } from "../../policy/services.ts";
-import { PriceItemSchema } from "../schemas/prices.ts";
 import { citiesSeen } from "../../http/cities-seen.ts";
+import { CityPriceSchema } from "../schemas/prices.ts";
 
 /** A city's name as the console shows it: letters, spaces, dots, hyphens and apostrophes. */
 const CITY_NAME = /^\p{L}[\p{L} .'-]{0,59}$/u;
@@ -65,20 +62,6 @@ const RegistrationSchema = z
   })
   .strict()
   .openapi("GstRegistration");
-
-const CityPriceSchema = z
-  .object({
-    city: z.string(),
-    item: PriceItemSchema,
-    tier: z.string(),
-    amount_ex_gst: z.number().int(),
-    amount: z.number().int().openapi({ description: "In paise, GST included." }),
-    gst_percent: z.number().int(),
-    valid_from: z.iso.date(),
-    in_force: z.boolean(),
-  })
-  .strict()
-  .openapi("CityPrice");
 
 const RuleValue = z
   .union([z.number(), z.record(z.string(), z.number())])
@@ -189,58 +172,6 @@ const clearRuleRoute = opsRoute({
   },
 });
 
-const setPriceRoute = opsRoute({
-  method: "post",
-  path: "/api/cities/{name}/prices",
-  summary: "A price of the city's own from a day, as the book's are dated, before the book's there",
-  request: {
-    params: NameParam,
-    body: {
-      required: true,
-      ...json(
-        z
-          .object({
-            item: PriceItemSchema,
-            tier: z.string().regex(PRICE_TIER),
-            amount: z
-              .number()
-              .int()
-              .min(PRICE_BOUNDS.minPaise)
-              .max(PRICE_BOUNDS.maxPaise)
-              .openapi({ description: "In paise, GST included: what the client pays." }),
-            gst_percent: z.number().int().min(PRICE_BOUNDS.minGstPercent).max(PRICE_BOUNDS.maxGstPercent),
-            valid_from: z.iso.date(),
-          })
-          .strict()
-          .openapi("CityPriceChange"),
-      ),
-    },
-  },
-  responses: {
-    201: { description: "The price set", ...json(z.object({ price: CityPriceSchema }).strict()) },
-    400: errorResponse("invalid_request: fields names what was refused; service_retired: retired by then"),
-    404: errorResponse("not_found: no such city"),
-  },
-});
-
-const withdrawPriceRoute = opsRoute({
-  method: "delete",
-  path: "/api/cities/{name}/prices/{item}/{tier}/{valid_from}",
-  summary: "A city's price still to come taken back. The one in force and the spent ones stay",
-  request: {
-    params: z.object({
-      name: z.string().min(1).max(60),
-      item: PriceItemSchema,
-      tier: z.string().regex(PRICE_TIER),
-      valid_from: z.iso.date(),
-    }),
-  },
-  responses: {
-    204: { description: "Taken back" },
-    404: errorResponse("not_found: the city holds no such price still to come"),
-  },
-});
-
 const setRegistrationRoute = opsRoute({
   method: "post",
   path: "/api/gst-registrations",
@@ -333,7 +264,6 @@ export function registerOpsCities(app: App): void {
 
   registerCityChanges(app);
   registerCityRules(app);
-  registerCityPrices(app);
   registerRegistrations(app);
 }
 
@@ -379,37 +309,6 @@ function registerCityRules(app: App): void {
     if ((await cityNamed(c.env.DB, name)) === null) return refuse(c, "not_found");
     await setCityRule(c.env.DB, { city: name, name: rule, value: null }, auditOf(c), c.var.deps.now());
     return c.body(null, 204);
-  });
-}
-
-function registerCityPrices(app: App): void {
-  app.openapi(setPriceRoute, async (c) => {
-    const { name } = c.req.valid("param");
-    if ((await cityNamed(c.env.DB, name)) === null) return refuse(c, "not_found");
-    const body = c.req.valid("json");
-    const now = c.var.deps.now();
-    const today = indiaDate(now);
-    const refusal = await setCityPrice(c.env.DB, { ...body, city: name }, auditOf(c), { now, today });
-    if (refusal !== null) {
-      const code = refusal.retired === true ? "service_retired" : "invalid_request";
-      return c.json(errorBody(code, c.var.requestId, [refusal.field]), 400);
-    }
-    const price = (await cityPrices(c.env.DB, today)).find(
-      (each) =>
-        each.city === name && each.item === body.item && each.tier === body.tier && each.valid_from === body.valid_from,
-    );
-    if (price === undefined) return refuse(c, "not_found");
-    return c.json({ price }, 201);
-  });
-
-  app.openapi(withdrawPriceRoute, async (c) => {
-    const { name, item, tier, valid_from } = c.req.valid("param");
-    const now = c.var.deps.now();
-    const withdrawn = await withdrawCityPrice(c.env.DB, { city: name, item, tier, valid_from }, auditOf(c), {
-      now,
-      today: indiaDate(now),
-    });
-    return withdrawn ? c.body(null, 204) : refuse(c, "not_found");
   });
 }
 

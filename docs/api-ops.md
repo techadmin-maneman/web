@@ -21689,6 +21689,43 @@ Request body:
 }
 ```
 
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/flows/{id}/draft
 
 Keep an edit as the flow's draft, which nothing is sent from; one that changes nothing leaves no draft
@@ -40806,6 +40843,79 @@ Request body:
 }
 ```
 
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/prices/correct
 
 Correct a price still to come: take it back and set its replacement, from tomorrow or later, at once
@@ -40960,7 +41070,7 @@ Request body:
 }
 ```
 
-**200**: The book as it now stands
+**200**: The book as it now stands, and what was taken back
 
 ```json
 {
@@ -40971,10 +41081,14 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/Price"
       }
+    },
+    "undo": {
+      "$ref": "#/components/schemas/PriceChange"
     }
   },
   "required": [
-    "prices"
+    "prices",
+    "undo"
   ],
   "additionalProperties": false
 }
@@ -42454,260 +42568,6 @@ The national rule back in the city
 }
 ```
 
-### POST /api/cities/{name}/prices
-
-A price of the city's own from a day, as the book's are dated, before the book's there
-
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/CityPriceChange"
-}
-```
-
-**201**: The price set
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "price": {
-      "$ref": "#/components/schemas/CityPrice"
-    }
-  },
-  "required": [
-    "price"
-  ],
-  "additionalProperties": false
-}
-```
-
-**400**: invalid_request: fields names what was refused; service_retired: retired by then
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request",
-                "service_retired"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**404**: not_found: no such city
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "not_found"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}
-
-A city's price still to come taken back. The one in force and the spent ones stay
-
-**204**: Taken back
-
-**400**: invalid_request
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "invalid_request"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "access_required",
-                "not_permitted"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**404**: not_found: the city holds no such price still to come
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "not_found"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
 ### POST /api/gst-registrations
 
 A state's GST registration, or a change to it: its visits are supplied from it
@@ -42929,6 +42789,472 @@ A state's registration taken off: its visits are supplied from the registration 
 ```
 
 **404**: not_found: no registration for that state
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/cities/{name}/prices
+
+A price of the city's own from a day, as the book's are dated, before the book's there
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CityPriceChange"
+}
+```
+
+**201**: The price set
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "price": {
+      "$ref": "#/components/schemas/CityPrice"
+    }
+  },
+  "required": [
+    "price"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: fields names what was refused; service_retired: retired by then
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request",
+                "service_retired"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such city
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/cities/{name}/prices/withdraw
+
+A city's price still to come taken back, answering what its Undo sends. The one in force and the spent ones stay
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "item": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
+    },
+    "tier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "valid_from": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "item",
+    "tier",
+    "valid_from"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200**: Taken back
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/CityPriceChange"
+    }
+  },
+  "required": [
+    "undo"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: the city holds no such price still to come
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}
+
+The same, with no Undo
+
+**204**: Taken back
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: the city holds no such price still to come
 
 ```json
 {
@@ -47201,7 +47527,15 @@ Request body:
 
 ### POST /api/packages/{code}/restore
 
-Sell a retired package again, or take back a retirement still to come
+Sell a retired package again, or take back a retirement still to come; with undo, as it stood before that retirement
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
 
 **200**: Every package as it now stands
 
@@ -47320,7 +47654,7 @@ Sell a retired package again, or take back a retirement still to come
 }
 ```
 
-**409**: service_exists: another service has one of its names, or another package its code (fields names which); in_use: something was sold under it, a client is on it or a hair system is in it, so it is retired instead
+**409**: not_changeable: with undo, it has been changed since it was taken off
 
 ```json
 {
@@ -47337,8 +47671,8 @@ Sell a retired package again, or take back a retirement still to come
             "code": {
               "type": "string",
               "enum": [
-                "service_exists",
-                "in_use"
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -49021,7 +49355,15 @@ Request body:
 
 ### POST /api/consumables/{code}/restore
 
-Offer a retired consumable again
+Offer a retired consumable again; with undo, as it stood before that retirement
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
 
 **200**: Every consumable and each service's expected use
 
@@ -49031,7 +49373,7 @@ Offer a retired consumable again
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: undo is not what a removal answers
 
 ```json
 {
@@ -49122,6 +49464,43 @@ Offer a retired consumable again
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -52377,7 +52756,15 @@ A supplier taken off new orders
 
 ### POST /api/suppliers/{id}/restore
 
-A retired supplier put back
+A retired supplier put back; with undo, as it stood before that retirement
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
 
 **200**: Every supplier
 
@@ -52387,7 +52774,7 @@ A retired supplier put back
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: undo is not what a removal answers
 
 ```json
 {
@@ -52477,6 +52864,43 @@ A retired supplier put back
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -82607,11 +83031,56 @@ Request body:
         "max_commission"
       ],
       "additionalProperties": false
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [
     "channels",
     "limits"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TakenOff
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "was": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "from",
+    "was"
   ],
   "additionalProperties": false
 }
@@ -82725,6 +83194,16 @@ Request body:
   "properties": {
     "paused": {
       "type": "boolean"
+    },
+    "undo": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/TakenOff"
+        },
+        {
+          "description": "To take off that pause alone, with paused false."
+        }
+      ]
     }
   },
   "required": [
@@ -104993,6 +105472,14 @@ Request body:
     "valid_from": {
       "type": "string",
       "format": "date"
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Given by an Undo alone: the day of the price next before it as it was taken back; null for none."
     }
   },
   "required": [
@@ -105713,6 +106200,42 @@ Request body:
 }
 ```
 
+### GstRegistrationChange
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "gstin": {
+      "type": "string",
+      "pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
+    },
+    "books_branch_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "state_code",
+    "gstin",
+    "books_branch_id"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### CityPriceChange
 
 ```json
@@ -105758,6 +106281,14 @@ Request body:
     "valid_from": {
       "type": "string",
       "format": "date"
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Given by an Undo alone: the day of the price next before it as it was taken back; null for none."
     }
   },
   "required": [
@@ -105766,42 +106297,6 @@ Request body:
     "amount",
     "gst_percent",
     "valid_from"
-  ],
-  "additionalProperties": false
-}
-```
-
-### GstRegistrationChange
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "state_code": {
-      "type": "string",
-      "pattern": "^[A-Z]{2}$"
-    },
-    "gstin": {
-      "type": "string",
-      "pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
-    },
-    "books_branch_id": {
-      "anyOf": [
-        {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40
-        },
-        {
-          "type": "null"
-        }
-      ]
-    }
-  },
-  "required": [
-    "state_code",
-    "gstin",
-    "books_branch_id"
   ],
   "additionalProperties": false
 }
@@ -107004,6 +107499,9 @@ Request body:
     },
     "max_gst_percent": {
       "type": "integer"
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [
@@ -107405,6 +107903,20 @@ Request body:
 }
 ```
 
+### PutBack
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
 ### ClientName
 
 ```json
@@ -107724,6 +108236,9 @@ Request body:
     },
     "max_reorder_level": {
       "type": "integer"
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [
@@ -111743,6 +112258,9 @@ Request body:
         "type": "number"
       },
       "description": "The GST rates an item may carry, in percent."
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [

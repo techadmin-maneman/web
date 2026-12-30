@@ -1,17 +1,19 @@
 // The foot of a package's record (./PackageRecord.tsx): its place in the order, retiring it or selling it again, and
-// deleting one never sold, each asking in place first where it cannot simply be put back.
+// deleting one never sold, which alone asks first: retiring has Undo.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { addDays } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
+import { TakeOff } from "../lib/take-off.tsx";
 import { packagesApi, type Package, type Packages } from "./packages-api.ts";
 import styles from "./packages.module.css";
 
@@ -95,6 +97,31 @@ function SellAgain(props: { readonly chosen: Package; readonly onChanged: (body:
   );
 }
 
+/** Retiring it from tomorrow; what is said names the day it goes, as its badge does, which may be a colleague's. */
+function Retire({ chosen, packages, onChanged }: Omit<Parameters<typeof PackageFoot>[0], "refresh" | "onGone">) {
+  const from = addDays(packages.today, 1);
+  const lastDay = (now: Packages) => now.packages.find(({ code }) => code === chosen.code)?.retired_date;
+  const saysFrom = (day: string) => copy.status.retiring(plainDay(day));
+  return (
+    <TakeOff
+      {...{ icon: VERBS.retire, label: `${copy.foot.retire} ${chosen.name}`, errors: copy.errors }}
+      removal={{
+        ...{ name: chosen.name, says: saysFrom(from) },
+        saysBy: (now) => {
+          const day = lastDay(now);
+          return typeof day === "string" ? saysFrom(day) : undefined;
+        },
+        send: () => packagesApi.retire(chosen.code, from),
+        took: ({ undo }) => undo,
+        putBack: (undo) => packagesApi.restore(chosen.code, undo),
+        ...{ read: packagesApi.packages, isOn: (now: Packages) => lastDay(now) === null, shows: onChanged },
+      }}
+    >
+      {copy.foot.retire}
+    </TakeOff>
+  );
+}
+
 const asked = (open: string, name: string, warning: (name: string) => string) => ({
   open,
   label: () => `${open} ${name}`,
@@ -122,16 +149,7 @@ export function PackageFoot(props: {
         <SellAgain chosen={chosen} onChanged={props.onChanged} />
       )}
       {!retired && access.mayCall("POST /api/packages/{code}/retire") && (
-        <DeleteAction
-          beside
-          icon={VERBS.retire}
-          name={chosen.name}
-          tone="danger"
-          words={asked(copy.foot.retire, chosen.name, copy.foot.retireAsk)}
-          send={() => packagesApi.retire(chosen.code, addDays(props.packages.today, 1))}
-          refusal={(code) => errorText(copy.errors, { code })}
-          onDeleted={props.onChanged}
-        />
+        <Retire chosen={chosen} packages={props.packages} onChanged={props.onChanged} />
       )}
       {chosen.deletable && access.mayCall("DELETE /api/packages/{code}") && (
         <DeleteAction

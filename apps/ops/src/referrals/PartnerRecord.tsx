@@ -1,6 +1,6 @@
 // A partner's record (docs/decisions/0123-partner-referral-channels.md): its name, what its friend gets, its
 // commission per fit and its discount code, each changed where it reads; its link; and at the foot its QR code to
-// print, and pausing it, asked once, or resuming it.
+// print, and pausing it, with Undo, or resuming it.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -10,7 +10,6 @@ import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Partner, type Partners, type PartnerTerms } from "../api.ts";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
@@ -18,6 +17,7 @@ import form from "@maneman/ui/forms.module.css";
 import { partners as copy } from "../content/partners.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { TakeOff } from "../lib/take-off.tsx";
 import { partnerQr } from "./partner-qr.ts";
 import { referralsApi } from "./referrals-api.ts";
 
@@ -39,7 +39,7 @@ const termsOf = (partner: Partner): PartnerTerms => ({
   discount_code: partner.discount_code,
 });
 
-/** Its QR code to print, and pausing it, asked once, or resuming it on one press. */
+/** Its QR code to print, and pausing it, with Undo, or resuming it, each on one press. */
 function PartnerFoot({ partner, site, onSaved }: Omit<Props, "list">) {
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
@@ -68,16 +68,20 @@ function PartnerFoot({ partner, site, onSaved }: Omit<Props, "list">) {
         {copy.qr}
       </Button>
       {mayPause && partner.paused_at === null && (
-        <DeleteAction
-          beside
-          icon={VERBS.pause}
-          name={partner.name}
-          tone="danger"
-          words={copy.pausing}
-          send={() => referralsApi.pausePartner(partner.id, true)}
-          refusal={(code) => errorText(copy.errors, { code })}
-          onDeleted={onSaved}
-        />
+        <TakeOff
+          {...{ icon: VERBS.pause, label: copy.pausing.label(partner.name), errors: copy.errors }}
+          removal={{
+            ...{ name: partner.name, says: copy.paused },
+            send: () => referralsApi.pausePartner(partner.id, true),
+            took: ({ undo }) => undo,
+            putBack: (undo) => referralsApi.pausePartner(partner.id, false, undo),
+            read: referralsApi.partners,
+            isOn: ({ channels }) => channels.some(({ id, paused_at }) => id === partner.id && paused_at === null),
+            shows: onSaved,
+          }}
+        >
+          {copy.pausing.open}
+        </TakeOff>
       )}
       {mayPause && partner.paused_at !== null && (
         <Button

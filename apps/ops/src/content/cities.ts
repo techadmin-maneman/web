@@ -143,13 +143,9 @@ export const cities = {
     gst: "GST %",
     from: "From",
     added: "Price set.",
-    withdrawn: "Price withdrawn.",
     withdrawing: {
       open: "Withdraw",
       label: (item: string, city: string) => keptWhole(`Withdraw ${item} in ${city}`),
-      warning: (item: string, city: string, from: string) => keptWhole(`Withdraw ${item} in ${city} from ${from}?`),
-      confirm: "Withdraw",
-      sending: "Withdrawing…",
     },
     errors: {
       ...common,

@@ -21,7 +21,8 @@ import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { itemsApi } from "../items/index.ts";
 import { useAccess } from "../lib/access.ts";
-import type { Package, PackageHairSystem } from "./packages-api.ts";
+import { TakeOff } from "../lib/take-off.tsx";
+import { packagesApi, type Package, type PackageHairSystem, type Packages } from "./packages-api.ts";
 import styles from "./packages.module.css";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
@@ -66,6 +67,7 @@ function HairSystemFoot(props: {
   readonly piece: PackageHairSystem;
   readonly today: string;
   readonly refresh: () => Promise<void>;
+  readonly onChanged: (body: Packages) => void;
   readonly onGone: () => void;
 }) {
   const { piece, refresh } = props;
@@ -86,16 +88,21 @@ function HairSystemFoot(props: {
   return (
     <div className={styles.foot}>
       {piece.offered && access.mayCall("POST /api/consumables/{code}/retire") && (
-        <DeleteAction
-          beside
-          icon={VERBS.retire}
-          name={piece.name}
-          tone="danger"
-          words={asked(copy.retire, piece.name, copy.retireAsk)}
-          send={() => itemsApi.retireConsumable(piece.code, props.today)}
-          refusal={(code) => errorText(errors, { code })}
-          onDeleted={refresh}
-        />
+        <TakeOff
+          {...{ icon: VERBS.retire, label: `${copy.retire} ${piece.name}`, errors }}
+          removal={{
+            ...{ name: piece.name, says: copy.retired },
+            send: () => itemsApi.retireConsumable(piece.code, props.today),
+            took: ({ undo }) => undo,
+            putBack: (undo) => itemsApi.restoreConsumable(piece.code, undo),
+            read: packagesApi.packages,
+            isOn: ({ packages }) =>
+              packages.some((each) => each.hair_systems.some(({ code, offered }) => code === piece.code && offered)),
+            shows: props.onChanged,
+          }}
+        >
+          {copy.retire}
+        </TakeOff>
       )}
       {!piece.offered && access.mayCall("POST /api/consumables/{code}/restore") && (
         <Button icon={VERBS.restore} variant="secondary" size="small" busy={busy} onClick={() => void restore()}>
@@ -127,6 +134,7 @@ function HairSystemRecord(props: {
   readonly piece: PackageHairSystem;
   readonly today: string;
   readonly refresh: () => Promise<void>;
+  readonly onChanged: (body: Packages) => void;
   readonly onGone: () => void;
 }) {
   const { piece, today, refresh } = props;
@@ -143,7 +151,7 @@ function HairSystemRecord(props: {
         unpriced={packagesCopy.unpriced}
       />
       <Cost piece={piece} refresh={refresh} />
-      <HairSystemFoot piece={piece} today={today} refresh={refresh} onGone={props.onGone} />
+      <HairSystemFoot {...props} />
     </div>
   );
 }
@@ -205,6 +213,7 @@ export function HairSystems(props: {
   readonly chosen: Package;
   readonly today: string;
   readonly refresh: () => Promise<void>;
+  readonly onChanged: (body: Packages) => void;
   readonly labelledBy: string;
   /** Opens Add a hair system, a drawer of its own (./AddHairSystem.tsx). */
   readonly onAdd: () => void;
@@ -225,6 +234,7 @@ export function HairSystems(props: {
           piece={opened}
           today={today}
           refresh={refresh}
+          onChanged={props.onChanged}
           onGone={() => {
             setOpen(null);
           }}

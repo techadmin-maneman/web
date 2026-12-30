@@ -3,7 +3,7 @@
 // is found, and changed, in one place.
 
 import type { Sent } from "@maneman/web-kit/api";
-import { client, type ConsumableChange, type NewConsumable, type ServiceUsage } from "../api.ts";
+import { client, type ConsumableChange, type NewConsumable, type ServiceUsage, type TakenOff } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
 export const itemsApi = {
@@ -17,7 +17,9 @@ export const itemsApi = {
   /** No longer offered from the day given, today or later. Nothing already recorded moves. */
   retireConsumable: (code: string, from: string) =>
     client.post("/api/consumables/{code}/retire", { path: { code }, body: { from } }),
-  restoreConsumable: (code: string) => client.post("/api/consumables/{code}/restore", { path: { code } }),
+  /** With `undo`, as it stood before that retirement. */
+  restoreConsumable: (code: string, undo?: TakenOff) =>
+    client.post("/api/consumables/{code}/restore", { path: { code }, body: { undo } }),
   /** Refused with what keeps it (`ITEM_KEPT`, ../content/item-kept.ts), once anything has named it. */
   deleteConsumable: (code: string) => client.post("/api/consumables/{code}/delete", { path: { code } }),
   /** A service's whole list: a consumable left out is expected no more. */

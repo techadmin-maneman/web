@@ -9,6 +9,8 @@ import type { paths } from "../api-schema.ts";
 export const pricesApi = {
   setStandardCost: (body: Sent<paths["/api/standard-costs"]["post"]>) => client.post("/api/standard-costs", { body }),
   standardCosts: () => client.get("/api/standard-costs"),
+  /** The whole book, each price to come in it. */
+  prices: () => client.get("/api/prices"),
   /** A price from the day it applies. The book gains a row; nothing already invoiced moves. */
   setPrice: (price: PriceChange) => client.post("/api/prices", { body: price }),
   /** A price still to come, taken back. The route refuses the one in force and every spent one. */

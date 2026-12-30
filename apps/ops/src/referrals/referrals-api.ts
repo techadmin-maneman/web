@@ -1,7 +1,7 @@
 // Referrals' calls to mm-api: the held grants and each decided, the referrers, and the partners. Each is the console's
 // client's (../api.ts), one function a route, so a call is found, and changed, in one place.
 
-import { client, type PartnerTerms } from "../api.ts";
+import { client, type PartnerTerms, type TakenOff } from "../api.ts";
 
 export const referralsApi = {
   held: () => client.get("/api/referrals/held"),
@@ -14,6 +14,7 @@ export const referralsApi = {
   addPartner: (terms: PartnerTerms) => client.post("/api/referral-channels", { body: terms }),
   changePartner: (id: string, terms: PartnerTerms) =>
     client.patch("/api/referral-channels/{id}", { path: { id }, body: terms }),
-  pausePartner: (id: string, paused: boolean) =>
-    client.post("/api/referral-channels/{id}/pause", { path: { id }, body: { paused } }),
+  /** With `undo`, and not paused, that pause alone is taken off. */
+  pausePartner: (id: string, paused: boolean, undo?: TakenOff) =>
+    client.post("/api/referral-channels/{id}/pause", { path: { id }, body: { paused, undo } }),
 };

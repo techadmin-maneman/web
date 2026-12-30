@@ -5,7 +5,9 @@
 // still sending, and what became of each has been said to whoever raised it: that one went within 20 seconds of reaching
 // ops, though they never look, and that one did not, though ops had another then and handled it. Once ops are said to know
 // they are safe, that SOS is never said to be open again; nor is it said while ops have one open from a hold before it,
-// or one that the phone was told of. Last of all, with every request answered and one read come back, the sheet says what
+// or one that the phone was told of. One said not to have gone is said until an answer asked for after the last thing
+// heard, theirs and not another technician's; and whoever signs in again is shown what they raised here and ops have open,
+// opening nothing. Last of all, with every request answered and one read come back, the sheet says what
 // ops hold, theirs from another phone too, and the SOS can be held wherever they have none open. An app opened again has a reload waiting, as a new build's or a missing file's does,
 // which never comes while one is unsaid. A failure names its seed: put it alone in SEEDS to run it again.
 
@@ -51,7 +53,9 @@ const LONG: readonly Begin[] = Array.from({ length: 4 }, () => ["nothing", 7_000
  * sheet is opened, and reads one from earlier in the day, before the question of what became of it is answered. Then a
  * second hold whose answer comes after they have said they are safe; one lost beside an SOS that ops then handle; one lost
  * over a sign-out, the SOS before it handled; and one held after "I'm safe", as an answer from before that is on its way. Last, two that ops handle, and the sheet read
- * after each: the later from their other phone, then from this one, held before the first and long on its way.
+ * after each: the later from their other phone, then from this one, held before the first and long on its way. Then one
+ * long on its way as another signs in, whose own does not go and who signs out before the first is answered; and one that
+ * is answered while another is signed in, before its technician signs in again.
  */
 const BEGINS: readonly (readonly Begin[])[] = [
   [],
@@ -95,6 +99,28 @@ const BEGINS: readonly (readonly Begin[])[] = [
     ["handled", 0],
     ["online", 7_000],
     ...LONG,
+  ],
+  [
+    ["look", 2_000],
+    ["quick", 0],
+    ["slow", 0],
+    ["raise", 100],
+    ["other", 100],
+    ["nothing", 0],
+    ["dead", 0],
+    ["raise", 1_000],
+    ["out", 7_000],
+    ["good", 0],
+    ["other", 7_000],
+  ],
+  [
+    ["look", 2_000],
+    ["quick", 0],
+    ["slow", 0],
+    ["raise", 100],
+    ["other", 7_000],
+    ["nothing", 7_000],
+    ["other", 7_000],
   ],
 ];
 
@@ -176,6 +202,8 @@ async function run(seed: number): Promise<void> {
   let person = first;
   /** The signal: good, or bad, when much is lost on the way there and back. */
   let good = chance(0.5);
+  /** No signal at all, until it is good or bad again. */
+  let dead = false;
   /** Whether the next request is answered, and last. */
   let late = false;
   /** Whether the next is long on its way there and back, and answered. */
@@ -203,6 +231,14 @@ async function run(seed: number): Promise<void> {
   let safeAfter: string[] = [];
   /** When the SOS was sent that ops were last said to know they are safe after. */
   let toldSafe: string | null = null;
+  /** What each raised here since the app was opened. */
+  const raisedHere = new Map<string, string[]>();
+  /** Signed in since they last raised one, and not one sheet closed since. */
+  let isBack = false as boolean;
+  /** How much was heard of whoever holds the phone, and whether "Not sent" may go by what was, or was done, since the last look. */
+  let heard = 0;
+  let mayGo = false;
+  let saidFailed = false;
   /** Since when one is with ops, or its app open, and its technician not told so. */
   let went: number | null = null;
   // One they said they are safe after, from earlier in the day.
@@ -241,8 +277,12 @@ async function run(seed: number): Promise<void> {
     return path === "/api/tech/sos" ? api.asked(url) : notTheApi();
   };
   /** An answer the phone has: one ops have open settles the hold it was asked with, and those before it. */
-  const told = async (url: string, init: RequestInit | undefined, answer: Response, by: Person) => {
+  const told = async (url: string, init: RequestInit | undefined, answer: Response, by: Person, asked: number) => {
     const { pathname, searchParams } = new URL(url, "https://tech.test");
+    if (pathname.startsWith("/api/tech/sos") && by === person && asked === heard) {
+      heard += 1;
+      mayGo = true;
+    }
     if (pathname !== "/api/tech/sos" || !answer.ok) return;
     const body = (await answer.json()) as OwnSos | { sos: OwnSos | null };
     const sos = "sos" in body ? body.sos : body;
@@ -265,11 +305,12 @@ async function run(seed: number): Promise<void> {
     contractChecked("tech", (url: string, init?: RequestInit) => {
       const by = person;
       const mine = opening;
+      const asked = heard;
       const last = late || slow || stray || quick;
       const ways = stray ? ([20_000, 0] as const) : slow ? ([6_000, 5_500] as const) : null;
       const far = ways ?? (quick ? ([0, 0] as const) : null);
       [late, slow, stray] = [false, false, false];
-      const reached = signedIn && (chance(good ? 0.95 : 0.4) || last);
+      const reached = signedIn && !dead && (chance(good ? 0.95 : 0.4) || last);
       const lost = chance(good ? 0.05 : 0.7) && !last;
       const [there, back] = far ?? [oneOf([0, 0, 1_500, 6_000]), last ? 7_000 : oneOf([0, 0, 1_500, 6_000])];
       return new Promise<Response>((resolve, reject) => {
@@ -284,7 +325,7 @@ async function run(seed: number): Promise<void> {
             if (mine !== opening) return;
             if (answer === null || lost) reject(new TypeError("Failed to fetch"));
             else {
-              if (!gaveUp) void told(url, init, answer.clone(), by);
+              if (!gaveUp) void told(url, init, answer.clone(), by, asked);
               resolve(answer);
             }
           }, back);
@@ -336,22 +377,29 @@ async function run(seed: number): Promise<void> {
       });
       const key = made.mock.results[0]?.value as string;
       made.mockRestore();
-      for (const list of [keys, unsaid, known]) list.push(key);
+      const here = raisedHere.get(person.id) ?? [];
+      raisedHere.set(person.id, here);
+      for (const list of [keys, unsaid, known, here]) list.push(key);
+      [mayGo, isBack] = [true, false];
     },
     safe: async () => {
       await rest();
       if (sheet()?.querySelector("button[data-unhurried]") === null || sheet() === null) return;
       press("dialog[open] button[data-unhurried]");
       // They have said so: what is still on its way for it is let go.
+      mayGo = true;
       safeAfter = [...known];
       unsaid = [];
       went = null;
     },
     good: () => {
-      good = true;
+      [good, dead] = [true, false];
     },
     bad: () => {
-      good = false;
+      [good, dead] = [false, false];
+    },
+    dead: () => {
+      dead = true;
     },
     late: () => {
       late = true;
@@ -391,6 +439,7 @@ async function run(seed: number): Promise<void> {
     shut: async () => {
       await rest();
       shut();
+      [mayGo, isBack] = [true, false];
     },
     out: () => {
       signedIn = false;
@@ -401,6 +450,7 @@ async function run(seed: number): Promise<void> {
       quick = false;
     },
     in: () => {
+      if (!signedIn) isBack = true;
       signedIn = true;
       if (went !== null) went = Date.now();
       draw();
@@ -415,6 +465,7 @@ async function run(seed: number): Promise<void> {
       known = knownOf.get(person.id) ?? [];
       toldOpen = null;
       went = null;
+      [mayGo, isBack] = [true, true];
       draw();
     },
     reopen: async () => {
@@ -424,6 +475,8 @@ async function run(seed: number): Promise<void> {
         root.unmount();
       });
       opening += 1;
+      raisedHere.clear();
+      mayGo = true;
       // It has the key of the last alone, in its mark.
       known = known.slice(-1);
       knownOf.clear();
@@ -452,6 +505,9 @@ async function run(seed: number): Promise<void> {
   const check = () => {
     const story = `seed ${String(seed)}: ${done.join(", ")}`;
     const sending = document.querySelector('dialog[open] button[aria-describedby][aria-busy="true"]') !== null;
+    const isGone = saidFailed && !saysFailed() && !mayGo;
+    expect(isGone, `${story}: not sent, and then not said, by no answer to what stands now`).toBe(false);
+    [saidFailed, mayGo] = [saysFailed(), false];
     if (saysFailed()) unsaid = [];
     // Told that it did not go, they know to call; told that it went, they know.
     if (saysFailed() || said().includes(safety.sentBody)) went = null;
@@ -499,8 +555,11 @@ async function run(seed: number): Promise<void> {
   expect(document.querySelector('dialog[open] [aria-busy="true"]'), story).toBeNull();
   expect(unsaid, `${story}: one that did not go was never said`).toEqual([]);
   if (!here()) await steps.in?.();
-  [good, quick, late, slow, stray] = [true, true, false, false, false];
+  [good, dead, quick, late, slow, stray] = [true, false, true, false, false, false];
   await pass(20_000);
+  const standing = heldOf(person.id).open;
+  if (isBack && standing?.safe === false && raisedHere.get(person.id)?.some((key) => standing.holds.includes(key)))
+    expect(said(), `${story}: signed in again, and not shown what ops have open`).toContain(safety.sentBody);
   if (sheet() === null) press("button");
   else window.dispatchEvent(new Event("online"));
   await rest();
@@ -512,7 +571,7 @@ async function run(seed: number): Promise<void> {
   );
   if (said().includes(safety.safeSaid)) expect(api.open?.safe, `${story}: at the end, safe`).toBe(true);
   const reached = new Set(api.all.flatMap(({ holds }) => holds));
-  const isLost = known.some((key) => !reached.has(key));
+  const isLost = !reached.has(known.at(-1) ?? "");
   expect(saysFailed() && !isLost, `${story}: at the end, not sent, and ops had each`).toBe(false);
   act(() => {
     root.render(null);

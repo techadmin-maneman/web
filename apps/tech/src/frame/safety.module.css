@@ -55,7 +55,8 @@
   align-self: start;
 }
 
-.failed {
+.failed,
+.sent {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
@@ -63,9 +64,6 @@
 
 /* Sent: a box ruled in the error's red, when in red and what now in the ink. */
 .sent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
   padding: calc(var(--sp-12) + var(--sp-2));
   border: var(--rule-strong) solid var(--ui-error);
   border-radius: var(--radius-card);
@@ -148,6 +146,11 @@
     position: absolute;
     inset: var(--sp-16) calc(var(--sp-8) + var(--tap)) auto calc(var(--sp-20) + var(--sp-64) + var(--sp-8));
     align-items: center;
+  }
+
+  /* It lies over the head, which a finger drags to close the sheet: with no button in it, the finger reaches that. */
+  .first:not(:has(> button)) {
+    pointer-events: none;
   }
 
   /* As far as a finger's width short of the SOS's column. */

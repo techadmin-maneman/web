@@ -123,13 +123,11 @@ export const packagesCopy = {
     restore: "Sell again",
     delete: "Delete",
     deleteAsk: "Delete this hair patch?",
-    retireAsk: "Retire from today?",
     close: "Close",
   },
   /** The foot of a package's record. */
   foot: {
     retire: "Retire",
-    retireAsk: (name: string) => keptWhole(`Stop selling ${name} from tomorrow? Current clients keep it.`),
     restore: "Sell again",
     delete: "Delete",
     deleteAsk: (name: string) => keptWhole(`Delete ${name}?`),

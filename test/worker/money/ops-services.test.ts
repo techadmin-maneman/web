@@ -341,7 +341,7 @@ describe("retiring a service", () => {
     expect(await serviceNamed("Consultation")).toMatchObject({ retired_date: "2026-09-21", offered: false });
     const { results } = await auditFor("service.retire");
     expect(results.map((entry) => entry.subject_id)).toEqual(["consultation/standard", "consultation/standard"]);
-    expect(JSON.parse(results[0]?.detail ?? "{}")).toEqual({ from: "2026-10-01" });
+    expect(JSON.parse(results[0]?.detail ?? "{}")).toEqual({ from: "2026-10-01", was: null });
   });
 
   it("refuses a day before today: what was offered then was offered", async () => {

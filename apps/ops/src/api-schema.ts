@@ -16216,6 +16216,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -29549,6 +29567,42 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -29676,7 +29730,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The book as it now stands */
+                /** @description The book as it now stands, and what was taken back */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -29684,6 +29738,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             prices: components["schemas"]["Price"][];
+                            undo: components["schemas"]["PriceChange"];
                         };
                     };
                 };
@@ -30644,198 +30699,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/cities/{name}/prices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** A price of the city's own from a day, as the book's are dated, before the book's there */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    name: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CityPriceChange"];
-                };
-            };
-            responses: {
-                /** @description The price set */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            price: components["schemas"]["CityPrice"];
-                        };
-                    };
-                };
-                /** @description invalid_request: fields names what was refused; service_retired: retired by then */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request" | "service_retired";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found: no such city */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/cities/{name}/prices/{item}/{tier}/{valid_from}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** A city's price still to come taken back. The one in force and the spent ones stay */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    name: string;
-                    /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
-                    item: ("consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement") | string;
-                    tier: string;
-                    valid_from: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Taken back */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description invalid_request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "invalid_request";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "access_required" | "not_permitted";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found: the city holds no such price still to come */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/gst-registrations": {
         parameters: {
             query?: never;
@@ -30998,6 +30861,320 @@ export interface paths {
                     };
                 };
                 /** @description not_found: no registration for that state */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cities/{name}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A price of the city's own from a day, as the book's are dated, before the book's there */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CityPriceChange"];
+                };
+            };
+            responses: {
+                /** @description The price set */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            price: components["schemas"]["CityPrice"];
+                        };
+                    };
+                };
+                /** @description invalid_request: fields names what was refused; service_retired: retired by then */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request" | "service_retired";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such city */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cities/{name}/prices/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A city's price still to come taken back, answering what its Undo sends. The one in force and the spent ones stay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
+                        item: ("consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement") | string;
+                        tier: string;
+                        /** Format: date */
+                        valid_from: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Taken back */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            undo: components["schemas"]["CityPriceChange"];
+                        };
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: the city holds no such price still to come */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cities/{name}/prices/{item}/{tier}/{valid_from}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** The same, with no Undo */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                    /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
+                    item: ("consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement") | string;
+                    tier: string;
+                    valid_from: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken back */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: the city holds no such price still to come */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -34000,7 +34177,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sell a retired package again, or take back a retirement still to come */
+        /** Sell a retired package again, or take back a retirement still to come; with undo, as it stood before that retirement */
         post: {
             parameters: {
                 query?: never;
@@ -34010,7 +34187,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every package as it now stands */
                 200: {
@@ -34075,7 +34256,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description service_exists: another service has one of its names, or another package its code (fields names which); in_use: something was sold under it, a client is on it or a hair system is in it, so it is retired instead */
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -34084,7 +34265,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "service_exists" | "in_use";
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -35294,7 +35475,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Offer a retired consumable again */
+        /** Offer a retired consumable again; with undo, as it stood before that retirement */
         post: {
             parameters: {
                 query?: never;
@@ -35304,7 +35485,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every consumable and each service's expected use */
                 200: {
@@ -35315,7 +35500,7 @@ export interface paths {
                         "application/json": components["schemas"]["Consumables"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: undo is not what a removal answers */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -35361,6 +35546,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -37874,7 +38077,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A retired supplier put back */
+        /** A retired supplier put back; with undo, as it stood before that retirement */
         post: {
             parameters: {
                 query?: never;
@@ -37884,7 +38087,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every supplier */
                 200: {
@@ -37895,7 +38102,7 @@ export interface paths {
                         "application/json": components["schemas"]["Suppliers"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: undo is not what a removal answers */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -37941,6 +38148,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -48804,6 +49029,11 @@ export interface components {
                 max_days: number;
                 max_commission: number;
             };
+            undo?: components["schemas"]["TakenOff"];
+        };
+        TakenOff: {
+            from: string;
+            was: string | null;
         };
         ReferralChannelAdd: {
             name: string;
@@ -48823,6 +49053,7 @@ export interface components {
         };
         ReferralChannelPause: {
             paused: boolean;
+            undo?: components["schemas"]["TakenOff"] & unknown;
         };
         Flow: {
             id: string;
@@ -53146,6 +53377,11 @@ export interface components {
             gst_percent: number;
             /** Format: date */
             valid_from: string;
+            /**
+             * Format: date
+             * @description Given by an Undo alone: the day of the price next before it as it was taken back; null for none.
+             */
+            before?: string | null;
         };
         PriceCorrection: {
             /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
@@ -53295,6 +53531,11 @@ export interface components {
                 [key: string]: number;
             };
         };
+        GstRegistrationChange: {
+            state_code: string;
+            gstin: string;
+            books_branch_id: string | null;
+        };
         CityPriceChange: {
             /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
             item: ("consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement") | string;
@@ -53304,11 +53545,11 @@ export interface components {
             gst_percent: number;
             /** Format: date */
             valid_from: string;
-        };
-        GstRegistrationChange: {
-            state_code: string;
-            gstin: string;
-            books_branch_id: string | null;
+            /**
+             * Format: date
+             * @description Given by an Undo alone: the day of the price next before it as it was taken back; null for none.
+             */
+            before?: string | null;
         };
         Zones: {
             zones: string[];
@@ -53593,6 +53834,7 @@ export interface components {
             max_description: number;
             max_amount: number;
             max_gst_percent: number;
+            undo?: components["schemas"]["TakenOff"];
         };
         Package: {
             /** @description The code its services and hair systems name it by; never changed. */
@@ -53677,6 +53919,9 @@ export interface components {
             /** Format: date */
             from: string;
         };
+        PutBack: {
+            undo?: components["schemas"]["TakenOff"];
+        };
         ClientName: {
             /** @description Letters, spaces, dots, apostrophes and hyphens, starting with a letter. */
             name: string;
@@ -53751,6 +53996,7 @@ export interface components {
             max_unit_cost: number;
             max_expected: number;
             max_reorder_level: number;
+            undo?: components["schemas"]["TakenOff"];
         };
         Consumable: {
             code: string;
@@ -54583,6 +54829,7 @@ export interface components {
             }[];
             /** @description The GST rates an item may carry, in percent. */
             gst_rates: number[];
+            undo?: components["schemas"]["TakenOff"];
         };
         SupplierFields: {
             name: string;

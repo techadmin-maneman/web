@@ -33,7 +33,7 @@ import { settingsPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
-import { Refused } from "@maneman/ui/Refusal";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi, type CareMember } from "./care-api.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -132,8 +132,11 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
 function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChanged: () => void }) {
   const { busy, failure, send } = useSend(props.onChanged);
   const pressed = usePressed(busy);
-  const takeBack = (leave: Leave) =>
-    send(async () => {
+  /** The one last pressed, which a refusal is of. */
+  const [last, setLast] = useState<Leave | null>(null);
+  const takeBack = (leave: Leave) => {
+    setLast(leave);
+    return send(async () => {
       const gone = sayKept(periodOf(leave), SAID.removed);
       const answer = await careApi.deleteLeave(leave.id);
       const was = answer.ok ? answer.body.leave : undefined;
@@ -142,6 +145,7 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
       if (answer.ok) gone(was ? undoOf(() => careApi.restoreLeave(leave.id, was), careApi.careTeam, isIn) : null);
       return answer;
     });
+  };
   if (props.leave.length === 0) return <>{copy.noLeave}</>;
   return (
     <>
@@ -162,7 +166,13 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
           </li>
         ))}
       </ul>
-      <Refused failed={failure} errors={copy.errors} />
+      {last !== null && (
+        <RefusedPress
+          row={periodOf(last)}
+          said={failure === null ? null : errorText(copy.errors, failure)}
+          again={() => void takeBack(last)}
+        />
+      )}
     </>
   );
 }

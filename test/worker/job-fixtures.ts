@@ -33,7 +33,7 @@ export interface Working {
   /** A removal from the technician's phone, made with signal. */
   readonly remove: (path: string) => Promise<Response>;
   /** A write from the console. */
-  readonly opsPost: (path: string, body?: unknown, method?: "PATCH" | "DELETE") => Promise<Response>;
+  readonly opsPost: (path: string, body?: unknown, method?: "POST" | "PATCH" | "DELETE") => Promise<Response>;
   /** A read from the console. */
   readonly opsGet: (path: string) => Promise<Response>;
   /** Checks in, starts, and sends the steps before the one named; a one visit's piece follows the before photos. */
@@ -133,8 +133,13 @@ export async function working(
       path,
       {
         method,
-        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        // As the console sends one: a call with no body names no type for it.
+        ...(body === undefined
+          ? { headers: { Origin: "https://maneman.test" } }
+          : {
+              headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }),
       },
       bindings,
     );

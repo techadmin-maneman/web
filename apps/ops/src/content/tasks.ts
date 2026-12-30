@@ -91,8 +91,6 @@ export const tasks = {
     return alerts === 0 ? open : `${open} · ${quantity(alerts)} ${alerts === 1 ? "alert" : "alerts"}`;
   },
   overdue: (count: number) => keptWhole(`${quantity(count)} overdue`),
-  /** The head's count as a screen reader names it, with what it does. */
-  overdueJump: (count: number) => keptWhole(`${quantity(count)} overdue, go to the first`),
   /** Each department's section, named as the navigation names it. */
   departments: DEPARTMENT_NAMES,
   /** The bar over the board: all, a person's own, nobody's or overdue; one kind; or whom a task is about. */

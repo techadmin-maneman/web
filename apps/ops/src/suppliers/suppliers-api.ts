@@ -2,7 +2,7 @@
 // the console's client's (../api.ts), one function a route, so a call is found, and changed, in one place.
 
 import type { Sent, Success } from "@maneman/web-kit/api";
-import { client } from "../api.ts";
+import { client, type TakenOff } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
 export type Suppliers = Success<paths["/api/suppliers"]["get"]>;
@@ -20,5 +20,7 @@ export const suppliersApi = {
   setSupplierItem: (id: string, body: SupplierItem) => client.post("/api/suppliers/{id}/items", { path: { id }, body }),
   suppliers: () => client.get("/api/suppliers"),
   retireSupplier: (id: string) => client.post("/api/suppliers/{id}/retire", { path: { id } }),
-  restoreSupplier: (id: string) => client.post("/api/suppliers/{id}/restore", { path: { id } }),
+  /** With `undo`, that retirement alone is taken off. */
+  restoreSupplier: (id: string, undo?: TakenOff) =>
+    client.post("/api/suppliers/{id}/restore", { path: { id }, body: { undo } }),
 };

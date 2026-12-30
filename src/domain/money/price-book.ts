@@ -24,7 +24,8 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { firstPriceDay } from "../../policy/prices.ts";
 import { ADD_ON_VISITS, type AddOnItem, type AddOnVisit } from "../../policy/add-ons.ts";
 import { isOffered } from "../../policy/services.ts";
-import { auditStatementWhen, type AuditActor, type AuditEntry } from "../platform/audit.ts";
+import { auditStatementWhen, type AuditActor, type AuditEntry, opsEntry } from "../platform/audit.ts";
+import { type PutBack, putBackAsTaken } from "../platform/put-back.ts";
 import { serviceOf } from "../booking/services.ts";
 import { amountOf, priceFrom, priceInForce, type Price } from "./price-lookup.ts";
 
@@ -251,7 +252,7 @@ interface PriceWrite {
 }
 
 /** A row's figures; `amount` is empty on a row set before prices were set with their GST. */
-interface HeldPrice {
+export interface HeldPrice {
   readonly amount_ex_gst: number;
   readonly gst_percent: number;
   readonly amount: number | null;
@@ -368,16 +369,94 @@ export async function setting(
  * Takes back a price still to come, with its audit entry in the same batch.
  * Only a row that applies after today can go: the one in force and every spent
  * one may already stand on an invoice, and a hold keeps the figure it was
- * quoted in any case.
+ * quoted in any case. What it took is answered, for its Undo.
  */
 export async function withdrawPrice(
   db: D1Database,
   input: PriceWrite & { readonly row: PriceRowKey & { readonly holds?: Figures | undefined } },
-): Promise<"withdrawn" | "not_found" | "not_to_come"> {
+): Promise<PriceTaken | "not_found" | "not_to_come"> {
   const held = await toTakeBack(db, input.row, indiaDate(input.now));
   if (typeof held === "string") return held;
-  const [gone] = await db.batch(takingBack(db, input.row, held, input));
-  return gone?.meta.changes === 1 ? "withdrawn" : "not_found";
+  const { item, tier, valid_from } = input.row;
+  const [gone, , next] = await db.batch<{ before: string | null }>([
+    ...takingBack(db, input.row, held, input),
+    dayBefore(db, "price_book", [item, tier], valid_from),
+  ]);
+  if (gone?.meta.changes !== 1) return "not_found";
+  const before = next?.results[0]?.before ?? null;
+  return { item, tier, valid_from, amount: amountOf(held), gst_percent: held.gst_percent, before };
+}
+
+/** A price still to come as it was taken back, with the day of the price next before it, which goes on in its place. */
+export type PriceTaken = PriceChange & { readonly before: string | null };
+
+/** What names a price's days in each table of them. */
+const DAYS_OF = {
+  price_book: "item = ?1 AND tier = ?2",
+  city_prices: "item = ?1 AND tier = ?2 AND city = ?3",
+} as const;
+
+/** The day of the price next before one of the day given; `of` is what names its days. */
+export const dayBefore = (db: D1Database, table: keyof typeof DAYS_OF, of: readonly string[], day: string) =>
+  db
+    .prepare(
+      `SELECT MAX(valid_from) AS before FROM ${table} WHERE ${DAYS_OF[table]} AND valid_from < ?${String(of.length + 1)}`,
+    )
+    .bind(...of, day);
+
+/**
+ * A price taken back, set again as it was: while its day is still to come and holds none, and the price next before it
+ * is still that of the same day, as a day set between since would end where this one begins.
+ */
+export function putBackPrice(
+  db: D1Database,
+  back: { readonly city: string | null; readonly price: PriceTaken; readonly entry: AuditEntry; readonly now: Date },
+): Promise<PutBack> {
+  const { city, price, entry, now } = back;
+  const table = city === null ? "price_book" : "city_prices";
+  const exact = [price.valid_from, exGst(price.amount, price.gst_percent), price.gst_percent, price.amount];
+  // Always bound, so each table's statement counts its figures from the same place.
+  const binds = [price.item, price.tier, city, ...exact];
+  const which = `${DAYS_OF[table]} AND ?3 IS ?3`;
+  return putBackAsTaken(db, {
+    update: db
+      .prepare(
+        `INSERT INTO ${table} (item, tier, ${city === null ? "" : "city, "}valid_from, amount_ex_gst, gst_percent, amount_paise)
+         SELECT ?1, ?2, ${city === null ? "" : "?3, "}?4, ?5, ?6, ?7
+          WHERE ?4 > ?8 AND (SELECT MAX(valid_from) FROM ${table} WHERE ${which} AND valid_from < ?4) IS ?9
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(...binds, indiaDate(now), price.before),
+    stands: db
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM ${table} WHERE ${which} AND valid_from = ?4 AND amount_ex_gst = ?5
+           AND gst_percent = ?6 AND amount_paise = ?7) AS same`,
+      )
+      .bind(...binds),
+    entry,
+    now,
+  });
+}
+
+/** A price of the book taken back, set again by its Undo. */
+export async function undoPriceWithdrawal(
+  db: D1Database,
+  input: PriceWrite & { readonly price: PriceTaken },
+): Promise<PutBack> {
+  const { price, now } = input;
+  const was = await priceOf(db, price.item, { on: indiaDate(now), tier: price.tier });
+  const entry = opsEntry(
+    input,
+    "price.set",
+    { kind: "price", id: `${price.item}/${price.tier}` },
+    {
+      from: was?.amount ?? null,
+      to: price.amount,
+      gst_percent: price.gst_percent,
+      valid_from: price.valid_from,
+    },
+  );
+  return putBackPrice(db, { city: null, price, entry, now });
 }
 
 /**

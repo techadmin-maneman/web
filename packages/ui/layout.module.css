@@ -26,6 +26,7 @@
   /* Each part the row's height, so their edges meet in one line. */
   .splitWide,
   .splitEven,
+  .splitDesk,
   .splitPair {
     align-items: stretch;
   }
@@ -57,6 +58,10 @@
     .splitWide:has(> :nth-child(2)) {
       grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
       gap: var(--sp-24);
+    }
+
+    .splitDesk:has(> :nth-child(2)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

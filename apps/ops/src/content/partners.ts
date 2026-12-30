@@ -56,9 +56,6 @@ export const partners = {
   pausing: {
     open: "Pause",
     label: (name: string) => keptWhole(`Pause ${name}`),
-    warning: (name: string) => keptWhole(`Pause ${name}? Their link stops working.`),
-    confirm: "Pause",
-    sending: "Pausing…",
   },
   resume: "Resume",
   resumeLabel: (name: string) => keptWhole(`Resume ${name}`),
