@@ -32,7 +32,7 @@ import { wayTo } from "../lib/navigate.ts";
 import { apiDate, todayInIndia } from "../lib/when.ts";
 import { daysFromTo } from "../lib/written.ts";
 import { redirect } from "../route.ts";
-import { useSession } from "../session.ts";
+import { useNoNetwork } from "../session.ts";
 import { keptDay, keptDaySettled } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
 import { driveBlock } from "./drive-block.tsx";
@@ -190,10 +190,10 @@ function daySub(day: Day, jobs: number): string {
   return day.settled ? copy.jobs(jobs) : copy.jobsSoFar(jobs);
 }
 
-/** A day that would not load; with signal, Try again too. */
+/** A day that would not load; with a network, Try again too. */
 function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry: () => void }) {
-  const { offline } = useSession();
-  if (offline) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
+  const noNetwork = useNoNetwork();
+  if (noNetwork) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
   return (
     <div className={typeLook("secondary", styles.daySub)} role="alert">
       <p className={styles.dayFailed}>{copy.dayFailed}</p>
