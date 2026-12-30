@@ -69,7 +69,10 @@ it("draws none from before the last press or the one drawn, in any order", () =>
         answered(read, at);
       },
       copy: (at) => {
-        if (kept.length > 0) answered(pick(kept), at);
+        if (kept.length === 0) return;
+        const read = pick(kept);
+        // By the name it was kept under, as a copy says nothing else of when.
+        answered({ ...read, asked: reads.readOf({ cached: true, read: reads.nameOf(read.asked) }, 0) }, at);
       },
       choose: () => {
         letGo ??= reads.hold();

@@ -9,8 +9,8 @@ export const TAKE_OVER = "mm-take-over";
 /** Marks an answer served from a kept copy, so the app knows it is working offline (each app's api.ts reads it). */
 const SERVED_FROM = "Mm-Served-From";
 
-/** When a kept copy was asked for, by the phone's clock, so the app never draws it over a newer one. */
-const ASKED_AT = "Mm-Asked-At";
+/** Which read of the app's brought an answer: sent with the read, and kept on the copy, as no clock can order the two. */
+const READ = "Mm-Read";
 
 function withHeader(response: Response, name: string, value: string): Response {
   const headers = new Headers(response.headers);
@@ -21,15 +21,9 @@ function withHeader(response: Response, name: string, value: string): Response {
 /** `kept`, marked as served from the cache. */
 export const marked = (kept: Response): Response => withHeader(kept, SERVED_FROM, "cache");
 
-/** `response` as it is kept, with when it was asked for. */
-export const stamped = (response: Response, askedAt: number): Response =>
-  withHeader(response, ASKED_AT, String(askedAt));
-
-/** When a kept copy was asked for: 0 where it does not say, or names a time to come, from a clock put back since. */
-export function askedAtOf(kept: Response): number {
-  const at = Number(kept.headers.get(ASKED_AT) ?? 0);
-  return at > Date.now() ? 0 : at;
-}
+/** `response` as it is kept, with which read of the app's brought it. */
+export const stamped = (response: Response, request: Request): Response =>
+  withHeader(response, READ, request.headers.get(READ) ?? "");
 
 /**
  * Installs the build's `files` as the shell named `prefix` and `version`, drops older shells once it is active, and

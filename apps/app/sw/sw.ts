@@ -6,7 +6,7 @@
 // (./requests.ts). The build writes in MM_PRECACHE and MM_VERSION
 // (packages/web-kit/pwa.ts).
 
-import { askedAtOf, marked, serveTheShell, stamped } from "../../../packages/web-kit/sw-shell.ts";
+import { marked, serveTheShell, stamped } from "../../../packages/web-kit/sw-shell.ts";
 import { listenForAlerts } from "./alerts.ts";
 import { answerFor, HOME_PATH } from "./requests.ts";
 
@@ -40,32 +40,36 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete(HOME));
 });
 
-/** Keeps `response` with when it was asked for, unless the copy kept was asked for later. */
-async function keep(response: Response, askedAt: number): Promise<void> {
-  const cache = await caches.open(HOME);
-  const kept = await cache.match(HOME_PATH);
-  if (kept === undefined || askedAtOf(kept) <= askedAt) await cache.put(HOME_PATH, stamped(response, askedAt));
-}
-
+/** How many times Home was asked for, and which of them is kept. A worker stopped since had no read still out. */
+let [asks, kept] = [0, 0];
 /** The copies being kept, one after the other, so two answers at once end on the one asked for later. */
 let keeping: Promise<void> = Promise.resolve();
 
+/** Keeps the answer to the read numbered `number`, unless the copy kept was asked for later. */
+async function keep(response: Response, number: number): Promise<void> {
+  if (number < kept) return;
+  const cache = await caches.open(HOME);
+  await cache.put(HOME_PATH, response);
+  kept = number;
+}
+
 /** Home from the network, and kept whenever it comes, even after the kept copy has been shown in its place. */
 async function fetchHome(request: Request): Promise<Response> {
-  const askedAt = Date.now();
+  asks += 1;
+  const number = asks;
   const response = await fetch(request);
   if (response.status === 200) {
-    const copy = response.clone();
-    const kept = keeping.then(() => keep(copy, askedAt));
-    keeping = kept.catch(noop);
-    await kept;
+    const copy = stamped(response.clone(), request);
+    // A phone with no room to keep it still shows it.
+    keeping = keeping.then(() => keep(copy, number)).catch(noop);
+    await keeping;
   }
   return response;
 }
 
 async function keptHome(): Promise<Response | null> {
-  const kept = await caches.match(HOME_PATH, { cacheName: HOME });
-  return kept === undefined ? null : marked(kept);
+  const copy = await caches.match(HOME_PATH, { cacheName: HOME });
+  return copy === undefined ? null : marked(copy);
 }
 
 const patience = () =>

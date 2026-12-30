@@ -1,11 +1,15 @@
 // Which answer to a read of Home is drawn (App.tsx). An answer can come late, or be the copy the phone kept
 // (apps/app/sw/sw.ts), so each is judged by when it was asked for, never by when it came: none is drawn over one asked
-// for later, nor over what a press since has changed. Times are the phone's clock, which the service worker keeps on
-// its copy too.
+// for later, nor over what a press since has changed. Reads are counted, never timed, as a phone's clock can be put
+// forward or back between two of them. Each goes with a name, which the service worker keeps on its copy of the answer.
 
 export interface HomeReads {
-  /** A read about to be asked for: its time, later than any before it here. */
+  /** A read about to be asked for: its number, above any before it here. */
   readonly ask: () => number;
+  /** The name that read goes with. */
+  readonly nameOf: (asked: number) => string;
+  /** Which read the answer to `asked` is of: for a copy its own, or 0, before them all, where this session never asked. */
+  readonly readOf: (answer: { readonly cached: boolean; readonly read?: string }, asked: number) => number;
   /** A press was answered, and Home is read again at `asked`: nothing asked for before it is drawn from now on. */
   readonly pressed: (asked: number) => void;
   /** The first Home of a session, drawn whatever its age: there is nothing else to show. */
@@ -19,15 +23,22 @@ export interface HomeReads {
 }
 
 export function homeReads(): HomeReads {
+  const session = crypto.randomUUID();
   let last = 0;
   let bar = 0;
   let held = 0;
-  /** When the Home drawn was asked for; null until there is one. */
+  /** The read the Home drawn is of; null until there is one. */
   let drawn: number | null = null;
   return {
     ask: () => {
-      last = Math.max(Date.now(), last + 1);
+      last += 1;
       return last;
+    },
+    nameOf: (asked) => `${session} ${String(asked)}`,
+    readOf: ({ cached, read }, asked) => {
+      if (!cached) return asked;
+      const [from, number] = (read ?? "").split(" ");
+      return from === session ? Number(number) : 0;
     },
     pressed: (asked) => {
       bar = asked;

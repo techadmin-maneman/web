@@ -153,7 +153,7 @@ describe("the API’s clock", () => {
     answering(() =>
       json(200, {}, { Date: new Date(apiTime - 3 * 86_400_000).toUTCString(), "Mm-Served-From": "cache" }),
     );
-    await api.me();
+    await api.me("a read");
     expect(apiNow()).toBe(apiTime);
   });
 });

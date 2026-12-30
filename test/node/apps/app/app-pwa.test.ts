@@ -117,7 +117,7 @@ describe("the service worker’s files", () => {
     // The offline mark is set by the shell both workers share, and read by the client both apps share.
     const worker = readFileSync("apps/app/sw/sw.ts", "utf8") + readFileSync("packages/web-kit/sw-shell.ts", "utf8");
     const app = readFileSync("apps/app/src/api.ts", "utf8") + readFileSync("packages/web-kit/api.ts", "utf8");
-    for (const name of ['"mm-app-home"', '"Mm-Served-From"', '"Mm-Asked-At"']) {
+    for (const name of ['"mm-app-home"', '"Mm-Served-From"', '"Mm-Read"']) {
       expect(worker).toContain(name);
       expect(app).toContain(name);
     }

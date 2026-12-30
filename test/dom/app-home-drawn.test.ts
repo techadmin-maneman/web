@@ -11,13 +11,16 @@ import { contractChecked } from "./contract-fetch.ts";
 
 const seen = vi.hoisted(() => ({
   session: null as ReturnType<typeof useSession> | null,
-  drawn: [] as string[],
+  /** Each Home drawn, as it took the last one's place. */
+  drawn: [] as { name: string; key: string | null }[],
   keys: [] as (string | null)[],
 }));
 vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
   HomeScreen: () => {
     seen.session = useSession();
-    return createElement("h1", null, seen.session.me.name);
+    const { name, person_key: key } = seen.session.me;
+    if (seen.drawn.at(-1)?.name !== name) seen.drawn.push({ name, key });
+    return createElement("h1", null, name);
   },
 }));
 vi.mock("../../apps/app/src/login/Login.tsx", () => ({
@@ -44,6 +47,9 @@ let writeTakes: number;
 /** What a write answers: taken, refused, or taken with its answer lost. */
 let write: "taken" | "refused" | "lost";
 let workers = 0;
+/** Reads of Home still on their way to the worker: a browser stops none that waits on one. */
+let out = 0;
+let worker: Listener;
 let homesKept: Map<string, Response>;
 let root: Root;
 
@@ -74,7 +80,9 @@ async function readHome(): Promise<Response> {
   const body = me();
   const takes = readsTake.length > 1 ? readsTake.shift() : readsTake[0];
   if (takes === null || takes === undefined) throw new TypeError("no network");
+  out += 1;
   await after(takes);
+  out -= 1;
   return Response.json(body);
 }
 
@@ -100,10 +108,9 @@ type Listener = (event: {
   waitUntil: () => void;
 }) => void;
 
-/** The worker, in charge of the page, over a cache of its own. */
+/** The worker, in charge of the page, over what the phone keeps: started anew, it remembers nothing else. */
 async function startWorker(): Promise<Listener> {
   let answers: Listener | undefined;
-  homesKept = new Map();
   const cache = {
     match: (path: string) => Promise.resolve(homesKept.get(path)?.clone()),
     put: (path: string, kept: Response) => Promise.resolve(void homesKept.set(path, kept)),
@@ -116,13 +123,13 @@ async function startWorker(): Promise<Listener> {
   vi.stubGlobal("MM_PRECACHE", []);
   vi.stubGlobal("MM_VERSION", "test");
   const real = window.self;
-  const worker = {
+  const scope = {
     location: { origin: ORIGIN },
     addEventListener: (name: string, listener: Listener) => {
       if (name === "fetch") answers = listener;
     },
   };
-  vi.stubGlobal("self", worker);
+  vi.stubGlobal("self", scope);
   // Named in a variable, as the worker is typed as a worker's code and the page's is not; and each time anew.
   workers += 1;
   const at = `../../apps/app/sw/sw.ts?${String(workers)}`;
@@ -167,12 +174,13 @@ beforeEach(async () => {
   readsTake = [100];
   writeTakes = 100;
   write = "taken";
-  Object.assign(seen, { session: null, keys: [] });
-  const worker = await startWorker();
+  Object.assign(seen, { session: null, keys: [], drawn: [] });
+  homesKept = new Map();
+  worker = await startWorker();
   // The page asks by an address, and the worker passes on the request it was given, read by its address here.
-  const requestOf = (path: string) => {
+  const requestOf = (path: string, { headers }: RequestInit) => {
     const url = `${ORIGIN}${path}`;
-    return Object.assign(new Request(url), { toString: () => url });
+    return Object.assign(new Request(url, headers === undefined ? {} : { headers }), { toString: () => url });
   };
   vi.stubGlobal(
     "fetch",
@@ -181,7 +189,7 @@ beforeEach(async () => {
       if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
       return new Promise<Response>((resolve, reject) => {
         worker({
-          request: requestOf(asked),
+          request: requestOf(asked, init),
           respondWith: (answer) => void answer.then(resolve, reject),
           waitUntil: () => undefined,
         });
@@ -359,6 +367,143 @@ it("comes back from a Home kept by a clock that ran fast, opened on a slow netwo
   await pass(1_000);
   expect([shown(), session().offline]).toEqual(["Moved", false]);
 });
+
+const DAY = 24 * 60 * 60_000;
+const jump = (ms: number) => vi.setSystemTime(Date.now() + ms);
+const PUT_RIGHT = [
+  { was: "ahead", by: -2 * DAY },
+  { was: "behind", by: 2 * DAY },
+];
+
+it.each(PUT_RIGHT)(
+  "keeps “off” and a press on a slow network, the clock $was and put right in the open app",
+  async ({ by }) => {
+    await open();
+    void choose(false);
+    await pass(500);
+    expect([shown(), seen.keys.at(-1)]).toEqual(["Home+", null]);
+    jump(by);
+    readsTake = [5_000];
+    void press();
+    await pass(3_200);
+    expect([shown(), session().offline]).toEqual(["Home+", true]);
+    // The press’s own answer is on the phone by now, and the next try is given it.
+    await pass(3_500);
+    expect(shown()).toBe("Home++");
+    readsTake = [null];
+    session().follow();
+    await pass(500);
+    expect([shown(), session().offline]).toEqual(["Home++", true]);
+    readsTake = [100];
+    session().follow();
+    await pass(500);
+    expect([shown(), session().offline]).toEqual(["Home++", false]);
+    expect(seen.keys).toEqual([KEY, null]);
+  },
+);
+
+it.each(PUT_RIGHT)("opens on “off” with no signal, the clock $was and put right while closed", async ({ by }) => {
+  await open();
+  void choose(false);
+  await pass(500);
+  closeApp();
+  jump(by);
+  worker = await startWorker();
+  readsTake = [null];
+  await open("Home+");
+  expect([session().offline, seen.keys.at(-1)]).toEqual([true, null]);
+  held.word = "Since";
+  readsTake = [100];
+  session().follow();
+  await pass(500);
+  expect([shown(), session().offline]).toEqual(["Since", false]);
+  closeApp();
+  readsTake = [null];
+  await open("Since");
+});
+
+const randomOf = (seed: number) => () => {
+  seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+  return seed / 2_147_483_648;
+};
+
+/** Forty things that happen to an open app, in an order of the seed's, then a network that answers. */
+async function live(seed: number): Promise<void> {
+  const random = randomOf(seed);
+  const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)] as T;
+  /** How many writes the page has the answer to: no Home from before one takes the place of the Home drawn. */
+  let known = 0;
+  let isOut = false;
+  const once = async (write_: () => Promise<void>) => {
+    if (isOut) return;
+    isOut = true;
+    const at = held.word.length + 1;
+    await write_();
+    known = at;
+    isOut = false;
+  };
+  const steps: Readonly<Record<string, () => unknown>> = {
+    timer: () => {
+      session().follow();
+    },
+    press: () => void once(press),
+    off: () => void once(() => choose(false)),
+    on: () => void once(() => choose(true)),
+    clock: () => jump(pick([-2 * DAY, -7_200_000, -60_000, 60_000, 7_200_000, 2 * DAY])),
+    network: () => {
+      readsTake = pick([[100], [1_000], [5_000], [5_000, 100], [null]]);
+    },
+    stopped: async () => {
+      if (out === 0) worker = await startWorker();
+    },
+    reopened: async () => {
+      if (isOut) return;
+      closeApp();
+      seen.drawn = [];
+      known = 0;
+      act(() => {
+        root.render(createElement(App, { linked: null as never }));
+      });
+      await pass(3_500);
+    },
+    wait: () => pass(pick([200, 1_000, 4_000])),
+  };
+  const names: string[] = [];
+  const checked = () => {
+    const at = `seed ${String(seed)}: ${names.join(" ")}`;
+    const lengths = seen.drawn.map(({ name }) => name.length);
+    expect(lengths, `${at}: went back`).toEqual(lengths.toSorted((a, b) => a - b));
+    return at;
+  };
+  for (let step = 0; step < 40; step += 1) {
+    const name = pick(Object.keys(steps));
+    names.push(name);
+    const [before, bar] = [seen.drawn.length, known];
+    await steps[name]?.();
+    await pass(pick([0, 100, 500]));
+    checked();
+    if (name === "reopened") continue;
+    const since = seen.drawn.slice(before).map(({ name: drawn }) => drawn.length);
+    expect(Math.min(...since, Infinity), `${checked()}: from before a press`).toBeGreaterThanOrEqual(bar);
+  }
+  readsTake = [100];
+  await pass(6_000);
+  session().follow();
+  await pass(500);
+  expect([shown(), session().offline, session().me.person_key], `${checked()}: then a network`).toEqual([
+    ...[held.word, false],
+    held.measured ? KEY : null,
+  ]);
+}
+
+it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])(
+  "draws what the API holds and never goes back, whatever the clock does: order %i",
+  { timeout: 60_000 },
+  async (seed) => {
+    await open();
+    await live(seed);
+  },
+);
 
 it("never measures again from a Home read before the choice, nor draws one while it is sent", async () => {
   await open();

@@ -7,7 +7,7 @@
 
 import { signInAgain } from "@maneman/web-kit/access";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
-import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
+import { createClient, READ, type Answer as Answered } from "@maneman/web-kit/api";
 import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { heardFromApi } from "@maneman/web-kit/clock";
@@ -148,7 +148,8 @@ export const api = {
   verify: (challengeId: string, code: string) =>
     client.post("/api/auth/verify", { body: { challenge_id: challengeId, code } }),
   logout: () => client.post("/api/auth/logout"),
-  me: () => client.get(HOME_PATH),
+  /** Home, by a read of this name: the copy the phone keeps of its answer carries it. */
+  me: (read: string) => client.get(HOME_PATH, { headers: { [READ]: read } }),
   customOrders: () => client.get("/api/me/custom-orders"),
   heldBookings: () => client.get("/api/me/held-bookings"),
   profile: () => client.get("/api/profile"),

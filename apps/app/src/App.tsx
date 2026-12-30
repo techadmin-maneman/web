@@ -188,11 +188,11 @@ function useHomeReads(setSession: Dispatch<SetStateAction<Session>>) {
       const from = reads.current;
       const asked = from.ask();
       if (pressed) from.pressed(asked);
-      const answer = await api.me();
+      const answer = await api.me(from.nameOf(asked));
       if (!answer.ok || from !== reads.current) return { isFresh: answer.ok && !answer.cached, isTooOld: false };
       // A copy says there is no connection, unless a read asked for later has come fresh since.
       const isCutOff = answer.cached && from.isSince(asked);
-      const isDrawn = from.draws(answer.cached ? (answer.askedAt ?? 0) : asked);
+      const isDrawn = from.draws(from.readOf(answer, asked));
       const isBack = isDrawn && !answer.cached;
       setSession((now) =>
         now.kind === "in"
@@ -243,9 +243,9 @@ export function App({ linked }: { linked: LinkedLogin }) {
     const from = homeReads();
     reads.current = from;
     const asked = from.ask();
-    const answer = await api.me();
+    const answer = await api.me(from.nameOf(asked));
     if (answer.ok) {
-      from.first(answer.cached ? (answer.askedAt ?? 0) : asked);
+      from.first(from.readOf(answer, asked));
       if (!answer.cached) forgetSignedOut();
       setSession({ kind: "in", me: answer.body, offline: answer.cached });
       // The kept Home on a phone that says it is online: a signal too weak to answer in time, so try again.

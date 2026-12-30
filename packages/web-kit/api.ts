@@ -117,8 +117,8 @@ export interface Moved {
 
 /**
  * A call's answer. `cached` is true when the service worker answered from its
- * copy (the header both apps' service workers set), and `askedAt` when that copy was asked for, by the phone's clock,
- * where the worker kept it; `fields` names what an
+ * copy (the header both apps' service workers set), and `read` the name
+ * of the read that brought that copy, where it went with one; `fields` names what an
  * invalid request got wrong, or what changed under a superseded one; `moved`,
  * on a superseded write of a job given to another technician, says to whom;
  * `requestId` is the API's ID for the call, which every line it logged of the
@@ -130,7 +130,7 @@ export type Answer<T, Code extends string = string> =
       readonly status: number;
       readonly body: T;
       readonly cached: boolean;
-      readonly askedAt?: number;
+      readonly read?: string;
     }
   | {
       readonly ok: false;
@@ -193,8 +193,8 @@ export interface ClientOptions {
 /** The header the apps' service workers set on an answer from their copy. */
 const SERVED_FROM = "Mm-Served-From";
 
-/** The header the client app's service worker sets on the copy it keeps: when it was asked for. */
-const ASKED_AT = "Mm-Asked-At";
+/** The header a read can go with to be known by, which the client app's service worker sets on the copy it keeps. */
+export const READ = "Mm-Read";
 
 /** The header mm-api sets on every answer, refusals included. */
 const REQUEST_ID = "X-Request-Id";
@@ -467,12 +467,10 @@ function sharedCalls<A extends { readonly ok: boolean }>(
   };
 }
 
-/** Whether an answer is a service worker's copy, and when that was asked for, where it says. */
-function copyOf({ headers }: Response): { readonly cached: boolean; readonly askedAt?: number } {
-  const askedAt = headers.get(ASKED_AT);
-  // A time to come is from a clock put back since, and says nothing of when.
-  const isKnown = askedAt !== null && Number(askedAt) <= Date.now();
-  return { cached: headers.get(SERVED_FROM) === "cache", ...(isKnown ? { askedAt: Number(askedAt) } : {}) };
+/** Whether an answer is a service worker's copy, and which read brought it, where it says. */
+function copyOf({ headers }: Response): { readonly cached: boolean; readonly read?: string } {
+  const read = headers.get(READ);
+  return { cached: headers.get(SERVED_FROM) === "cache", ...(read === null ? {} : { read }) };
 }
 
 export function createClient<Paths, Code extends string = string>(options: ClientOptions = {}): Client<Paths, Code> {
