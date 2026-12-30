@@ -29,8 +29,9 @@ const copy = clients.credits;
 const reached = {
   ...{ done: 0, "lost, carried out": 0, "lost, never came": 0, "still running": 0, refused: 0, replayed: 0 },
   ...{ "cut off": 0, "stopped before its key was read": 0 },
+  ...{ "a Wi-Fi's page, none lost": 0, "a Wi-Fi's page, one lost": 0 },
 };
-/** What stands before the API reads a write's key, so it says nothing of an earlier press; and an edge's own page. */
+/** What stands before the API reads a write's key, so it says nothing of an earlier press; an edge's page; a Wi-Fi's. */
 const STOPS: readonly (readonly [number, string | null])[] = [
   ...([
     [503, "unavailable"],
@@ -42,6 +43,8 @@ const STOPS: readonly (readonly [number, string | null])[] = [
     [401, null],
     [403, null],
     [502, null],
+    [200, null],
+    [200, null],
   ] as const),
 ];
 
@@ -70,6 +73,7 @@ function world(next: () => number) {
   const sent: Write[] = [];
   const carriedOut: Write[] = [];
   const running = new Set<string>();
+  const lostKeys = new Set<string>();
   let lost = false;
   const refusal = (status: number, code: string) => Response.json({ error: { code, request_id: "r" } }, { status });
   const balance = () => Response.json({ visits: 2, earliest_expiry: "2028-01-03T06:00:00.000Z", from: [] });
@@ -78,14 +82,15 @@ function world(next: () => number) {
     lost = true;
     return Promise.reject(new TypeError("lost"));
   };
-  /** One that stops a write never sent before is a plain refusal, but for a page of the edge's, which may follow it in. */
+  /** One that stops a write with none lost before is a plain refusal, but for a page of the edge's, which may follow it in. */
   const stop = (key: string) => {
     const [status, code] = STOPS[Math.floor(next() * STOPS.length)] ?? [503, "unavailable"];
     reached["stopped before its key was read"] += 1;
-    lost = sent.slice(0, -1).some((each) => each.key === key) || (status > 500 && code === null);
+    lost = lostKeys.has(key) || (status > 500 && code === null);
+    if (status === 200) reached[lost ? "a Wi-Fi's page, one lost" : "a Wi-Fi's page, none lost"] += 1;
     return Promise.resolve(code === null ? spoiltOnItsWay(status) : refusal(status, code));
   };
-  const fake = (_url: string, init: RequestInit): Promise<Response> => {
+  const reply = (init: RequestInit): Promise<Response> => {
     if ((init.method ?? "GET") === "GET") return Promise.resolve(notTheApi());
     const { visits } = JSON.parse(init.body as string) as { visits: number };
     const write = { key: new Headers(init.headers).get("Idempotency-Key") ?? "", visits };
@@ -119,6 +124,11 @@ function world(next: () => number) {
     }
     reached.done += 1;
     return Promise.resolve(balance());
+  };
+  const fake = (_url: string, init: RequestInit) => {
+    const replied = reply(init);
+    if (lost) lostKeys.add(sent.at(-1)?.key ?? "");
+    return replied;
   };
   return { fake, sent, carriedOut, isLost: () => lost };
 }

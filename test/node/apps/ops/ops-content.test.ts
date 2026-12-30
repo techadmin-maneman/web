@@ -3,7 +3,7 @@
 // site's booking page.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { profile } from "../../../../apps/app/src/content.ts";
 import { settings } from "../../../../apps/ops/src/content/settings.ts";
@@ -256,8 +256,32 @@ describe("a visit an add-on differs on", () => {
   });
 });
 
-describe("a note, a price or free visits whose answer was lost", () => {
-  it("is never said to have failed", () => {
+/** Lists of refusals with no words for a write whose answer was lost, so it is said not to have worked. */
+const SAY_IT_FAILED = [
+  ...["call-asks.ts callAsks.errors", "client-notes.ts clientAlerts.errors", "clients.ts clients.package.errors"],
+  ...["current-patch.ts currentPatch.errors", "purchasing.ts purchasing.letterhead.errors"],
+  // Read with the services' own, which have the words (apps/ops/src/prices/own-figures.ts).
+  "settings.ts settings.services.addOns.errors",
+  ...["tasks.ts tasks.leave.errors", "tasks.ts needsAHand.errors"],
+];
+
+/** The lists of refusals among some words, by where they stand: each says what a call that is not allowed is told. */
+function refusalsIn(words: unknown, at: string): [string, object][] {
+  if (typeof words !== "object" || words === null) return [];
+  const inside = Object.entries(words).flatMap(([name, each]) => refusalsIn(each, `${at}.${name}`));
+  return "not_permitted" in words && "offline" in words ? [[at, words], ...inside] : inside;
+}
+
+describe("a write whose answer was lost", () => {
+  it("is never said to have failed, on any page but those named here", async () => {
+    const folder = new URL("../../../../apps/ops/src/content/", import.meta.url);
+    const lists: [string, object][] = [];
+    for (const file of readdirSync(folder)) {
+      const words = (await import(new URL(file, folder).href)) as Record<string, unknown>;
+      lists.push(...Object.entries(words).flatMap(([name, each]) => refusalsIn(each, `${file} ${name}`)));
+    }
+    expect(lists.length).toBeGreaterThan(100);
+    expect(lists.filter(([, errors]) => !("unconfirmed" in errors)).map(([at]) => at)).toEqual(SAY_IT_FAILED);
     for (const errors of [staffNotes.errors, packagesCopy.errors, care.remedy.errors])
       expect(errors).toHaveProperty("unconfirmed", UNCONFIRMED);
   });

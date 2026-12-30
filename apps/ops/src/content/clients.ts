@@ -398,6 +398,7 @@ export const clients = {
           not_permitted: "Your access doesn’t include this. Ask an admin.",
           not_found: "That booking no longer exists.",
           unavailable: "Razorpay couldn’t cancel the link. Try again in a minute.",
+          unconfirmed: UNCONFIRMED,
           offline: "You’re offline. Reconnect and try again.",
           unknown: "That didn’t work. Try again.",
         },
