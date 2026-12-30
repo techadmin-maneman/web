@@ -3,5 +3,6 @@
 export { stageText, VisitCard } from "./VisitCard.tsx";
 export { HeldLines } from "./HeldBookingCard.tsx";
 export { PackageFacts } from "./PackageFacts.tsx";
+export { PayLink } from "./PayLink.tsx";
 export { payAtVisitLine } from "./paid-line.ts";
 export type { Offered as OfferedPackage } from "./HairSystemsScreen.tsx";

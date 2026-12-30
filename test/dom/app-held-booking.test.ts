@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetKept } from "@maneman/ui/useLoad";
+import { states } from "@maneman/ui/words";
 import { HeldBookingCard } from "../../apps/app/src/home/HeldBookingCard.tsx";
 import { errors, home } from "../../apps/app/src/content.ts";
 import { answered } from "./render-hook.ts";
@@ -100,7 +101,7 @@ describe("a booking held on its link, on Home", () => {
     act(() => {
       root.render(createElement(HeldBookingCard, { fitHeld: true, held: true, offline: false }));
     });
-    expect(page.textContent).toBe("");
+    expect(page.textContent).toBe(states.loading);
     await answered();
     const again = page.querySelector("button");
     expect([page.querySelector("p")?.textContent, again?.textContent]).toEqual([copy.failed, errors.retry]);

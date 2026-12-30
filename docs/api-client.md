@@ -12211,6 +12211,17 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
+    "list_parts": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PriceParts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The two parts before the code, which add up to `list_price` with each add-on's own `list_price`; null where that price cannot be split."
+    },
     "add_ons": {
       "type": "array",
       "items": {
@@ -12224,16 +12235,20 @@ Request body:
           },
           "price": {
             "$ref": "#/components/schemas/FitPrice"
+          },
+          "list_price": {
+            "$ref": "#/components/schemas/FitPrice"
           }
         },
         "required": [
           "code",
           "name",
-          "price"
+          "price",
+          "list_price"
         ],
         "additionalProperties": false
       },
-      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md)."
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds, and at its price before the code (docs/decisions/0431-add-ons.md)."
     },
     "code": {
       "anyOf": [
@@ -12252,6 +12267,18 @@ Request body:
         "null"
       ],
       "description": "In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none."
+    },
+    "advance_paid_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The day in India that advance was paid; null for none."
     }
   },
   "required": [
@@ -12266,9 +12293,11 @@ Request body:
     "price",
     "list_price",
     "parts",
+    "list_parts",
     "add_ons",
     "code",
-    "advance"
+    "advance",
+    "advance_paid_on"
   ],
   "additionalProperties": false
 }
