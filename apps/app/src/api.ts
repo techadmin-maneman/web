@@ -195,20 +195,25 @@ async function readHome(): Promise<HomeRead> {
   return { ...answer, isOld: answer.isOld || sessionNow() !== askedIn };
 }
 
-/** The read that finds out whether somebody is in, as the app opens; null on a phone that is signed out. */
-async function findHome(): Promise<HomeRead | null> {
+/**
+ * The read that finds out whether somebody is in, as the app opens; null on a phone that is signed out. `booked`, where
+ * the answer did not come: whether the Home the phone kept shows a visit. The phone's mark is looked at again after the
+ * last wait, so nothing is drawn by what it was before one.
+ */
+async function findHome(): Promise<(HomeRead & { readonly booked: boolean }) | null> {
   for (;;) {
     await first;
     const entry = phoneEntry();
     if (signedOutHere()) return null;
     const answer = await countedHome();
+    const booked = !answer.ok && answer.status !== 401 && (await stillBooked());
     // Another window signed out, or somebody in, meanwhile: the answer is not theirs who are in now.
     if (phoneEntry() !== entry) continue;
     if (answer.ok) {
       sessions += 1;
       [session, foundBy] = [sessions, entry];
     }
-    return answer;
+    return { ...answer, booked };
   }
 }
 
@@ -222,13 +227,19 @@ async function countedHome(): Promise<HomeRead> {
 }
 
 /**
- * The Home the phone kept, if any: the error state can then say the visit is still booked. It is this release's own:
- * the service worker drops the cached Home when a new release takes over (apps/app/sw/sw.ts).
+ * Whether the Home the phone kept, if any, shows a visit, so the error state can say it is still booked. It is this
+ * release's own: the service worker drops the cached Home when a new release takes over (apps/app/sw/sw.ts).
  */
-export async function keptHome(): Promise<Me | null> {
-  if (!("caches" in window)) return null;
-  const kept = await caches.match(HOME_PATH, { cacheName: HOME_CACHE });
-  return kept === undefined ? null : ((await kept.json()) as Me);
+async function stillBooked(): Promise<boolean> {
+  if (!("caches" in window)) return false;
+  try {
+    const kept = await caches.match(HOME_PATH, { cacheName: HOME_CACHE });
+    if (kept === undefined) return false;
+    const home = (await kept.json()) as Me;
+    return home.next_visit !== null || home.consultation !== null;
+  } catch {
+    return false;
+  }
 }
 
 /**
