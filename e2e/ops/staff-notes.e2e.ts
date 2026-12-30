@@ -8,7 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { CLIENT, fails, json, type OpsReply } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { staffNotes } from "../../apps/ops/src/content/client-notes.ts";
-import { SAID } from "../../packages/ui/words.ts";
+import { LEAVING, SAID } from "../../packages/ui/words.ts";
 
 const copy = staffNotes;
 
@@ -68,6 +68,11 @@ test("writes a note on the client, changes it in a drawer and takes it off, each
   await expect(change).toBeFocused();
   await change.click();
   await changing.getByLabel(copy.label, { exact: true }).fill("Prefers early mornings.");
+  // With something typed, Escape asks first, and staying keeps it.
+  await page.keyboard.press("Escape");
+  await expect(changing.getByText(LEAVING.asks.changing)).toBeVisible();
+  await changing.getByRole("button", { name: LEAVING.no }).click();
+  await expect(changing.getByLabel(copy.label, { exact: true })).toHaveValue("Prefers early mornings.");
   await changing.getByRole("button", { name: copy.save }).click();
   await expect(changing).toHaveCount(0);
   await expect(add).toBeFocused();
