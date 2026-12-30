@@ -1,7 +1,7 @@
 /*
  * Today (./TodayScreen.tsx): the head with the date, the count and the sync label, then its cards on the grey
  * (../frame/frame.module.css). The prototype's sizes: the next job's time 34, its name 20, its lines 15; a row's lines
- * 17 and 14.
+ * 17 and 15.
  */
 
 /* The rows' time column: a 4 px mark and the time 12 px beside it, in em, so it grows with a larger text size rather

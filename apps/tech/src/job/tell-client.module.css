@@ -1,5 +1,5 @@
 /* Navigate, Call and Message (./TellClient.tsx), in the new look: three tiles in a row, and the Message sheet with the
-   minutes in a row of five, then the two messages. */
+   minutes, then the two messages. */
 
 .actions {
   display: grid;
@@ -31,7 +31,8 @@
 
 .minutes {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* Five to a row, and fewer where larger text, or Hindi, leaves a pill narrower than its words. */
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 3.5), 1fr));
   gap: var(--sp-8);
 }
 

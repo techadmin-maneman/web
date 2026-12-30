@@ -50,6 +50,8 @@
   }
 
   .visit {
+    --focus-colour: var(--ui-on-strong);
+
     background: var(--ui-strong);
     color: var(--ui-on-strong);
   }

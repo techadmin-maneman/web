@@ -40,6 +40,24 @@ test("opens today and the six days after it, today down the hours with the drive
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("shows a keyboard which visit it is on, and which drive", async ({ page }) => {
+  await fakeTech(page);
+  await page.goto("/");
+  await tab(page, techCopy.tabs.schedule).click();
+  const links = page.getByRole("table", { name: copy.dayView }).getByRole("link");
+  await expect(links.first()).toBeVisible();
+  await page.getByRole("radiogroup", { name: copy.title }).getByRole("radio").first().focus();
+  for (const link of await links.all()) {
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    const [ring, ground] = await link.evaluate((block) => [
+      getComputedStyle(block).outlineColor,
+      getComputedStyle(block.closest("td") ?? block).backgroundColor,
+    ]);
+    expect(ring).not.toBe(ground);
+  }
+});
+
 test("a job closed today keeps its drive, with no time to leave by and no way there", async ({ page }) => {
   const fake = await fakeTech(page);
   // The API's answer from before the job closed still gives when to leave, as one the phone kept would.
