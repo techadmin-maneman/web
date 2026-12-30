@@ -1,17 +1,23 @@
 // One press refused is said at the foot of the window by the name of the thing pressed, with the way to try it again
 // (packages/ui/Refusal.tsx, RefusedPress): here a line of a list (apps/ops/src/settings/ListEditor.tsx), a technician
 // switched on (apps/ops/src/technicians/TechnicianSwitch.tsx) and an answer to a call that waits for one
-// (apps/ops/src/tasks/AskDecision.tsx). Every name is made up.
+// (apps/ops/src/tasks/AskDecision.tsx), a shift gone on (apps/ops/src/care/CareTeam.tsx) and an order closed short
+// (apps/ops/src/purchasing/Receiving.tsx). Every name is made up.
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CareTeamScreen } from "../../apps/ops/src/care/MessagesScreen.tsx";
 import { technicians } from "../../apps/ops/src/content.ts";
 import { callAsks } from "../../apps/ops/src/content/call-asks.ts";
+import { care } from "../../apps/ops/src/content/care.ts";
+import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
+import { ReceiveButtons } from "../../apps/ops/src/purchasing/Receiving.tsx";
 import { ListEditor } from "../../apps/ops/src/settings/ListEditor.tsx";
 import { AskDecision } from "../../apps/ops/src/tasks/AskDecision.tsx";
 import { SwitchOn } from "../../apps/ops/src/technicians/TechnicianSwitch.tsx";
+import { saidNow } from "../../packages/ui/say.ts";
 import { SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -116,6 +122,7 @@ const answering = (path: string, reply: () => Response) => {
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url, init) => {
+      if (url.endsWith("/api/whoami")) return refusal("unavailable", 503);
       if (!url.endsWith(path)) return undefined;
       sent.push(init.body);
       return reply();
@@ -142,4 +149,61 @@ it("an answer to a call refused is said by whose call it is, and the same answer
   await press(SAID.again);
   expect(sent).toEqual([JSON.stringify({ decision: "dont_call" }), JSON.stringify({ decision: "dont_call" })]);
   expect(onDecided).toHaveBeenCalledOnce();
+});
+
+it("a shift not gone on is tried again as it was pressed, whatever the team reads since", async () => {
+  let since: string | null = null;
+  const sent: unknown[] = [];
+  const me = {
+    ...{ email: "ravi@maneman.test", on_team: true, name: "Ravi Sethi", clients: 3, weekly_off: [], leave: [] },
+    ...{ off_today: false, covered_by: null, day_off: false, open_chats: 1, alert_devices: 2 },
+  };
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url, init) => {
+      if (url.endsWith("/api/care-team")) {
+        return Response.json({ team: [{ ...me, on_shift_since: since }], me: me.email });
+      }
+      if (!url.endsWith("/api/care-team/shift")) return refusal("unavailable", 503);
+      sent.push(init.body);
+      // Written, and its answer an error all the same.
+      since = "2026-09-21T03:30:00.000Z";
+      return refusal("internal_error", 500);
+    }),
+  );
+  await draw(createElement(CareTeamScreen));
+  await press(care.team.goOn);
+  expect(messages()).toContain("Ravi Sethi: ");
+
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await answered();
+  expect(button(care.team.goOff)).toBeDefined();
+  await press(SAID.again);
+  expect(sent).toEqual([JSON.stringify({ on: true }), JSON.stringify({ on: true })]);
+});
+
+it("an order not closed short says so each time it is refused, by its number", async () => {
+  const sent = answering("/close", () => refusal("internal_error", 500));
+  const order = { id: "98000000-0000-4000-8000-000000000007", number: 7, state: "part_received" };
+  await draw(
+    createElement(ReceiveButtons, {
+      order,
+      reached: true,
+      onReceive: vi.fn(),
+      onClosed: vi.fn(),
+    } as unknown as Parameters<typeof ReceiveButtons>[0]),
+  );
+  // Read where it is said: one taken down is still on the page as it leaves.
+  const words = () => saidNow()?.words.replaceAll("\u00a0", " ") ?? "";
+  const said = withoutRetry(`${purchasing.number(7)}: ${purchasing.errors.unknown}`, states.retry);
+  await press(purchasing.receive.close);
+  expect(words()).toContain(said);
+  await press(SAID.again);
+  expect(sent).toHaveLength(2);
+  expect(words()).toContain(said);
+  await press(purchasing.receive.close);
+  expect(sent).toHaveLength(3);
+  expect(words()).toContain(said);
 });
