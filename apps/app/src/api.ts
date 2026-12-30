@@ -138,13 +138,6 @@ async function changesHome<A extends { readonly ok: boolean }>(sent: Promise<A>)
   return answer;
 }
 
-/** Only the bell's count is changed, so the Home kept stays until the next is read, and none from before now is drawn. */
-async function readAlerts() {
-  const answer = await client.post("/api/me/alerts/read");
-  if (answer.ok) oldest = asked + 1;
-  return answer;
-}
-
 /** Turned off, the last Home goes at the press, and none is read again until the API has the choice. */
 function measureUsage(measured: boolean) {
   const sent = changesHome(client.patch("/api/me/usage-measurement", { body: { measured } }));
@@ -351,7 +344,7 @@ export const api = {
   packages: () => client.get("/api/packages"),
   /** The alerts under the bell, the last 30 days', newest first; opening them marks them read. */
   alerts: () => client.get("/api/me/alerts"),
-  readAlerts,
+  readAlerts: () => changesHome(client.post("/api/me/alerts/read")),
   /** A look WhatsApp refused, shown once: the app opened Photos for it. */
   lookShown: (id: string) => client.post("/api/photos/try-on/{id}/shown", { path: { id } }),
   /** This phone's push subscription, which the API pushes to when an alert is written. */

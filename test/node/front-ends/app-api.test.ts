@@ -68,6 +68,7 @@ describe("the Home the phone keeps", () => {
     "an address": () => api.saveAddress({} as Parameters<typeof api.saveAddress>[0]),
     "a cancel": () => api.cancel("v", {} as Parameters<typeof api.cancel>[1]),
     "measurement on": () => api.measureUsage(true),
+    "the inbox opened": () => api.readAlerts(),
   };
 
   it.each(Object.keys(CHANGES))(
@@ -88,7 +89,6 @@ describe("the Home the phone keeps", () => {
     ["an order for a booking", () => api.book("h")],
     ["an order for a move", () => api.startMove("v", "h")],
     ["an order for a fit", () => api.payForFit("v")],
-    ["the inbox opened", () => api.readAlerts()],
     ["a phone’s subscription", () => api.pushSubscribe("https://push.test/a")],
   ])("is left by %s, which changes nothing on it", async (_, call) => {
     expect(await emptied(call, 200)).toEqual([0, 0]);

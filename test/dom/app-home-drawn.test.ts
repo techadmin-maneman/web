@@ -540,6 +540,7 @@ const WRITES: readonly { name: string; says: 200 | 204; write: () => unknown }[]
   { name: "hair answers", says: 204, write: () => api.api.answerHairQuestions({} as never) },
   { name: "an address", says: 200, write: () => api.api.saveAddress({} as never) },
   { name: "measurement on", says: 204, write: () => api.api.measureUsage(true) },
+  { name: "the inbox opened", says: 204, write: () => api.api.readAlerts() },
 ];
 
 it.each(WRITES)(
@@ -585,21 +586,6 @@ it("keeps no Home for another press while “off” is on its way", async () => 
   void booked();
   await pass(2_000);
   expect(net.homesKept.size).toBe(0);
-});
-
-it("keeps Home as the inbox is opened, and draws none asked for before that", async () => {
-  await open();
-  net.readsTake = [1_000];
-  net.held.word = "Older";
-  look();
-  await pass(100);
-  void api.api.readAlerts();
-  await pass(2_000);
-  expect(seen.drawn).toEqual(["Home"]);
-  net.homesKept.set("/api/me", Response.json({ kept: true }));
-  void api.api.readAlerts();
-  await pass(500);
-  expect(net.homesKept.size).toBe(1);
 });
 
 // ---- Any order ----------------------------------------------------------------
