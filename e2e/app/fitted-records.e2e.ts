@@ -155,9 +155,17 @@ test.describe("under a finger", () => {
       if (box === null) throw new Error("the compare has no stage");
       return box;
     };
+    // A finger lands on the part of the photo in sight: scrolled, the page may hold its middle under the head.
+    const inSight = async () => {
+      const [photo, frame] = await Promise.all([standing(), page.getByRole("main").boundingBox()]);
+      if (frame === null) throw new Error("the page has no frame");
+      const top = Math.max(photo.y, frame.y);
+      const bottom = Math.min(photo.y + photo.height, frame.y + frame.height);
+      expect(bottom - top, "the photo is in sight").toBeGreaterThan(0);
+      return { x: photo.x + photo.width / 2, y: (top + bottom) / 2 };
+    };
     const drag = async (across: number, down: number) => {
-      const box = await standing();
-      const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const from = await inSight();
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
       for (let step = 1; step <= 10; step += 1) {
         const at = { x: from.x + (across * step) / 10, y: from.y + (down * step) / 10 };
