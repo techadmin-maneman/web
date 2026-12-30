@@ -681,16 +681,19 @@ describe("the client’s custom orders", () => {
     },
   );
 
-  it.each(KINDS)("never sends ops to Razorpay for a $kind by hand that was not taken", async ({ order, open, fill }) => {
-    serve(() => ({ ...BOOK, orders: [order] }), [refusal("unavailable", 503)]);
-    await show();
-    await press(open);
-    fill();
-    await press(copy.pay.review);
-    await press(RECORD);
-    expect(text()).toContain(FAILED);
-    expect(text()).not.toContain(copy.errors.unavailable);
-  });
+  it.each(KINDS)(
+    "never sends ops to Razorpay for a $kind by hand that was not taken",
+    async ({ order, open, fill }) => {
+      serve(() => ({ ...BOOK, orders: [order] }), [refusal("unavailable", 503)]);
+      await show();
+      await press(open);
+      fill();
+      await press(copy.pay.review);
+      await press(RECORD);
+      expect(text()).toContain(FAILED);
+      expect(text()).not.toContain(copy.errors.unavailable);
+    },
+  );
 
   it.each(KINDS)("asks before what is typed of a $kind by hand is lost", async ({ order, open, fill, reference }) => {
     serve(() => ({ ...BOOK, orders: [order] }), []);

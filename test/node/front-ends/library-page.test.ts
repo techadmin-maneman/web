@@ -49,6 +49,7 @@ const DRAWS_NOTHING = [
   "icon-actions",
   "keyboard-kept",
   "lazyScreen",
+  "leave-first",
   "media",
   "motion",
   "page-address",

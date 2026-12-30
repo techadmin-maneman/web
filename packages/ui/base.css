@@ -314,6 +314,7 @@
     --strip-off-text: var(--ui-text-muted);
     /* A day's square: as tall as its width allows, unless the app's look gives its height. */
     --strip-day-height: auto;
+    --strip-day-pad: 0; /* above and beneath its lines */
     /* A day's times (./TimeChoice.tsx): four to a row a row's height, a taken one shaded, unless the app's look sets its
        own. */
     --time-columns: 4;

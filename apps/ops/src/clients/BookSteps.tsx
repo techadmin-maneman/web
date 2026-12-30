@@ -230,7 +230,6 @@ export function WhenAndWho({
             labelledBy="book-day"
             days={stripDays(offered, busy)}
             scrolls={phone}
-            className={phone ? undefined : styles.week}
             chosen={day?.date ?? null}
             onChoose={(date) => {
               onPick({ date, start: undefined, window: undefined });

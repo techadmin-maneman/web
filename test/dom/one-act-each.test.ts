@@ -232,38 +232,41 @@ it("keeps the note begun while a reply was on its way", async () => {
   expect(hook.current().text).toBe("Prefers mornings");
 });
 
-it.each(["taken", "refused"])("holds a note's drawer while its change is on its way, %s with nothing typed lost", async (how) => {
-  const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
-  const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
-  act(() => {
-    root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
-  });
-  await answer("notes", Response.json({ notes }));
-  await press(staffNotes.change);
-  const box = () => document.querySelector<HTMLTextAreaElement>("dialog[open] textarea");
-  expect(page.querySelector("ul textarea")).toBeNull();
-  expect(box()?.value).toBe("Parks at the back");
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), "Parks by the gate");
-    box()?.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  out = [];
-  await press(staffNotes.save);
-  await press(DISMISS.cancel);
-  expect(box()?.value).toBe("Parks by the gate");
-  const changed = [note(ID(3), "Parks by the gate"), notes[1]];
-  await answer("notes", how === "taken" ? Response.json({ notes: changed }, { status: 201 }) : REFUSED());
-  if (how === "taken") {
-    expect(box()).toBeNull();
-    expect(document.querySelector("[data-messages]")?.textContent).toContain("Saved");
-    expect(page.textContent).toContain("Parks by the gate");
-    return;
-  }
-  expect(box()?.value).toBe("Parks by the gate");
-  await press(DISMISS.cancel);
-  expect(document.body.textContent).toContain(LEAVING.asks.changing);
-  expect(box()?.value).toBe("Parks by the gate");
-});
+it.each(["taken", "refused"])(
+  "holds a note's drawer while its change is on its way, %s with nothing typed lost",
+  async (how) => {
+    const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
+    const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
+    act(() => {
+      root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+    });
+    await answer("notes", Response.json({ notes }));
+    await press(staffNotes.change);
+    const box = () => document.querySelector<HTMLTextAreaElement>("dialog[open] textarea");
+    expect(page.querySelector("ul textarea")).toBeNull();
+    expect(box()?.value).toBe("Parks at the back");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), "Parks by the gate");
+      box()?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    out = [];
+    await press(staffNotes.save);
+    await press(DISMISS.cancel);
+    expect(box()?.value).toBe("Parks by the gate");
+    const changed = [note(ID(3), "Parks by the gate"), notes[1]];
+    await answer("notes", how === "taken" ? Response.json({ notes: changed }, { status: 201 }) : REFUSED());
+    if (how === "taken") {
+      expect(box()).toBeNull();
+      expect(document.querySelector("[data-messages]")?.textContent).toContain("Saved");
+      expect(page.textContent).toContain("Parks by the gate");
+      return;
+    }
+    expect(box()?.value).toBe("Parks by the gate");
+    await press(DISMISS.cancel);
+    expect(document.body.textContent).toContain(LEAVING.asks.changing);
+    expect(box()?.value).toBe("Parks by the gate");
+  },
+);
 
 const CLIENT = "22000000-0000-4000-8000-000000000030";
 const messages = () => document.querySelector("[data-messages]")?.textContent ?? "";

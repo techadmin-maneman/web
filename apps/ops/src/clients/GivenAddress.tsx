@@ -160,6 +160,12 @@ interface GivenAddressProps {
   readonly onCancel: () => void;
 }
 
+/** What goes in a box that is one of those `left` out. */
+function saidUnder(part: AddressPart, left: readonly RequiredPart[]): string | null {
+  const missing = left.find((each) => each === part);
+  return missing === undefined ? null : copy.missing[missing];
+}
+
 /** The address as it is sent: a part left empty is none. */
 const cleaned = (sent: Draft) => ({
   ...sent,
@@ -205,13 +211,8 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
       onSaved(answer.body);
     });
 
-  const saidUnder = (part: AddressPart) => {
-    const left = invalid.find((each) => each === part);
-    return left === undefined ? null : copy.missing[left];
-  };
-
   const field = ({ part, maxLength, required, inputMode }: AddressField) => (
-    <Field key={part} label={LABELS[part]} error={saidUnder(part)}>
+    <Field key={part} label={LABELS[part]} error={saidUnder(part, invalid)}>
       {(control) => (
         <TextInput
           {...control}
@@ -257,7 +258,7 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
           onChoose={(chosen) => {
             setDraft((was) => withPicked(was, chosen));
           }}
-          error={saidUnder("line1")}
+          error={saidUnder("line1", invalid)}
         />
         {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
       </SaidByForm>

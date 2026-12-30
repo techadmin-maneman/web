@@ -30,7 +30,7 @@ import { useNameAsked } from "./BookName.tsx";
 import { AddressFirst, type SavedAddress } from "./BookAddress.tsx";
 import { BookingBody, comesTo, type Prefill, TITLE_ID, unpicked, useAsked } from "./BookingBody.tsx";
 
-const NOTE = typeLook("body", shared.note);
+const READING = <p className={typeLook("body", shared.note)}>{copy.loading}</p>;
 
 /** A replacement's "Replaces MM-ESS-0000061-R.", where the hair system in wear is known; nothing for any other visit. */
 const replacesLine = (choice: Choice, prefill: Prefill): string =>
@@ -204,14 +204,10 @@ function BookingDrawer(props: BookingDrawerProps) {
   const frame = { step, titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), busy, onClose: onDismiss };
 
   if (loaded.state !== "loaded")
-    return (
-      <Frame {...frame}>
-        {loaded.state === "failed" ? <Unreadable onRetry={read.retry} /> : <p className={NOTE}>{copy.loading}</p>}
-      </Frame>
-    );
+    return <Frame {...frame}>{loaded.state === "failed" ? <Unreadable onRetry={read.retry} /> : READING}</Frame>;
 
   const offered = loaded.value;
-  const { address, address_refusal: stopped } = offered;
+  const { address, address_pincode: pincode, address_refusal: stopped } = offered;
   // The time picked was for another address, or another kind: at the next, it may be no time of theirs.
   if (stopped !== null && picked.start !== undefined) setPicked(unpicked);
   const onSaved = (saved: SavedAddress) => {
@@ -225,7 +221,6 @@ function BookingDrawer(props: BookingDrawerProps) {
   };
   // Put right elsewhere meanwhile, the address is no longer why.
   if (turnedAway && !reading.finding && stopped !== "address_required") setTurnedAway(false);
-  const pincode = offered.address_pincode;
   const addressing = { clientId, address, pincode, finding: reading.finding, given, onSaved };
   if (stopped === "address_required")
     return (

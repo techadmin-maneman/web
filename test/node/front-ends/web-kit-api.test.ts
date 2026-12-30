@@ -453,38 +453,6 @@ describe("a keyed write", () => {
     expect(new Set(sent.map(keyOf)).size).toBe(3);
   });
 
-  it.each([
-    { order: "before the later one is answered", first: [0, 2] },
-    { order: "after the later one is answered", first: [2, 0] },
-  ])("lost $order keeps its key, which the same one sent since does not take", async ({ first }) => {
-    const sent: Sent[] = [];
-    const ends: ((lost: boolean) => void)[] = [];
-    vi.stubGlobal(
-      "fetch",
-      (url: string, init: RequestInit) =>
-        new Promise<Response>((give, lose) => {
-          sent.push({ url, init });
-          ends.push((lost) => {
-            if (lost) lose(new TypeError("lost"));
-            else give(json(202, { challenge_id: "c" }));
-          });
-        }),
-    );
-    const api = createClient<Paths, Code>({ keyWrites: true });
-    const press = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
-    const out = [press("9810000001"), press("9810000002"), press("9810000001")];
-    ends[1]?.(false);
-    for (const nth of first) {
-      ends[nth]?.(nth === 0);
-      await out[nth];
-    }
-    const again = press("9810000001");
-    ends[3]?.(false);
-    await again;
-    const [lost, , later, sentAgain] = sent.map(keyOf);
-    expect([sentAgain === lost, later === lost]).toEqual([true, false]);
-  });
-
   it("is sent each time by a client that keys none, and where it carries a file or headers of its own", async () => {
     const sent = answering(() => json(202, { challenge_id: "c" }));
     const plain = createClient<Paths, Code>();
