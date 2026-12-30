@@ -10660,6 +10660,21 @@
    "added": "2026-12-30",
    "ref": "e2e/tech/unsent-sos.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M878",
+   "class": "async",
+   "triggers": [
+    "data",
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a record the API has refused (404) and every copy the device keeps of it: the card, its row in each kept list, the names read from them, a page's own memory; the app closed and opened with no signal, and an older answer kept after the refusal",
+   "source": "PR 83a #1255, rounds 1 and 2: a visit the API refused came back from the phone's copy",
+   "added": "2026-12-30",
+   "ref": "test/dom/tech-refused-visit.test.ts",
+   "automate": "test"
   }
  ]
 }
