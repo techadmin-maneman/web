@@ -2,7 +2,7 @@
 // their own while the visit is read again, the sheet hears that it has changed, and a read that fails takes no card away.
 
 import { act } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { sheetDrawn } from "../../apps/tech/src/lib/sos.ts";
 import type { KeptLoad } from "../../apps/tech/src/lib/useDay.ts";
@@ -115,4 +115,85 @@ describe("a job's page as its visit is read again", () => {
     expect(page.now().sheets.change).toBe("changed");
     page.leave();
   });
+});
+
+/** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
+function numbers(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+const STARTS = [JOB.starts_at, "2030-07-01T07:00:00.000Z", "2030-07-01T09:00:00.000Z"] as const;
+/** What the API may answer, what it makes of any visit, and whether it takes a card's place: a fault at our end does not. */
+const ANSWERS = [
+  ...STARTS.map((starts_at) => ({ loaded: as({ starts_at }), makes: null, isHeard: true })),
+  { loaded: as({ status: "cancelled" }), makes: "changed", isHeard: true },
+  { loaded: as({ progress: { ...NOTHING, outcome: "done" } }), makes: "changed", isHeard: true },
+  { loaded: as({ progress: { ...NOTHING, started_at: AT } }), makes: "begun", isHeard: true },
+  { loaded: as({ progress: { ...NOTHING, checked_in_at: AT } }), makes: "begun", isHeard: true },
+  { loaded: failed(true), makes: "changed", isHeard: true },
+  { loaded: failed(false), makes: null, isHeard: false },
+] as const;
+type Answer = (typeof ANSWERS)[number];
+/** The Safety sheets open, each by what closes it. */
+const safety: (() => void)[] = [];
+afterEach(() => {
+  for (const close of safety.splice(0)) act(close);
+});
+const startOf = ({ loaded }: Answer) => (loaded.state === "loaded" ? loaded.value.starts_at : null);
+
+describe("a job's page in any order of reads and sheets", () => {
+  it.each(Array.from({ length: 60 }, (_, at) => at + 1))(
+    "draws what it had, and says each change once, seed %i",
+    (seed) => {
+      const next = numbers(seed);
+      const page = open();
+      // The model: the last answer heard, what is drawn of it, and what its own sheet has been told and may show.
+      let known: { answer: Answer; isStopped: boolean } = { answer: ANSWERS[0], isStopped: false };
+      let drawn = known;
+      let [isOpen, told, shown] = [false, null as string | null, null as string | null];
+      const safety: (() => void)[] = [];
+      for (let step = 0; step < 40; step += 1) {
+        const chance = next();
+        if (chance < 0.6) {
+          const answer = ANSWERS[Math.floor(next() * ANSWERS.length)] ?? ANSWERS[0];
+          const isStopped = next() < 0.15;
+          // A fault leaves a card where it was; there is none to leave once the visit is not theirs.
+          const isHeard = answer.isHeard || known.answer.loaded.state !== "loaded";
+          known = { answer: isHeard ? answer : known.answer, isStopped };
+          page.hear(answer.loaded, isStopped ? [STOPPED] : []);
+        } else if (chance < 0.8) {
+          // A sheet of the page's own opens on a card alone, and neither opens nor closes beneath a Safety sheet.
+          if (safety.length > 0 || (!isOpen && startOf(drawn.answer) === null)) continue;
+          isOpen = !isOpen;
+          page.sheet(isOpen);
+        } else if (chance < 0.9 || safety.length === 0) act(() => void safety.push(sheetDrawn()));
+        else act(() => safety.pop()?.());
+
+        if (!isOpen) told = null;
+        else if (told !== "changed") {
+          const isMoved = startOf(known.answer) !== startOf(drawn.answer);
+          const isStoppedSince = known.isStopped && !drawn.isStopped;
+          told =
+            isMoved || isStoppedSince || known.answer.makes === "changed" ? "changed" : (known.answer.makes ?? told);
+        }
+        if (safety.length === 0) shown = told;
+        if (safety.length === 0 && !isOpen) drawn = known;
+
+        const now = page.now();
+        expect(now.drawn.loaded, `drawn at step ${String(step)}`).toEqual(drawn.answer.loaded);
+        expect(now.drawn.queued, `queued at step ${String(step)}`).toEqual(drawn.isStopped ? [STOPPED] : []);
+        expect(now.newest.loaded, `newest at step ${String(step)}`).toEqual(known.answer.loaded);
+        expect(now.sheets.change, `told at step ${String(step)}`).toBe(shown);
+        expect(now.isCovered, `covered at step ${String(step)}`).toBe(isOpen || safety.length > 0);
+      }
+      for (const close of safety) act(close);
+      page.leave();
+    },
+  );
 });
