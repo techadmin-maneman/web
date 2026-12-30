@@ -43,6 +43,12 @@ body:has([data-chrome="camera"]) {
   overflow-y: auto;
 }
 
+/* A notch's room, scrolled with the page: padding would count twice in the shared head, whose arrow keeps clear of it. */
+#root::before {
+  flex: 0 0 env(safe-area-inset-top);
+  content: "";
+}
+
 /* Gloved use: nothing responds to a drag or a pinch that is not meant to. */
 button {
   touch-action: manipulation;

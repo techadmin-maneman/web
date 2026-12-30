@@ -145,3 +145,16 @@ test("a page longer than the phone scrolls beneath its head, and never the windo
   const [tall, shown] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
   expect(tall).toBe(shown);
 });
+
+test("under a phone's notch, the arrow stands level with its title and neither is beneath it", async ({ page }) => {
+  const notch = 47;
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: notch, bottom: 34 } });
+  await fakeTech(page);
+  await page.goto("/leave");
+  const title = await heading(page).boundingBox();
+  const arrow = await page.locator("main header button").first().boundingBox();
+  if (title === null || arrow === null) throw new Error("no head");
+  expect(title.y).toBeGreaterThanOrEqual(notch);
+  expect(Math.abs(title.y + title.height / 2 - (arrow.y + arrow.height / 2))).toBeLessThanOrEqual(1);
+});
