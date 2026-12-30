@@ -113,7 +113,7 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
 - **One not updated is looked at too**, against the words its calls go by. Where a file it used can't be found as it was, only its questions are put back, and its words are not looked at until it is updated.
 - **A daily check that could not be finished** logs `call_agents_check_unfinished` with why, and runs again each hour until it is.
 - **One renamed there** is ours no more: it is told of as deleted, left as it is, and another is made. Delete the old one by hand if nobody needs it.
-- **What somebody changed there**, now put back. Where an edit names a host that is not ours, a tool sent our token there: make a new `CALLING_WEBHOOK_TOKEN`. Of a tool or an address, the names of its settings and the host alone are kept:
+- **What somebody changed there**, now put back. Of a tool or an address, the names of its settings and the host alone are kept:
 
   ```sql
   SELECT kind_id, found_at, put_back_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;

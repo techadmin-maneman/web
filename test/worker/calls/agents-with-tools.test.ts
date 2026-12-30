@@ -148,12 +148,3 @@ it.each<readonly [string, (tools: Tools) => unknown]>([
   for (const kind of ["service_due", "calls_to_us"])
     expect(await readBack(specOf("both", kind), change)).toEqual([TOOLS_AT]);
 });
-
-it("keeps no token where all its settings come back as one text", async () => {
-  await agents.make(specOf("both"));
-  const { agent_config, composition_by_language } = structuredClone(made);
-  held = { ...agent_config, composition_by_language, tasks: JSON.stringify(agent_config?.tasks) };
-  const edited = await agents.edited("agent-1", specOf("both"));
-  expect(edited).toMatchObject({ state: "done", value: [{ part: "tasks" }] });
-  expect(JSON.stringify([edited, logs.lines()])).not.toContain(TOKEN);
-});

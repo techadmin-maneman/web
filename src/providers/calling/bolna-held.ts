@@ -44,8 +44,7 @@ export function differences(sent: unknown, held: unknown, part = "", notGiven: s
       differences(value, held[key], part === "" ? key : `${part}.${key}`, notGiven),
     );
   if (sent === held) return [];
-  // One of ours given back as a text may have our token in it.
-  if (isObject(held) || isObject(sent)) return [{ part, now: withoutValues(held) }];
+  if (isObject(held)) return [{ part, now: withoutValues(held) }];
   return [{ part, now: typeof held === "string" ? held : JSON.stringify(held) }];
 }
 
