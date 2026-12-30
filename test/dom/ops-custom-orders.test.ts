@@ -12,11 +12,12 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
-import { DISMISS, review, states, withoutRetry } from "../../packages/ui/words.ts";
+import { askLink, askRefund } from "../../apps/ops/src/content/common.ts";
+import { DISMISS, review } from "../../packages/ui/words.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
-import { inCurrency } from "../../packages/web-kit/money.ts";
+import { inCurrency, rupees } from "../../packages/web-kit/money.ts";
 
 const CLIENT = "11111111-1111-4111-8111-111111111111";
 
@@ -244,6 +245,8 @@ describe("the client’s custom orders", () => {
   it("sends an unpaid order’s link again, or cancels it", async () => {
     await show();
     await press(copy.sendAgain);
+    expect(posted).toEqual([]);
+    await press(askLink(null).yes);
     expect(document.body.textContent).toContain(copy.sent);
     // A cancel is asked once more, as the order's link stops working.
     await press(copy.cancelOrder);
@@ -263,10 +266,10 @@ describe("the client’s custom orders", () => {
     serve(() => BOOK, [() => Response.json(BOOK)]);
     await show();
     await press(copy.sendAgain);
+    expect(posted).toEqual([]);
+    await press(askLink(null).yes);
     expect(document.body.textContent).not.toContain(copy.sent);
-    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
-      withoutRetry(copy.errors.unknown, states.retry),
-    );
+    expect(document.querySelector("dialog [role=alert]")?.textContent).toContain(copy.errors.unknown);
   });
 
   it("says in the cancel's ask that the order has moved on, and gives the focus back from it", async () => {
@@ -343,13 +346,14 @@ describe("the client’s custom orders", () => {
     // Being ordered, it names its purchase order, which opens on Purchasing.
     const order = [...page.querySelectorAll("a")].find((link) => link.textContent === copy.purchaseOrder(3));
     expect(order?.getAttribute("href")).toBe("/purchasing#order-po-3");
-    // Refunding opens a drawer from the row: the reason, then the refund; refused, it stays open and says why.
+    // Refunding opens a drawer from the row: the reason, then the question; refused, it stays and says why.
     await press(copy.refundOpen);
     await press(copy.refund);
-    // Why stands just above the button that was pressed.
-    const answers = button(copy.refund)?.closest("[data-panel-foot]");
-    expect(answers?.previousElementSibling?.textContent).toContain(copy.errors.refund_not_due);
-    await press(copy.refund);
+    expect(posted).toEqual([]);
+    const { yes } = askRefund(rupees(paid.amount), null);
+    await press(yes);
+    expect(document.querySelector("dialog [role=alert]")?.textContent).toContain(copy.errors.refund_not_due);
+    await press(yes);
     expect(posted).toEqual([
       { path: "/api/custom-orders/co-1/refund", body: { reason: "late" } },
       { path: "/api/custom-orders/co-1/refund", body: { reason: "late" } },

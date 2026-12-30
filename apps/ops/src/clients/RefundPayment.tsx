@@ -8,15 +8,17 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
-import { Refusal } from "@maneman/ui/Refusal";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { say } from "@maneman/ui/say";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { dataChanged } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { askRefund } from "../content/common.ts";
+import { useAsk } from "../lib/ask.ts";
+import { ClientName } from "./client-name.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
@@ -62,7 +64,14 @@ const counted = ({ refunds }: Refundable, { seen }: Asked) =>
  * inFull: an advance, which goes back only whole, so its drawer has no amount box. listed: the payment's own row says
  * a refund is on its way, so the line here goes once the list shows it. titleId: the panel's heading.
  */
-export function RefundPayment(props: { entry: Refundable; titleId: string; inFull?: boolean; listed?: boolean }) {
+export function RefundPayment(props: {
+  entry: Refundable;
+  /** Whose payment it is, off their own page. */
+  name?: string | undefined;
+  titleId: string;
+  inFull?: boolean;
+  listed?: boolean;
+}) {
   const { entry, titleId, inFull = false, listed = false } = props;
   const mayRefund = useAccess().mayCall("POST /api/payments/{id}/refund");
   const [open, setOpen] = useState(false);
@@ -98,6 +107,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
         <Drawer title={label} onClose={close}>
           <RefundForm
             entry={entry}
+            name={props.name}
             left={left}
             inFull={inFull}
             onAsked={(sent) => {
@@ -126,6 +136,7 @@ const amountProblem = (amount: number | null, left: number): string =>
 /** Why the payment goes back, and how much of it, in a drawer beside the list, and the refund asked of Razorpay. */
 function RefundForm(props: {
   entry: Refundable;
+  name: string | undefined;
   left: number;
   inFull: boolean;
   onAsked: (sent: Asked) => void;
@@ -134,11 +145,11 @@ function RefundForm(props: {
   const { entry, left } = props;
   const [reason, setReason] = useState("");
   const [amountText, setAmountText] = useState(rupeesTyped(left));
-  const [failed, setFailed] = useState<string | null>(null);
+  const { asking, ask, close } = useAsk();
+  const pageName = useContext(ClientName);
   // Made once, when the drawer opens: a refund pressed again after a lost answer shares it, so it goes back once. What
   // had gone back is kept with it, so a refund sent by someone else since refuses this one.
   const [drawer] = useState(() => ({ key: crypto.randomUUID(), seen: entry.refunds }));
-  const [busy, once] = useOneAtATime();
   const amount = paiseOf(amountText);
   const amountFits = amount !== null && amount > 0 && amount <= left;
   // An empty box asks for itself; a value that cannot go back says why.
@@ -147,21 +158,21 @@ function RefundForm(props: {
     reason: reason.trim() === "" ? "" : null,
     amount: amountFits ? null : (amountWrong ?? ""),
   });
-  const refund = () =>
-    once(async () => {
-      setFailed(null);
-      // All that is left goes back with no amount named, as it always has; a part names its own.
-      const part = amount !== null && amount < left ? { amount } : {};
-      const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part, ...drawer });
-      if (answer.ok) props.onAsked({ amount: answer.body.amount, seen: drawer.seen });
-      else {
-        setFailed(errorText(copy.refundErrors, answer));
-        // Asked for all the same: read again once this drawer closes, so the next one opens on where the refunds stand.
-        dataChanged();
-      }
-    });
+  const refund = async () => {
+    // All that is left goes back with no amount named, as it always has; a part names its own.
+    const part = amount !== null && amount < left ? { amount } : {};
+    const answer = await clientsApi.refundPayment(entry.id, { reason: reason.trim(), ...part, ...drawer });
+    if (answer.ok) {
+      props.onAsked({ amount: answer.body.amount, seen: drawer.seen });
+      return null;
+    }
+    // Asked for all the same: read again once this drawer closes, so the next one opens on where the refunds stand.
+    dataChanged();
+    return errorText(copy.refundErrors, answer);
+  };
+  const question = askRefund(rupees(amountFits ? amount : left), props.name ?? pageName);
   return (
-    <form onSubmit={missing.press(refund)}>
+    <form onSubmit={missing.press(ask)}>
       <div className={form.fields}>
         <Field label={copy.refundReason} className={form.wide} error={missing.at("reason")}>
           {(control) => (
@@ -170,7 +181,6 @@ function RefundForm(props: {
               width="area"
               maxLength={200}
               value={reason}
-              disabled={busy}
               onChange={(event) => {
                 setReason(event.target.value);
               }}
@@ -181,16 +191,15 @@ function RefundForm(props: {
           inFull={props.inFull}
           text={amountText}
           wrong={amountWrong ?? missing.at("amount")}
-          busy={busy}
           onChange={setAmountText}
         />
       </div>
-      {failed !== null && <Refusal className={form.error} said={failed} />}
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
-        <Button type="submit" variant="destructive" busy={busy}>
-          {copy.refundConfirm(rupees(amountFits ? amount : left))}
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
+        <Button type="submit" words variant="secondary" tone="danger">
+          {question.yes}
         </Button>
       </ActionBar>
+      {asking && <ConfirmSheet act="payment.refund" {...question} tone="danger" onYes={refund} onNo={close} />}
     </form>
   );
 }
@@ -200,7 +209,6 @@ function RefundAmount(props: {
   inFull: boolean;
   text: string;
   wrong: string | null;
-  busy: boolean;
   onChange: (text: string) => void;
 }) {
   return props.inFull ? (
@@ -219,7 +227,6 @@ function RefundAmount(props: {
           step="any"
           inputMode="decimal"
           value={props.text}
-          disabled={props.busy}
           onChange={(event) => {
             props.onChange(event.target.value);
           }}

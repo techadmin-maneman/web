@@ -187,7 +187,7 @@ it("a shift not gone on is tried again as it was pressed, whatever the team read
   expect(sent).toEqual([JSON.stringify({ on: true }), JSON.stringify({ on: true })]);
 });
 
-it("an order not closed short says so each time it is refused, by its number", async () => {
+it("an order not closed short says so in its question, each time it is refused", async () => {
   const sent = answering("/close", () => refusal("internal_error", 500));
   const order = { id: "98000000-0000-4000-8000-000000000007", number: 7, state: "part_received" };
   await draw(
@@ -198,17 +198,20 @@ it("an order not closed short says so each time it is refused, by its number", a
       onClosed: vi.fn(),
     } as unknown as Parameters<typeof ReceiveButtons>[0]),
   );
-  // Read where it is said: one taken down is still on the page as it leaves.
-  const words = () => saidNow()?.words.replaceAll("\u00a0", " ") ?? "";
-  const said = withoutRetry(`${purchasing.number(7)}: ${purchasing.errors.unknown}`, states.retry);
   await press(purchasing.receive.close);
-  expect(words()).toContain(said);
-  await press(SAID.again);
-  expect(sent).toHaveLength(2);
-  expect(words()).toContain(said);
-  await press(purchasing.receive.close);
-  expect(sent).toHaveLength(3);
-  expect(words()).toContain(said);
+  const question = document.querySelector("dialog");
+  expect(question?.textContent).toContain(purchasing.receive.askClose(purchasing.number(7)));
+  expect(sent).toHaveLength(0);
+  const yes = [...(question?.querySelectorAll("button") ?? [])].find(
+    (each) => each.textContent === purchasing.receive.close,
+  );
+  for (const times of [1, 2]) {
+    act(() => yes?.click());
+    await answered();
+    expect(sent).toHaveLength(times);
+    expect(question?.isConnected).toBe(true);
+    expect(question?.querySelector("[role=alert]")?.textContent).toContain(purchasing.errors.unknown);
+  }
 });
 
 const SOS = {

@@ -156,6 +156,7 @@ export function PackageFoot(props: {
       )}
       {chosen.deletable && access.mayCall("DELETE /api/packages/{code}") && (
         <DeleteAction
+          act="package.delete"
           beside
           name={chosen.name}
           words={asked(copy.foot.delete, chosen.name, copy.foot.deleteAsk)}

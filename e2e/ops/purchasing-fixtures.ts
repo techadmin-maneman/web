@@ -1,8 +1,9 @@
 // Operations · Purchasing's book of one drafted order, and the page opened on it, as its browser tests share them.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "../support.ts";
 import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { yesTo } from "./question.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 
 export const ORDER = {
@@ -151,4 +152,12 @@ export function sends(page: Page): readonly string[] {
 export async function newOrder(page: Page) {
   await page.getByRole("button", { name: copy.draft.title }).click();
   return page.getByRole("dialog", { name: copy.draft.title });
+}
+
+/** PO-0003 closed short from its button, and answered: the question's own button, which stays where it is refused. */
+export async function closeShort(page: Page, close: Locator): Promise<Locator> {
+  await close.click();
+  const yes = yesTo(page, { title: copy.receive.askClose("PO-0003"), yes: copy.receive.close });
+  await yes.click();
+  return yes;
 }

@@ -14,17 +14,13 @@ const copy = noShows.queue;
 export const keepsNothing = (preview: Loaded<ChargePreview>): boolean =>
   preview.state === "loaded" && preview.value.paid === 0 && !preview.value.credit_kept;
 
-export function ChargeButton(props: {
-  caseId: string;
-  disabled: boolean;
-  onClick: ComponentProps<typeof Button>["onClick"];
-}) {
+export function ChargeButton(props: { caseId: string; onClick: ComponentProps<typeof Button>["onClick"] }) {
   const { caseId } = props;
   const [preview] = useLoad(useCallback(() => paymentsApi.chargePreview(caseId), [caseId]));
   const closes = keepsNothing(preview);
   const words = closes ? copy.closeNoShow : copy.charge;
   return (
-    <Button variant="primary" size="small" disabled={props.disabled} onClick={props.onClick}>
+    <Button variant="primary" size="small" onClick={props.onClick}>
       {words}
     </Button>
   );

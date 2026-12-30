@@ -11,7 +11,8 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { useAsk } from "../lib/ask.ts";
 import { useCallback, useEffect, useId, useState } from "react";
 import { type CloseAsks, type HandClose } from "../api.ts";
 import { clients } from "../content.ts";
@@ -39,11 +40,11 @@ const instantOf = (date: string, time: string): string => new Date(`${date}T${ti
 const ERRORS = { ...copy.errors, started_at: copy.errors.times, ended_at: copy.errors.times };
 const BOXES = ["started_at", "ended_at", "reason", "choice"];
 
-function OutcomeChoice(props: { outcome: Outcome; busy: boolean; onChoose: (outcome: Outcome) => void }) {
-  const { outcome, busy, onChoose } = props;
+function OutcomeChoice(props: { outcome: Outcome; onChoose: (outcome: Outcome) => void }) {
+  const { outcome, onChoose } = props;
   const id = useId();
   return (
-    <ChoiceGroup legend={copy.outcome} disabled={busy}>
+    <ChoiceGroup legend={copy.outcome}>
       {OUTCOMES.map((each) => (
         <Radio
           key={each}
@@ -66,7 +67,6 @@ function WorkTime(props: {
   value: string;
   /** For the end, when the work began. */
   start?: string;
-  busy: boolean;
   onTime: (time: string) => void;
 }) {
   return (
@@ -78,7 +78,6 @@ function WorkTime(props: {
           now
           start={props.start}
           value={props.value}
-          disabled={props.busy}
           onTime={props.onTime}
         />
       )}
@@ -101,12 +100,10 @@ interface ClosingProps {
   visitId: string;
   date: string;
   onClosed: (outcome: Outcome) => void;
-  /** The close begun, and answered. */
-  onSending: (sending: boolean) => void;
 }
 
 /** The close as ops fill it in and send it, its choice asked again where the visit has changed since the panel opened. */
-function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps & { asks: CloseAsks }) {
+function useClosing({ visitId, date, asks, onClosed }: ClosingProps & { asks: CloseAsks }) {
   const [fitAsked, setFitAsked] = useState(asks.fit);
   const [outcome, setOutcome] = useState<Outcome>("done");
   const [choice, setChoice] = useState<ClientChoice | null>(null);
@@ -114,7 +111,7 @@ function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps &
   const [ended, setEnded] = useState("");
   const [reason, setReason] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
+  const question = useAsk();
   // A no-show's times are the technician's check-in and its wait.
   const timed = outcome !== "no_show";
   // Only a visit closed as done settles what was fitted: any other is followed up.
@@ -138,7 +135,6 @@ function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps &
   };
 
   const send = async () => {
-    setFailure(null);
     const answer = await clientsApi.closeVisit(visitId, {
       outcome,
       ...(timed ? { started_at: instantOf(date, started), ended_at: instantOf(date, ended) } : {}),
@@ -146,19 +142,12 @@ function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps &
       reason: reason.trim(),
     });
     if (answer.ok) onClosed(outcome);
-    else if (answer.fields.includes("choice")) await askAgain();
-    else setFailure({ code: answer.code, fields: answer.fields });
+    else if (answer.fields.includes("choice")) {
+      await askAgain();
+      question.close();
+    } else return errorText(ERRORS, answer);
+    return null;
   };
-
-  const close = () =>
-    once(async () => {
-      onSending(true);
-      try {
-        await send();
-      } finally {
-        onSending(false);
-      }
-    });
 
   const choose = (next: ClientChoice) => {
     setChoice(next);
@@ -166,37 +155,30 @@ function useClosing({ visitId, date, asks, onClosed, onSending }: ClosingProps &
   };
   return {
     ...{ outcome, setOutcome, fit, choice, choose, timed, started, setStarted, ended, setEnded, reason, setReason },
-    ...{ failure, missing, busy, close },
+    ...{ failure, missing, question, send },
   };
 }
 
 function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
   const closing = useClosing(props);
-  const { outcome, fit, failure, missing, busy } = closing;
-  const timeOf = (box: string) => ({ error: missing.at(box), busy });
+  const { outcome, fit, failure, missing, question } = closing;
   return (
-    <form onSubmit={missing.press(closing.close)}>
-      <OutcomeChoice outcome={outcome} busy={busy} onChoose={closing.setOutcome} />
+    <form onSubmit={missing.press(question.ask)}>
+      <OutcomeChoice outcome={outcome} onChoose={closing.setOutcome} />
       {fit !== null && (
-        <CloseVisitChoice
-          fit={fit}
-          choice={closing.choice}
-          busy={busy}
-          error={missing.at("choice")}
-          onChoose={closing.choose}
-        />
+        <CloseVisitChoice fit={fit} choice={closing.choice} error={missing.at("choice")} onChoose={closing.choose} />
       )}
       <div className={form.fields}>
         {closing.timed && (
           <>
             <WorkTime
-              {...timeOf("started_at")}
+              error={missing.at("started_at")}
               label={copy.started}
               value={closing.started}
               onTime={closing.setStarted}
             />
             <WorkTime
-              {...timeOf("ended_at")}
+              error={missing.at("ended_at")}
               label={copy.ended}
               start={closing.started}
               value={closing.ended}
@@ -211,7 +193,6 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
               className={shared.reason}
               maxLength={REASON_MAX_CHARS}
               value={closing.reason}
-              disabled={busy}
               onChange={(event) => {
                 closing.setReason(event.target.value);
               }}
@@ -221,10 +202,20 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
       </div>
       <Refused className={shared.error} errors={ERRORS} failed={failure} boxes={BOXES} />
       <ActionBar cancel={<CancelButton />}>
-        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing}>
+        <Button type="submit" variant="primary">
           {copy.confirm}
         </Button>
       </ActionBar>
+      {question.asking && (
+        <ConfirmSheet
+          act="visit.close"
+          title={copy.ask}
+          yes={copy.confirm}
+          sending={copy.closing}
+          onYes={closing.send}
+          onNo={question.close}
+        />
+      )}
     </form>
   );
 }
@@ -278,10 +269,7 @@ function Body(props: ClosingProps) {
   return <Failed className={shared.unread} message={unreadable.said} retry={copy.retry} onRetry={readAgain} />;
 }
 
-/**
- * The panel ops close one visit by hand in. It closes once the visit is, and the message says how; until the answer
- * comes neither the cross nor Escape closes it.
- */
+/** The panel ops close one visit by hand in. It closes once the visit is, and the message says how. */
 export function CloseVisit({
   visitId,
   name,
@@ -294,12 +282,10 @@ export function CloseVisit({
   date: string;
   onClose: (closed: boolean) => void;
 }) {
-  const [sending, setSending] = useState(false);
   return (
     <Drawer
       titleId="close-visit-title"
       title={copy.title(name)}
-      busy={sending}
       onClose={() => {
         onClose(false);
       }}
@@ -311,7 +297,6 @@ export function CloseVisit({
           say({ words: copy.done[outcome] });
           onClose(true);
         }}
-        onSending={setSending}
       />
     </Drawer>
   );

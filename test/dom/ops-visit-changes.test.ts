@@ -10,6 +10,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
 import { CloseVisit } from "../../apps/ops/src/clients/CloseVisit.tsx";
+import { QuestionPlace } from "../../packages/ui/question-place.ts";
+import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { DISMISS } from "../../packages/ui/words.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, twoFrames } from "./render-hook.ts";
 import { timesOffered } from "./pickers.ts";
@@ -37,6 +41,7 @@ interface Sent {
 }
 
 drawMessages();
+openDialogsAsJsdomCan();
 
 let page: HTMLElement;
 let root: Root;
@@ -54,15 +59,6 @@ const HAIR_PATCHES = [
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
-  // jsdom draws a <dialog> but cannot open one as a modal.
-  Reflect.set(HTMLDialogElement.prototype, "showModal", function (this: HTMLDialogElement) {
-    this.setAttribute("open", "");
-  });
-  Reflect.set(HTMLDialogElement.prototype, "close", function (this: HTMLDialogElement) {
-    this.removeAttribute("open");
-  });
-  // jsdom has no scrolling; a refusal is scrolled to.
-  Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   sent = [];
   answers = [];
   closedWith = [];
@@ -103,9 +99,10 @@ async function settle() {
   await answered();
 }
 
+/** A panel in the console, whose questions stand in the drawer already open. */
 async function show(panel: React.ReactElement) {
   act(() => {
-    root.render(panel);
+    root.render(createElement(QuestionPlace, { value: QuestionDrawer }, panel));
   });
   await settle();
 }
@@ -115,7 +112,9 @@ const text = () => document.body.textContent;
 
 function button(name: string): HTMLButtonElement {
   const found = [...document.querySelectorAll("button")].find(
-    (each) => each.textContent.trim() === name || each.getAttribute("aria-label") === name,
+    (each) =>
+      (each.textContent.trim() === name || each.getAttribute("aria-label") === name) &&
+      each.closest("[hidden]") === null,
   );
   if (found === undefined) throw new Error(`No button "${name}" in: ${text()}`);
   return found;
@@ -137,6 +136,10 @@ function fill(label: string, value: string) {
     Reflect.set(prototype, "value", value, control);
     control.dispatchEvent(new Event("input", { bubbles: true }));
   });
+  // The box is left for the next, which writes a time out in full.
+  act(() => {
+    control.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
 }
 
 function tick(label: string) {
@@ -150,6 +153,20 @@ async function press(name: string) {
     button(name).click();
   });
   await settle();
+}
+
+const cancel = clients.visits.cancel;
+const close = clients.visits.handClose;
+
+/** The form's button, which asks, then the question's own, which does it. */
+async function cancelVisit() {
+  await press(cancel.confirm);
+  await press(cancel.yes);
+}
+async function closeVisit() {
+  await press(close.confirm);
+  expect(text()).toContain(close.ask);
+  await press(close.confirm);
 }
 
 /** Escape, as the browser tells a dialog of it. */
@@ -179,13 +196,17 @@ describe("cancelling a client’s visit from the console", () => {
   it("asks for a reason, then cancels free to the client and says what went back", async () => {
     answers.push(() => Response.json(LATE_TERMS));
     await show(cancelPanel());
-    await press("Confirm cancellation");
+    await press(cancel.confirm);
     expect(sent).toHaveLength(1);
     expect(text()).toContain(WAITING_FOR.reason);
 
     fill("Reason", "Client phoned: their father is unwell");
     answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
-    await press("Confirm cancellation");
+    await press(cancel.confirm);
+    expect(text()).toContain(cancel.ask);
+    await press(DISMISS.keep);
+    expect(sent).toHaveLength(1);
+    await cancelVisit();
 
     expect(sent[1]).toEqual({
       path: `/api/visits/${VISIT}/cancel`,
@@ -200,7 +221,8 @@ describe("cancelling a client’s visit from the console", () => {
     await show(cancelPanel());
     fill("Reason", "Client phoned: their father is unwell");
     answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
-    const confirm = button("Confirm cancellation");
+    await press(cancel.confirm);
+    const confirm = button(cancel.yes);
     act(() => {
       confirm.click();
     });
@@ -222,7 +244,7 @@ describe("cancelling a client’s visit from the console", () => {
     expect(plain(text())).toContain("Late terms: Rs. 2,000 kept.");
     fill("Reason", "Cancelled an hour before; no reason given");
     answers.push(() => Response.json({ ...LATE_TERMS, cancelled: true }));
-    await press("Confirm cancellation");
+    await cancelVisit();
 
     expect(sent[1]?.body).toEqual({
       confirm: true,
@@ -263,7 +285,7 @@ describe("cancelling a client’s visit from the console", () => {
     await show(cancelPanel());
 
     expect(text()).toContain("Started, passed or already cancelled.");
-    expect(() => button("Confirm cancellation")).toThrow();
+    expect(() => button(cancel.confirm)).toThrow();
   });
 
   it("reads the terms again when the notice changed while the panel was open", async () => {
@@ -272,8 +294,7 @@ describe("cancelling a client’s visit from the console", () => {
     fill("Reason", "Client phoned");
     answers.push(() => refusal(409, "terms_changed"));
     answers.push(() => Response.json(LATE_TERMS));
-    button("Confirm cancellation").focus();
-    await press("Confirm cancellation");
+    await cancelVisit();
     await settle();
 
     expect(sent.map((each) => each.body.confirm)).toEqual([false, true, false]);
@@ -298,14 +319,14 @@ const closePanel = () =>
 describe("closing a visit by hand from the console", () => {
   it("sends the times on the visit’s own day in India, the outcome and the reason", async () => {
     await show(closePanel());
-    await press("Close visit");
+    await press(close.confirm);
     expect(sent).toEqual([]);
 
     fill("Started", "09:20");
     fill("Finished", "10:50");
     fill("What happened", "Imran’s phone was stolen; the client confirmed the visit");
     answers.push(() => Response.json({ visit_id: VISIT, status: "completed", duration_minutes: 90 }));
-    await press("Close visit");
+    await closeVisit();
 
     expect(sent).toEqual([
       {
@@ -339,7 +360,7 @@ describe("closing a visit by hand from the console", () => {
     fill("Finished", "10:00");
     fill("What happened", "Phone lost mid-visit; the client had to leave");
     answers.push(() => Response.json({ visit_id: VISIT, status: "terminated", duration_minutes: 40 }));
-    await press("Close visit");
+    await closeVisit();
 
     expect(sent[0]?.body.outcome).toBe("partial");
     expect(text()).toContain("Closed as partly done. A follow-up is on Tasks.");
@@ -353,7 +374,7 @@ describe("closing a visit by hand from the console", () => {
     expect(text()).not.toContain("The client’s choice");
     fill("What happened", "Nobody answered the door");
     answers.push(() => Response.json({ visit_id: VISIT, status: "terminated", duration_minutes: null }));
-    await press("Close visit");
+    await closeVisit();
     expect(sent.map((each) => each.body)).toEqual([{ outcome: "no_show", reason: "Nobody answered the door" }]);
     expect(text()).toContain(clients.visits.handClose.done.no_show);
   });
@@ -375,7 +396,7 @@ describe("closing a visit by hand from the console", () => {
     asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
     await show(closePanel());
     told();
-    await press("Close visit");
+    await press(close.confirm);
     expect(sent).toEqual([]);
 
     tick("Mane Man Luxe");
@@ -385,7 +406,7 @@ describe("closing a visit by hand from the console", () => {
     // Another hair patch keeps when it is to be fitted.
     tick("Mane Man Essential");
     answers.push(closedDone);
-    await press("Close visit");
+    await closeVisit();
     expect(sent[0]?.body).toMatchObject({ outcome: "done", choice: { product: "essential", fit_later: true } });
   });
 
@@ -398,13 +419,14 @@ describe("closing a visit by hand from the console", () => {
     expect(text()).not.toContain("Book the first fit");
     expect(text()).toContain(clients.visits.handClose.choice.ends.declined);
     answers.push(() => refusal(503, "unavailable"));
-    await press("Close visit");
+    await closeVisit();
     expect(sent[0]?.body.choice).toEqual({ declined: true });
+    await press(DISMISS.cancel);
 
     tick("Partly done");
     expect(text()).not.toContain("The client’s choice");
     answers.push(() => Response.json({ visit_id: VISIT, status: "terminated", duration_minutes: 150 }));
-    await press("Close visit");
+    await closeVisit();
     expect(sent[1]?.body).not.toHaveProperty("choice");
   });
 
@@ -412,7 +434,7 @@ describe("closing a visit by hand from the console", () => {
     asks = asking({ hair_patches: HAIR_PATCHES, paid: false });
     await show(closePanel());
     expect(text()).not.toContain(clients.visits.handClose.waits.choice);
-    await press("Close visit");
+    await press(close.confirm);
     expect(text()).toContain(clients.visits.handClose.waits.choice);
     expect(text().split(clients.visits.handClose.waits.times)).toHaveLength(2);
     expect(text()).toContain(WAITING_FOR.reason);
@@ -436,7 +458,7 @@ describe("closing a visit by hand from the console", () => {
     // They pay for the other one while the panel is open.
     asks = asking({ hair_patches: [HAIR_PATCHES[0]], paid: true });
     answers.push(() => refusal(400, "invalid_request", ["choice"]));
-    await press("Close visit");
+    await closeVisit();
 
     expect(text()).toContain("This visit has changed. Choose again.");
     expect(text()).not.toContain("Mane Man Luxe");
@@ -449,7 +471,7 @@ describe("closing a visit by hand from the console", () => {
     expect(text()).not.toContain("This visit has changed.");
     expect(plain(text())).toContain("Already paid for Mane Man Essential.");
     answers.push(closedDone);
-    await press("Close visit");
+    await closeVisit();
     expect(sent[1]?.body).toMatchObject({ choice: { product: "essential" } });
     expect(text()).toContain("Closed as done.");
   });
@@ -461,12 +483,12 @@ describe("closing a visit by hand from the console", () => {
     tick("Mane Man Luxe");
     asks = asking(null);
     answers.push(() => refusal(400, "invalid_request", ["choice"]));
-    await press("Close visit");
+    await closeVisit();
 
     expect(text()).toContain("The technician’s record has come in. Close it again.");
     expect(text()).not.toContain("The client’s choice");
     answers.push(closedDone);
-    await press("Close visit");
+    await closeVisit();
     expect(sent[1]?.body).not.toHaveProperty("choice");
     expect(text()).toContain("Closed as done.");
   });
@@ -478,7 +500,7 @@ describe("closing a visit by hand from the console", () => {
     tick("Mane Man Luxe");
     asks = () => refusal(404, "not_found");
     answers.push(() => refusal(400, "invalid_request", ["choice"]));
-    await press("Close visit");
+    await closeVisit();
     expect(text()).toContain("This visit no longer exists.");
     expect((field("Mane Man Luxe") as HTMLInputElement).checked).toBe(true);
     expect((field("Started") as HTMLInputElement).value).toBe("9:20 am");
@@ -490,9 +512,10 @@ describe("closing a visit by hand from the console", () => {
     told();
     tick("Mane Man Luxe");
     answers.push(closedDone);
-    const close = button("Close visit");
+    await press(close.confirm);
+    const yes = button(close.confirm);
     act(() => {
-      close.click();
+      yes.click();
     });
     for (const label of [
       "Done",
@@ -502,13 +525,13 @@ describe("closing a visit by hand from the console", () => {
       "Started",
       "What happened",
     ]) {
-      expect(field(label).matches(":disabled"), label).toBe(true);
+      expect(field(label).closest("[inert]") === null, label).toBe(false);
     }
-    expect(() => button("Close panel")).toThrow("No button");
+    expect(() => button(CLOSE)).toThrow("No button");
     escape();
     expect(closedWith).toEqual([]);
     act(() => {
-      close.click();
+      yes.click();
     });
     await settle();
     expect(sent).toHaveLength(1);

@@ -54,6 +54,7 @@ export function PublishCheck(props: {
   return (
     <>
       <CheckPanel
+        act="words.publish"
         question={publish.title}
         lines={props.unpublished === 0 ? [publish.none] : [publish.changed(props.unpublished), when]}
         busy={step === "sending"}

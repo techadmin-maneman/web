@@ -21,6 +21,14 @@ export function notTheApi(): Response {
   return reply;
 }
 
+/** What something between the two made of an answer: its own page under another status, or the API's JSON cut off. */
+export function spoiltOnItsWay(status: number, cutOff?: string): Response {
+  const type = cutOff === undefined ? "text/html" : "application/json";
+  const reply = new Response(cutOff ?? "", { status, headers: { "Content-Type": type } });
+  NOT_THE_API.add(reply);
+  return reply;
+}
+
 /** What an API older than the contract answers, which it no longer describes. */
 export function olderApi(reply: Response): Response {
   NOT_THE_API.add(reply);

@@ -36,6 +36,7 @@ export function EraseQuestion(props: {
   };
   return (
     <ConfirmSheet
+      act="client.erase"
       tone="danger"
       yes={props.yes}
       body={props.body}

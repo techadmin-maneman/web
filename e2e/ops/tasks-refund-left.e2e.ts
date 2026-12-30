@@ -7,6 +7,7 @@ import { axeViolations } from "../a11y.ts";
 import { empty, fails, json, type OpsReply, TASKS } from "./fixtures.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { CLOSABLE, closing, keptBoard, kindsListed, list, open, row } from "./tasks-fixtures.ts";
+import { yesTo } from "./question.ts";
 import { needsAHand, tasks } from "../../apps/ops/src/content.ts";
 import { tables } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
@@ -71,6 +72,9 @@ async function openClose(page: Page) {
   await expect(closing(page)).toBeVisible();
   return closing(page);
 }
+
+/** The question's button, once it is to be closed. */
+const leaves = (page: Page) => yesTo(page, { title: `${copy.yes}?`, yes: copy.yes });
 
 const submit = (page: Page) => closing(page).getByRole("button", { name: tasks.close.confirm });
 
@@ -182,11 +186,12 @@ for (const phone of [false, true]) {
     expect(await axeViolations(page)).toEqual([]);
     await drawer.getByLabel(copy.label, { exact: true }).selectOption(copy.agreed);
     await submit(page).click();
+    expect(sent).toEqual([]);
+    await leaves(page).click();
     // While it is sent, nothing in the form can be changed or sent again.
-    const sending = drawer.getByRole("button", { name: tasks.close.closing });
-    await expect(sending).toHaveAttribute("aria-busy", "true");
+    const sending = drawer.locator('button[aria-busy="true"]');
     await sending.click();
-    await expect(drawer.getByLabel(copy.label, { exact: true })).toBeDisabled();
+    await expect(drawer.locator("[inert]").getByLabel(copy.label, { exact: true })).toHaveCount(1);
     letGo(undefined);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(list(page).getByRole("button", { name: LINE })).toHaveCount(0);
@@ -213,6 +218,7 @@ test("asks for Finance’s own words for any other reason", async ({ page }) => 
   await drawer.getByLabel(copy.ownWords).fill("Kept for the next visit.");
   expect(await axeViolations(page)).toEqual([]);
   await submit(page).click();
+  await leaves(page).click();
   await expect.poll(() => sent).toEqual([{ reason: "Kept for the next visit.", left: 200_000 }]);
 });
 
@@ -221,9 +227,10 @@ test("keeps the drawer and what was chosen where it could not be closed", async 
   const drawer = await openClose(page);
   await drawer.getByLabel(copy.label, { exact: true }).selectOption(copy.agreed);
   await submit(page).click();
+  await leaves(page).click();
   await expect(drawer.getByText(copy.errors.unknown)).toBeVisible();
   await expect(drawer.getByLabel(copy.label, { exact: true })).toHaveValue(copy.agreed);
-  await expect(submit(page)).toBeEnabled();
+  await expect(leaves(page)).toBeEnabled();
 });
 
 // Another part sent since the task was read: it is still listed, at the sum now left.
@@ -246,6 +253,7 @@ for (const { status, code, what, then, stays } of [
     const drawer = await openClose(page);
     await drawer.getByLabel(copy.label, { exact: true }).selectOption(copy.agreed);
     await submit(page).click();
+    await leaves(page).click();
     await expect(page.getByRole("main").getByText(copy.errors[code])).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(list(page).getByRole("button", { name: LINE })).toHaveCount(0);

@@ -36,6 +36,7 @@ export function Enforcement(props: { readonly staff: StaffList; readonly onChang
       {staff.may_run_access && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="access.switch"
             icon={on ? VERBS.switchOff : VERBS.switchOn}
             key={String(on)}
             name={copy.title}

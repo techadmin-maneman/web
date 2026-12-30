@@ -224,6 +224,7 @@ function Replies({
                     )}
                   </DrawerButton>
                   <DeleteAction
+                    act="quick-reply.retire"
                     beside
                     icon={VERBS.retire}
                     name={reply.title}

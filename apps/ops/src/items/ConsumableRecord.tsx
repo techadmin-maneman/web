@@ -166,6 +166,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
         )}
         {access.mayCall("POST /api/consumables/{code}/delete") && (
           <DeleteAction
+            act="item.delete"
             // Anew once retired or restored: what an earlier delete was refused with no longer holds.
             key={consumable.retired_from}
             name={consumable.name}

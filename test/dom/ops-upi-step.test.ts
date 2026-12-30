@@ -8,7 +8,10 @@ import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { tasksApi } from "../../apps/ops/src/tasks/tasks-api.ts";
 import { UpiPaymentAction } from "../../apps/ops/src/tasks/UpiPaymentAction.tsx";
+import { askRecorded } from "../../apps/ops/src/content/common.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
+import { QuestionPlace } from "../../packages/ui/question-place.ts";
+import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -27,7 +30,7 @@ let root: Root;
 const part = () => document.querySelector<HTMLElement>("[data-drawer-part]:not([hidden])");
 const press = async (name: string) => {
   const at = [...(part()?.querySelectorAll("button") ?? [])].find(
-    (each) => (each.getAttribute("aria-label") ?? each.textContent) === name,
+    (each) => (each.getAttribute("aria-label") ?? each.textContent) === name && each.closest("[hidden]") === null,
   );
   if (at === undefined) throw new Error(`no ${name}`);
   await act(async () => {
@@ -44,11 +47,15 @@ beforeEach(async () => {
   root = createRoot(page);
   act(() => {
     root.render(
-      createElement(Drawer, {
-        title: TASK,
-        onClose: () => undefined,
-        children: createElement(UpiPaymentAction, { task: DUE, subject: "Manoj Iyer", onRecorded: recorded }),
-      }),
+      createElement(
+        QuestionPlace,
+        { value: QuestionDrawer },
+        createElement(Drawer, {
+          title: TASK,
+          onClose: () => undefined,
+          children: createElement(UpiPaymentAction, { task: DUE, subject: "Manoj Iyer", onRecorded: recorded }),
+        }),
+      ),
     );
   });
   await press(`${copy.open} · Manoj Iyer`);
@@ -83,6 +90,13 @@ it("sends the reference typed, and only once there is one", async () => {
     box?.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await press(copy.record);
+  const asked = askRecorded(rupees(200_000), "from", "Manoj Iyer");
+  expect(part()?.textContent).toContain(asked.title);
+  await press(DISMISS.cancel);
+  expect(part()?.querySelector("input")?.value).toBe(" 412345678901 ");
+  await press(copy.record);
+  expect(sends).not.toHaveBeenCalled();
+  await press(asked.yes);
   expect(sends).toHaveBeenCalledExactlyOnceWith(ID, "412345678901");
   expect(recorded).toHaveBeenCalledOnce();
 });

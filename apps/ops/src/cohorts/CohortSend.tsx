@@ -213,6 +213,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   return (
     <>
       <CheckPanel
+        act="cohort.send"
         question={message.question}
         busy={busy}
         refused={refused === null || "code" in chosen ? null : errorText(copy.errors, { code: refused })}

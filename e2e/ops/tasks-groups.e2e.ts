@@ -15,6 +15,7 @@ import {
   STATUTORY,
 } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { askLink } from "../../apps/ops/src/content/common.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { states, withoutRetry } from "../../packages/ui/words.ts";
 
@@ -387,9 +388,11 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   await expect(nikhil.getByRole("button", { name: "Copy link · Nikhil Suri" })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   const sendAgain = nikhil.getByRole("button", { name: "Send again · Nikhil Suri" });
+  const sendIt = nikhil.getByRole("button", { name: askLink(null).yes, exact: true });
   await sendAgain.click();
+  await sendIt.click();
   await expect(nikhil.getByRole("status")).toHaveText(opsCopy.tasks.link.outcomes.resent);
-  // Busy while it sends, never disabled, so the focus stays on it.
+  // The question gone, the keyboard is back on what asked it.
   await expect(sendAgain).toBeFocused();
   // An outcome this console does not know yet, as a newer API may send while a release goes out, shows as a failure,
   // never as done. It is outside this build's contract on purpose, so it is answered by hand, not through answer().
@@ -397,9 +400,8 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   const newer = (route: Route) => route.fulfill({ json: { outcome: "something_new" } });
   await page.route("**/api/payment-links/*/resend", newer);
   await sendAgain.click();
-  await expect(nikhil.getByRole("alert")).toContainText(
-    withoutRetry(`Nikhil Suri: ${opsCopy.tasks.link.errors.unknown}`, states.retry),
-  );
+  await sendIt.click();
+  await expect(nikhil.getByRole("alert")).toContainText(withoutRetry(opsCopy.tasks.link.errors.unknown, states.retry));
   await expect(
     page.getByRole("status").filter({ hasText: withoutRetry(opsCopy.tasks.link.errors.unknown, states.retry) }),
   ).toHaveCount(0);
@@ -421,7 +423,8 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
     "POST /api/payment-links/{id}/resend": json({ outcome: "closed" }),
     "GET /api/tasks": json(closedBoard),
   });
-  await sendAgain.click();
+  // The question still stands on the refusal: its own answer sends it again.
+  await sendIt.click();
   await expect(page.getByText(opsCopy.tasks.link.outcomes.closed)).toBeVisible();
   await expect(row(page, "Nikhil Suri")).toContainText("link closed unpaid");
   await expect(page.getByRole("button", { name: /^(Copy link|Send again) · Nikhil Suri/ })).toHaveCount(0);

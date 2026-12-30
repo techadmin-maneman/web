@@ -61,7 +61,7 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   ],
   "apps/ops/src/number-changes/ChangeRows.tsx": ["() => { onOpen(change.id, true); }"],
   "apps/ops/src/partner-commission/PartnerCommission.tsx": ["() => { act(kind); }"],
-  "apps/ops/src/purchasing/ClaimSteps.tsx": ["() => { onWithdrawing(true); }"],
+  "apps/ops/src/purchasing/ClaimSteps.tsx": ["ask"],
   "packages/ui/EditableRow.tsx": ["props.onOpen"],
   // A sheet's cross and a panel's Back, ways out of it as Cancel is.
   "packages/ui/PanelHead.tsx": ["back.onBack"],
@@ -92,9 +92,6 @@ const FLOWS_LEFT = 6;
 
 /** In a list, but drawn on one row of it alone. */
 const ON_ONE_ROW = ["apps/ops/src/flows/SaidHistory.tsx RowButton () => { setAsked(true); }"];
-
-/** Two handed one state, and never drawn together: a claim's Send has gone while its withdrawing is asked for. */
-const NEVER_TOGETHER = "apps/ops/src/purchasing/ClaimSteps.tsx Button ";
 
 const FILES = execFileSync("git", ["ls-files", "--", "packages/ui/*.tsx", "apps/*.tsx", "site/src/*.tsx"], {
   encoding: "utf8",
@@ -431,8 +428,7 @@ describe("a button of the site's whose press is being sent", () => {
 describe("a button beside one whose press is being sent", () => {
   it("is not busy with it", () => {
     const found = FILES.flatMap((file) => busyTogether(file, readFileSync(file, "utf8")));
-    expect(found.filter((each) => !each.startsWith(NEVER_TOGETHER))).toEqual(ON_ONE_ROW);
-    expect(found.filter((each) => each.startsWith(NEVER_TOGETHER))).toHaveLength(2);
+    expect(found).toEqual(ON_ONE_ROW);
   });
 
   it("is not busy with it, where it opens a panel", () => {

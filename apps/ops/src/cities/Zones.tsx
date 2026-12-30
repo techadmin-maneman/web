@@ -90,6 +90,7 @@ function ZoneRecord(props: {
         <div className={form.recordFoot}>
           {props.deletable ? (
             <DeleteAction
+              act="zone.delete"
               name={zone}
               send={() => citiesApi.deleteZone(zone)}
               refusal={(code) => errorText(copy.errors, { code })}

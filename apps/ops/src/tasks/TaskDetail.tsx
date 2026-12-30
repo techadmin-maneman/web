@@ -211,7 +211,7 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
         )}
         <CallAboutMove group={group} task={task} subject={subject} onTold={done} />
         <LeaveDecision group={group} task={task} onDecided={done} />
-        <RemedyDecision group={group} task={task} onDecided={done} />
+        <RemedyDecision task={task} onDecided={done} />
         {task.facts.group === "kit_request" && (
           <div className={shared.request}>
             <Suspense fallback={<PanelLoading count={task.facts.items.length} />}>

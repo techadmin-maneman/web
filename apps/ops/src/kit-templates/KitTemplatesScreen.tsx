@@ -71,6 +71,7 @@ function OpenedDrawer(props: {
       {!copying && props.mayDelete && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="kit-template.delete"
             name={template.name}
             send={() => kitsApi.deleteTemplate(template.id)}
             refusal={(code) => errorText(words.errors, { code })}

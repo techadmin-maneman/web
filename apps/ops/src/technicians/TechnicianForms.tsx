@@ -382,6 +382,7 @@ export function Details({
         {maySwitchOn && <SwitchOn technician={technician} onSwitchedOn={onSwitchedOn} />}
         {mayDelete && (
           <DeleteAction
+            act="technician.delete"
             name={technician.name}
             send={() => techniciansApi.deleteTechnician(technician.id)}
             refusal={(code) => (code === "in_use" ? technicians.inUse : refusal(code))}

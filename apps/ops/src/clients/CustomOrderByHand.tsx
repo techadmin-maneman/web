@@ -49,6 +49,7 @@ export function refusedAt(errors: Readonly<Record<string, string>>, failure: Fai
 
 /** The boxes reviewed, or Review and Cancel beneath them. */
 export function ReviewOrSend(props: {
+  act: "custom-order.record-payment" | "custom-order.record-refund";
   step: Step;
   /** The press of Review, once nothing is missing. */
   press: ReturnType<typeof useMissing>["press"];
@@ -73,6 +74,7 @@ export function ReviewOrSend(props: {
   }
   return (
     <CheckPanel
+      act={props.act}
       lines={props.check.lines}
       warnings={props.check.warnings}
       busy={props.step === "saving"}
@@ -274,6 +276,7 @@ function PaymentForm(props: {
       />
       <Refused errors={errors} failed={failure?.code === "reference_used" ? null : failure} boxes={PAYMENT_BOXES} />
       <ReviewOrSend
+        act="custom-order.record-payment"
         step={step}
         press={missing.press}
         check={{ lines }}

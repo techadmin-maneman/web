@@ -29,13 +29,11 @@ function endsOf(choice: ClientChoice, fit: FitAsked): string {
 export function CloseVisitChoice({
   fit,
   choice,
-  busy,
   error,
   onChoose,
 }: {
   fit: FitAsked;
   choice: ClientChoice | null;
-  busy: boolean;
   error: string | null;
   onChoose: (choice: ClientChoice) => void;
 }) {
@@ -49,7 +47,6 @@ export function CloseVisitChoice({
         legend={copy.choice.legend}
         hint={product === null ? ends : undefined}
         error={error}
-        disabled={busy}
       >
         {fit.hair_patches.map((each) => (
           <Radio
@@ -72,7 +69,7 @@ export function CloseVisitChoice({
         />
       </ChoiceGroup>
       {product !== null && (
-        <ChoiceGroup className={form.choices} legend={copy.choice.when} hint={ends} disabled={busy}>
+        <ChoiceGroup className={form.choices} legend={copy.choice.when} hint={ends}>
           <Radio
             label={copy.choice.fitted}
             name={`${id}-when`}

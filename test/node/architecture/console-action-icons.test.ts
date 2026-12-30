@@ -116,6 +116,8 @@ const IN_WORDS: Readonly<Record<string, string>> = {
     "the page's main act once its draft was tried, and the same words until then",
   "call-kinds/KindTries.tsx callKinds.approve.button": "the same act, on the page of the kind's callers",
   "care/CareTeam.tsx copy.takeBack": "cancels a leave, where the hand takes a task",
+  "clients/CustomOrders.tsx copy.refund":
+    "opens the refund's question, its reason chosen above it: the row's own Refund is the icon",
   "deletion-requests/DeletionDecision.tsx copy.delete": "erases a person, where the bin deletes a thing",
   "deletion-requests/DeletionsScreen.tsx copy.delete": "erases a person, where the bin deletes a thing",
   "deletion-requests/DeletionDecision.tsx copy.reject": "keeps the account, where the crossed circle declines an ask",

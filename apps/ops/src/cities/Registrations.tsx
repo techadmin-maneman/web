@@ -144,6 +144,7 @@ function RegistrationTable({ cities, onRemoved }: { cities: Cities; onRemoved: (
                 <td className={ACTIONS}>
                   {mayRemove && (
                     <DeleteAction
+                      act="gst-registration.remove"
                       beside
                       name={registration.state_code}
                       words={copy.removing}

@@ -9,8 +9,9 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
-import { ADJUST_REASONS, adjustCredits, creditOrigins } from "../../domain/money/credits.ts";
+import { ADJUST_REASONS, adjustCredits, creditBalance, creditOrigins } from "../../domain/money/credits.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { writtenUnread } from "../../http/idempotency.ts";
 import { json } from "../../http/openapi.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
@@ -59,6 +60,7 @@ const adjustRoute = opsRoute({
           .openapi("CreditBalance"),
       ),
     },
+    204: { description: "Adjusted, but the balance could not be read again" },
     400: errorResponse("invalid_request: visits takes away more than the client has"),
     404: errorResponse("not_found: no such client in the caller's cities, or one who has been erased"),
   },
@@ -72,7 +74,7 @@ export function registerOpsCredits(app: App): void {
     const db = c.env.DB;
     if ((await clientInReach(c, personId)) === null) return refuse(c, "not_found");
 
-    const balance = await adjustCredits(db, {
+    const isAdjusted = await adjustCredits(db, {
       personId,
       visits,
       audit: {
@@ -85,9 +87,16 @@ export function registerOpsCredits(app: App): void {
       },
       now: c.var.deps.now(),
     });
-    if (balance === null) return refuse(c, "invalid_request", ["visits"]);
+    if (!isAdjusted) return refuse(c, "invalid_request", ["visits"]);
     c.var.log.info("credits_adjusted", { person_id: personId, visits, reason });
-    const from = await creditOrigins(db, personId, c.var.deps.now());
-    return c.json({ visits: balance.visits, earliest_expiry: balance.earliestExpiry, from }, 200);
+    // They are adjusted, whatever cannot be read after it: a failure answered here would have it done again.
+    try {
+      const now = c.var.deps.now();
+      const [balance, from] = [await creditBalance(db, personId, now), await creditOrigins(db, personId, now)];
+      return c.json({ visits: balance.visits, earliest_expiry: balance.earliestExpiry, from }, 200);
+    } catch (error) {
+      c.var.log.error("credits_not_read_after_write", { error });
+      return writtenUnread(c);
+    }
   });
 }

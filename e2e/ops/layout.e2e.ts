@@ -124,7 +124,7 @@ test("keeps a page's main act on one line at 390 px, and never breaks a title's 
 // One size from tab to tab: a title is smaller only where its longest word is wider than the line its page's act leaves
 // it, as "Technicians" and "Packages" are; one of short words takes a second line instead, as "Kinds of call".
 for (const [path, act, size] of [
-  ["/purchasing", purchasing.draft.title, "smaller"],
+  ["/purchasing", purchasing.draft.title, "full"],
   ["/suppliers", settings.suppliers.form.addTitle, "smaller"],
   ["/items", settings.consumables.add, "full"],
   ["/technicians", technicians.add.open, "smaller"],

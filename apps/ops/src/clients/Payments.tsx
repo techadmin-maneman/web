@@ -13,7 +13,6 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { Toast } from "@maneman/ui/Toast";
 import { Field, ChoiceGroup, Radio, TextInput } from "@maneman/ui/Field";
-import { errorText } from "@maneman/web-kit/refusal";
 import { longDate } from "@maneman/web-kit/dates";
 import { useEffect, useState } from "react";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -30,7 +29,9 @@ import { useSaid } from "../lib/said.ts";
 import styles from "./clients.module.css";
 import { LINKS_TITLE_ID, MoneyRecords } from "./MoneyRecords.tsx";
 import { SendAdvance } from "./SendAdvance.tsx";
-import { Refusal } from "@maneman/ui/Refusal";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Refused } from "@maneman/ui/Refusal";
+import { whyRefused, useAsk, useUnsure } from "../lib/ask.ts";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 
@@ -41,14 +42,6 @@ const creditCopy = clients.credits;
 
 /** The most visits one adjustment may add or take away, as the route allows. */
 const MOST_VISITS = 12;
-
-/** A change refused: past what may be added or taken away, said with what they hold; any other by its code. */
-const creditRefusal = (code: string, held: number): string =>
-  code === "invalid_request" ? creditCopy.tooMany(MOST_VISITS, held) : errorText(creditCopy.errors, { code });
-
-/** Where the form is: being filled, sending, done with the balance it answered, or refused. */
-type Adjusting =
-  { readonly step: "open" } | { readonly step: "sending" } | { readonly step: "failed"; readonly code: string };
 
 /** A whole number from -12 to 12 that is not nought, or null. */
 function visitsOf(typed: string): number | null {
@@ -115,9 +108,12 @@ function CreditSection({
               <CreditForm
                 clientId={clientId}
                 credits={credits}
-                onCredits={(changed) => {
-                  onCredits(changed);
-                  say(creditCopy.saved(changed?.visits ?? 0));
+                onDone={(balance) => {
+                  // Null where it could not be read after it: the page reads for itself after any write.
+                  if (balance !== null) {
+                    onCredits(balance.visits > 0 ? balance : null);
+                    say(creditCopy.saved(balance.visits));
+                  }
                   close();
                 }}
               />
@@ -137,35 +133,23 @@ function CreditSection({
 function CreditForm({
   clientId,
   credits,
-  onCredits,
+  onDone,
 }: {
   clientId: string;
   credits: Credits;
-  onCredits: (credits: Credits) => void;
+  onDone: (balance: Credits) => void;
 }) {
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState<Reason | "">("");
-  const [adjusting, setAdjusting] = useState<Adjusting>({ step: "open" });
+  const { asking, ask, close } = useAsk();
+  const { unsure, lost, heard } = useUnsure(asking);
   const visits = visitsOf(typed);
-  const sending = adjusting.step === "sending";
   const missing = useMissing({ visits: visits === null ? "" : null, reason: reason === "" ? "" : null });
-
-  const send = async (change: { visits: number; reason: Reason }) => {
-    setAdjusting({ step: "sending" });
-    const answer = await clientsApi.adjustCredits(clientId, change);
-    if (!answer.ok) {
-      setAdjusting({ step: "failed", code: answer.code });
-      return;
-    }
-    onCredits(answer.body.visits > 0 ? answer.body : null);
-  };
+  // Past what may be added or taken away, said with what they hold.
+  const errors = { ...creditCopy.errors, invalid_request: creditCopy.tooMany(MOST_VISITS, credits?.visits ?? 0) };
 
   return (
-    <form
-      onSubmit={missing.press(() => {
-        if (visits !== null && reason !== "") void send({ visits, reason });
-      })}
-    >
+    <form onSubmit={missing.press(ask)}>
       <Field label={creditCopy.change} error={missing.at("visits")}>
         {(control) => (
           <TextInput
@@ -174,7 +158,7 @@ function CreditForm({
             inputMode="numeric"
             autoComplete="off"
             value={typed}
-            disabled={sending}
+            disabled={unsure}
             onChange={(event) => {
               setTyped(event.target.value);
             }}
@@ -185,7 +169,7 @@ function CreditForm({
         className={styles.reasons}
         legend={creditCopy.reason}
         error={missing.at("reason")}
-        disabled={sending}
+        disabled={unsure}
         ruled
       >
         {creditCopy.reasons.map((each) => (
@@ -201,14 +185,24 @@ function CreditForm({
           />
         ))}
       </ChoiceGroup>
-      {adjusting.step === "failed" && (
-        <Refusal className={styles.error} said={creditRefusal(adjusting.code, credits?.visits ?? 0)} />
-      )}
+      <Refused errors={errors} failed={lost} />
       <ActionBar cancel={<CancelButton />}>
-        <Button type="submit" variant="primary" busy={sending} busyLabel={creditCopy.saving}>
+        <Button type="submit" variant="primary">
           {creditCopy.save}
         </Button>
       </ActionBar>
+      {asking && visits !== null && reason !== "" && (
+        <ConfirmSheet
+          act="free-visits.adjust"
+          yes={creditCopy.adjusts(visits)}
+          onYes={() =>
+            whyRefused(errors, heard(clientsApi.adjustCredits(clientId, { visits, reason })), ({ body }) => {
+              onDone(body);
+            })
+          }
+          onNo={close}
+        />
+      )}
     </form>
   );
 }

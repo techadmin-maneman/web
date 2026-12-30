@@ -11,8 +11,8 @@
   }
 
   .row {
-    /* How wide its title's longest word is, in letters (./PageHeader.tsx). */
-    --local-letters: 11;
+    /* How wide its title's longest word is, in ems (./PageHeader.tsx). */
+    --local-ems: 6.4;
 
     display: flex;
     flex-wrap: wrap;
@@ -69,12 +69,12 @@
     .words {
       display: block;
       padding-top: calc((var(--tap) - 1lh) / 2);
-      font-size: clamp(var(--fs-18), 100cqi / (var(--local-letters) * 0.58), var(--type-page-size));
+      font-size: clamp(var(--fs-18), 100cqi / var(--local-ems), var(--type-page-size));
       overflow-wrap: break-word;
     }
 
     .number > .words {
-      font-size: min(var(--type-page-size), 100cqi / (var(--local-letters) * 0.58));
+      font-size: min(var(--type-page-size), 100cqi / var(--local-ems));
     }
 
     /* Beneath a line of its own, it starts under that line, which is level with them. */
@@ -141,7 +141,7 @@
       /* What its longest word takes at the smallest the title is set, with a mark before it, past the room the line has
          left: any at all, and the title's line is the one beneath what stands at the right, and the whole of it. */
       --local-past: calc(
-        (var(--local-letters) * 0.58 * var(--local-min) + var(--local-mark, 0px) + var(--page-head-held) - 100cqi) * 999
+        (var(--local-ems) * var(--local-min) + var(--local-mark, 0px) + var(--page-head-held) - 100cqi) * 9999
       );
       --local-min: var(--fs-18);
       --local-taken: clamp(0px, var(--local-past), var(--page-head-held));
@@ -155,7 +155,7 @@
     }
 
     .row:has(> .lead > :not(.heading, a)) {
-      --local-mark: var(--sp-56);
+      --local-mark: calc(var(--sp-56) + var(--sp-4)); /* initials, and the gap after them */
     }
 
     .row:has(> .lead > a) {
@@ -275,7 +275,7 @@
       .title {
         container-type: inline-size;
         grid-area: 1 / 1;
-        min-width: min(100%, var(--local-letters) * 0.58 * var(--type-page-size));
+        min-width: min(100%, var(--local-ems) * var(--type-page-size));
       }
 
       > .actions {

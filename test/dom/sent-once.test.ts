@@ -23,9 +23,14 @@ import { BulkActions } from "../../apps/ops/src/tasks/BulkActions.tsx";
 import { closeWords } from "../../apps/ops/src/tasks/task-closing.ts";
 import type { Acting } from "../../apps/ops/src/tasks/TaskDetail.tsx";
 
+import { askRefund, decidesVisits } from "../../apps/ops/src/content/common.ts";
+import { rupees } from "../../packages/web-kit/money.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
+
+openDialogsAsJsdomCan();
 
 let page: HTMLDivElement;
 let root: Root;
@@ -84,8 +89,8 @@ async function press(each: HTMLElement, by: "finger" | "keyboard" = "finger") {
 }
 
 /** Pressed once and again both ways while it is on its way: one thing sent, and the button still under the keyboard. */
-async function sendsOnce(each: HTMLButtonElement) {
-  await press(each);
+async function sendsOnce(each: HTMLButtonElement, first: "finger" | "keyboard" = "finger") {
+  await press(each, first);
   expect(sent).toHaveLength(1);
   await press(each);
   await press(each, "keyboard");
@@ -124,6 +129,16 @@ describe("signing off a fit", () => {
   });
 });
 
+/** The same of the act of a question that stands: it is read before a finger may answer it (./dialogs.ts). */
+async function sendsOnceAsked(words: string) {
+  expect(sent).toEqual([]);
+  const answer = [...page.querySelectorAll<HTMLButtonElement>("dialog button")].find(
+    (each) => each.textContent === words,
+  );
+  if (answer === undefined) throw new Error(`no question says ${words}`);
+  await sendsOnce(answer, "keyboard");
+}
+
 /** What is typed in a box of the page. */
 function typed(words: string) {
   const box = page.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
@@ -144,10 +159,8 @@ function waitsBeside(other: HTMLButtonElement): void {
 describe("ruling on a disputed charge", () => {
   const copy = noShows.dispute;
 
-  it.each([
-    [copy.refund, copy.uphold],
-    [copy.uphold, copy.refund],
-  ])("%s is sent once, and %s waits meanwhile", async (pressed, other) => {
+  const [first] = DISPUTES.disputes;
+  it.each([copy.refund, copy.uphold])("%s is sent once", async (pressed) => {
     const read = (path: string) => (path === "/api/no-shows/disputes" ? DISPUTES : undefined);
     await show("ops", createElement(Disputes, { onRuled: () => undefined, onCount: () => undefined }), read);
     const box = page.querySelector("textarea");
@@ -159,8 +172,13 @@ describe("ruling on a disputed charge", () => {
       );
       box.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await sendsOnce(button(pressed));
-    waitsBeside(button(other));
+    if (pressed === copy.uphold) {
+      await sendsOnce(button(pressed));
+      waitsBeside(button(copy.refund));
+      return;
+    }
+    await press(button(pressed));
+    await sendsOnceAsked(askRefund(rupees(first?.kept ?? 0), null).yes);
   });
 });
 
@@ -265,12 +283,12 @@ describe("deciding free visits", () => {
   };
 
   it.each([
-    [copy.approve, copy.decline],
-    [copy.decline, copy.approve],
-  ])("%s is sent once, and %s waits meanwhile", async (pressed, other) => {
+    [copy.approve, true],
+    [copy.decline, false],
+  ])("%s is sent once, from its question", async (pressed, approve) => {
     await show("ops", createElement(RemediesPanel), (path) => (path === "/api/remedies" ? REMEDIES : undefined));
-    await sendsOnce(button(pressed));
-    waitsBeside(button(other));
+    await press(button(pressed));
+    await sendsOnceAsked(decidesVisits(approve, 2));
   });
 });
 

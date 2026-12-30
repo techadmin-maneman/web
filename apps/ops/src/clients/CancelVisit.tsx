@@ -13,7 +13,9 @@ import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import form from "@maneman/ui/forms.module.css";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { DISMISS } from "@maneman/ui/words";
+import { useAsk } from "../lib/ask.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
 import { type CancelOutcome, type CancelTerms } from "../api.ts";
@@ -70,24 +72,23 @@ function CancelForm({
   onTermsChanged: () => void;
 }) {
   const [onClientTerms, setOnClientTerms] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
+  const { asking, ask, close } = useAsk();
   const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
   const offerLateTerms = lateTermsDiffer(terms);
   const chosen = onClientTerms ? terms.client_terms : terms.free;
   const gives = givesOf(chosen, terms);
 
-  const cancel = () =>
-    once(async () => {
-      setFailed(null);
-      const answer = await clientsApi.cancelVisit(terms.visit_id, terms.notice, onClientTerms, reason.trim());
-      if (answer.ok) onCancelled(gives);
-      else if (answer.code === "terms_changed") onTermsChanged();
-      else setFailed(errorText(copy.errors, { code: answer.code }));
-    });
+  const cancel = async () => {
+    const answer = await clientsApi.cancelVisit(terms.visit_id, terms.notice, onClientTerms, reason.trim());
+    if (answer.ok) onCancelled(gives);
+    // Read again, which takes the form and its question away: what was asked is not what would be done now.
+    else if (answer.code === "terms_changed") onTermsChanged();
+    else return errorText(copy.errors, { code: answer.code });
+    return null;
+  };
 
   return (
-    <form onSubmit={missing.press(cancel)}>
+    <form onSubmit={missing.press(ask)}>
       <p className={typeLook("body", styles.done)}>{paidLine(terms)}</p>
       <p className={typeLook("body", styles.done)}>{copy.terms(onClientTerms ? copy.clientTerms : copy.free, gives)}</p>
       {offerLateTerms && (
@@ -95,7 +96,6 @@ function CancelForm({
           <Checkbox
             label={copy.lateTerms}
             checked={onClientTerms}
-            disabled={busy}
             onChange={(event) => {
               setOnClientTerms(event.currentTarget.checked);
             }}
@@ -109,19 +109,29 @@ function CancelForm({
             className={styles.reason}
             maxLength={REASON_MAX_CHARS}
             value={reason}
-            disabled={busy}
             onChange={(event) => {
               onReason(event.target.value);
             }}
           />
         )}
       </Field>
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <ActionBar cancel={<CancelButton keep />}>
-        <Button type="submit" variant="destructive" busy={busy} busyLabel={copy.cancelling}>
+        <Button type="submit" words variant="secondary" tone="danger">
           {copy.confirm}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="visit.call-off"
+          title={copy.ask}
+          yes={copy.yes}
+          sending={copy.cancelling}
+          no={DISMISS.keep}
+          tone="danger"
+          onYes={cancel}
+          onNo={close}
+        />
+      )}
     </form>
   );
 }

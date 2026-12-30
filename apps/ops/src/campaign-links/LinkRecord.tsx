@@ -149,6 +149,7 @@ export function LinkRecord(props: {
         )}
         {link.retired_at === null && access.mayCall("POST /api/campaign-links/{id}/retire") && shown("retire") && (
           <DeleteAction
+            act="campaign-link.retire"
             beside
             icon={VERBS.retire}
             name={link.name}
@@ -164,6 +165,7 @@ export function LinkRecord(props: {
         )}
         {link.deletable && access.mayCall("DELETE /api/campaign-links/{id}") && shown("delete") && (
           <DeleteAction
+            act="campaign-link.delete"
             beside
             name={link.name}
             {...(link.touches > 0
