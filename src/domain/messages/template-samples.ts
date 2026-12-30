@@ -98,6 +98,10 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   own_patch_welcome_v1: ["Rohit", "https://maneman.in/book"],
   own_patch_nudge_v1: ["Rohit", "https://maneman.in/book"],
   own_patch_care_v1: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
+  own_patch_care_v2: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
+  // The link is for the button of words ops gave the look; its own text has none.
+  tryon_result_v3: ["Rohit", "https://maneman.in/book"],
+  address_not_served_v4: ["Rohit", "400050"],
 };
 
 const named = (changes: Record<number, string>): readonly string[] =>
@@ -110,11 +114,13 @@ const NAMES: Partial<Record<TemplateName, readonly string[]>> = {
   login_code_v1: ["code"],
   tryon_result_v1: ["first name", "link"],
   tryon_result_v2: ["first name", "link"],
+  tryon_result_v3: ["first name", "link"],
   waitlist_listed_v1: AREA_NAMES,
   waitlist_listed_alert_v1: AREA_NAMES,
   launch_alert_v1: AREA_NAMES,
   launch_alert_v2: AREA_NAMES,
   address_not_served_v3: ["first name", "pincode"],
+  address_not_served_v4: ["first name", "pincode"],
   link_paid_v1: named({ 2: "hair patch" }),
   fit_refunded_v1: named({ 2: "hair patch" }),
   custom_order_paid_v1: named({ 2: "order number" }),
@@ -132,6 +138,7 @@ const NAMES: Partial<Record<TemplateName, readonly string[]>> = {
   deletion_rejected_v1: ["first name", "reason"],
   fit_aftercare_v4: ["first name", "link"],
   own_patch_care_v1: ["first name", "link"],
+  own_patch_care_v2: ["first name", "link"],
 };
 
 /** A visit's params in Hindi. */
@@ -166,6 +173,7 @@ const hindiPayLink = (amount: string, what: string): readonly string[] =>
 const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   consultation_booked_v1: HINDI_DEMO,
   consultation_booked_v2: HINDI_DEMO,
+  consultation_booked_v3: HINDI_DEMO,
   consultation_exists_v2: HINDI_DEMO,
   consultation_soon_v1: HINDI_DEMO,
   visit_reminder_questions_v1: HINDI_DEMO,

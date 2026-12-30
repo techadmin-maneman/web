@@ -104,7 +104,7 @@ describe("a visit staff booked for a client never asked about WhatsApp", () => {
   it("is confirmed and reminded of where it is booked at once", async () => {
     await rohit();
     await book("consultation");
-    expect(await goesOut()).toEqual(["consultation_booked_v2"]);
+    expect(await goesOut()).toEqual(["consultation_booked_v3"]);
     // A demo's reminder asks about their hair too.
     expect(await theEveningBefore()).toEqual(["visit_reminder_questions_v1"]);
   });

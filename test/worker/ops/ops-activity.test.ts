@@ -483,7 +483,7 @@ describe("the activity log", () => {
       { ...by, action: "word.set", subject: { kind: "word", id: wordsPage } },
     ]);
     const labels = (await read()).entries.map((entry) => entry.subject?.label);
-    expect(labels).toEqual(["Messages, consultation_booked_v2", "Messages, consultation_booked_v2"]);
+    expect(labels).toEqual(["Messages, consultation_booked_v3", "Messages, consultation_booked_v3"]);
   });
 
   it("names a partner, a discount code, a job sheet's list, a service, a hair system's price and a late fee", async () => {

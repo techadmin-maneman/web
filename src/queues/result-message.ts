@@ -46,7 +46,8 @@ export async function resultContent(
   return {
     template: RESULT_TEMPLATE,
     ...(inChat === null ? {} : { inChat }),
-    // Greeted by first name, and sent on to book the consultation that shows it for real.
+    // The first name, and where to book for the button of an earlier version or of words ops gave it: the version in
+    // force has no button, and its send leaves the link out.
     params: [firstNameOf(row.name), `${PUBLIC_ORIGIN[config.environment]}/book`],
     hindi: {},
     // The provider fetches the image when it sends, declared as what the render stored.

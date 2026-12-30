@@ -11,7 +11,7 @@ import { REMINDER_DAY_MOVED } from "../../../src/domain/messages/visit-messages.
 import { createMsg91Messaging, SEND_URL } from "../../../src/providers/messaging/msg91.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
-import { aChat, aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aChat, aConsent, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 import { words } from "./wording-fixtures.ts";
 
@@ -74,6 +74,9 @@ describe("the care guide of their own hair patch", () => {
   it("goes the next evening unless its words say today", async () => {
     await aVisitAt("service", NOW.toISOString(), "completed");
     const late = () => sent("own_patch_care", MONDAY_EVENING, TUESDAY_EVENING);
+    expect(await late()).toContain("your visit is done");
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    await markTemplate("awaiting", "own_patch_care_v2");
     expect(await late()).toEqual({ skipped: "the visit was on an earlier day" });
     expect(await sent("own_patch_care", MONDAY_EVENING, MONDAY_EVENING)).toContain("having us today");
     await reworded("own_patch_care_v1");
