@@ -22,6 +22,14 @@
   padding-bottom: var(--sp-24);
 }
 
+/* A grey screen's cards, one above another. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--screen-gutter) 0;
+}
+
 /* A strip above the title (./Strip.tsx). */
 .strip {
   flex-shrink: 0;

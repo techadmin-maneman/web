@@ -2,6 +2,7 @@
 // Frappe HR as the page opens. A tap opens the payslip's PDF in a tab of its own; the API streams it and keeps nothing.
 // One that would not open says so in the message at the foot, and with no network none can be pressed. The rows are Guides' list rows, a list one step under Me.
 
+import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { say } from "@maneman/ui/say";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -16,6 +17,7 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { sayNow } from "../lang/index.ts";
 import { useNoNetwork } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
+import frame from "../frame/frame.module.css";
 import styles from "./payslips.module.css";
 
 function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
@@ -52,13 +54,15 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
 export function PayslipsScreen() {
   const [loaded, retry] = useLoad(api.payslips);
   return (
-    <CardFrame title={copy.title} back="/me">
-      <div className={styles.page}>
-        {loaded.state === "loading" && <Loading shape="rows" />}
-        {loaded.state === "failed" && (
-          <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
-        )}
-        {loaded.state === "loaded" && <Slips slips={loaded.value.payslips} />}
+    <CardFrame title={copy.title} back="/me" ground="page">
+      <div className={frame.cards}>
+        <Card>
+          {loaded.state === "loading" && <Loading shape="rows" />}
+          {loaded.state === "failed" && (
+            <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
+          )}
+          {loaded.state === "loaded" && <Slips slips={loaded.value.payslips} />}
+        </Card>
       </div>
     </CardFrame>
   );
