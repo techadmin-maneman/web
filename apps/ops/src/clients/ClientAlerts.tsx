@@ -27,6 +27,7 @@ import { useAccess } from "../lib/access.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { staffName } from "../lib/who.ts";
 import { typeLook } from "@maneman/ui/type";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
@@ -43,6 +44,7 @@ const raisedBy = (alert: Alert): string =>
 /** The drawer's form an alert is written in, with Add alert and Cancel; an empty one is refused on its box. */
 function AlertForm(props: { clientId: string; onAdded: (alerts: readonly Alert[]) => void; onCancel: () => void }) {
   const [body, setBody] = useState("");
+  const box = useFocusOnMount<HTMLTextAreaElement>();
   return (
     <AddForm
       title={copy.formTitle}
@@ -60,7 +62,7 @@ function AlertForm(props: { clientId: string; onAdded: (alerts: readonly Alert[]
           {(control) => (
             <TextArea
               {...control}
-              autoFocus
+              ref={box}
               value={body}
               maxLength={ALERT_MAX_CHARS}
               onChange={(event) => {

@@ -88,6 +88,34 @@ test("writes a note on the client, changes it in a drawer and takes it off, each
   ]);
 });
 
+test("holds the words of a note while it is saved, and finds the keyboard a place where it landed unheard", async ({
+  page,
+}) => {
+  let notes: Notes = { notes: [NOTE] };
+  const heard = Promise.withResolvers<undefined>();
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": (route: Route) => json(notes)(route),
+    "POST /api/clients/{id}/notes": async (route: Route) => {
+      notes = { notes: [{ ...NOTE, id: `${NOTE.id.slice(0, -1)}2`, body: "Prefers early mornings." }] };
+      await heard.promise;
+      return fails(500, "internal_error")(route);
+    },
+  });
+  const strip = page.getByRole("region", { name: copy.title });
+  const changing = page.getByRole("dialog", { name: copy.label, exact: true });
+  const box = changing.getByRole("textbox");
+  await strip.getByRole("button", { name: copy.change }).click();
+  await box.fill("Prefers early mornings.");
+  await changing.getByRole("button", { name: copy.save }).click();
+  await expect(box).toHaveAttribute("readonly", "");
+  heard.resolve(undefined);
+  await expect(changing.getByRole("alert")).toContainText(copy.errors.unconfirmed);
+  await page.keyboard.press("Escape");
+  await changing.getByRole("button", { name: LEAVING.yes }).click();
+  await expect(strip.getByRole("listitem")).toHaveText([/^Prefers early mornings\./]);
+  await expect(strip.getByRole("button", { name: copy.add })).toBeFocused();
+});
+
 test("says why a note could not be taken off, which stays, until it is", async ({ page }) => {
   let refuses = true;
   await openClient(page, `/clients/${CLIENT.id}`, {
