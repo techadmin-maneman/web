@@ -4,7 +4,16 @@ import { hoursFromTo, inclGst } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { driveWords, percentTyped, quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED, visitCount } from "./common.ts";
+import {
+  changed,
+  FAILED,
+  freeVisits,
+  NOT_PERMITTED,
+  OFFLINE,
+  RAZORPAY_DOWN,
+  UNCONFIRMED,
+  visitCount,
+} from "./common.ts";
 import { pageTabs } from "./shell.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
@@ -454,6 +463,8 @@ export const clients = {
       lateTerms: "Apply late terms",
       reason: "Reason",
       confirm: "Confirm cancellation",
+      ask: "Cancel this visit?",
+      yes: "Cancel the visit",
       cancelling: "Cancelling…",
       /** "Cancelled. Rs. 1,234 goes back to their UPI." */
       done: (gives: string) => keptWhole(`Cancelled. ${gives.charAt(0).toUpperCase()}${gives.slice(1)}`),
@@ -474,6 +485,7 @@ export const clients = {
      */
     handClose: {
       open: "Close the visit",
+      ask: "Close this visit?",
       openLabel: (visit: string) => keptWhole(`Close the visit of ${visit} by hand`),
       title: (name: string) => keptWhole(`Close ${name}’s visit by hand`),
       outcome: "Outcome",
@@ -715,6 +727,8 @@ export const clients = {
       { reason: "goodwill", label: "Goodwill" },
     ],
     save: "Save free visits",
+    /** The question's own button: "Add 2 free visits", "Take off 1 free visit". */
+    adjusts: (visits: number) => keptWhole(`${visits > 0 ? "Add" : "Take off"} ${freeVisits(Math.abs(visits))}`),
     /** The change refused, with what they hold: no more can be taken away. */
     tooMany: (most: number, held: number) => keptWhole(`Add up to ${String(most)}, or remove up to ${String(held)}.`),
     saving: "Saving…",

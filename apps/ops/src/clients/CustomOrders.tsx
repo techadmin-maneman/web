@@ -20,18 +20,19 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, columnWidth, type ColumnWidth, FIGURE, RowActions, RowHead, Table } from "@maneman/ui/Table";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { errorText } from "@maneman/web-kit/refusal";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
+import { askLink, askRefund } from "../content/common.ts";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { useAccess } from "../lib/access.ts";
+import { refusalOf, useAsk } from "../lib/ask.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { ClientName } from "./client-name.ts";
 import { RaiseCustomOrder, type CustomOrders } from "./RaiseCustomOrder.tsx";
-import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { clientsApi } from "./clients-api.ts";
 import { type Answer, type Order, paidByHand, RecordPayment, REFUND_REASONS } from "./CustomOrderByHand.tsx";
@@ -103,15 +104,8 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
   const [reason, setReason] = useState<(typeof REFUND_REASONS)[number]>(
     order.status === "paid" ? "not_ordered" : "late",
   );
-  const [refused, setRefused] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
-  const refund = () =>
-    once(async () => {
-      setRefused(null);
-      const answer = await clientsApi.refundCustomOrder(order.id, reason);
-      setRefused(answer.ok ? null : errorText(copy.errors, { code: answer.code, fields: answer.fields }));
-      onAnswer(answer, copy.refunded);
-    });
+  const { asking, ask, close } = useAsk();
+  const name = useContext(ClientName);
   return (
     <div className={form.fields}>
       <Field label={copy.refundWhy} className={form.field}>
@@ -119,7 +113,6 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           <Select
             {...control}
             value={reason}
-            disabled={busy}
             onChange={(event) => {
               setReason(REFUND_REASONS.find((each) => each === event.target.value) ?? "late");
             }}
@@ -132,42 +125,46 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           </Select>
         )}
       </Field>
-      {refused !== null && <Refusal className={form.error} said={refused} />}
       <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
-        <Button variant="destructive" busy={busy} onClick={() => void refund()}>
+        <Button variant="destructive" onClick={ask}>
           {copy.refund}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="custom-order.refund"
+          {...askRefund(rupees(order.amount), name)}
+          tone="danger"
+          onYes={() =>
+            refusalOf(copy.errors, clientsApi.refundCustomOrder(order.id, reason), (answer) => {
+              onAnswer(answer, copy.refunded);
+            })
+          }
+          onNo={close}
+        />
+      )}
     </div>
   );
 }
 
 /** Sends the payment link again, for one the client was never sent. */
 function SendLink({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  const send = () =>
-    once(async () => {
-      setFailure(null);
-      const answer = await clientsApi.sendCustomOrderLink(order.id);
-      if (!answer.ok) setFailure({ code: answer.code, fields: answer.fields });
-      // Answered, and still never sent: Razorpay would not make the link.
-      else if (answer.body.orders.some((each) => each.id === order.id && each.link_sent_at === null))
-        setFailure({ code: "unknown" });
-      else onAnswer(answer, copy.sent);
-    });
+  const { asking, ask, close } = useAsk();
+  const send = async () => {
+    const answer = await clientsApi.sendCustomOrderLink(order.id);
+    if (!answer.ok) return errorText(copy.errors, answer);
+    // Answered, and still never sent: Razorpay would not make the link.
+    if (answer.body.orders.some((each) => each.id === order.id && each.link_sent_at === null))
+      return errorText(copy.errors, { code: "unknown" });
+    onAnswer(answer, copy.sent);
+    return null;
+  };
   return (
     <>
-      <RowButton icon={VERBS.send} busy={busy} onClick={() => void send()}>
+      <RowButton icon={VERBS.send} onClick={ask}>
         {copy.sendAgain}
       </RowButton>
-      {failure !== null && (
-        <RefusedPress
-          row={copy.number(order.number)}
-          said={errorText(copy.errors, failure)}
-          again={() => void send()}
-        />
-      )}
+      {asking && <ConfirmSheet act="link.send" {...askLink(rupees(order.amount))} onYes={send} onNo={close} />}
     </>
   );
 }

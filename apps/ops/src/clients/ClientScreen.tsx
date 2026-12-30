@@ -23,6 +23,7 @@ import { ClientChat } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { LeadFollowUp } from "../leads/index.ts";
 import { OfALead } from "../lib/access.ts";
+import { ClientName } from "./client-name.ts";
 import { PageAside } from "../frame/PageHead.tsx";
 import { clients } from "../content.ts";
 import { clientEdit } from "../content/client-edit.ts";
@@ -171,7 +172,9 @@ function TabBody(props: TabProps) {
       </div>
       <PageTitle.Provider value={label}>
         <Stack>
-          <Tab {...props} />
+          <ClientName value={props.record.name}>
+            <Tab {...props} />
+          </ClientName>
         </Stack>
       </PageTitle.Provider>
     </div>

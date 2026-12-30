@@ -5,7 +5,6 @@
 import { Field, TextArea } from "@maneman/ui/Field";
 import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { clockOf, indiaDate, minutesBetween } from "@maneman/web-kit/dates";
@@ -29,7 +28,10 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { useMissing } from "@maneman/ui/useMissing";
-import { usePressed } from "@maneman/ui/usePressed";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { askRefund } from "../content/common.ts";
+import { refusalOf, useAsk } from "../lib/ask.ts";
 import { paymentsApi } from "./payments-api.ts";
 import { notDeliveredOf } from "./not-sent.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -50,9 +52,11 @@ function Title({ person }: { person: NoShowDispute["person"] }) {
   );
 }
 
+const tookWhat = (each: NoShowDispute): string => (each.kept > 0 ? rupees(each.kept) : copy.credit);
+
 /** "The charge kept Rs. 1,000, for the visit of Sat 19 Sep", or the credit it spent. */
 function tookOf(each: NoShowDispute): string {
-  const what = each.kept > 0 ? rupees(each.kept) : copy.credit;
+  const what = tookWhat(each);
   const day = each.window_start === null ? noShows.queue.noDay : plainDay(indiaDate(each.window_start));
   return copy.took(what, day);
 }
@@ -97,9 +101,6 @@ function Evidence({ each }: { each: NoShowDispute }) {
   );
 }
 
-type Step =
-  { readonly kind: "open" } | { readonly kind: "sending" } | { readonly kind: "failed"; readonly code: string };
-
 /** What the person's access lets them do with a dispute: uphold the charge, and refund it, which gives money back. */
 interface MayRule {
   readonly uphold: boolean;
@@ -113,22 +114,34 @@ interface DisputeProps {
   readonly onRuled: () => void;
 }
 
+function AskRefund({
+  each,
+  ...answers
+}: {
+  each: NoShowDispute;
+  onYes: () => Promise<string | null>;
+  onNo: () => void;
+}) {
+  return <ConfirmSheet act="dispute.refund" {...askRefund(tookWhat(each), each.person?.name ?? null)} {...answers} />;
+}
+
 function Dispute({ each, now, may, onRuled }: DisputeProps) {
   const [reason, setReason] = useState("");
-  const [step, setStep] = useState<Step>({ kind: "open" });
+  const [refused, setRefused] = useState<string | null>(null);
+  const [upholding, once] = useOneAtATime();
+  const { asking, ask, close } = useAsk();
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
 
-  const rule = async (ruling: DisputeRuling) => {
-    setStep({ kind: "sending" });
-    const answer = await paymentsApi.ruleOnDispute(each.id, ruling, reason.trim());
-    if (answer.ok) onRuled();
-    else setStep({ kind: "failed", code: answer.code });
-  };
-
-  const sending = step.kind === "sending";
-  const pressed = usePressed(sending);
-  const refund = pressed("refund", () => rule("refunded"));
-  const uphold = pressed("uphold", () => rule("upheld"));
+  const rule = (ruling: DisputeRuling) =>
+    refusalOf(copy.errors, paymentsApi.ruleOnDispute(each.id, ruling, reason.trim()), () => {
+      close();
+      onRuled();
+    });
+  const uphold = () =>
+    once(async () => {
+      setRefused(null);
+      setRefused(await rule("upheld"));
+    });
   // Not "dispute-…", which is the queue row's own id, and the address a task links to.
   const titleId = `dispute-title-${each.id}`;
   return (
@@ -156,26 +169,33 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
                 className={shared.reasonField}
                 maxLength={REASON_MAX_CHARS}
                 value={reason}
-                disabled={sending}
+                disabled={upholding}
                 onChange={(event) => {
                   setReason(event.target.value);
                 }}
               />
             )}
           </Field>
-          {step.kind === "failed" && (
-            <Refusal className={shared.error} said={errorText(copy.errors, { code: step.code })} />
-          )}
+          {refused !== null && <Refusal className={shared.error} said={refused} />}
           <div className={shared.actions} role="group" aria-label={copy.ruling}>
             {may.refund && (
-              <Button variant="primary" size="small" {...refund} onClick={missing.press(refund.onClick)}>
+              <Button
+                variant="primary"
+                size="small"
+                settling={upholding}
+                onClick={missing.press(() => {
+                  setRefused(null);
+                  ask();
+                })}
+              >
                 {copy.refund}
               </Button>
             )}
-            <Button words variant="secondary" size="small" {...uphold} onClick={missing.press(uphold.onClick)}>
+            <Button words variant="secondary" size="small" busy={upholding} onClick={missing.press(uphold)}>
               {copy.uphold}
             </Button>
           </div>
+          {asking && <AskRefund each={each} onYes={() => rule("refunded")} onNo={close} />}
         </>
       )}
     </section>

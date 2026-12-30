@@ -15,8 +15,8 @@ import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, RowHead, Table,
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { refusalOf, useAsk } from "../lib/ask.ts";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -28,7 +28,6 @@ import { StockPhoto } from "./StockPhoto.tsx";
 import type { ReturnedPiece } from "./types.ts";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasingApi } from "./purchasing-api.ts";
 
@@ -50,19 +49,19 @@ function WriteOffForm({
 }) {
   const [reason, setReason] = useState("");
   const [photoId, setPhotoId] = useState<string | null>(null);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
+  const { asking, ask, close } = useAsk();
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null, photo: photoId === null ? "" : null });
   const writeOff = () =>
-    once(async () => {
-      setFailure(null);
-      const answer = await purchasingApi.writeOffReturned(piece.id, { reason: reason.trim(), photo_id: photoId ?? "" });
-      if (answer.ok) onAnswer(answer, copy.returns.writtenOff);
-      else setFailure({ code: answer.code, fields: answer.fields });
-    });
+    refusalOf(
+      copy.errors,
+      purchasingApi.writeOffReturned(piece.id, { reason: reason.trim(), photo_id: photoId ?? "" }),
+      (answer) => {
+        onAnswer(answer, copy.returns.writtenOff);
+      },
+    );
   return (
     <>
-      <Fieldset className={form.fields} legend={copy.returns.writeOff} legendLook="hidden" disabled={busy}>
+      <Fieldset className={form.fields} legend={copy.returns.writeOff} legendLook="hidden">
         <Field label={copy.returns.why} className={classes(form.field, form.wide)} error={missing.at("reason")}>
           {(control) => (
             <TextInput
@@ -77,12 +76,20 @@ function WriteOffForm({
         </Field>
         <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} error={missing.at("photo")} />
       </Fieldset>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <ActionBar cancel={<CancelButton onClick={onCancel} />}>
-        <Button variant="destructive" busy={busy} onClick={missing.press(writeOff)}>
+        <Button variant="destructive" onClick={missing.press(ask)}>
           {copy.returns.confirmWriteOff}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="returned-patch.write-off"
+          yes={copy.returns.writeOffLabel(piece.piece_code)}
+          tone="danger"
+          onYes={writeOff}
+          onNo={close}
+        />
+      )}
     </>
   );
 }
@@ -150,29 +157,26 @@ const WRITING_OFF = "POST /api/returned-pieces/{id}/write-off";
 function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer, said: string) => void }) {
   const { piece, onAnswer } = props;
   const access = useAccess();
-  const [busy, once] = useOneAtATime();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const claim = () =>
-    once(async () => {
-      setFailure(null);
-      const answer = await purchasingApi.claimReturned(piece.id);
-      if (answer.ok) onAnswer(answer, copy.returns.claimed);
-      else setFailure({ code: answer.code, fields: answer.fields });
-    });
+  const { asking, ask, close } = useAsk();
+  const claimable = piece.in_warranty && access.mayCall(CLAIMING);
   return (
     <RowActions>
-      {failure !== null && (
-        <RefusedPress row={piece.piece_code} said={errorText(copy.errors, failure)} again={() => void claim()} />
-      )}
-      {piece.in_warranty && access.mayCall(CLAIMING) && (
-        <RowButton
-          words
-          aria-label={copy.returns.claimLabel(piece.piece_code)}
-          busy={busy}
-          onClick={() => void claim()}
-        >
+      {claimable && (
+        <RowButton words aria-label={copy.returns.claimLabel(piece.piece_code)} onClick={ask}>
           {copy.returns.claim}
         </RowButton>
+      )}
+      {claimable && asking && (
+        <ConfirmSheet
+          act="returned-patch.claim"
+          yes={copy.returns.claimLabel(piece.piece_code)}
+          onYes={() =>
+            refusalOf(copy.errors, purchasingApi.claimReturned(piece.id), (answer) => {
+              onAnswer(answer, copy.returns.claimed);
+            })
+          }
+          onNo={close}
+        />
       )}
       {access.mayCall(WRITING_OFF) && <WriteOff piece={piece} onAnswer={onAnswer} />}
     </RowActions>

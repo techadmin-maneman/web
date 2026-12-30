@@ -16,6 +16,7 @@ import { type Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import form from "@maneman/ui/forms.module.css";
+import { useUnsure } from "../lib/ask.ts";
 import { notWhole } from "../lib/whole.ts";
 import { LotFields } from "./LotFields.tsx";
 import { PieceScans } from "./PieceScans.tsx";
@@ -403,10 +404,11 @@ export function StockForm({
   const failure = step.step === "failed" ? step : null;
   const missing = useMissing<string>(needsOf(stock, draft), (box) => boxError(copy.errors, failure, box));
   const effect = effectOf(stock, draft);
+  const { unsure, heard } = useUnsure();
 
   const send = async () => {
     setStep({ step: "saving" });
-    const answer = await sent(stock, draft);
+    const answer = await heard(sent(stock, draft));
     if (!answer.ok) {
       setStep({ step: "failed", code: answer.code, fields: answer.fields });
       return;
@@ -421,7 +423,7 @@ export function StockForm({
     <div>
       <Boxes
         {...{ stock, draft, kinds, refused: missing.at, onEdit: edit, onScan: scan }}
-        locked={step.step === "saving"}
+        locked={step.step === "saving" || unsure}
         onDraft={setDraft}
       />
       <Refused errors={copy.errors} failed={failure} boxes={drawnBoxes(stock, draft)} />

@@ -57,7 +57,23 @@ export const WAITING_FOR = {
   days: "Choose the days",
 } as const;
 
-/** Razorpay not answering, wherever a payment, refund or link waits on it. */
+/** The question of money given back, and to whom; no name where the client has been erased. */
+export const askRefund = (sum: string, name: string | null) => ({
+  title: keptWhole(name === null ? `Refund ${sum}?` : `Refund ${sum} to ${name}?`),
+  yes: keptWhole(`Refund ${sum}`),
+});
+
+/** The question of a payment link sent to a client; no sum where the page does not hold it. */
+export const askLink = (sum: string | null) => ({
+  title: keptWhole(sum === null ? "Send the link?" : `Send a ${sum} link?`),
+  yes: "Send the link",
+});
+
+/** "1 free visit", "3 free visits". */
+export const freeVisits = (count: number): string =>
+  keptWhole(`${String(count)} free ${count === 1 ? "visit" : "visits"}`);
+
+/** Razorpay not answering,wherever a payment, refund or link waits on it. */
 export const RAZORPAY_DOWN = "Razorpay isn’t responding. Try again in a minute.";
 
 /** Someone whose number is someone else's now. */

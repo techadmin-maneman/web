@@ -2447,6 +2447,13 @@ export interface paths {
                         "application/json": components["schemas"]["CreditBalance"];
                     };
                 };
+                /** @description Adjusted, but the balance could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: visits takes away more than the client has */
                 400: {
                     headers: {

@@ -10,12 +10,11 @@ import { typeLook } from "@maneman/ui/type";
 import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { refusalOf } from "../lib/ask.ts";
 import { askedIn, DISMISS, SAID } from "@maneman/ui/words";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
@@ -35,7 +34,6 @@ import { Disputes } from "./Disputes.tsx";
 import { Distance } from "./Distance.tsx";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import styles from "./no-shows.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { paymentsApi } from "./payments-api.ts";
 import { ChargeButton, keepsNothing } from "./ChargeButton.tsx";
@@ -290,25 +288,22 @@ interface CaseProps {
 }
 
 function Case({ each, now, may, onDecided }: CaseProps) {
-  const [confirming, setConfirming] = useState(false);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Choice | null>(null);
   const [reason, setReason] = useState("");
-  const [waiving, once] = useOneAtATime();
-
   const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
-  /** Null once decided, or why not, in words. */
-  const decide = async (choice: Choice) => {
-    const answer = await paymentsApi.decideNoShow(each.id, choice, reason.trim());
-    if (!answer.ok) return errorText(copy.errors, { code: answer.code });
-    // The question goes before its case, so the keyboard it hands back is the queue's to pass on.
-    setConfirming(false);
-    onDecided();
-    return null;
+  const askFor = (choice: Choice) =>
+    missing.press(() => {
+      setAsking(choice);
+    });
+  const close = () => {
+    setAsking(null);
   };
-  const waive = () =>
-    once(async () => {
-      setRefused(null);
-      setRefused(await decide("waived"));
+  /** Null once decided, or why not, in words. */
+  const decide = (choice: Choice) =>
+    refusalOf(copy.errors, paymentsApi.decideNoShow(each.id, choice, reason.trim()), () => {
+      // The question goes before its case, so the keyboard it hands back is the queue's to pass on.
+      close();
+      onDecided();
     });
 
   if (!may.charge) return <CaseFacts each={each} now={now} />;
@@ -323,36 +318,28 @@ function Case({ each, now, may, onDecided }: CaseProps) {
             className={styles.reasonField}
             maxLength={REASON_MAX_CHARS}
             value={reason}
-            disabled={waiving}
             onChange={(event) => {
               setReason(event.target.value);
             }}
           />
         )}
       </Field>
-      {refused !== null && <Refusal className={styles.error} said={refused} />}
       <div className={styles.actions}>
-        <ChargeButton
-          caseId={each.id}
-          disabled={waiving}
-          onClick={missing.press(() => {
-            setRefused(null);
-            setConfirming(true);
-          })}
-        />
+        <ChargeButton caseId={each.id} onClick={askFor("charged")} />
         {may.waive && (
-          <Button words variant="secondary" size="small" busy={waiving} onClick={missing.press(waive)}>
+          <Button words variant="secondary" size="small" onClick={askFor("waived")}>
             {copy.waive}
           </Button>
         )}
       </div>
-      {confirming && (
-        <ConfirmCharge
-          each={each}
-          onCharge={() => decide("charged")}
-          onBack={() => {
-            setConfirming(false);
-          }}
+      {asking === "charged" && <ConfirmCharge each={each} onCharge={() => decide("charged")} onBack={close} />}
+      {asking === "waived" && (
+        <ConfirmSheet
+          act="no-show.waive"
+          title={copy.askWaive}
+          yes={copy.waive}
+          onYes={() => decide("waived")}
+          onNo={close}
         />
       )}
     </>

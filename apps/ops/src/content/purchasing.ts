@@ -109,6 +109,7 @@ export const purchasing = {
     sendNumber: (number: string) => keptWhole(`Mark ${number} sent`),
     print: "Print",
     cancel: "Cancel order",
+    askCancel: (number: string) => keptWhole(`Cancel ${number}?`),
     reason: "Reason",
     confirmCancel: "Cancel the order",
     approved: "Approved.",
@@ -247,6 +248,7 @@ export const purchasing = {
     sending: "Recording…",
     done: "Received. Print the labels in Stock.",
     close: "Close short",
+    askClose: (number: string) => keptWhole(`Close ${number} short?`),
     closed: "Closed short.",
     /** What a receipt is refused for, some of it in words of its own. */
     errors: {
@@ -307,6 +309,7 @@ export const purchasing = {
     withdrawnFor: "Withdrawn for",
     noted: "Note",
     send: "Mark sent",
+    askSend: "Send this claim?",
     withdraw: "Withdraw",
     why: "Reason for withdrawing",
     confirmWithdraw: "Withdraw the claim",

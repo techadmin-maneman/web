@@ -11,7 +11,9 @@ import { ActionBar } from "@maneman/ui/ActionBar";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Refusal } from "@maneman/ui/Refusal";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { askLink } from "../content/common.ts";
+import { useAsk } from "../lib/ask.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -58,33 +60,37 @@ function AdvanceForm({
   const [refused, setRefused] = useState<string | null>(offer.state === "ready" ? null : copy.refused[offer.state]);
   // A send the server answers as it would have opened the drawer: refused alike, with no figures that no longer hold.
   const [state, setState] = useState<Offer["state"] | "open">(offer.state);
-  const [busy, once] = useOneAtATime();
-  const send = () =>
-    once(async () => {
-      setRefused(null);
-      const answer = await clientsApi.sendAdvanceLink(clientId);
-      if (!answer.ok) setRefused(errorText(copy.errors, { code: answer.code }));
-      else if (answer.body.outcome === "sent") onSent();
-      else {
-        setState(answer.body.outcome);
-        setRefused(copy.refused[answer.body.outcome]);
-      }
-    });
+  const { asking, ask, close } = useAsk();
+  const send = async () => {
+    const answer = await clientsApi.sendAdvanceLink(clientId);
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    if (answer.body.outcome === "sent") onSent();
+    else {
+      // None can be sent now, so there is nothing left to ask.
+      setState(answer.body.outcome);
+      setRefused(copy.refused[answer.body.outcome]);
+      close();
+    }
+    return null;
+  };
   return (
     <div>
       {state !== "no_system" && state !== "unpriced" && <Figures offer={offer} />}
       {refused !== null && <Refusal className={form.error} said={refused} />}
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={onCancel} />}>
-        <Button
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.sending}
-          disabled={state !== "ready"}
-          onClick={() => void send()}
-        >
+      <ActionBar cancel={<CancelButton onClick={onCancel} />}>
+        <Button variant="primary" disabled={state !== "ready"} onClick={ask}>
           {copy.send}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="link.send"
+          {...askLink(offer.amount === null ? null : rupees(offer.amount))}
+          sending={copy.sending}
+          onYes={send}
+          onNo={close}
+        />
+      )}
     </div>
   );
 }

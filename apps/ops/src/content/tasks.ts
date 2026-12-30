@@ -753,6 +753,7 @@ export const tasks = {
       not_found: changed("That link no longer exists."),
       unavailable: RAZORPAY_DOWN,
       offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
       unknown: FAILED,
     },
   },

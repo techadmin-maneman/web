@@ -198,6 +198,15 @@ function InOpenDrawer({
     if (!held) block.current?.scrollIntoView({ block: "nearest" });
   }, [held]);
   const body = partOf(element)?.querySelector("[data-drawer-body]") ?? null;
+  // What it was asked of cannot change under it while it is sent.
+  useEffect(() => {
+    if (!held) return undefined;
+    const behind = [...(body?.children ?? [])].filter((each) => each !== block.current && !each.hasAttribute("inert"));
+    for (const each of behind) each.toggleAttribute("inert", true);
+    return () => {
+      for (const each of behind) each.toggleAttribute("inert", false);
+    };
+  }, [held, body]);
   if (body === null) return null;
   const titleId = `${id}title`;
   const wordsId = `${id}words`;

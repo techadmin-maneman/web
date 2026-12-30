@@ -503,18 +503,18 @@ describe("a question in the console", () => {
       expect(asked()).not.toBeNull();
     });
 
-    it("stands while its act is on its way, what was filled in it out of reach until that is answered", async () => {
+    it("stands while its act is on its way, what was filled in it and behind it out of reach until it is answered", async () => {
       const answer = answered<string | null>();
       over({ typed: undefined, onYes: () => answer.promise });
-      const isOut = () => (box("Asked")?.closest("[inert]") ?? null) !== null;
-      expect(isOut()).toBe(false);
+      const out = () => ["Asked", "Behind"].filter((named) => (box(named)?.closest("[inert]") ?? null) !== null);
+      expect(out()).toEqual([]);
       press(YES);
-      expect(isOut()).toBe(true);
+      expect(out()).toEqual(["Asked", "Behind"]);
       tell("Behind", "input");
       press("Behind day");
       expect(said).toEqual([]);
       await answer.give(REFUSED);
-      expect(isOut()).toBe(false);
+      expect(out()).toEqual([]);
       expect(asked()?.textContent).toContain(REFUSED);
     });
   });

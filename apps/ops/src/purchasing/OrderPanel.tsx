@@ -3,34 +3,29 @@
 
 import { skusOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { classes } from "@maneman/ui/classes";
 import { VERBS } from "@maneman/brand/action-icons";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
-import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { Drawer } from "@maneman/ui/Drawer";
-import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
-import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
+import { errorText } from "@maneman/web-kit/refusal";
 import { inCurrency } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
+import { DISMISS } from "@maneman/ui/words";
 import { useAccess, whoami } from "../lib/access.ts";
+import { refusalOf, useAsk } from "../lib/ask.ts";
+import { AskWhy } from "../lib/AskWhy.tsx";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { lineName, totalWords } from "./order-words.ts";
 import { OrderActs } from "./OrderActs.tsx";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
-import { Refused } from "@maneman/ui/Refusal";
 import { ValueRow } from "@maneman/ui/ValueRow";
-import { ActionBar } from "@maneman/ui/ActionBar";
 import { purchasingApi } from "./purchasing-api.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -51,55 +46,6 @@ function useApprovable(order: Order): { readonly approvable: boolean; readonly f
   return { approvable: mayApprove && !approvedByMe, firstWasMine: mayApprove && approvedByMe };
 }
 
-/** Why the order is cancelled, asked before it is. */
-function CancelOrder({
-  orderId,
-  onCancelled,
-  onKeep,
-}: {
-  orderId: string;
-  onCancelled: (answer: Answer) => void;
-  onKeep: () => void;
-}) {
-  const [reason, setReason] = useState("");
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  const missing = useMissing({ reason: reason.trim() === "" ? "" : null }, (box) =>
-    boxError(copy.errors, failure, box),
-  );
-  const cancel = () =>
-    once(async () => {
-      setFailure(null);
-      const answer = await purchasingApi.cancelOrder(orderId, reason.trim());
-      if (answer.ok) onCancelled(answer);
-      else setFailure({ code: answer.code, fields: answer.fields });
-    });
-  return (
-    <>
-      <Fieldset className={form.fields} legend={copy.order.cancel} legendLook="hidden" disabled={busy}>
-        <Field label={copy.order.reason} className={classes(form.field, form.wide)} error={missing.at("reason")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              maxLength={200}
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-      </Fieldset>
-      <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
-      <ActionBar cancel={<CancelButton keep onClick={onKeep} />}>
-        <Button variant="destructive" busy={busy} onClick={missing.press(cancel)}>
-          {copy.order.confirmCancel}
-        </Button>
-      </ActionBar>
-    </>
-  );
-}
-
 /** The order's total, the steps it can take now, and who may take them. */
 function Steps({
   order,
@@ -118,10 +64,7 @@ function Steps({
 }) {
   const access = useAccess();
   const { approvable, firstWasMine } = useApprovable(order);
-  const [cancelling, setCancelling] = useState(false);
-  const keep = () => {
-    setCancelling(false);
-  };
+  const cancelling = useAsk();
   const cancellable =
     ["drafted", "approved", "sent"].includes(order.state) && access.mayCall("POST /api/purchase-orders/{id}/cancel");
   return (
@@ -131,14 +74,7 @@ function Steps({
         <OrderActs order={order} supplier={supplier} approvable={approvable} onAnswer={onAnswer} />
         {receive}
         {cancellable && (
-          <Button
-            icon={VERBS.cancelOrder}
-            variant="secondary"
-            size="small"
-            onClick={() => {
-              setCancelling(true);
-            }}
-          >
+          <Button icon={VERBS.cancelOrder} variant="secondary" size="small" onClick={cancelling.ask}>
             {copy.order.cancel}
           </Button>
         )}
@@ -146,17 +82,22 @@ function Steps({
       </div>
       {firstWasMine && <Note>{copy.order.yoursFirst}</Note>}
       {/* Gone once the order is cancelled, or anything else leaves it past cancelling. */}
-      {cancelling && cancellable && (
-        <Drawer title={copy.order.cancel} sub={copy.number(order.number)} onClose={keep}>
-          <CancelOrder
-            orderId={order.id}
-            onCancelled={(answer) => {
-              keep();
+      {cancelling.asking && cancellable && (
+        <AskWhy
+          act="order.cancel"
+          title={copy.order.askCancel(copy.number(order.number))}
+          yes={copy.order.confirmCancel}
+          label={copy.order.reason}
+          no={DISMISS.keep}
+          tone="danger"
+          onYes={(why) =>
+            refusalOf(copy.errors, purchasingApi.cancelOrder(order.id, why), (answer) => {
+              cancelling.close();
               onAnswer(answer, copy.order.cancelled);
-            }}
-            onKeep={keep}
-          />
-        </Drawer>
+            })
+          }
+          onNo={cancelling.close}
+        />
       )}
     </>
   );

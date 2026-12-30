@@ -6,10 +6,9 @@
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { Drawer } from "@maneman/ui/Drawer";
-import { RefusedPress } from "@maneman/ui/Refusal";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -17,7 +16,7 @@ import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import { BooksBadge } from "../lib/BooksBadge.tsx";
-import { useWrite } from "../lib/write.ts";
+import { refusalOf, useAsk } from "../lib/ask.ts";
 import { lineName } from "./order-words.ts";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
@@ -71,10 +70,7 @@ export function ReceiveButtons({
 }) {
   const access = useAccess();
   const receivable = order.state === "sent" || order.state === "part_received";
-  const { busy, failure, send } = useWrite<Orders>((next) => {
-    onClosed(next, copy.receive.closed);
-  });
-  const close = () => void send(() => purchasingApi.closeOrder(order.id));
+  const { asking, ask, close } = useAsk();
   return (
     <>
       {receivable && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
@@ -84,14 +80,23 @@ export function ReceiveButtons({
       )}
       {order.state === "part_received" && access.mayCall("POST /api/purchase-orders/{id}/close") && (
         <>
-          <Button words variant="secondary" size="small" busy={busy} onClick={close}>
+          <Button words variant="secondary" size="small" onClick={ask}>
             {copy.receive.close}
           </Button>
-          <RefusedPress
-            row={copy.number(order.number)}
-            said={failure === null ? null : errorText(copy.errors, failure)}
-            again={close}
-          />
+          {asking && (
+            <ConfirmSheet
+              act="order.close-short"
+              title={copy.receive.askClose(copy.number(order.number))}
+              yes={copy.receive.close}
+              onYes={() =>
+                refusalOf(copy.errors, purchasingApi.closeOrder(order.id), ({ body }) => {
+                  close();
+                  onClosed(body, copy.receive.closed);
+                })
+              }
+              onNo={close}
+            />
+          )}
         </>
       )}
     </>

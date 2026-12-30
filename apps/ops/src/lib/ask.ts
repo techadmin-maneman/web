@@ -1,0 +1,48 @@
+// Whether a screen's question (@maneman/ui/ConfirmSheet) is asked now, asking it, and No to it; and what its act answers.
+
+import { dataChanged } from "@maneman/ui/useLoad";
+import { errorText } from "@maneman/web-kit/refusal";
+import { useState } from "react";
+import type { Answer } from "../api.ts";
+
+/**
+ * For an act the server cannot tell from one done already, as each press makes something new: whether its answer never
+ * came. Its form's boxes are held while it did not, so only the same press goes again, under the key it went with
+ * (packages/web-kit/api.ts), and the page is read again, to show whether it landed.
+ */
+export function useUnsure() {
+  const [unsure, setUnsure] = useState(false);
+  const heard = async <Body>(sent: Promise<Answer<Body>>): Promise<Answer<Body>> => {
+    const answer = await sent;
+    const isLost = !answer.ok && answer.code === "unconfirmed";
+    setUnsure(isLost);
+    if (isLost) dataChanged();
+    return answer;
+  };
+  return { unsure, heard };
+}
+
+export function useAsk() {
+  const [asking, setAsking] = useState(false);
+  return {
+    asking,
+    ask: () => {
+      setAsking(true);
+    },
+    close: () => {
+      setAsking(false);
+    },
+  };
+}
+
+/** Null once the act is done, which `onDone` is told, or why it was refused, for the question to say. */
+export async function refusalOf<Body>(
+  errors: Readonly<Record<string, string | undefined>>,
+  sent: Promise<Answer<Body>>,
+  onDone: (answer: Answer<Body> & { readonly ok: true }) => void,
+): Promise<string | null> {
+  const answer = await sent;
+  if (!answer.ok) return errorText(errors, answer);
+  onDone(answer);
+  return null;
+}
