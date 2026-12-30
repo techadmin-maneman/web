@@ -22,7 +22,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { useEffect, useRef, useState, type Ref, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import { api, type Challenge } from "../api.ts";
-import { session, signIn as copy } from "../content/first.ts";
+import { ops, session, signIn as copy } from "../content/first.ts";
 import type { Out } from "../session.ts";
 import { deviceId, enrolled } from "../store/device.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -90,7 +90,7 @@ function NewNumber() {
     <div className={styles.row}>
       <p className={typeLook("secondary", styles.asks)}>{copy.notRegistered}</p>
       <ButtonLink variant="secondary" size="small" href={`tel:+${OPS_NUMBER}`}>
-        {copy.callOps}
+        {ops.call}
       </ButtonLink>
     </div>
   );
@@ -153,12 +153,7 @@ function CodeStep(props: {
   onComplete: (code: string) => void;
 }) {
   return (
-    <Field
-      className={styles.codeBlock}
-      label={copy.codeLabel}
-      look={{ label: styles.label }}
-      error={props.error?.say() ?? null}
-    >
+    <Field label={copy.codeLabel} look={{ label: styles.label }} error={props.error?.say() ?? null}>
       {(control) => (
         <CodeField
           id={control.id}
@@ -378,11 +373,7 @@ export function SignIn({
   const note = challenge === null && error === null && needs.at("number") === null ? noteFor(why) : null;
 
   return (
-    <form
-      className={styles.screen}
-      noValidate
-      onSubmit={needs.press(submit)}
-    >
+    <form className={styles.screen} noValidate onSubmit={needs.press(submit)}>
       <Top />
       <Title sentTo={challenge === null ? null : mobile} />
       {challenge === null && (

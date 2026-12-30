@@ -42,10 +42,6 @@
   color: var(--ui-text);
 }
 
-.codeBlock {
-  margin-top: var(--sp-20);
-}
-
 /* What stands beside a button, or two of them: beneath each other where larger text needs it. */
 .row {
   display: flex;
