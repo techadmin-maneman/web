@@ -24,6 +24,7 @@ import { foundUs as copy } from "../content/found-us.ts";
 import { dayOf } from "../cohorts/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { useTakeOff } from "../lib/take-off.tsx";
 import { clientsApi, type ClientAttribution } from "./clients-api.ts";
 import { TagToLink } from "./TagToLink.tsx";
 
@@ -173,12 +174,28 @@ function Rows(props: {
 
 export function FoundUs(props: { clientId: string; name: string }) {
   const read = useCallback(() => clientsApi.attribution(props.clientId), [props.clientId]);
-  const [loaded, retry, , reread] = useLoad(read);
+  const [loaded, retry, shows, reread] = useLoad(read);
   const [tagging, setTagging] = useState(false);
   const [said, say] = useSaid();
-  const recorded = loaded.state === "loaded" ? loaded.value.first_touch : null;
+  // Held here, so that why a tag stayed is still said once its drawer has gone.
+  const { busy: removing, take, refusal } = useTakeOff(copy.errors);
+  const isTagged = (found: ClientAttribution) => found.tag !== null;
+  const untag = () => {
+    take({
+      name: props.name,
+      send: () => clientsApi.untag(props.clientId),
+      took: ({ undo }) => undo,
+      putBack: (undo) => clientsApi.putTagBack(props.clientId, undo),
+      ...{ read, isOn: isTagged },
+      shows: (found) => {
+        if (!isTagged(found)) setTagging(false);
+        shows(found);
+      },
+    });
+  };
   return (
     <Panel titleId="found-us" title={copy.title}>
+      {refusal}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
@@ -199,7 +216,8 @@ export function FoundUs(props: { clientId: string; name: string }) {
           clientId={props.clientId}
           name={props.name}
           tag={loaded.value.tag}
-          recorded={recorded === null ? null : touchWords(recorded)}
+          removing={removing}
+          onRemove={untag}
           onClose={() => {
             setTagging(false);
           }}

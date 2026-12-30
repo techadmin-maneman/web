@@ -21,6 +21,7 @@ import {
 import type { components, paths } from "../api-schema.ts";
 
 export type ClientAttribution = Success<paths["/api/clients/{id}/attribution"]["get"]>;
+export type TagTakenOff = Success<paths["/api/clients/{id}/link-tag/take-off"]["post"]>["undo"];
 export type TagLink = Success<paths["/api/clients/{id}/link-tag/links"]["get"]>["links"][number];
 export type ClientUsage = Success<paths["/api/clients/{id}/usage"]["get"]>;
 export type HeardFromAnswer = Sent<paths["/api/clients/{id}/heard-from"]["post"]>;
@@ -50,7 +51,9 @@ export const clientsApi = {
   tagLinks: (id: string) => client.get("/api/clients/{id}/link-tag/links", { path: { id } }),
   tagToLink: (id: string, linkId: string) =>
     client.post("/api/clients/{id}/link-tag", { path: { id }, body: { link_id: linkId } }),
-  untag: (id: string) => client.delete("/api/clients/{id}/link-tag", { path: { id } }),
+  untag: (id: string) => client.post("/api/clients/{id}/link-tag/take-off", { path: { id } }),
+  putTagBack: (id: string, undo: TagTakenOff) =>
+    client.post("/api/clients/{id}/link-tag", { path: { id }, body: undo }),
   setLost: (id: string, body: LeadLost) => client.post("/api/clients/{id}/lost", { path: { id }, body }),
   /** The cities a person may be said to be in: where we come, then every other in India. */
   citiesToFind: () => client.get("/api/cities/to-find"),

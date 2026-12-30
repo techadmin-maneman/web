@@ -6,7 +6,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, NOW } from "../basics.ts";
-import { working, type Working } from "../job-fixtures.ts";
+import { writeRow } from "../fixtures/rows.ts";
+import { PERSON, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 let now: Date;
@@ -49,7 +50,24 @@ const ITEM = {
   lead_time_days: 21,
 };
 
+/** Two links a client may be tagged to, the first of them theirs. */
+const LINKS = ["6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21", "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c22"] as const;
+const TAG = `/api/clients/${PERSON}/link-tag`;
+
+/** An act that answers with no body, read as the others are. */
+const bare = async (sent: ReturnType<typeof send>) => {
+  const answer = await sent;
+  return { ...answer, status: answer.status === 204 ? 200 : answer.status };
+};
+
 const THINGS: Record<string, Thing> = {
+  "a client's link tag taken off": {
+    stands: () => rowOf("SELECT tagged_link_id, tagged_channel FROM person_attribution WHERE person_id = ?1", PERSON),
+    takeOff: async () => (await send(`${TAG}/take-off`)).body.undo,
+    putBack: (undo) => bare(send(TAG, undo)),
+    changed: () => send(TAG, { link_id: LINKS[1] }),
+    entries: ["client.link_untag", "client.link_tag"],
+  },
   "a hair patch retired": {
     stands: () => rowOf("SELECT retired_date FROM consumables WHERE code = 'solvent'"),
     takeOff: async () => (await send("/api/consumables/solvent/retire", { from: "2026-09-22" })).body.undo,
@@ -148,6 +166,13 @@ beforeEach(async () => {
   await markDatabase();
   minutes(0);
   job = await working("service", { now: () => now });
+  for (const id of LINKS)
+    await writeRow(
+      "campaign_links",
+      { kind: "society", utm_source: "society", utm_medium: "offline", utm_campaign: "stall" },
+      { id, name: id, slug: id.slice(-6), code: id.slice(-6), created_by: "growth", created_at: NOW.toISOString() },
+    );
+  await send(TAG, { link_id: LINKS[0] });
   await send("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
   const suppliers = await send("/api/suppliers", {
     name: "Lumina Hair Co",

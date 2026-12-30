@@ -1,4 +1,4 @@
-// The seven removals that answer what they took (apps/ops/src/lib/take-off.tsx;
+// The removals that answer what they took (apps/ops/src/lib/take-off.tsx;
 // docs/decisions/0478-what-is-taken-off-is-put-back.md, item 8): each goes with one press, its Undo sends back just what the
 // answer gave, and nothing is said to be off while the list shows it on. Every name and number is made up.
 
@@ -8,8 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { putBack, saveFresh, type Partners } from "../../apps/ops/src/api.ts";
 import { CityPrices } from "../../apps/ops/src/cities/CityPrices.tsx";
 import type { Cities } from "../../apps/ops/src/cities/types.ts";
+import { FoundUs } from "../../apps/ops/src/clients/FoundUs.tsx";
 import { cities as citiesCopy } from "../../apps/ops/src/content/cities.ts";
 import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
+import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { partners as partnersCopy } from "../../apps/ops/src/content/partners.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
@@ -24,6 +26,7 @@ import { SupplierRecord } from "../../apps/ops/src/suppliers/SupplierRecord.tsx"
 import { PACKAGES, PRICE_ROWS } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { SAID } from "../../packages/ui/words.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 import { contractChecked, olderApi } from "./contract-fetch.ts";
@@ -101,6 +104,25 @@ const cities = (isOn: boolean): Cities => ({
   today: TODAY,
 });
 
+const LINK = "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21";
+const NEVER = {
+  ...{ heard_from: null, heard_from_other: null, heard_from_at: null, sharing_stopped_at: null, became_lead_at: null },
+  ...{ first_reply_at: null, qualified_at: null, attended_at: null, fitted_at: null, lost_reason: null },
+  ...{ lost_reason_label: null, lost_objection: null, lost_at: null, last_touch_channel: null, last_touch: null },
+};
+const found = (isOn: boolean) => ({
+  ...NEVER,
+  ...{ attributed_channel: null, first_touch: null, touches: 0 },
+  tag: isOn
+    ? { link_id: LINK, link_name: "Palm Court", channel: "society", by: "asha@maneman.test", at: AT, reached_at: AT }
+    : null,
+});
+const linksToTag = {
+  links: [
+    { id: LINK, name: "Palm Court", kind: "society", code: "PC2345", city: null, created_at: AT, retired_at: null },
+  ],
+};
+
 /** Gives the page its list, as its own read after an Undo does. */
 let readsAgain: (next: unknown) => void = nothing;
 /** A page that keeps the list it was last given, as each screen's own load does. */
@@ -124,12 +146,15 @@ interface Case {
   readonly named: string;
   readonly list: string;
   readonly listed: (isOn: boolean) => unknown;
+  /** What else it reads, by path. */
+  readonly reads?: Readonly<Record<string, unknown>>;
   readonly off: string;
   /** What the removal answers but for what it took, and that. */
   readonly answers: unknown;
   readonly took: Readonly<Record<string, unknown>>;
   readonly back: string;
   readonly sends: unknown;
+  /** Null for no body. */
   readonly backAnswers: unknown;
   /** 200 where none is given. */
   readonly backStatus?: number;
@@ -141,6 +166,16 @@ const supplierPage = { retired_at: null, items: [ITEM] };
 const spec = packagesCopy.hairSystems.spec(PATCH);
 
 const CASES: readonly Case[] = [
+  {
+    what: "a client's link tag",
+    draws: () => createElement(FoundUs, { clientId: ID, name: "Rohit Malhotra" }),
+    ...{ opens: foundUs.tagging.again, press: foundUs.tagging.removing.label("Rohit Malhotra") },
+    ...{ says: SAID.removed, named: "Rohit Malhotra", list: `/api/clients/${ID}/attribution`, listed: found },
+    reads: { [`/api/clients/${ID}/link-tag/links`]: linksToTag },
+    ...{ off: `/api/clients/${ID}/link-tag/take-off`, answers: {} },
+    ...{ took: { undo: { link_id: LINK, taken_off: true } }, back: `/api/clients/${ID}/link-tag` },
+    ...{ sends: { link_id: LINK, taken_off: true }, backAnswers: null },
+  },
   {
     what: "a hair patch",
     draws: () =>
@@ -272,14 +307,20 @@ const lost = () => Promise.reject(new TypeError("offline"));
 const taken = (each: Case) => reply({ ...(each.answers as object), ...each.took });
 
 function api(each: Case, path: string, init: RequestInit): Response | Promise<Response> | undefined {
-  if ((init.method ?? "GET") === "GET") return path === each.list ? (lists?.() ?? reply(each.listed(isOn))) : undefined;
+  if ((init.method ?? "GET") === "GET") {
+    const also = each.reads?.[path];
+    if (also !== undefined) return reply(also);
+    return path === each.list ? (lists?.() ?? reply(each.listed(isOn))) : undefined;
+  }
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
   sent.push({ path, body, key: new Headers(init.headers).get("Idempotency-Key") });
   const answer = next.shift();
   if (answer !== undefined) return answer();
   if (path === each.back && (each.back !== each.off || body?.paused === false)) {
     isOn = true;
-    return Response.json(each.backAnswers, { status: each.backStatus ?? 200 });
+    return each.backAnswers === null
+      ? reply(null)
+      : Response.json(each.backAnswers, { status: each.backStatus ?? 200 });
   }
   if (path !== each.off) return undefined;
   isOn = false;
@@ -344,7 +385,7 @@ describe.each(CASES)("$what taken off", (each) => {
     next = [
       () => {
         isOn = false;
-        return olderApi(each.what === "a city's price" ? reply(null) : reply(each.answers));
+        return olderApi(reply(Object.keys(each.answers as object).length === 0 ? null : each.answers));
       },
     ];
     await press(each.press);
@@ -426,6 +467,32 @@ it("a package a colleague had retired from another day is said by that day", asy
   await press(each.press);
   expect(said()).toContain(plain(packagesCopy.status.retiring("Fri 1 Oct")));
   expect(button(SAID.undo)).toBeUndefined();
+});
+
+it("a tag a colleague had taken off already is said, though its drawer has gone, with no Undo", async () => {
+  const each = caseOf("a client's link tag");
+  const refresh = vi.fn<(said: string) => void>();
+  await draw({ ...each, draws: () => createElement(PageRefresh.Provider, { value: refresh }, each.draws()) });
+  isOn = false;
+  next = [() => no("not_found", 404)];
+  await press(each.press);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(plain(refresh.mock.calls[0]?.[0] ?? "")).toBe(plain(`Rohit Malhotra: ${foundUs.errors.not_found}`));
+  expect(button(SAID.undo)).toBeUndefined();
+  expect(button(foundUs.tagging.open)).toBeDefined();
+});
+
+it("a tag's drawer goes with it, and stays where the tag was refused", async () => {
+  const each = caseOf("a client's link tag");
+  await draw(each);
+  next = [() => no("internal_error", 500)];
+  await press(each.press);
+  expect(document.querySelector("dialog")).not.toBeNull();
+  expect(said()).toContain("Rohit Malhotra");
+  await press(each.press);
+  expect(document.querySelector("dialog")).toBeNull();
+  await press(SAID.undo);
+  expect(document.querySelector("dialog")).toBeNull();
 });
 
 it("a supplier's item leaves with its drawer, which Undo does not open again", async () => {

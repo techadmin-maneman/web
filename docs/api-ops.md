@@ -18446,7 +18446,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no such client within the caller's cities
+**404**: not_found: no such client within the caller's cities; with taken_off, the link is gone
 
 ```json
 {
@@ -18482,9 +18482,46 @@ Request body:
 }
 ```
 
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### DELETE /api/clients/{id}/link-tag
 
-Take a client's link tag off, which puts back what their touches recorded
+The same, with no Undo
 
 **204**: Taken off, or there was none
 
@@ -18562,6 +18599,136 @@ Take a client's link tag off, which puts back what their touches recorded
 ```
 
 **404**: not_found: no such client within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/link-tag/take-off
+
+Take a client's link tag off, which puts back what their touches recorded, answering what its Undo sends
+
+**200**: Taken off
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/LinkTagNew"
+    }
+  },
+  "required": [
+    "undo"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or one with no tag
 
 ```json
 {
@@ -81034,6 +81201,13 @@ Request body:
     "link_id": {
       "type": "string",
       "format": "uuid"
+    },
+    "taken_off": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "Given by an Undo alone: the tag goes back only where none stands since it was taken off."
     }
   },
   "required": [
