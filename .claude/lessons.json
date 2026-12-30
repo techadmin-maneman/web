@@ -10481,6 +10481,76 @@
    "added": "2026-12-30",
    "ref": "e2e/ops/marketing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M865",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a table or row whose words may break anywhere: held at 320 px with text at 130% with word breaks off, so a name squeezed to a letter a line, or a table past its card, fails",
+   "source": "#1246",
+   "added": "2026-12-30",
+   "ref": "e2e/app/fit-approval.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M866",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared row given a full-width action by a screen of its own: measured at 1440 as well as 390, since the shared part lays its action out otherwise there",
+   "source": "#1246",
+   "added": "2026-12-30",
+   "ref": "e2e/app/fitted-booking.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M867",
+   "class": "a11y",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a table whose rows or cells change display at a width: each says its role, as Safari drops one drawn as a block",
+   "source": "#1246",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-price-table.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M868",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a part that closes itself up: it closes as far as what is beneath really moves once it is gone, sibling rules included, not by its height and one gap",
+   "source": "#1246",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-holds-place.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M869",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "words or an open box that a later read may clear: a read can be older than the press, so it clears them only where it shows the very thing asked for, compared as the API writes it; a random run draws reads from before earlier presses, a failed payment among them",
+   "source": "78d design read",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-fit-code-random.test.ts",
+   "automate": "test"
   }
  ]
 }
