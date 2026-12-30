@@ -1,7 +1,8 @@
 // Where a client came from (ADR 0288): a page's landing kept as its visitor's touch, the first and any a campaign put
 // something in; /book's first step making the visitor's touches the person's, with the lead's own touch, its address
 // and browser, the notice it showed and its event for Meta; a number we hold keeping its first touch; and a society's
-// link, a friend's code and Meta's click ID read by the channel rule. Every name and number here is made up.
+// link, a friend's code and Meta's click ID read by the channel rule. A page opened again with a click its visitor
+// came by is no new touch (ADR 0399). Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -122,6 +123,125 @@ describe("a page's landing", () => {
   it("keeps nothing for a browser the site gave no visitor cookie", async () => {
     expect(await (await visit({ landing_path: "/", gclid: "x" }, null)).json()).toEqual({ ref: null });
     expect(await rows("SELECT id FROM touches")).toEqual([]);
+  });
+});
+
+describe("a page opened again with a click its visitor came by", () => {
+  const GOOGLE = { landing_path: "/try", gclid: "Cj0_one", utm_source: "google", utm_medium: "cpc" };
+  const META = { landing_path: "/areas/gurgaon", fbclid: "IwAR_one", utm_source: "meta", utm_medium: "paid_social" };
+
+  let landings = 0;
+  /** A landing under a key of its own, as each page load gives it one. */
+  const land = (touch: object, visitor = VISITOR) => {
+    landings += 1;
+    return visit({ ...touch, landing_key: `landing-key-${String(landings)}` }, visitor);
+  };
+  const channels = async () => (await rows("SELECT channel FROM touches ORDER BY rowid")).map((row) => row.channel);
+
+  it("is no new touch a day later, whatever its tags and page, with the same reference", async () => {
+    const first = await (await land(GOOGLE)).json();
+    await env.DB.prepare("UPDATE touches SET at = '2026-09-20T06:00:00.000Z'").run();
+    const again = await (await land(GOOGLE)).json();
+    await land({ landing_path: "/book", gclid: "Cj0_one", utm_source: "other", utm_campaign: "another" });
+
+    expect(again).toEqual(first);
+    expect(await rows("SELECT at, landing_path FROM touches")).toEqual([
+      { at: "2026-09-20T06:00:00.000Z", landing_path: "/try" },
+    ]);
+  });
+
+  it("leaves a later Meta ad the last touch", async () => {
+    await land(GOOGLE);
+    await land(META);
+    await land(GOOGLE);
+
+    expect(await channels()).toEqual(["google_ads", "meta_ads"]);
+  });
+
+  it("is no new touch by Meta's click with the ad's tags", async () => {
+    await land(META);
+    await land(META);
+
+    expect(await channels()).toEqual(["meta_ads"]);
+  });
+
+  it("is one touch where two tabs report it at once", async () => {
+    await land({ landing_path: "/" });
+    await Promise.all([land(GOOGLE), land(GOOGLE), land(GOOGLE)]);
+
+    expect(await channels()).toEqual(["direct", "google_ads"]);
+  });
+
+  it("is a new touch by a new click, Google's before Meta's where a landing has both", async () => {
+    await land(GOOGLE);
+    await land({ ...GOOGLE, gclid: "Cj0_two" });
+    // A Google landing's address shared on Facebook, opened there.
+    await land({ ...GOOGLE, fbclid: "IwAR_shared" });
+    await land(META);
+    await land({ ...META, gclid: "Cj0_three" });
+
+    expect((await rows("SELECT gclid, fbclid FROM touches ORDER BY rowid")).map((row) => Object.values(row))).toEqual([
+      ["Cj0_one", null],
+      ["Cj0_two", null],
+      [null, "IwAR_one"],
+      ["Cj0_three", "IwAR_one"],
+    ]);
+  });
+
+  it.each([{ ref: "UNKNOWN1" }, { soc: "PALM1" }, { offer: "DIWALI" }])(
+    "is kept with a code of ours, held or not: %o",
+    async (code) => {
+      await land(GOOGLE);
+      await land({ ...GOOGLE, ...code });
+
+      expect(await channels()).toHaveLength(2);
+    },
+  );
+
+  it.each(["gbraid", "wbraid"])("is a new touch by %s, which is not one per click", async (key) => {
+    await land({ landing_path: "/", [key]: "0AAAA_test" });
+    await land({ landing_path: "/", [key]: "0AAAA_test" });
+
+    expect(await channels()).toHaveLength(2);
+  });
+
+  it("is a first touch in another browser, whose visitor is another", async () => {
+    await land(META);
+    await land(META, OTHER_VISITOR);
+
+    expect(await rows("SELECT visitor_id FROM touches ORDER BY rowid")).toEqual([
+      { visitor_id: VISITOR },
+      { visitor_id: OTHER_VISITOR },
+    ]);
+  });
+
+  it("is no new touch for a visitor who declined, and the one kept stays declined", async () => {
+    await land(META);
+    await declineVisitor(env.DB, VISITOR, NOW);
+    await land({ ...META, ad_consent: "denied" });
+
+    expect(await rows("SELECT ad_consent, fbc FROM touches")).toEqual([{ ad_consent: "denied", fbc: null }]);
+  });
+
+  it("leaves a lead its own touch, though its landing has the click", async () => {
+    await land(GOOGLE);
+    await leave({ attribution: GOOGLE });
+    await land(GOOGLE);
+
+    expect(await rows("SELECT landing_key IS NULL AS lead, gclid FROM touches ORDER BY rowid")).toEqual([
+      { lead: 0, gclid: "Cj0_one" },
+      { lead: 1, gclid: "Cj0_one" },
+    ]);
+  });
+
+  it("is kept where only a lead's touch has the click, so landings heard late end on the latest ad", async () => {
+    // Neither landing's report was kept, and the lead came first: Google's click, with an older Meta click beside it.
+    await leave({ attribution: { ...GOOGLE, fbclid: META.fbclid } });
+    await land(META);
+    await land(GOOGLE);
+
+    expect(await channels()).toEqual(["google_ads", "meta_ads", "google_ads"]);
+    expect(await attribution()).toMatchObject({ last_touch_channel: "google_ads" });
   });
 });
 
