@@ -91,9 +91,26 @@ export type Answer<T> = Answered<T, ErrorCode>;
 const HOME_CACHE = "mm-app-home";
 const HOME_PATH = "/api/me";
 
-/** The kept Home is the one personal thing the app keeps on the phone: gone at logout, and once the session has ended. */
+/** Reads of Home are counted, never timed, as a phone's clock can be put right between two: how many were asked for. */
+let asked = 0;
+/** The first of them whose answer may still be drawn: none from before it is. */
+let oldest = 1;
+/**
+ * Nothing asked for before now is Home any more, drawn or kept: at logout, and once the session has
+ * ended. The copy is the one personal thing the app keeps on the phone, and one still on its way there
+ * goes with the cache it was meant for (apps/app/sw/sw.ts). A phone that will not empty it has kept nothing to empty.
+ */
 export async function forgetHome(): Promise<void> {
-  if ("caches" in window) await caches.delete(HOME_CACHE);
+  oldest = asked + 1;
+  if ("caches" in window) await caches.delete(HOME_CACHE).catch(() => false);
+}
+
+/** Home, and whether the answer is too old to draw: Home was forgotten since it was asked for. */
+async function readHome(): Promise<Answer<Me> & { readonly isOld: boolean }> {
+  asked += 1;
+  const mine = asked;
+  const answer = await client.get(HOME_PATH);
+  return { ...answer, isOld: mine < oldest };
 }
 
 /**
@@ -148,7 +165,7 @@ export const api = {
   verify: (challengeId: string, code: string) =>
     client.post("/api/auth/verify", { body: { challenge_id: challengeId, code } }),
   logout: () => client.post("/api/auth/logout"),
-  me: () => client.get(HOME_PATH),
+  me: readHome,
   customOrders: () => client.get("/api/me/custom-orders"),
   heldBookings: () => client.get("/api/me/held-bookings"),
   profile: () => client.get("/api/profile"),
