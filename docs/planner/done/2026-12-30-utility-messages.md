@@ -13,13 +13,13 @@
 
 ## Change
 
-| Next version | Takes over from | Language | Words |
-|---|---|---|---|
-| `tryon_result_v3` | `tryon_result_v1`, `_v2` | en | "Hi {{1}}, the look you asked for is ready.\nIt's an illustration made from your photo." The picture as its header, no button |
-| `tryon_result_v3` | the same | hi | "नमस्ते {{1}}, आपने जो लुक माँगा था, वह तैयार है।\nयह आपकी फ़ोटो से बना एक चित्रण है।" Read by the owner |
-| `consultation_booked_v3` | `consultation_booked_v2` | en, hi | v2's words without "free" and "मुफ़्त"; the same button and params |
-| `own_patch_care_v2` | `own_patch_care_v1` | en | "Hi {{1}}, your visit is done.\nHow to look after your hair patch: {{2}}\nAny question, reply here." |
-| `address_not_served_v4` | `address_not_served_v3` | en, hi | "Hi {{1}}, your booking wasn't made.\nPincode {{2}}, your address on file, isn't in our service area. If you've moved, change your address in the Mane Man app." Its Hindi read by the owner; the same button |
+| Next version             | Takes over from          | Language | Words                                                                                                                                                                                                         |
+| ------------------------ | ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tryon_result_v3`        | `tryon_result_v1`, `_v2` | en       | "Hi {{1}}, the look you asked for is ready.\nIt's an illustration made from your photo." The picture as its header, no button                                                                                 |
+| `tryon_result_v3`        | the same                 | hi       | "नमस्ते {{1}}, आपने जो लुक माँगा था, वह तैयार है।\nयह आपकी फ़ोटो से बना एक चित्रण है।" Read by the owner                                                                                                      |
+| `consultation_booked_v3` | `consultation_booked_v2` | en, hi   | v2's words without "free" and "मुफ़्त"; the same button and params                                                                                                                                            |
+| `own_patch_care_v2`      | `own_patch_care_v1`      | en       | "Hi {{1}}, your visit is done.\nHow to look after your hair patch: {{2}}\nAny question, reply here."                                                                                                          |
+| `address_not_served_v4`  | `address_not_served_v3`  | en, hi   | "Hi {{1}}, your booking wasn't made.\nPincode {{2}}, your address on file, isn't in our service area. If you've moved, change your address in the Mane Man app." Its Hindi read by the owner; the same button |
 
 - Worth having, only if small: once a day, each template in force is compared with the category WhatsApp files it under; one we send as utility and it files as marketing is told to ops once.
 
