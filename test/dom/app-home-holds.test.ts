@@ -5,6 +5,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { leaveHome } from "../../apps/app/src/api.ts";
 import { App } from "../../apps/app/src/App.tsx";
 import { states } from "../../apps/app/src/content.ts";
 import { login } from "../../apps/app/src/content/login.ts";
@@ -133,6 +134,8 @@ afterEach(() => {
     root.unmount();
   });
   document.body.replaceChildren();
+  // A try still waiting as the page goes stops there, and is not the next case's.
+  void leaveHome();
   Reflect.deleteProperty(navigator, "locks");
   vi.unstubAllGlobals();
 });
@@ -161,11 +164,14 @@ function elsewhere(does: "log out" | "sign in"): void {
     isVisitKept = false;
   }
 }
-const told = () => {
-  act(() => {
-    window.dispatchEvent(new Event("storage"));
-  });
-};
+const says =
+  (name: string, by: EventTarget = window) =>
+  () => {
+    act(() => {
+      by.dispatchEvent(new Event(name));
+    });
+  };
+const told = says("storage");
 const button = (words: string) => [...document.querySelectorAll("button")].find((each) => each.textContent === words);
 async function press(found: HTMLElement | null | undefined): Promise<void> {
   if (found === null || found === undefined) throw new Error(`no such button: ${document.body.textContent}`);
@@ -175,12 +181,16 @@ async function press(found: HTMLElement | null | undefined): Promise<void> {
   await turns();
 }
 const isAt = (title: string) => document.body.textContent.includes(title);
+/** What watches the page, until the next takes its place. */
+let watch: MutationObserver | null = null;
 /** Each title the page has drawn, one replaced at once too. */
 function titlesDrawn(): Set<string> {
   const drawn = new Set<string>();
-  new MutationObserver(() => {
+  watch?.disconnect();
+  watch = new MutationObserver(() => {
     for (const title of [states.error.title, states.error.booked]) if (isAt(title)) drawn.add(title);
-  }).observe(document.body, { childList: true, subtree: true });
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
   return drawn;
 }
 /** The plain login: nothing of the site's in it, and no code sent by itself. */
@@ -290,12 +300,42 @@ it("uses the site’s sign in once, where Log out is pressed in another window a
   expect([codes.all, signedOutHere(), document.querySelector("input")?.value]).toEqual([1, true, ""]);
 });
 
-/** Thirty things that happen to an app the site opened with a sign in, in an order of the seed's. */
+it("does not stay on Loading where a login gone since is told its code was right as the app finds out who is in", async () => {
+  rememberOwed();
+  held = "let go";
+  await open();
+  held = "home";
+  told();
+  await turns();
+  const [fromLogin, fromHome] = letGo.splice(0);
+  held = null;
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  // Both before the page draws again.
+  await act(async () => {
+    fromHome?.();
+    await turn();
+    await turn();
+    fromLogin?.();
+    await turn();
+  });
+  expect([isAt(states.error.title), codes.all]).toEqual([true, 1]);
+});
+
+/**
+ * Forty things that happen to an app the site opened with a sign in, in an order of the seed's: whatever its states listen
+ * for, each press they have, and what another window does. With the signal back, one who is in has Home read again, which
+ * may find their session over.
+ */
 async function live(seed: number): Promise<void> {
   const random = randomOf(seed);
   const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)] as T;
   const names: string[] = [];
   const at = () => `seed ${String(seed)}: ${names.join(", ")}`;
+  /** The kept copy is looked at only where the answer did not come. */
+  const hold = () => {
+    held = pick(WAITS);
+    if (held === "kept" || held === "body") home = "lost";
+  };
   const steps: Readonly<Record<string, () => unknown>> = {
     finds: () => {
       home = pick(["in", "over", "lost"]);
@@ -304,7 +344,7 @@ async function live(seed: number): Promise<void> {
       isCodeRight = pick([true, false]);
     },
     hold: () => {
-      if (!isWaiting) held = pick(WAITS);
+      if (!isWaiting) hold();
     },
     "log out elsewhere": () => {
       elsewhere("log out");
@@ -313,11 +353,16 @@ async function live(seed: number): Promise<void> {
       elsewhere("sign in");
     },
     told,
+    front: says("visibilitychange", document),
+    offline: says("offline"),
+    online: says("online"),
     "try again": () => button(states.error.retry)?.click(),
     "log out": () => {
       const pressed = document.querySelector<HTMLElement>("#log-out");
-      if (pressed !== null) isChanged = true;
-      pressed?.click();
+      if (pressed === null) return;
+      isChanged = true;
+      pressed.click();
+      expect(signedOutHere(), `${at()}: not signed out by the press`).toBe(true);
     },
     release: async () => {
       const isOpening = document.querySelector("h1") === null && document.querySelector("#log-out") === null;
@@ -328,10 +373,11 @@ async function live(seed: number): Promise<void> {
         expect([isHomeDrawn, [...drawn]], `${at()}: drawn by a mark from before the wait`).toEqual([false, []]);
     },
   };
-  [home, held] = [pick(["in", "over", "lost"]), pick([null, ...WAITS])];
-  if (pick([true, false])) rememberOwed();
+  home = pick(["in", "over", "lost"]);
+  hold();
+  if (pick([true, false, false])) rememberOwed();
   await open();
-  for (let step = 0; step < 30; step += 1) {
+  for (let step = 0; step < 40; step += 1) {
     const name = pick(Object.keys(steps));
     names.push(name);
     await act(async () => {

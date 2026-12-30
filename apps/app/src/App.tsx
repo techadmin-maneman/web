@@ -9,7 +9,7 @@
 // Home kept, a phone that signed out opens on the login; any other client
 // sees the error state, since their visit may still be booked.
 
-import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { api, endedElsewhere, leaveHome, onSessionEnded, putBack, sendOwedLogOut, sessionNow, type Me } from "./api.ts";
 import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -195,6 +195,20 @@ function useLink(linked: LinkedLogin) {
   return { link, letLinkGo, openedOn };
 }
 
+/**
+ * A code was right: find out who is in. Only the login on the page says so. One gone since, as another window signed
+ * somebody in, would take the place of what the app has just found, and nothing would look again.
+ */
+function useSignedIn(kind: Session["kind"], setSession: Dispatch<SetStateAction<Session>>) {
+  const drawn = useRef(kind);
+  useEffect(() => {
+    drawn.current = kind;
+  }, [kind]);
+  return useCallback(() => {
+    if (drawn.current === "out") setSession(CHECKING);
+  }, [setSession]);
+}
+
 /** A log out still owed goes again as the signal returns. */
 function useOwedLogOut() {
   useEffect(() => {
@@ -294,6 +308,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   useSessionEnd(signedIn, setSession);
   useConnection(signedIn, setSession, refreshSoon);
   useOtherWindows(kind, setSession, letLinkGo);
+  const onSignedIn = useSignedIn(kind, setSession);
   useOwedLogOut();
   useKeptPush(signedIn);
   useUsage(usageSessionOf(session));
@@ -324,15 +339,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
         />
       );
     case "out":
-      return (
-        <Login
-          ended={session.ended}
-          linked={link}
-          onSignedIn={() => {
-            setSession(CHECKING);
-          }}
-        />
-      );
+      return <Login ended={session.ended} linked={link} onSignedIn={onSignedIn} />;
     case "in":
       return (
         <SessionContext
