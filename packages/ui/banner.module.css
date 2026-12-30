@@ -82,6 +82,7 @@
     --ui-on-strong: var(--press-words);
     --ui-strong-pressed: var(--press-held);
     --ui-quiet: var(--press-ground);
+    --ui-quiet-line: transparent;
     --ui-text: var(--press-words);
     --ui-pressed: var(--press-held);
 
