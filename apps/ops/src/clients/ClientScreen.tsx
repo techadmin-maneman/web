@@ -217,7 +217,7 @@ function ClientPage({
   const [news, setNews] = useState<InviteNews | null>(null);
   // A call logged closes tasks and is on the Timeline: both are read again.
   const [calls, setCalls] = useState(0);
-  const booking = useBookVisit(clientId, read, retry);
+  const booking = useBookVisit(clientId, read, retry, onMade);
   const record = useNamed(clientId, read);
   return (
     <div className={shared.client}>

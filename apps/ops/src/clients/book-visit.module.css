@@ -28,6 +28,18 @@
   }
 }
 
+/* A pincode we do not come to, said across the panel, and replacing the address at its end. */
+.notServed {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.notServed > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
 /* What a press of Copy link or Send again came to, on its own line beneath them; no room until it says something. */
 .said:not(:empty) {
   display: block;

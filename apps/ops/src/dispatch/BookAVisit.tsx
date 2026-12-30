@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type ClientRecord } from "../api.ts";
 import { BookVisit, firstChoiceOf } from "../clients/index.ts";
 import { clients, dispatch } from "../content.ts";
-import { useAccess } from "../lib/access.ts";
+import { OfALead, useAccess } from "../lib/access.ts";
 import { ClientChoice, type Found } from "../tasks/index.ts";
 
 const copy = dispatch.book;
@@ -70,15 +70,17 @@ export function BookAVisit({ onBooked }: { onBooked: () => void }) {
         </Drawer>
       )}
       {open && record !== null && (
-        <BookVisit
-          clientId={record.id}
-          name={record.name}
-          mobile={record.mobile}
-          prefill={{ choice: firstChoiceOf(record), replacing: record.history.replacement_due?.piece_code }}
-          onClose={(booked) => {
-            close(booked !== null);
-          }}
-        />
+        <OfALead value={record.is_lead}>
+          <BookVisit
+            clientId={record.id}
+            name={record.name}
+            mobile={record.mobile}
+            prefill={{ choice: firstChoiceOf(record), replacing: record.history.replacement_due?.piece_code }}
+            onClose={(booked) => {
+              close(booked !== null);
+            }}
+          />
+        </OfALead>
       )}
     </>
   );

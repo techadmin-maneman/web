@@ -1,63 +1,37 @@
-// Booking a visit for a client from the console, in three numbered steps (./BookSteps.tsx): every kind, a day of the
+// Booking a visit for a client from the console, once their address is whole and one we come to (./BookAddress.tsx), in
+// three numbered steps (./BookSteps.tsx): every kind, a day of the
 // fortnight, and a time someone is free at, with the technician ops choose or whoever is free. A paid visit goes out as a payment link and is booked once the client pays, or, while
 // online payment is off, is paid by UPI at the visit; anything else is booked at once (src/routes/ops/visits.ts). No board draws it (docs/fidelity-method.md).
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
-import { IconButton } from "@maneman/ui/IconButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { Field, TextInput } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { clockOf } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { focusIfLost } from "@maneman/ui/arrival";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { type BookingWindow, type VisitAvailability, type VisitBooked, type VisitToBook } from "../api.ts";
 import { useAvailability } from "./book-availability.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./visit-dialog.module.css";
 import styles from "./book-visit.module.css";
-import { HeldLinkActions, InTheWay } from "./HeldBooking.tsx";
-import { Toast } from "@maneman/ui/Toast";
-import { CoverChoice } from "./book-choices.tsx";
+import { HeldLinkActions } from "./HeldBooking.tsx";
 import { payLines } from "./book-pays.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
-import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
-import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
+import { copy, type Choice, kindOf } from "./book-slot.ts";
 import { calledOf } from "../lib/called.ts";
 import { useNameAsked } from "./BookName.tsx";
+import { AddressFirst, type SavedAddress } from "./BookAddress.tsx";
+import { BookingBody, comesTo, type Prefill, TITLE_ID, unpicked, useAsked } from "./BookingBody.tsx";
 
 const NOTE = typeLook("body", shared.note);
-
-/** What a task starts the form with; the client's page starts it with a choice alone. */
-export interface Prefill {
-  readonly choice: Choice;
-  readonly date?: string;
-  readonly window?: BookingWindow;
-  readonly code?: string;
-  /** What the visit makes good, free: one of availability's `owed`. */
-  readonly covers?: string;
-  /** The label of the hair system in wear, which a replacement replaces. */
-  readonly replacing?: string;
-}
-
-/** The panel's heading, where the focus lands when what had it goes. */
-const TITLE_ID = "book-visit-title";
 
 /** A replacement's "Replaces MM-ESS-0000061-R.", where the hair system in wear is known; nothing for any other visit. */
 const replacesLine = (choice: Choice, prefill: Prefill): string =>
   choice === "replacement" && prefill.replacing !== undefined ? `${copy.replaces(prefill.replacing)} ` : "";
-
-/**
- * What the form says was refused: the booking's own refusal, else a first fit for a client with no hair profile, said
- * as soon as First fit is chosen rather than once the form is filled and sent.
- */
-const shownRefusal = (failed: string | null, choice: Choice, offered: VisitAvailability): string | null =>
-  failed ?? (choice === "first_fit" && offered.needs_profile ? "no_profile" : null);
 
 /** The foot's lines: what a replacement replaces, then what is paid. */
 const footLines = (
@@ -69,12 +43,6 @@ const footLines = (
 
 /** "Wed 23 Sep, 9:00 am": when the link closes. */
 const whenOf = (instant: string) => dayTime(instant);
-
-/** The add-ons ticked that the visit chosen offers; null where it offers none, as a demo alone never does. */
-const tickedOffered = (choice: Choice, offered: VisitAvailability, ticked: readonly string[]) =>
-  kindOf(choice) === "consultation" || offered.add_ons.length === 0
-    ? null
-    : ticked.filter((code) => offered.add_ons.some((addOn) => addOn.code === code));
 
 /** What came of the booking: booked, on its way, or a link sent and the slot held until it closes. */
 function outcomeOf(booked: VisitBooked): string {
@@ -103,68 +71,6 @@ function Booked({ booked }: { booked: VisitBooked }) {
         )}
       </div>
       {booked.link !== null && <HeldLinkActions holdId={booked.hold_id} url={booked.link.url} shown />}
-    </>
-  );
-}
-
-/**
- * Why the booking was refused, and for "Already booked" what it is about, with a held booking to let go. It stands last
- * in the panel, so the answer to a press of Book is brought into view, clear of the foot.
- */
-function BookingRefusal({
-  refused,
-  answered,
-  clientId,
-  choice,
-  clear,
-}: {
-  refused: string | null;
-  /** The refusal a press of Book was answered with; null for one said as the kind is chosen. */
-  answered: string | null;
-  clientId: string;
-  choice: Choice;
-  clear: (failed: null) => void;
-}) {
-  const [letGo, setLetGo] = useState(false);
-  // A refusal after it, from another try, ends what was said of the let-go.
-  if (letGo && refused !== null) setLetGo(false);
-  // Let go, the ask goes with the refusal: the focus lands on the panel's heading rather than on nothing.
-  useEffect(() => {
-    if (letGo) focusIfLost(document.getElementById(TITLE_ID));
-  }, [letGo]);
-  // A start refused as taken is chosen no more, so Book, pressed, cannot keep the focus: it goes to the heading too.
-  useEffect(() => {
-    if (refused !== "taken") return;
-    const held = document.activeElement;
-    // Waiting, a button stays focusable (aria-disabled), so it is let go of too.
-    const waiting =
-      held instanceof HTMLButtonElement && (held.disabled || held.getAttribute("aria-disabled") === "true");
-    if (waiting) held.blur();
-    focusIfLost(document.getElementById(TITLE_ID));
-  }, [refused]);
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (answered !== null) line.current?.scrollIntoView({ block: "nearest" });
-  }, [answered]);
-  return (
-    <>
-      {refused !== null && (
-        <div ref={line}>
-          <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })} />
-        </div>
-      )}
-      {refused === "already_booked" && (
-        <InTheWay
-          clientId={clientId}
-          kind={kindOf(choice)}
-          oneVisit={choice === "one_visit"}
-          onLetGo={() => {
-            clear(null);
-            setLetGo(true);
-          }}
-        />
-      )}
-      {letGo && refused === null && <Toast>{copy.inTheWay.letGone}</Toast>}
     </>
   );
 }
@@ -217,28 +123,6 @@ function visitOf(chosen: {
   };
 }
 
-/** A discount code for the visit, where it takes one. */
-function CodeBox({ code, busy, onCode }: { code: string; busy: boolean; onCode: (code: string) => void }) {
-  return (
-    <Field className={shared.field} label={copy.code}>
-      {(control) => (
-        <TextInput
-          {...control}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={40}
-          value={code}
-          disabled={busy}
-          onChange={(event) => {
-            onCode(event.target.value);
-          }}
-        />
-      )}
-    </Field>
-  );
-}
-
 /** The panel's foot: what is paid, and Book, which names the day and time once a time is chosen. */
 function BookFoot(props: {
   lines: readonly string[];
@@ -275,41 +159,6 @@ function BookFoot(props: {
   );
 }
 
-/** The free remake chosen, while it is still owed, and whether a code may be given: never with one, nor for a consultation. */
-function remakeAndCode(offered: VisitAvailability, covers: string, choice: Choice) {
-  const cover = offered.owed.some((each) => each.id === covers) ? covers : "";
-  return { cover, takesCode: kindOf(choice) !== "consultation" && cover === "" };
-}
-
-/** What ops have asked of the booking so far: the kind, the fortnight, the slot picked, a code, a free remake, add-ons. */
-function useAsked(prefill: Prefill) {
-  const [choice, setChoice] = useState<Choice>(prefill.choice);
-  const [from, setFrom] = useState<string | undefined>(prefill.date);
-  const asked = { date: prefill.date, window: prefill.window };
-  const [picked, setPicked] = useState<Picked>({ tier: undefined, ...asked, start: undefined, technician: "" });
-  const [code, setCode] = useState(prefill.code ?? "");
-  const [covers, setCovers] = useState(prefill.covers ?? "");
-  const [addOns, setAddOns] = useState<readonly string[]>([]);
-  return { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers, addOns, setAddOns };
-}
-
-/** A discount code's box, once asked for or handed on; until then, the way to ask for it. */
-function CodeOrAdd(props: { code: string; given: boolean; busy: boolean; onCode: (code: string) => void }) {
-  const [open, setOpen] = useState(props.given);
-  if (open) return <CodeBox code={props.code} busy={props.busy} onCode={props.onCode} />;
-  return (
-    <IconButton
-      size="small"
-      d={VERBS.enterCode}
-      label={copy.addCode}
-      className={styles.addCode}
-      onClick={() => {
-        setOpen(true);
-      }}
-    />
-  );
-}
-
 /** Whom a visit is booked for: their number stands for the name where they have given none. */
 interface BookedFor {
   readonly clientId: string;
@@ -317,6 +166,8 @@ interface BookedFor {
   /** Left out where they are sure to have a name. */
   readonly mobile?: string | undefined;
   readonly prefill: Prefill;
+  /** An address saved for them here, for a page that shows it. */
+  readonly onAddress?: (address: SavedAddress) => void;
 }
 
 interface BookingDrawerProps extends BookedFor {
@@ -329,52 +180,69 @@ interface BookingDrawerProps extends BookedFor {
  * The panel while it books: a name where they have none, the three steps, what it may make good, a code, and its foot.
  * It stays open as the booking is sent: left then, a visit would be booked with ops never told, and booked again.
  */
-function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismiss }: BookingDrawerProps) {
-  const { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers, ...ticks } =
-    useAsked(prefill);
+function BookingDrawer(props: BookingDrawerProps) {
+  const { clientId, name, mobile = "", prefill, onBooked, onDismiss } = props;
+  const asked = useAsked(prefill);
+  const { choice, picked, setPicked, from, addOns: ticked } = asked;
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-  const asked = useNameAsked(name, busy);
-  const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, { tier: picked.tier, from, ...ticks });
+  const named = useNameAsked(name, busy);
+  const read = useAvailability(clientId, choice, { tier: picked.tier, from, addOns: ticked });
+  const { loaded, reading, readAgain } = read;
   const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), busy, onClose: onDismiss };
 
-  const choose = (next: Partial<Picked>) => {
-    setFailed(null);
-    setPicked((was) => ({ ...was, ...next }));
-  };
   if (loaded.state !== "loaded")
     return (
       <Drawer {...frame}>
-        {loaded.state === "failed" ? <Unreadable onRetry={retry} /> : <p className={NOTE}>{copy.loading}</p>}
+        {loaded.state === "failed" ? <Unreadable onRetry={read.retry} /> : <p className={NOTE}>{copy.loading}</p>}
       </Drawer>
     );
 
   const offered = loaded.value;
-  const slot = slotOf(offered, picked);
-  const { day, start, window, technician } = slot;
-  // A time is chosen once ops pick one, or a window was asked for, as Tasks hands one on.
-  const chosen = picked.start !== undefined || picked.window !== undefined ? (start?.starts_at ?? null) : null;
-  const { cover, takesCode } = remakeAndCode(offered, covers, choice);
-  const refused = shownRefusal(failed, choice, offered);
-  const addOns = tickedOffered(choice, offered, ticks.addOns);
+  const { address, address_refusal: stopped } = offered;
+  // The time picked was for another address, or another kind: at the next, it may be no time of theirs.
+  if (stopped !== null && picked.start !== undefined) setPicked(unpicked);
+  const onSaved = (saved: SavedAddress) => {
+    props.onAddress?.(saved);
+    readAgain();
+  };
+  const addressing = { clientId, address, finding: reading.finding, onSaved };
+  if (stopped === "address_required")
+    return (
+      <Drawer {...frame}>
+        <AddressFirst {...addressing} titleId={TITLE_ID} onCancel={onDismiss} />
+      </Drawer>
+    );
+
+  const comes = comesTo(asked, offered, failed);
+  const { chosen, cover, refused } = comes;
+  const { day, start, window, technician } = comes.slot;
+  const addOns = comes.addOns ?? [];
 
   const book = () =>
     once(async () => {
       if (day === undefined || start === undefined || window === undefined || chosen === null) return;
-      if (!asked.isReady()) return;
+      if (!named.isReady()) return;
       setFailed(null);
-      const visit = { clientId, name: asked.typed, choice, tier: offered.service.tier, window, technician, code };
-      const at = { date: day.date, startsAt: start.starts_at, covers: cover, addOns: addOns ?? [] };
+      const { tier } = offered.service;
+      const visit = { clientId, name: named.typed, choice, tier, window, technician, code: asked.code };
+      const at = { date: day.date, startsAt: start.starts_at, covers: cover, addOns };
       const answer = await clientsApi.bookVisit(visitOf({ ...visit, ...at }));
-      if (answer.ok) onBooked(answer.body, asked.typed);
-      // A start refused as taken is not offered again here, and the days are read afresh for what is free now.
-      else if (answer.code === "taken") {
-        refuse(start.starts_at);
-        setPicked((was) => ({ ...was, start: undefined, window: undefined, technician: "" }));
+      if (answer.ok) {
+        onBooked(answer.body, named.typed);
+        return;
       }
-      setFailed(answer.ok ? null : asked.saidBeneath(answer));
+      const ofAddress = answer.code === "address_required" || answer.code === "not_served";
+      if (ofAddress || answer.code === "taken") setPicked(unpicked);
+      // A start refused as taken is not offered again here, and the days are read afresh for what is free now.
+      if (answer.code === "taken") read.refuse(start.starts_at);
+      // The address went meanwhile: the days read again say so in their place.
+      if (ofAddress) readAgain();
+      else setFailed(named.saidBeneath(answer));
     });
 
+  const lines = () => footLines(choice, prefill, offered, { covered: cover !== "", addOns });
+  const blocked = refused === "no_profile" || reading.finding;
   return (
     <Drawer
       {...frame}
@@ -383,38 +251,16 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
         void book();
       }}
       foot={
-        <BookFoot
-          lines={
-            reading.slow
-              ? [copy.loading]
-              : footLines(choice, prefill, offered, { covered: cover !== "", addOns: addOns ?? [] })
-          }
-          day={day?.date}
-          chosen={chosen}
-          busy={busy}
-          blocked={refused === "no_profile" || reading.finding}
-        />
+        stopped === null && (
+          <BookFoot lines={reading.slow ? [copy.loading] : lines()} day={day?.date} {...{ chosen, busy, blocked }} />
+        )
       }
     >
-      {asked.box}
-      <WhatIsBooked
-        choice={choice}
-        offered={offered}
-        busy={busy}
-        reading={reading}
-        addOns={addOns && { ticked: addOns, free: cover !== "", onTicked: ticks.setAddOns }}
-        onChoice={(next) => {
-          setChoice(next);
-          choose({ tier: undefined, start: undefined });
-        }}
-        onTier={(tier) => {
-          choose({ tier });
-        }}
+      <BookingBody
+        {...{ prefill, asked, offered, comes, busy, reading, failed, addressing }}
+        nameBox={named.box}
+        onFailed={setFailed}
       />
-      <WhenAndWho {...{ offered, slot, chosen, busy, reading, from }} onFrom={setFrom} onPick={choose} />
-      <CoverChoice owed={offered.owed} value={cover} busy={busy} onChoose={setCovers} />
-      {takesCode && <CodeOrAdd code={code} given={prefill.code !== undefined} busy={busy} onCode={setCode} />}
-      <BookingRefusal {...{ refused, clientId, choice }} answered={failed} clear={setFailed} />
     </Drawer>
   );
 }

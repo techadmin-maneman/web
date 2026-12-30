@@ -30,4 +30,7 @@ export const givenAddress = {
   saving: "Saving…",
   saved: "Address saved.",
   failed: FAILED,
+  /** In place of Book a visit's days: a part missing, to someone who may not save one; and a pincode we do not come to. */
+  incomplete: "Their address isn’t complete.",
+  notServed: (pincode: string) => keptWhole(`We don’t come to ${pincode} yet.`),
 };
