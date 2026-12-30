@@ -154,12 +154,9 @@ export function firstLoadScripts(dist: string, landing?: string): string[] {
   return withImports(landing === undefined ? page : [...page, landingChunk(dist, landing)]);
 }
 
-/** Every script a service worker keeps, as its own list names them, and the worker: none where the app has no worker. */
+/** Every script a service worker keeps, and the worker: none where the app has no worker. */
 export function precachedScripts(dist: string): string[] {
-  const worker = `${dist}/sw.js`;
-  if (!existsSync(worker)) return [];
-  const list = readFileSync(worker, "utf8");
-  return [...everyScript(dist).filter((file) => list.includes(`"${file.slice(dist.length)}"`)), worker];
+  return existsSync(`${dist}/sw.js`) ? [...everyScript(dist), `${dist}/sw.js`] : [];
 }
 
 const gzipped = (files: readonly string[]): number =>

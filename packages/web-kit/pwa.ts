@@ -110,27 +110,6 @@ export function precacheList(fileNames: readonly string[]): string[] {
   return ["/", ...[...new Set(files)].sort().map((name) => `/${name}`)];
 }
 
-/**
- * The files of the parts named, which show nothing without signal, so a phone keeps none of them
- * (docs/decisions/0284-the-first-screen-and-the-precache.md). A name with no part of its own stops the build, and so does a
- * kept file that waits for one of theirs, which would not open without signal.
- */
-export function filesOfParts(
-  parts: readonly string[],
-  chunks: readonly { readonly name: string; readonly fileName: string; readonly imports: readonly string[] }[],
-): string[] {
-  const files = parts.map((part) => {
-    const found = chunks.filter((chunk) => chunk.name === part);
-    if (found.length !== 1 || found[0] === undefined) throw new Error(`the build has no one part named ${part}`);
-    return found[0].fileName;
-  });
-  for (const chunk of chunks.filter(({ fileName }) => !files.includes(fileName))) {
-    const waitsFor = chunk.imports.find((file) => files.includes(file));
-    if (waitsFor !== undefined) throw new Error(`${chunk.fileName}, which a phone keeps, waits for ${waitsFor}`);
-  }
-  return files;
-}
-
 /** Changes whenever any kept file does, so the service worker installs afresh and drops the old files. */
 export function version(files: readonly { name: string; content: string | Uint8Array }[]): string {
   const hash = createHash("sha256");
@@ -170,12 +149,8 @@ async function drawnIcon(
 /**
  * The manifest and the icons, and the service worker's list of files to keep. The console keeps none
  * (docs/decisions/0388-every-message-in-the-chat.md): its worker only shows a push, so `precache: false` writes no list.
- * `online`: the parts, by name, that are of no use without signal and are not kept.
  */
-export function pwa(
-  app: PwaApp,
-  { precache = true, online = [] }: { readonly precache?: boolean; readonly online?: readonly string[] } = {},
-): Plugin {
+export function pwa(app: PwaApp, { precache = true }: { readonly precache?: boolean } = {}): Plugin {
   return {
     name: "mm-pwa",
     apply: "build",
@@ -201,14 +176,10 @@ export function pwa(
       const built = Object.values(bundle)
         .filter((item) => item.fileName !== "sw.js")
         .map((item) => ({ name: item.fileName, content: item.type === "chunk" ? item.code : item.source }));
-      const all = [...built, ...added];
-      const chunks = Object.values(bundle).filter((item) => item.type === "chunk");
-      const left = filesOfParts(online, chunks);
-      const kept = all.map((file) => file.name).filter((name) => !left.includes(name));
-      // Of every file, one not kept too: a change to it alone is a new build all the same.
+      const kept = [...built, ...added];
       worker.code = worker.code
-        .replace(/\bMM_PRECACHE\b/g, JSON.stringify(precacheList(kept)))
-        .replace(/\bMM_VERSION\b/g, JSON.stringify(version(all)));
+        .replace(/\bMM_PRECACHE\b/g, JSON.stringify(precacheList(kept.map((file) => file.name))))
+        .replace(/\bMM_VERSION\b/g, JSON.stringify(version(kept)));
     },
   };
 }

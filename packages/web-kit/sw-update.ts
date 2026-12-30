@@ -37,30 +37,6 @@ export function applyUpdate(): void {
   whenFree(() => waiting?.postMessage(TAKE_OVER));
 }
 
-/**
- * Whether the page is going on to a newer build, which a file of its own that the network no longer has is the sign of:
- * asked for now, and taken on as applyUpdate does. False where there is none, or where no worker keeps this page, which
- * opens on the newest by itself; rejects where nobody answers.
- */
-export async function tookNewBuild(): Promise<boolean> {
-  if (!("serviceWorker" in navigator)) return false;
-  const registration = await navigator.serviceWorker.getRegistration();
-  await registration?.update();
-  const incoming = registration?.waiting ?? registration?.installing ?? null;
-  if (incoming === null || navigator.serviceWorker.controller === null) return false;
-  await new Promise<void>((resolve) => {
-    const settles = () => {
-      if (incoming.state !== "installing") resolve();
-    };
-    incoming.addEventListener("statechange", settles);
-    settles();
-  });
-  if (incoming.state !== "installed") return false;
-  nowWaiting(incoming);
-  applyUpdate();
-  return true;
-}
-
 /** Nothing under way (./mid-act.ts), and no sheet or dialog over the screen. */
 const nothingOpen = (): boolean => isFree() && document.querySelector("dialog[open]") === null;
 
