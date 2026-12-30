@@ -26,6 +26,7 @@ const READS = [
   "apps/app/src/home/ReadFailed.tsx",
   "apps/ops/src/dispatch/PhoneVisits.tsx",
   "apps/ops/src/flows/FlowScreen.tsx",
+  "apps/ops/src/frame/SosBanner.tsx",
   "apps/ops/src/lib/focus-head.ts",
   "apps/ops/src/lib/go-on-from.ts",
   "apps/ops/src/lib/older-pages.ts",
