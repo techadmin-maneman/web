@@ -258,8 +258,7 @@ describe("a visit an add-on differs on", () => {
 
 /** Lists of refusals with no words for a write whose answer was lost, so it is said not to have worked. */
 const SAY_IT_FAILED = [
-  ...["call-asks.ts callAsks.errors", "client-notes.ts clientAlerts.errors", "clients.ts clients.package.errors"],
-  ...["current-patch.ts currentPatch.errors", "purchasing.ts purchasing.letterhead.errors"],
+  "purchasing.ts purchasing.letterhead.errors",
   // Read with the services' own, which have the words (apps/ops/src/prices/own-figures.ts).
   "settings.ts settings.services.addOns.errors",
   ...["tasks.ts tasks.leave.errors", "tasks.ts needsAHand.errors"],
