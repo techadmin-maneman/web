@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetKept } from "@maneman/ui/useLoad";
+import { states } from "@maneman/ui/words";
 import { CustomOrderCard } from "../../apps/app/src/home/CustomOrderCard.tsx";
 import { errors, home } from "../../apps/app/src/content.ts";
 import { answered } from "./render-hook.ts";
@@ -69,7 +70,7 @@ describe("a custom order on Home", () => {
     );
     expect(page.textContent).toContain(copy.awaitingPayment);
     expect(page.querySelector("a")?.getAttribute("href")).toBe("https://rzp.io/i/abc");
-    expect(page.querySelector("a")?.textContent).toBe(`${copy.pay("Rs. 45,000")}\u2060, ${copy.newTab}`);
+    expect(page.querySelector("a")?.textContent).toBe(`${copy.pay("Rs. 45,000")}, ${copy.newTab}`);
     expect(page.textContent).toContain(copy.paid);
     expect(page.textContent).toContain("Your hair patch is being made, due by");
     expect(page.textContent).toContain(copy.ordered(null));
@@ -96,7 +97,7 @@ describe("a custom order on Home", () => {
     act(() => {
       root.render(createElement(CustomOrderCard, { fitBooked: false, toPay: true, offline: false }));
     });
-    expect(page.textContent).toBe("");
+    expect(page.textContent).toBe(states.loading);
     await answered();
     const again = page.querySelector("button");
     expect([page.querySelector("p")?.textContent, again?.textContent]).toEqual([copy.failed, errors.retry]);
