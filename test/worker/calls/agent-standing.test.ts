@@ -3,11 +3,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { callKind } from "../../../src/domain/calls/call-kinds.ts";
 import { checkAgents } from "../../../src/domain/calls/checking-agents.ts";
 import { keepAgents } from "../../../src/domain/calls/keeping-agents.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { agentOf } from "../../../src/policy/call-agents.ts";
+import { CALL_RULES } from "../../../src/policy/call-rules.ts";
+import { pagesOf } from "../../../src/policy/library.ts";
 import type { AgentKeeper, Edited } from "../../../src/providers/calling/agents.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, person } from "../ops/staff-fixtures.ts";
@@ -161,8 +165,14 @@ describe("how a kind's agent stands", () => {
     await keep();
     const held = await agent();
     expect(held).toMatchObject({ state: "not_updated", waits: false, fault: { why: "too_long" } });
-    // By a little over the 1,000 or so of its own words, of 40,000 characters to 15 pages.
-    expect(held?.fault?.too_long).toEqual({ pages: 1, longest: { id: "too-long", name: "Every question" } });
+    // The file is as long as all its words may be, so it is over by what the words are with nothing in the file.
+    const live = (await callKind(env.DB, DEMO))?.live;
+    if (!live) throw new Error("not approved");
+    const file = { id: "too-long", own: 0, name: "Every question", role: "knowledge", text: "" } as const;
+    const empty = agentOf(DEMO, live.shape, [file], CALL_RULES);
+    if (empty.state !== "made") throw new Error(empty.state);
+    const over = pagesOf(empty.spec.words.map((part) => ("text" in part ? part.text : "")).join(""));
+    expect(held?.fault?.too_long).toEqual({ pages: over, longest: { id: file.id, name: file.name } });
     expect((await tryAgain(NEHA)).status).toBe(409);
     await approve(DEMO, { brief: "Short." });
     expect(await agent()).toMatchObject({ state: "updating", fault: null });

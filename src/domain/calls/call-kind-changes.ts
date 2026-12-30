@@ -169,17 +169,17 @@ async function keep(
     draft === null
       ? db
           .prepare(
-            `INSERT INTO call_kind_versions (shape, revision, set_by, set_at, id, version, kind_id, worked)
-             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?10 WHERE ${stillTheirs(7)} AND ${picksStandSql(9)}
+            `INSERT INTO call_kind_versions (shape, revision, set_by, set_at, id, version, kind_id, worked, moves_too)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?10, ?11 WHERE ${stillTheirs(7)} AND ${picksStandSql(9)}
              ON CONFLICT (kind_id, version) DO NOTHING`,
           )
-          .bind(...values, crypto.randomUUID(), version, id, team, JSON.stringify(picks), kept.worked)
+          .bind(...values, crypto.randomUUID(), version, id, team, JSON.stringify(picks), kept.worked, kept.moves_too)
       : db
           .prepare(
-            `UPDATE call_kind_versions SET shape = ?1, revision = ?2, set_by = ?3, set_at = ?4, worked = ?9
+            `UPDATE call_kind_versions SET shape = ?1, revision = ?2, set_by = ?3, set_at = ?4, worked = ?9, moves_too = ?10
              WHERE revision = ?5 AND approved_at IS NULL AND ${stillTheirs(6)} AND ${picksStandSql(8)}`,
           )
-          .bind(...values, draft.revision, id, team, JSON.stringify(picks), kept.worked),
+          .bind(...values, draft.revision, id, team, JSON.stringify(picks), kept.worked, kept.moves_too),
     entered(db, written, { action, id, version }),
   ]);
   return { outcome: made?.meta.changes === 1 ? "done" : "conflict" };

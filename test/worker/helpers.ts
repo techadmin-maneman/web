@@ -68,8 +68,9 @@ export async function request(
   path: string,
   init?: RequestInit,
   bindings: Partial<Env> = {},
+  context?: Parameters<App["request"]>[3],
 ): Promise<Response> {
-  const response = await app.request(`https://maneman.test${path}`, init, { ...env, ...bindings });
+  const response = await app.request(`https://maneman.test${path}`, init, { ...env, ...bindings }, context);
   const errors = await outsideContract(app, (init?.method ?? "GET").toUpperCase(), path, response);
   if (errors.length > 0) throw new Error(`The route answered outside its documented reply:\n${errors.join("\n")}`);
   return response;

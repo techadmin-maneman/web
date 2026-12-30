@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0481. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0482. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -352,6 +352,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0476](0476-a-visit-moved-on-a-call.md) A visit moved on a call
 - [0479](0479-told-of-their-own-visit.md) A client is told about their own visit unless they have said no
 - [0480](0480-every-call-as-the-owners-agent.md) Every call speaks as the owner's own agent does
+- [0481](0481-an-agent-books-and-moves.md) An agent books and moves a visit by tools of its own
 
 ### Referrals
 
@@ -961,9 +962,9 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
 | [0451](0451-what-to-send-or-order.md) | What to send or order for the visits booked | 2026-12-24 | accepted |  |
 | [0453](0453-kinds-of-call.md) | Ops set up the kinds of call, and approve each change | 2026-12-24 | accepted | [0465](0465-calls-reviewed.md), [0480](0480-every-call-as-the-owners-agent.md) |
-| [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted |  |
+| [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted | [0480](0480-every-call-as-the-owners-agent.md) |
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |
-| [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted | [0472](0472-the-main-line-answered.md) |
+| [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted | [0472](0472-the-main-line-answered.md), [0480](0480-every-call-as-the-owners-agent.md) |
 | [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |
 | [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0461](0461-what-a-call-is-told.md) | A call is told what its kind picks of its person, and nothing else | 2026-12-25 | accepted |  |
@@ -976,13 +977,14 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0468](0468-one-calendar-one-of-each-choice.md) | One calendar, one of each choice | 2026-12-27 | accepted |  |
 | [0469](0469-a-second-tap-is-the-firsts.md) | A second tap is the first one's | 2026-12-27 | accepted |  |
 | [0470](0470-calls-to-us.md) | A call made to us is kept as those we place are | 2026-12-28 | accepted | [0471](0471-what-a-call-to-us-comes-to.md) |
-| [0471](0471-what-a-call-to-us-comes-to.md) | What was asked for on a call to us is left to somebody who sees it | 2026-12-28 | accepted |  |
+| [0471](0471-what-a-call-to-us-comes-to.md) | What was asked for on a call to us is left to somebody who sees it | 2026-12-28 | accepted | [0480](0480-every-call-as-the-owners-agent.md) |
 | [0472](0472-the-main-line-answered.md) | The assistant answers a number ops set, and passes a caller to Care | 2026-12-28 | accepted | [0473](0473-free-times-on-a-call.md) |
-| [0473](0473-free-times-on-a-call.md) | A call can be offered the free times for a demo | 2026-12-28 | accepted |  |
+| [0473](0473-free-times-on-a-call.md) | A call can be offered the free times for a demo | 2026-12-28 | accepted | [0481](0481-an-agent-books-and-moves.md) |
 | [0474](0474-one-undo-at-a-time.md) | One Undo at a time | 2026-12-28 | accepted |  |
 | [0475](0475-a-demo-booked-on-a-call.md) | A demo booked on a call | 2026-12-28 | accepted |  |
 | [0476](0476-a-visit-moved-on-a-call.md) | A visit moved on a call | 2026-12-28 | accepted |  |
 | [0477](0477-a-value-changes-in-a-step-with-undo.md) | A value changes in a step, with Undo | 2026-12-28 | accepted |  |
 | [0478](0478-what-is-taken-off-is-put-back.md) | What is taken off is put back by Undo | 2026-12-29 | accepted |  |
 | [0479](0479-told-of-their-own-visit.md) | A client is told about their own visit unless they have said no | 2026-12-29 | accepted, on the owner's ruling of 29 December 2026 |  |
-| [0480](0480-every-call-as-the-owners-agent.md) | Every call speaks as the owner's own agent does | 2026-12-30 | accepted |  |
+| [0480](0480-every-call-as-the-owners-agent.md) | Every call speaks as the owner's own agent does | 2026-12-30 | accepted | [0481](0481-an-agent-books-and-moves.md) |
+| [0481](0481-an-agent-books-and-moves.md) | An agent books and moves a visit by tools of its own | 2026-12-30 | accepted |  |

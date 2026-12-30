@@ -11,7 +11,7 @@ import { insertPerson } from "../tryon-fixtures.ts";
 import * as line from "./asked-on-a-call.ts";
 import { alerts, CARE, calls, FRIDAY, NEW, rings, SERVED, TOKEN, TUESDAY } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
-import { heldAt } from "./slow-database.ts";
+import { heldAt, heldFor } from "./slow-database.ts";
 import { after, NOW, PERSON, run } from "./someone-to-call.ts";
 
 let logs: ReturnType<typeof line.setUp> extends Promise<infer Logs> ? Logs : never;
@@ -266,13 +266,27 @@ describe("which times", () => {
 describe("where our side is slow or fails", () => {
   it("says it cannot tell yet, in time", async () => {
     const reference = await rings();
-    const { db, letGo } = heldAt("FROM calls_to_us h");
-    const answered = asks(reference, { pincode: SERVED }, { db });
-    setTimeout(() => {
-      letGo(undefined);
-    }, 2200);
-    expect(await answered).toEqual({ answer: "not_yet" });
+    const slow = heldAt("FROM calls_to_us h");
+    const answered = () => asks(reference, { pincode: SERVED }, { db: slow.db });
+    expect(await heldFor(slow, answered)).toEqual({ answer: "not_yet" });
     expect(JSON.stringify(logs.lines())).toContain("call_times_late");
+  });
+
+  it.each([
+    ["five seconds on, and not six", 0, "times"],
+    ["five seconds on, where it came in two before that", 2_000, "not_yet"],
+  ])("counts from when it was asked: %s", async (_, before, answer) => {
+    const reference = await rings();
+    const slow = heldAt("FROM calls_to_us h");
+    // The first is when it came in.
+    let isIn = false;
+    const clock = () => {
+      const now = new Date(NOW.getTime() + (isIn ? before : 0));
+      isIn = true;
+      return now;
+    };
+    const answered = () => asks(reference, { pincode: SERVED }, { db: slow.db, clock });
+    expect((await heldFor(slow, answered, 5_000)).answer).toBe(answer);
   });
 
   it.each([

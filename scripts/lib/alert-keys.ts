@@ -26,8 +26,8 @@ function sourcesUnder(dir: string): { path: string; text: string }[] {
   });
 }
 
-/** A `key` that is no alert's: the calling provider's own name for its transfer tool (src/providers/calling/bolna-line.ts). */
-const NOT_ALERTS: ReadonlySet<string> = new Set(["transfer_call"]);
+/** A `key` that is no alert's: how the calling provider names a tool's kind (src/providers/calling/bolna-tools.ts). */
+const NOT_ALERTS: ReadonlySet<string> = new Set(["transfer_call", "custom_task"]);
 
 /**
  * Every key an alert is raised under: a literal or template given as `key:`, or a constant or helper given there

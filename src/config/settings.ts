@@ -6,7 +6,7 @@
 
 import { readAdSpendSettings, type AdSpendSettings } from "./ad-spend.ts";
 import { readInstagram, type InstagramSettings } from "./instagram.ts";
-import { readCalling, readCallTestToken, type CallingSettings } from "./calling-settings.ts";
+import { readCalling, type CallingSettings } from "./calling-settings.ts";
 import { readConversions } from "./conversion-settings.ts";
 import { readFrappe, type FrappeSettings } from "./hr-settings.ts";
 import type { ConversionSettings } from "./conversions.ts";
@@ -265,8 +265,6 @@ export interface Settings {
   readonly frappe: FrappeSettings | null;
   /** Present when a provider is set up for the calls of a flow, whether or not any is placed (./calling-settings.ts). */
   readonly calling: CallingSettings | null;
-  /** Staging alone: the token of the one test call; null for none (./calling-settings.ts). */
-  readonly callTestToken: string | null;
   /** Present when ACCESS_PROVIDER is "cloudflare". */
   readonly access: AccessSettings | null;
   /**
@@ -339,7 +337,6 @@ const readSenders = (read: Reader, providers: ProvidersRead, environment: Enviro
   instagram: readInstagram(read, environment),
   frappe: readFrappe(read, providers, environment),
   calling: readCalling(read, providers, environment),
-  callTestToken: readCallTestToken(read, environment),
   usage: readUsageSettings(read, providers, environment),
 });
 

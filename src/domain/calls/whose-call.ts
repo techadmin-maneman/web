@@ -7,7 +7,7 @@ import { ANSWERS_OUR_LINE, type CallKindShape } from "../../policy/call-kinds.ts
 import { versionShapes } from "./call-kinds.ts";
 import { isStaffs } from "./settling-calls.ts";
 
-/** Longer than any call goes on: an agent ends one at ten minutes. */
+/** Longer than any call goes on: an agent ends one at five minutes, and one passed on may go on. */
 export const LIVE_FOR_MS = 30 * MINUTE_MS;
 
 /** A call to us has no tries, and ours are counted from 1. */

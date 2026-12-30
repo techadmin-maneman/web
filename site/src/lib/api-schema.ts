@@ -4837,7 +4837,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times */
+                /** @description moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: none we can see to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4865,81 +4865,6 @@ export interface paths {
                     };
                 };
                 /** @description not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/hooks/calls/test-times": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * The one test call asks for free times, on staging alone
-         * @description The token as "Authorization: Bearer <token>". The body is { reference, pincode, day?, nth? }: nth 1 to 4 has the answer held back 0, 3, 6 and 12 seconds. Nothing is booked, and nobody's record is read.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description As for the free times of a call */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AnswerOnCall"];
-                    };
-                };
-                /** @description unauthorized: the token is wrong */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "unauthorized";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found: there is no CALL_TEST_TOKEN, as anywhere but staging */
                 404: {
                     headers: {
                         [name: string]: unknown;

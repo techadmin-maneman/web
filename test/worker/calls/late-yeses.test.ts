@@ -2,18 +2,19 @@
 // told to Care where it cannot be. NOW is Monday 5 October 2026. Everyone in it is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { letGoOfCalls } from "../../../src/domain/calls/calls-heard.ts";
 import { callNotKept, keepLateYes, tellOfNobodys, type KnownOfIt } from "../../../src/domain/calls/late-yeses.ts";
 import { createAlertOnce } from "../../../src/domain/platform/alerts.ts";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
+import { ANSWERED_WITHIN_MS } from "../../../src/http/calling-provider.ts";
 import { createLogger } from "../../../src/log.ts";
 import { fakeDependencies, fakeQueue } from "../basics.ts";
 import { visit, IMRAN } from "../booking/client-booking-fixtures.ts";
 import { savedAddress } from "../helpers.ts";
 import { asksWith, FRIDAY, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
-import { heldAt } from "./slow-database.ts";
+import { heldAt, heldFor } from "./slow-database.ts";
 import { aCallTo, MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 
 const [FRIDAY_AT, SATURDAY_AT] = ["2026-10-09T06:00:00.000Z", "2026-10-10T06:00:00.000Z"];
@@ -24,15 +25,14 @@ const rows = async () =>
 beforeEach(async () => {
   await setUp();
 });
+afterEach(() => vi.useRealTimers());
 
 /** A request whose work is held until after its answer, and what the call keeps once it is let go. */
 async function late(what: "demo" | "move", reference: string, asked: object, seconds = 0) {
   const slow = heldAt("FROM serviceable_pincodes p");
   const body = JSON.stringify({ reference, day: FRIDAY, time: "11:30", pincode: SERVED, ...asked });
-  setTimeout(() => {
-    slow.letGo(undefined);
-  }, 2100);
-  expect((await asksWith(what, body, { db: slow.db, now: at(seconds) })).body.answer).toBe("not_yet");
+  const answered = () => asksWith(what, body, { db: slow.db, now: at(seconds) });
+  expect((await heldFor(slow, answered)).body.answer).toBe("not_yet");
 }
 
 describe("a yes answered too late to know", () => {
@@ -66,9 +66,19 @@ describe("a yes answered too late to know", () => {
 
   it("is no yes at all where they were answered in time, once the time to answer has run out", async () => {
     const body = JSON.stringify({ reference: await rings(), day: FRIDAY, time: "11:07", pincode: SERVED });
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
     expect((await asksWith("demo", body)).body.answer).toBe("not_free");
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await vi.advanceTimersByTimeAsync(ANSWERED_WITHIN_MS.tool + 1);
     expect(await rows()).toEqual([]);
+  });
+
+  it("is kept though they hang up, and the request ends, before it is answered", async () => {
+    const [slow, after] = [heldAt("FROM serviceable_pincodes p"), [] as Promise<unknown>[]];
+    const body = JSON.stringify({ reference: await rings(), day: FRIDAY, time: "11:07", pincode: SERVED });
+    await heldFor(slow, () => asksWith("demo", body, { db: slow.db, after }));
+    expect(after).toHaveLength(1);
+    await Promise.all(after);
+    expect(await rows()).toMatchObject([{ what: "demo", why: "taken" }]);
   });
 
   it("goes with whoever is erased", async () => {

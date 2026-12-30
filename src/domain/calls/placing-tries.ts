@@ -101,8 +101,9 @@ export async function tryKind(
     db
       .prepare(
         `INSERT INTO call_tries
-           (id, kind_id, caller_id, staff, language, shape, worked, said, sent_hash, provider, state, placed_at)
-         SELECT ?1, ?2, c.id, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'placing', ?12 FROM call_callers c
+           (id, kind_id, caller_id, staff, language, shape, worked, said, sent_hash, provider, state, placed_at,
+            moves_too)
+         SELECT ?1, ?2, c.id, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'placing', ?12, ?16 FROM call_callers c
          WHERE c.id = ?4 AND c.kind_id = ?2 AND ${stillTheirs(2)} AND ${isPhoneFree(14, 15)}
            AND ?13 = (SELECT revision FROM call_kind_versions WHERE kind_id = ?2 ORDER BY version DESC LIMIT 1)
          ON CONFLICT (id) DO NOTHING`,
@@ -110,7 +111,7 @@ export async function tryKind(
       .bind(
         ...[id, kindId, team, caller, to, language],
         ...[kept.shape, kept.worked, await saidHash(shape), await hashOf(keeper, made.spec), provider.name],
-        ...[now.toISOString(), revision, mobileE164, since],
+        ...[now.toISOString(), revision, mobileE164, since, kept.moves_too],
       ),
     auditStatementWhen(db, entry, now, ITS_OWN),
   ]);

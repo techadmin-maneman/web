@@ -81,7 +81,7 @@ export async function versionsInCalls(
     .all<{ readonly kind: string; readonly version: number }>();
   const { results: tries } = await db
     .prepare(
-      `SELECT kind_id AS kind, shape, worked FROM call_tries
+      `SELECT kind_id AS kind, shape, worked, moves_too FROM call_tries
        WHERE state IN ('placing', 'calling') AND provider = ?1 AND placed_at > ?2`,
     )
     .bind(provider, since)

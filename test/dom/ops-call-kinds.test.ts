@@ -308,6 +308,7 @@ describe("a part its approval says is changed", () => {
       { scorecard: [{ key: "facts", question: "Were its facts", yes_when: "right? All it said is in its brief" }] },
       "Were its facts right?",
     ],
+    ["in what it may book", "books", { books: "both" }, "Books and moves"],
   ])("%s alone is shown whole, never as nothing", (_, part, change, words) => {
     const now = { ...before, ...change };
     expect(changesBetween(before, now)).toHaveLength(1);
