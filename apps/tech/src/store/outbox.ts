@@ -22,6 +22,7 @@ import {
   forgetClosed,
   forgetMarks,
   forgetStartAtCheckIn,
+  heedRefusal,
   keepArrival,
   keepJob,
   keepWhatLanded,
@@ -292,7 +293,7 @@ async function readAgainIfMoved(jobId: string, fields: readonly string[]): Promi
   if (!fields.includes("time")) return;
   const theirs = sameHands();
   const answer = await api.job(jobId);
-  if (answer.ok && theirs()) await keepJob(answer.body).catch(() => undefined);
+  if (theirs()) await (answer.ok ? keepJob(answer.body) : heedRefusal(jobId, answer.code)).catch(() => undefined);
 }
 
 /**
@@ -541,6 +542,7 @@ async function run(): Promise<Replayed> {
     else if (verdict.kind === "too_early") await keepEarly(event, verdict.code);
     else if (verdict.kind === "superseded") {
       await markAs({ event, state: "superseded", note: verdict.note, fields: verdict.fields, moved: verdict.moved });
+      await heedRefusal(event.job_id, verdict.note).catch(() => undefined);
       await readAgainIfMoved(event.job_id, verdict.fields);
       round.superseded += 1;
     } else {

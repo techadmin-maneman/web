@@ -108,19 +108,6 @@ describe("a job's page as its visit is read again", () => {
     page.leave();
   });
 
-  it("brings back no visit that is not theirs from the phone's own copy, only from the API", () => {
-    const page = open();
-    page.hear(failed(true));
-    for (const unanswered of [{ ...as({}), fromPhone: true } as KeptLoad<Job>, failed(false)]) {
-      page.hear(unanswered);
-      expect(page.now().drawn.loaded).toEqual(failed(true));
-      expect(page.now().newest.loaded).toEqual(failed(true));
-    }
-    page.hear(as({}));
-    expect(page.now().drawn.loaded).toEqual(as({}));
-    page.leave();
-  });
-
   it("offers no word once their own check-in is made, landed or waiting, and not before as one lands beneath", () => {
     const waiting = { ...STOPPED, state: "waiting" } as unknown as Queued;
     const page = open();
@@ -188,10 +175,11 @@ describe("a job's page in any order of reads and sheets", () => {
         if (chance < 0.6) {
           const answer = ANSWERS[Math.floor(next() * ANSWERS.length)] ?? ANSWERS[0];
           const isStopped = next() < 0.15;
-          // A fault leaves what was there; and once the visit is not theirs, so does the phone's own copy of it.
-          const isGone = known.answer.loaded.state === "failed";
-          const isHeard = answer.isHeard && !(isGone && answer.loaded.state === "loaded" && answer.loaded.fromPhone);
-          known = { answer: isHeard ? answer : known.answer, isStopped };
+          // Once the visit is not theirs, a read the API does not answer says so still, and never the phone's own copy
+          // (./tech-refused-visit.test.ts).
+          const isUnanswered = !answer.isHeard || (answer.loaded.state === "loaded" && answer.loaded.fromPhone);
+          if (known.answer.loaded.state === "failed" && isUnanswered) continue;
+          known = { answer: answer.isHeard ? answer : known.answer, isStopped };
           page.hear(answer.loaded, isStopped ? [STOPPED] : []);
         } else if (chance < 0.8) {
           // A sheet of the page's own opens on a card alone, and neither opens nor closes beneath a Safety sheet.

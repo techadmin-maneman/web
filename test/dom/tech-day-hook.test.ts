@@ -73,14 +73,14 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     const asked = storeRefuses();
     hook.rerender(3);
     await turns();
-    expect(shownBy(hook.current())).toEqual(shown);
+    expect(shownBy(hook.current())).toMatchObject(shown);
     hook.unmount();
 
     // At once: the phone is known to have stopped, so nothing waits on it.
     const before = asked.length;
     const opened = renderHook(useAll, 1);
     await turns();
-    expect(shownBy(opened.current())).toEqual(shown);
+    expect(shownBy(opened.current())).toMatchObject(shown);
     expect(asked.length).toBe(before);
     opened.unmount();
 
@@ -130,7 +130,7 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     api("no signal");
     hook.rerender(3);
     await turns();
-    expect(await keptJob(JOB_ID)).not.toBeNull();
+    expect(await keptJob(JOB_ID)).toBeNull();
     expect(hook.current().job).toMatchObject({ state: "failed", gone: true });
     hook.unmount();
     const opened = renderHook(useAll, 1);
@@ -139,6 +139,7 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     api("both");
     opened.rerender(2);
     await turns();
+    expect(opened.current().job).toMatchObject({ state: "loaded", fromPhone: false });
     api("no signal");
     opened.rerender(3);
     await turns();

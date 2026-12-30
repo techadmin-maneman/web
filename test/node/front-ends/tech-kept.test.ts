@@ -168,7 +168,9 @@ function api(answers: Record<string, { status: number; json?: unknown }>) {
     asked.push(url);
     const answer = answers[url];
     if (answer === undefined) return Promise.reject(new TypeError("Failed to fetch"));
-    const body = answer.json === undefined ? null : JSON.stringify(answer.json);
+    // A day always says which visits ops sent steps back on.
+    const always = url.includes("/jobs?") && answer.status === 200 ? { sent_back: [] } : {};
+    const body = answer.json === undefined ? null : JSON.stringify({ ...always, ...answer.json });
     return Promise.resolve(
       new Response(body, { status: answer.status, headers: { "Content-Type": "application/json" } }),
     );
@@ -507,9 +509,15 @@ describe("a job’s card", () => {
   });
 
   it("is not read from the phone when the API says the job is not this technician’s, which no retry mends", async () => {
+    await keepDay(TODAY, [summary("a", TODAY)]);
     await keepJob(card("a", TODAY));
     api({ "/api/tech/jobs/a": { status: 404, json: { error: { code: "not_found", request_id: "test" } } } });
     expect(await loadJob("a")).toEqual({ state: "failed", requestId: "test", gone: true });
+    // Its copies go from the store itself, the card first and its row last.
+    await vi.waitFor(async () => {
+      expect(await all("days")).toMatchObject([{ jobs: [] }]);
+    });
+    expect(await all("cards")).toEqual([]);
   });
 
   // Kept by a build from before ops set the job sheet and the consumables (docs/decisions/0087-consumables-and-stock.md):

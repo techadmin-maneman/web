@@ -35,7 +35,7 @@ import { apiDate, todayInIndia } from "../lib/when.ts";
 import { daysFromTo } from "../lib/written.ts";
 import { redirect } from "../route.ts";
 import { useSession } from "../session.ts";
-import { keptDay, keptDaySettled } from "../store/jobs.ts";
+import { keptDay, keptDaySettled, notRefused } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
 import { driveBlock } from "./drive-block.tsx";
 import { pastBlocksOf, readPast, weekStartOf } from "./past-week.ts";
@@ -94,7 +94,8 @@ async function readWeek(today: string, known: Map<string, Pick<DayAhead, "jobs" 
       const requestId = answer === undefined ? null : answer.requestId;
       const kept = await keptDay(date).catch(() => null);
       const settled = kept === null ? true : await keptDaySettled(date).catch(() => true);
-      return { past: false, date, jobs: kept, settled, ...known.get(date), requestId };
+      const last = known.get(date) ?? { jobs: kept, settled };
+      return { past: false, date, ...last, jobs: last.jobs && notRefused(last.jobs), requestId };
     }),
   );
   const failed = answers.find((answer) => !answer.ok);

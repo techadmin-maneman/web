@@ -15,19 +15,24 @@ import { dayAfter } from "../lib/when.ts";
 import { all, clear, put, remove, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
-import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
+import { allKnown, keepKnown, oneKnown, refused } from "./last-known.ts";
 import { isOfPatch, type KeptArrival, type KeptClosure, type KeptDay } from "./records.ts";
 import { allOfTheirs, oneOfTheirs } from "./settled.ts";
 
-const keptDays = () => allKnown("days", (day: KeptDay) => day.date);
-const keptCards = () => allKnown("cards", (card: Job) => card.id);
+export const notRefused = <V extends { readonly id: string }>(visits: readonly V[]): readonly V[] =>
+  visits.filter(({ id }) => !refused().has(id));
+
+const keptDays = async () =>
+  (await allKnown("days", (day: KeptDay) => day.date)).map((day) => ({ ...day, jobs: notRefused(day.jobs) }));
+const keptCards = async () => notRefused(await allKnown("cards", (card: Job) => card.id));
 
 export async function keepDay(date: string, jobs: readonly JobSummary[], settled = true): Promise<void> {
-  await keepKnown("days", date, { date, jobs, settled });
+  await keepKnown("days", date, { date, jobs: notRefused(jobs), settled });
 }
 
 export async function keptDay(date: string): Promise<readonly JobSummary[] | null> {
-  return (await oneKnown("days", date))?.jobs ?? null;
+  const day = await oneKnown("days", date);
+  return day === null ? null : notRefused(day.jobs);
 }
 
 /** Whether a kept day's list stood when kept; a day kept before this was known, or none kept, as it did. */
@@ -66,14 +71,15 @@ export async function keptStates(): Promise<Map<string, Heard>> {
 }
 
 export async function keepJob(job: Job): Promise<void> {
-  await keepKnown("cards", job.id, job);
+  if (!refused().has(job.id)) await keepKnown("cards", job.id, job);
 }
 
 export async function keptJob(id: string): Promise<Job | null> {
-  return oneKnown("cards", id);
+  const card = await oneKnown("cards", id);
+  return refused().has(id) ? null : card;
 }
 
-/** How many writes have landed since the app opened, and how many had once each job's latest did. */
+/** How many writes have landed and visits been refused since the app opened, and how many had at each job's latest. */
 let landedCount = 0;
 const landedAt = new Map<string, number>();
 
@@ -82,6 +88,20 @@ export const landings = (): number => landedCount;
 
 /** Whether a write of the job's landed since `asked` of them had: an answer asked for then may be from before it. */
 export const landedSince = (asked: number, jobId: string): boolean => (landedAt.get(jobId) ?? 0) > asked;
+
+/** Where `code` says a visit is not theirs, its card and its row in every kept list go; what waits to be sent stays. */
+export async function heedRefusal(jobId: string, code: string | null): Promise<void> {
+  if (code !== "not_found") return;
+  landedAt.set(jobId, ++landedCount);
+  refused().add(jobId);
+  await remove("cards", jobId);
+  await update("device", "to_fix", (kept) =>
+    kept?.key === "to_fix" && isList(kept.visits) ? { ...kept, visits: notRefused(kept.visits) } : null,
+  );
+  for (const { date } of await all("days")) {
+    await update("days", date, (day) => day && { ...day, jobs: notRefused(day.jobs) });
+  }
+}
 
 /**
  * What a landed write leaves on the day and card the phone keeps: where the job stands, a one visit's choice from its
@@ -229,7 +249,7 @@ export async function dropCards(): Promise<void> {
 
 /** The visits with steps ops sent back, as the day's list said them, kept for Today with no signal. */
 export async function keepToFix(visits: readonly VisitToFix[]): Promise<void> {
-  await put("device", { key: "to_fix", visits });
+  await put("device", { key: "to_fix", visits: notRefused(visits) });
 }
 
 /** Whether a kept list is one: a broken answer can leave anything. */
@@ -238,7 +258,7 @@ const isList = (value: unknown): value is readonly VisitToFix[] => Array.isArray
 export async function keptToFix(): Promise<readonly VisitToFix[]> {
   const kept = await oneOfTheirs("device", "to_fix");
   // A list a broken answer left unreadable reads as none, until the day is read again.
-  return kept?.key === "to_fix" && isList(kept.visits) ? kept.visits : [];
+  return kept?.key === "to_fix" && isList(kept.visits) ? notRefused(kept.visits) : [];
 }
 
 /** Everything the phone holds of the jobs, gone. */

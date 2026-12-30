@@ -11,16 +11,21 @@ type Known = "days" | "cards";
 
 const last: { readonly [S in Known]: Map<string, Records[S]> } = { days: new Map(), cards: new Map() };
 let theirs = sameHands();
+const refusals = new Set<string>();
 
 /** What is known of a store; nothing once the phone has been cleared. */
 function known<S extends Known>(name: S): Map<string, Records[S]> {
   if (!theirs()) {
     last.days.clear();
     last.cards.clear();
+    refusals.clear();
     theirs = sameHands();
   }
   return last[name];
 }
+
+/** The visits the API has refused this technician: no copy of one is kept or read until the API gives it again. */
+export const refused = (): Set<string> => (known("cards"), refusals);
 
 /** Whether the store has stopped answering reads, so what is known is all there is until it answers anything again. */
 const unread = (name: Known): boolean => isFailing(`${name} readonly`);

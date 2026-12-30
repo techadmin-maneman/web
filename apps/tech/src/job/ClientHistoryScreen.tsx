@@ -5,7 +5,6 @@
 // piece fitted. The photographs are the API's to give, never kept on the phone.
 
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { amountOf, isMeasure } from "@maneman/web-kit/figures";
 import { useLoad } from "@maneman/ui/useLoad";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -18,7 +17,7 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { sayKnown, sayNow, useLanguage } from "../lang/index.ts";
 import { countOf, midSentence, namesItsUnit } from "../lib/amounts.ts";
 import { kindName } from "../lib/kind.ts";
-import { keptJob } from "../store/jobs.ts";
+import { useJob } from "../lib/useDay.ts";
 import { visitsOf } from "./ClientRecord.tsx";
 import { PhotoTiles } from "./PhotoTiles.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -69,8 +68,9 @@ export function ClientHistoryScreen({ id }: { id: string }) {
   const read = useCallback(() => api.clientHistory(id), [id]);
   const [loaded, retry] = useLoad(read);
   // Whose history, and how many visits since when, from the job's card the phone keeps.
-  const readCard = useCallback(async () => (await keptJob(id)) ?? null, [id]);
-  const card = valueOr(useAsync(readCard)[0], null);
+  const [job] = useJob(id);
+  const isRefused = loaded.state === "failed" && loaded.notFound;
+  const card = job.state === "loaded" && !isRefused ? job.value : null;
   const sub = card === null ? null : visitsOf(card);
   return (
     <CardFrame title={card?.client?.name ?? copy.title} {...(sub === null ? {} : { sub })} back={`/jobs/${id}`}>

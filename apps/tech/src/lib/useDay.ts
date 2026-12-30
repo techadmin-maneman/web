@@ -13,6 +13,7 @@ import { useCallback, useMemo } from "react";
 import { api, unreachable, type Job, type JobSummary, type VisitToFix } from "../api.ts";
 import {
   forgetOld,
+  heedRefusal,
   keepDay,
   keepJob,
   keepToFix,
@@ -23,9 +24,11 @@ import {
   keptNames,
   landedSince,
   landings,
+  notRefused,
   type HeldJob,
 } from "../store/jobs.ts";
 import { sameHands } from "../store/db.ts";
+import { refused } from "../store/last-known.ts";
 import { unsentJobs } from "../store/outbox.ts";
 import { todayInIndia } from "./when.ts";
 
@@ -88,7 +91,7 @@ async function keepAnswer(
   for (const keep of keeping) if (theirs()) await keep().catch(() => undefined);
 }
 
-/** The API's answer, asked for again where a write of one of its jobs landed while it was out: it may be from before. */
+/** The API's answer, asked for again where a write of one of its jobs landed, or one was refused, while it was out. */
 async function sinceLandings<A>(
   ask: () => Promise<A>,
   jobsOf: (answer: A) => readonly string[],
@@ -98,6 +101,7 @@ async function sinceLandings<A>(
   const asked = landings();
   const answer = await ask();
   const before = landings() > asked && jobsOf(answer).some((id) => landedSince(asked, id));
+  if (!before) jobsOf(answer).forEach((id) => refused().delete(id));
   if (!before) return answer;
   const next = await sinceLandings(ask, jobsOf, isNone);
   return isNone(next) ? answer : next;
@@ -107,14 +111,14 @@ export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummar
   const theirs = sameHands();
   const answer = await sinceLandings(
     () => api.jobs(date),
-    (day) => (day.ok ? day.body.jobs.map((job) => job.id) : []),
+    (day) => (day.ok ? [...day.body.jobs, ...day.body.sent_back].map(({ id }) => id) : []),
     // Newer than the list the phone kept, which would stand in for it.
     (day) => !day.ok && unreachable(day),
   );
   if (answer.ok) {
     const { jobs, settled, sent_back: sentBack } = answer.body;
     await Promise.race([keepAnswer(date, answer.body, theirs), waitOver()]);
-    return { state: "loaded", value: jobs, fromPhone: false, settled, sentBack };
+    return { state: "loaded", value: notRefused(jobs), fromPhone: false, settled, sentBack: notRefused(sentBack) };
   }
   if (!unreachable(answer)) return failed(answer.requestId);
   const kept = await keptDay(date).catch(() => null);
@@ -129,22 +133,15 @@ const CARD_FRESH_MS = 60_000;
 /** When each card was last fetched, by job. */
 const cardFetchedAt = new Map<string, number>();
 
-/** The jobs the API last answered are not theirs: no copy the phone kept is drawn of one until the API gives it again. */
-const notTheirs = new Set<string>();
-
-const keptCard = (id: string): Promise<Job | null> =>
-  notTheirs.has(id) ? Promise.resolve(null) : keptJob(id).catch(() => null);
-
 /** A card from the API. Today's fetch and the job's own screen's, out together, are one call (../api.ts). */
 async function fetchCard(id: string): ReturnType<typeof api.job> {
+  const theirs = sameHands();
   const answer = await sinceLandings(
     () => api.job(id),
     (card) => (card.ok ? [id] : []),
   );
-  if (answer.ok) {
-    cardFetchedAt.set(id, Date.now());
-    notTheirs.delete(id);
-  } else if (answer.code === "not_found") notTheirs.add(id);
+  if (answer.ok) cardFetchedAt.set(id, Date.now());
+  else if (theirs()) void heedRefusal(id, answer.code).catch(() => undefined);
   return answer;
 }
 
@@ -177,10 +174,9 @@ export async function loadJob(id: string): Promise<KeptLoad<Job>> {
     if (theirs()) keepJob(card).catch(() => undefined);
     return { state: "loaded", value: card, fromPhone: false };
   }
-  if (!unreachable(answer)) return failed(answer.requestId, answer.code === "not_found");
-  const kept = await keptCard(id);
+  const kept = unreachable(answer) ? await keptJob(id).catch(() => null) : null;
   return kept === null
-    ? failed(answer.requestId, notTheirs.has(id))
+    ? failed(answer.requestId, refused().has(id))
     : { state: "loaded", value: kept, fromPhone: true };
 }
 
@@ -201,7 +197,8 @@ function useKeptFirst<T>(
   watch: unknown,
 ): readonly [KeptLoad<T>, () => void] {
   const [loaded, retry] = useKept(load, watch);
-  const kept = valueOr(useAsync(readKept, watch)[0], null);
+  // Read again with each answer, which may have taken it off the phone.
+  const kept = valueOr(useAsync(readKept, loaded)[0], null);
   const shown = useMemo(
     (): KeptLoad<T> =>
       loaded.state === "loading" && kept !== null ? { state: "loaded", value: kept, fromPhone: true } : loaded,
@@ -248,7 +245,7 @@ async function keepCard(id: string): Promise<void> {
  */
 export function useJob(id: string, watch: unknown = null): readonly [KeptLoad<Job>, () => void] {
   const load = useCallback(() => loadJob(id), [id]);
-  const readKept = useCallback(() => keptCard(id), [id]);
+  const readKept = useCallback(() => keptJob(id).catch(() => null), [id]);
   return useKeptFirst(readKept, load, watch);
 }
 
