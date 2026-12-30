@@ -29,8 +29,6 @@ export const booking = {
     /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
-    /** An add-on booked with a consultation and fit, beneath the fit's parts: "Dye Rs. 800". */
-    addOnPart: (name: string, amount: string) => keptWhole(`${name} ${amount}`),
     continue: "Continue",
     /** Add-ons, each ticked onto the visit chosen above them, by its name: "Dye", "30 minutes more". */
     addToVisit: "Add to your visit",
@@ -264,6 +262,20 @@ export const booking = {
       keptWhole(`Moving or cancelling inside ${counted(hours, "hour", "hours")} costs ${amount}`),
     split: (split: string) => keptWhole(` (${split})`),
     rest: ". The rest is moved or refunded.",
+  },
+  /** What a price is made of, as rows (booking/PriceTable.tsx). */
+  priceTable: {
+    label: "Price",
+    hairPatch: "Hair patch",
+    serviceVisit: "Service visit",
+    /** "Advance paid 20 Nov", or with no day where it is not known. */
+    advance: (day: string | null) => (day === null ? "Advance paid" : keptWhole(`Advance paid ${day}`)),
+    code: "Discount code",
+    add: "Add",
+    addCode: "Add a discount code",
+    removeCode: "Remove code",
+    total: "Total, including GST",
+    toPay: "To pay now",
   },
   // Said to a screen reader, once, a minute before the hold lapses.
   lastMinute: "One minute left to pay.",

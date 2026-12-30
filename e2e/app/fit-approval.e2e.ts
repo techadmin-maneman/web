@@ -17,6 +17,7 @@ import { checkoutLeftOpen, checkoutOpened, closedCheckout, fakeCheckout, seenOve
 import { awayAndBack, sameLoad, takenOver, takenOverElsewhere, versionWaiting } from "../version-waiting.ts";
 import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const copy = appCopy.live.fitApproval;
 const code = appCopy.booking.pay.code;
@@ -25,7 +26,7 @@ const PRICE = { amount_ex_gst: 2_620_000, amount: 2_620_000, gst_percent: 0 };
 const rupeesOf = (paise: number) => ({ amount_ex_gst: paise, amount: paise, gst_percent: 0 });
 /** The price in its parts: the hair system, the code off it, and the service visit (ADR 0361). */
 const partsOf = (hairSystem: number) => ({ hair_system: rupeesOf(hairSystem), service_visit: rupeesOf(120_000) });
-const parts = appCopy.booking.service;
+const names = appCopy.booking.priceTable;
 const ASKED = {
   state: "asked",
   product: "natural",
@@ -38,10 +39,15 @@ const ASKED = {
   price: PRICE,
   list_price: PRICE,
   parts: partsOf(2_500_000),
+  list_parts: partsOf(2_500_000),
   add_ons: [],
   code: null,
   advance: null,
+  advance_paid_on: null,
 };
+/** The first rows of the price, before any code. */
+const LISTED = [`${names.hairPatch}Rs. 25,000`, `${names.serviceVisit}Rs. 1,200`];
+const NO_CODE = `${names.code}${names.add}`;
 const CHECKOUT = {
   key_id: "rzp_test_fake",
   order_id: "order_fit_1",
@@ -67,6 +73,11 @@ function asked(approval: Record<string, unknown> = ASKED) {
   });
 }
 
+/** The price's rows, in order, each its name and its amount. */
+async function expectPrice(page: Page, rows: readonly string[]): Promise<void> {
+  await expect(page.getByRole("table", { name: names.label }).getByRole("row")).toHaveText([...rows]);
+}
+
 /** Answers the panel's call to `path` with `body`, and keeps what it sent. */
 async function answer(page: Page, visit: Visit, path: string, body: unknown): Promise<() => number> {
   let calls = 0;
@@ -86,8 +97,7 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   await expect(page.getByText(copy.line("Mane Man Natural", "Imran"))).toBeVisible();
   await expect(page.getByText(copy.refund)).toBeVisible();
   // What the price is made of, above the button.
-  await expect(page.getByText(parts.hairSystemPart("Rs. 25,000"), { exact: true })).toBeVisible();
-  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
+  await expectPrice(page, [...LISTED, NO_CODE, `${names.total}Rs. 26,200`]);
   expect(await axeViolations(page)).toEqual([]);
 
   const paid = await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
@@ -138,14 +148,11 @@ test("draws nothing over Checkout opened from Home, and loads no new version, un
 test("names each add-on booked with the demo as its own part of the price, paid with the fit", async ({ page }) => {
   const whole = { amount_ex_gst: 2_750_000, amount: 2_750_000, gst_percent: 0 };
   const addOns = [
-    { code: "dye", name: "Dye", price: rupeesOf(80_000) },
-    { code: "scalp_care", name: "Scalp care", price: rupeesOf(50_000) },
+    { code: "dye", name: "Dye", price: rupeesOf(80_000), list_price: rupeesOf(80_000) },
+    { code: "scalp_care", name: "Scalp care", price: rupeesOf(50_000), list_price: rupeesOf(50_000) },
   ];
   await onTheDay(page, asked({ ...ASKED, price: whole, list_price: whole, add_ons: addOns }));
-  await expect(page.getByText(parts.hairSystemPart("Rs. 25,000"), { exact: true })).toBeVisible();
-  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
-  await expect(page.getByText(parts.addOnPart("Dye", "Rs. 800"), { exact: true })).toBeVisible();
-  await expect(page.getByText(parts.addOnPart("Scalp care", "Rs. 500"), { exact: true })).toBeVisible();
+  await expectPrice(page, [...LISTED, "DyeRs. 800", "Scalp careRs. 500", NO_CODE, `${names.total}Rs. 27,500`]);
   await expect(page.getByRole("button", { name: copy.pay("Rs. 27,500") })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -172,26 +179,26 @@ test("takes the client's own code off the price, and just approves once it cover
   await answer(page, visit, "discount-code", coded);
   // Home, read again once the code is on, has the price the code left.
   await answerAgain(page, { ...visit, fit_approval: coded });
-  await page.getByRole("button", { name: code.open }).click();
-  await page.getByRole("textbox", { name: code.label }).fill("tenpc");
-  await page.getByRole("button", { name: code.apply }).click();
-  await expect(page.getByText(code.applied("TENPC", "Rs. 2,620"))).toBeVisible();
+  await page.getByRole("button", { name: names.addCode }).click();
+  const sheet = page.getByRole("dialog", { name: code.label });
+  await sheet.getByRole("textbox", { name: code.label }).fill("tenpc");
+  expect(await axeViolations(page)).toEqual([]);
+  await sheet.getByRole("button", { name: code.apply }).click();
+  await expect(sheet).toHaveCount(0);
+  await expectPrice(page, [...LISTED, "TENPC−Rs. 2,620", `${names.total}Rs. 23,580`]);
   await expect(page.getByRole("button", { name: copy.pay("Rs. 23,580") })).toBeVisible();
-  // The code comes off the hair system; the service visit stays.
-  await expect(page.getByText(parts.hairSystemPart("Rs. 22,380"), { exact: true })).toBeVisible();
-  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: names.removeCode })).toBeFocused();
 
-  // Taken off again, the price is the list price at once, and the code's parts go with it, though Home, which
-  // brings the list price's own parts, cannot be read again.
+  // Taken off again, the price is the list price at once, though Home cannot be read again.
   const offline = (route: Route) => route.abort();
   await page.route(`**/api/visits/${visit.id}/fit-approval/discount-code`, (route) =>
     route.request().method() === "DELETE" ? route.fulfill({ status: 204 }) : route.fallback(),
   );
   await page.route("**/api/me", offline);
-  await page.getByRole("button", { name: code.remove }).click();
+  await page.getByRole("button", { name: names.removeCode }).click();
   await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toBeVisible();
-  await expect(page.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
-  await expect(page.getByText(parts.hairSystemPart("Rs. 22,380"), { exact: true })).toHaveCount(0);
+  await expectPrice(page, [...LISTED, NO_CODE, `${names.total}Rs. 26,200`]);
+  await expect(page.getByRole("button", { name: names.addCode })).toBeFocused();
   await page.unroute("**/api/me", offline);
 
   await page.unroute(`**/api/visits/${visit.id}/fit-approval/discount-code`);
@@ -199,9 +206,10 @@ test("takes the client's own code off the price, and just approves once it cover
   await answerAgain(page, { ...visit, fit_approval: free });
   await page.reload();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toBeVisible();
-  // Nothing paid, nothing to refund, and no parts to a price of nothing.
+  // Nothing paid, so nothing to refund; the rows say what the code took off, and it can still be taken off.
   await expect(page.getByText(copy.refund)).toHaveCount(0);
-  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toHaveCount(0);
+  await expectPrice(page, [...LISTED, "FITFREE−Rs. 26,200", `${names.total}Rs. 0`]);
+  await expect(page.getByRole("button", { name: names.removeCode })).toBeEnabled();
   expect(await axeViolations(page)).toEqual([]);
 
   // Approved with nothing to pay, the card says the fit starts, as a paid one does: as it lands, for a screen reader
@@ -220,16 +228,70 @@ test("takes the client's own code off the price, and just approves once it cover
 
 // docs/decisions/0432-an-advance-on-the-fit.md: the order is made for the price less the paid advance.
 test("takes a paid advance off what Approve and pay asks, and says so", async ({ page }) => {
-  await onTheDay(page, asked({ ...ASKED, advance: 500_000 }));
-  await expect(page.getByText(copy.advancePaid("Rs. 5,000"), { exact: true })).toBeVisible();
+  await onTheDay(page, asked({ ...ASKED, advance: 500_000, advance_paid_on: null }));
+  const total = `${names.total}Rs. 26,200`;
+  await expectPrice(page, [...LISTED, NO_CODE, total, `${names.advance(null)}−Rs. 5,000`, `${names.toPay}Rs. 21,200`]);
   await expect(page.getByRole("button", { name: copy.pay("Rs. 21,200") })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 });
 
+/**
+ * The price's rows at `width`, the text at `zoom`: whether every amount, or the button in its place, ends on one line
+ * inside the panel, which names have a broken word, and whether a code has its cross beside its last line.
+ */
+async function laidOut(page: Page, width: number, zoom = 1) {
+  await page.setViewportSize({ width, height: 900 });
+  return page.getByRole("table", { name: names.label }).evaluate((table, by) => {
+    document.documentElement.style.zoom = String(by);
+    const all = (part: string) => [...table.querySelectorAll<HTMLElement>(part)];
+    const box = (part: Element) => part.getBoundingClientRect();
+    const middle = (part: Element) => (box(part).top + box(part).bottom) / 2;
+    const heads = all('[role="rowheader"]');
+    for (const head of heads) head.style.overflowWrap = "normal";
+    // A code's own letters, as its cross is pressed wider than it stands.
+    const words = heads.map((head) => head.querySelector<HTMLElement>("span > span") ?? head);
+    const broken = words.filter((part) => part.scrollWidth > part.clientWidth).map((part) => part.textContent);
+    const ends = all('[role="cell"]').map((cell) => box(cell.querySelector("button") ?? cell).right);
+    const room = box(table.parentElement ?? table).right - Math.max(...ends, box(table).right);
+    const [cross] = all('[role="rowheader"] button');
+    const code = document.createRange();
+    if (cross?.previousSibling) code.selectNode(cross.previousSibling);
+    const line = [...code.getClientRects()].at(-1);
+    const isBeside =
+      cross === undefined || (line !== undefined && Math.abs((line.top + line.bottom) / 2 - middle(cross)) < 2);
+    for (const head of heads) head.style.overflowWrap = "";
+    document.documentElement.style.zoom = "";
+    return { broken, isBeside, isInside: room >= 15, onOneLine: Math.max(...ends) - Math.min(...ends) < 1 };
+  }, zoom);
+}
+
+test("keeps the price in its panel on a narrow phone with large text, every amount ending on one line", async ({
+  page,
+}) => {
+  const well = { broken: [], isBeside: true, isInside: true, onOneLine: true };
+  const care = { code: "scalp_care", name: "Scalp care and conditioning" };
+  const addOns = [{ ...care, price: rupeesOf(80_000), list_price: rupeesOf(80_000) }];
+  const visit = await onTheDay(page, asked({ ...ASKED, add_ons: addOns }));
+  await expect(page.getByRole("button", { name: names.addCode })).toBeVisible();
+  for (const zoom of [1, 1.3]) expect(await laidOut(page, 320, zoom)).toEqual(well);
+  for (const code of ["WELCOME", "WMKQ8NHD", "NEWYEARWELCOME27"]) {
+    const coded = { ...ASKED, add_ons: addOns, code, advance: 500_000, advance_paid_on: "2026-11-20" };
+    await answerAgain(page, { ...visit, fit_approval: coded });
+    await page.reload();
+    await expect(page.getByText(code, { exact: true })).toBeVisible();
+    for (const width of [320, 360, 390])
+      expect(await laidOut(page, width), `${code} at ${String(width)}`).toEqual(well);
+    // Sixteen letters have no room on one line there.
+    const inLarge = { ...well, broken: code.length > 8 ? [code] : [] };
+    expect(await laidOut(page, 320, 1.3), `${code} in large text`).toEqual(inLarge);
+  }
+});
+
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {
-  const unpriced = { ...ASKED, price: null, list_price: null, parts: null };
+  const unpriced = { ...ASKED, price: null, list_price: null, parts: null, list_parts: null };
   const visit = await onTheDay(page, asked(unpriced));
   await expect(page.getByText(copy.unpriced)).toBeVisible();
+  await expect(page.getByRole("table", { name: names.label })).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
   await expect(page.getByText(copy.refund)).toHaveCount(0);
 
@@ -261,6 +323,11 @@ test("sends the hair system back to the technician when it is not the one, to ch
   });
   await page.getByRole("button", { name: copy.notThisOne }).click();
   const question = page.getByRole("dialog", { name: "Not this one?" });
+  // Cancelled, nothing is sent.
+  await question.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(question).toHaveCount(0);
+  expect(sent).toBe(0);
+  await page.getByRole("button", { name: copy.notThisOne }).click();
   // A second tap on what asked is no answer.
   const notThisOne = question.getByRole("button", { name: copy.notThisOne });
   await notThisOne.click({ force: true });

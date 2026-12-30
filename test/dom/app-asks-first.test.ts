@@ -170,7 +170,17 @@ it("sends a hair patch back on Yes, and reads Home again where that was refused"
   const copy = live.fitApproval;
   const price = { amount: 100, amount_ex_gst: 100, gst_percent: 0 };
   const approval = {
-    ...{ state: "asked", asks: 1, price, list_price: price, parts: null, add_ons: [], code: null, advance: null },
+    ...{
+      state: "asked",
+      asks: 1,
+      price,
+      list_price: price,
+      parts: null,
+      list_parts: null,
+      add_ons: [],
+      code: null,
+      advance: null,
+    },
     ...{ product: "natural", product_name: "Natural" },
   };
   const visit = { id: VISIT, type: "first_fit", fit_approval: approval } as never;
