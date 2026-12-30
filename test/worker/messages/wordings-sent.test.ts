@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { approvedTemplate, inForce } from "../../../src/config/approved-templates.ts";
+import { approvedTemplate, inForce, versionsOf } from "../../../src/config/approved-templates.ts";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
 import { awaitingOf, templateToSend } from "../../../src/domain/messages/template-rows.ts";
 import { visitMessage } from "../../../src/domain/messages/visit-messages.ts";
@@ -112,8 +112,7 @@ describe("a message ops gave new words", () => {
   });
 
   it("goes in them though WhatsApp never approved the ones before", async () => {
-    await markTemplate("awaiting", "consultation_booked_v1");
-    await markTemplate("awaiting", "consultation_booked_v2");
+    for (const version of versionsOf(DEMO)) await markTemplate("awaiting", version);
     expect(await awaitingOf(env.DB, [DEMO, COHORT])).toEqual(new Set([DEMO]));
     const name = await words();
     expect(await awaitingOf(env.DB, [DEMO, COHORT])).toEqual(new Set());

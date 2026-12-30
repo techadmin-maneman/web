@@ -145,7 +145,7 @@ describe("a message to someone who chose Hindi", () => {
     const sent = await sentThrough({ authKey: "key", integratedNumber: "919800000000", webhookToken: null });
     expect(sent).toMatchObject([
       {
-        template: "consultation_booked_v2",
+        template: "consultation_booked_v3",
         language: "hi",
         params: ["Rohit", "डेमो", "गुरु 24 सितंबर", "दोपहर 12 से 12:30", "आपके टेक्नीशियन", "", "", ""],
       },
@@ -153,15 +153,15 @@ describe("a message to someone who chose Hindi", () => {
   });
 
   it("goes as the version before while WhatsApp has not approved the next", async () => {
-    await markTemplate("awaiting", "consultation_booked_v2");
+    await markTemplate("awaiting", "consultation_booked_v3");
     const sent = await sentThrough({ authKey: "key", integratedNumber: "919800000000", webhookToken: null });
-    expect(sent).toMatchObject([{ template: "consultation_booked_v1", language: "hi" }]);
+    expect(sent).toMatchObject([{ template: "consultation_booked_v2", language: "hi" }]);
   });
 
   it("goes in English while WhatsApp has not approved its template in Hindi", async () => {
-    await markTemplate("awaiting", "consultation_booked_v2", "hi");
+    await markTemplate("awaiting", "consultation_booked_v3", "hi");
     const sent = await sentThrough({ authKey: "key", integratedNumber: "919800000000", webhookToken: null });
-    expect(sent).toMatchObject([{ template: "consultation_booked_v2", language: "en", form: { language: "en" } }]);
+    expect(sent).toMatchObject([{ template: "consultation_booked_v3", language: "en", form: { language: "en" } }]);
   });
 
   it("goes in English through the WhatsApp bridge, which has the English words alone", async () => {

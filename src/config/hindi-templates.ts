@@ -62,6 +62,11 @@ export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
     "नमस्ते {{1}}, आपसे मुलाकात नहीं हो पाई।\n{{3}} को आपके {{2}} के लिए आपके टेक्नीशियन ने {{9}} मिनट इंतज़ार किया, पर आपसे बात नहीं हो पाई।",
   no_show_waived_v3:
     "नमस्ते {{1}}, आपसे मुलाकात नहीं हो पाई।\n{{3}} को आपके {{2}} के लिए आपके टेक्नीशियन ने {{9}} मिनट इंतज़ार किया, पर आपसे बात नहीं हो पाई। आपको कुछ नहीं देना है।",
+  tryon_result_v3: "नमस्ते {{1}}, आपने जो लुक माँगा था, वह तैयार है।\nयह आपकी फ़ोटो से बना एक चित्रण है।",
+  consultation_booked_v3:
+    "नमस्ते {{1}}, आपकी बुकिंग हो गई।\nआपका डेमो {{3}}, {{4}} बजे के बीच, आपके घर पर है। बदलने के लिए Mane Man ऐप खोलें।",
+  address_not_served_v4:
+    "नमस्ते {{1}}, आपकी बुकिंग नहीं हुई।\nआपके पते का पिनकोड {{2}} हमारे सर्विस एरिया में नहीं है। घर बदला हो तो Mane Man ऐप में अपना पता बदलें।",
   custom_order_paid_v1:
     "नमस्ते {{1}}, धन्यवाद: पेमेंट मिल गया।\nआपके कस्टम हेयर पैच, ऑर्डर {{2}}, के लिए {{6}} (रेफ़ {{7}})।",
   custom_order_refunded_v1:
@@ -123,4 +128,7 @@ export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "consultation_follow_up_v4",
   "no_show_missed_v3",
   "no_show_waived_v3",
+  "tryon_result_v3",
+  "consultation_booked_v3",
+  "address_not_served_v4",
 ]);

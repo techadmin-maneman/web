@@ -7,6 +7,7 @@ import {
   inForce,
   NEXT_VERSION,
   SUBMITTED_TEMPLATES,
+  versionsOf,
 } from "../../../src/config/approved-templates.ts";
 import { HINDI_APPROVED, HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { COHORT_TEMPLATES, isKnownTemplate, sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
@@ -168,14 +169,17 @@ describe("a text's next version", () => {
 
   it("is sent once WhatsApp has approved it, and until then the one before it is", () => {
     for (const { name, next } of pairs) {
-      expect(inForce(name, new Set([next])), name).toBe(name);
-      expect(inForce(name, new Set()), name).toBe(next);
-      expect(inForce(next, new Set()), next).toBe(next);
+      const newer = versionsOf(next);
+      expect(inForce(name, new Set(newer)), name).toBe(name);
+      expect(inForce(name, new Set(newer.slice(1))), name).toBe(next);
+      expect(inForce(name, new Set()), name).toBe(newer.at(-1));
     }
+    expect(versionsOf("tryon_result_v1")).toEqual(["tryon_result_v1", "tryon_result_v2", "tryon_result_v3"]);
+    expect(inForce("tryon_result_v1", new Set(["tryon_result_v2"]))).toBe("tryon_result_v3");
     expect(inForce("visit_booked_v1")).toBe("visit_booked_v1");
   });
 
-  it("takes no param the one before it lacks, in the same category, with the same picture and buttons", () => {
+  it("takes no param the one before it lacks, in the same category, with the same picture and buttons, but for the look's link", () => {
     for (const { name, next } of pairs) {
       const [before, after] = [approvedTemplate(name), approvedTemplate(next)];
       if (before === null || after === null) throw new Error(`${next} is not submitted`);
@@ -184,7 +188,7 @@ describe("a text's next version", () => {
       expect(after.category, next).toBe(before.category);
       expect(after.imageHeader, next).toBe(before.imageHeader);
       const kinds = [before, after].map(({ buttons }) => buttons.map((button) => button.kind));
-      expect(kinds[1], next).toEqual(kinds[0]);
+      expect(kinds[1], next).toEqual(next === "tryon_result_v3" ? [] : kinds[0]);
     }
   });
 
@@ -201,7 +205,7 @@ describe("the templates about a service of someone's own hair patch", () => {
   const OWN = (Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]).filter((name) => name.startsWith("own_patch_"));
 
   it("say no price and are approved, the two that ask for a booking as marketing with a link to make one", () => {
-    expect(OWN).toHaveLength(5);
+    expect(OWN).toHaveLength(6);
     for (const name of OWN) {
       expect(TEMPLATES[name], name).not.toMatch(/Rs\.|\{\{6\}\}/);
       expect(AWAITING_APPROVAL.has(name), name).toBe(false);

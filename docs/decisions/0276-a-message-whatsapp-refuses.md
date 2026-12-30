@@ -1,6 +1,7 @@
 # 0276. A message WhatsApp refuses
 
-- Status: accepted, on the owner's rulings of 18 November 2026; point 8 added on the owner's ruling of 2 December 2026
+- Status: accepted, on the owner's rulings of 18 November 2026; point 8 added on the owner's ruling of 2 December 2026,
+  point 7 rewritten on the owner's of 30 December 2026
 - Date: 2026-11-18
 - Topic: Messages and the CRM
 - Amends [0197](0197-one-inbound-port.md), [0104](0104-the-try-ons-look-on-whatsapp-only.md)
@@ -47,9 +48,22 @@ arrived.
    (`look_to_show`) while it is held and not yet shown; the app then opens Photos, where a client's try-on is shown
    behind their sign-in (ADR 0082), and says so (`POST /api/photos/try-on/{id}/shown`, `tryon_jobs.look_shown_at`),
    so it happens once. The look's alert, "Your try-on is ready", stays in the inbox as for every look.
-7. **The look's own template stays `tryon_result_v1`** for now: MSG91 refuses an image template whose sample image it
-   cannot fetch, and no public address of ours serves one until the site's release. It is resubmitted as utility then,
-   or through MSG91's dashboard with the sample uploaded there.
+7. **Four more go as versions WhatsApp files as utility**, their promotion taken out, since a template's category cannot
+   be changed once it is approved. WhatsApp files by what a text says, whatever it is submitted as.
+   - The look (`tryon_result_v3`) says it is ready and that it is an illustration, under the picture: no invitation, no
+     link to book and no button. A flow that starts at a try-on asks for the booking, as marketing. In an open chat the
+     look goes as an ordinary message with its buttons, which WhatsApp does not file.
+   - The demo's confirmation (`consultation_booked_v3`) no longer says "free".
+   - The care of their own hair patch (`own_patch_care_v2`) no longer thanks them, nor says "today", so it goes the next
+     day too.
+   - An address we do not come to (`address_not_served_v4`) says the booking wasn't made, and not "yet".
+
+   Each goes in place of the one before it once WhatsApp has approved it as utility; until then the one before goes. To
+   whoever chose Hindi it goes in its own Hindi, else its English, never in an older version's Hindi. What composes the
+   look still gives the link to book, for an earlier version's button and for words ops gave it; the send leaves out
+   what the template does not take, as WhatsApp refuses a value more than it has
+   (`test/worker/messages/utility-messages.test.ts`).
+
 8. **A Care reply's receipts and refusal are kept as an automatic message's are.** MSG91's reports for a reply from
    the Care inbox, or the after-hours answer, fill in its `delivered_at` and `read_at` (migration 0248), or mark it
    `failed` with `refused` and WhatsApp's code; the thread shows "delivered" and "read" under it, or "Not delivered ·
@@ -65,5 +79,5 @@ arrived.
 - The rate of refusals per kind is not yet watched; one task per message is the alert. A rate alert belongs with the
   alerts' pacing (the QA plan's batch F3).
 - A template rewritten under a new name loses any words the Words page set for its old name, for ops to set again.
-- Until the look's template is utility, a client over Meta's marketing cap gets their look in the app, not on
-  WhatsApp.
+- WhatsApp may file a template as marketing after it approved it as utility. Nothing of ours reads that; its refusals
+  come as point 1's do, and a refused look is shown in the app as point 6 says.

@@ -11,10 +11,10 @@ import {
   AWAITING_APPROVAL,
   canFill,
   inForce,
-  NEXT_VERSION,
   type ApprovedTemplate,
   type TemplateFill,
   type TemplateForm,
+  versionsOf,
 } from "../../config/approved-templates.ts";
 import { HINDI_APPROVED } from "../../config/hindi-templates.ts";
 import { isKnownTemplate, type TemplateName } from "../../config/message-templates.ts";
@@ -91,9 +91,7 @@ const wordedLostItsStop = (message: TemplateName, worded: WordedForms): ChatLang
 
 /** The first text of a message's the code has and the rows do not, as "name in language"; undefined where none is missing. */
 function missingFrom(rows: readonly Row[], message: TemplateName): string | undefined {
-  const next = NEXT_VERSION[message];
-  const versions = next === undefined ? [message] : [message, next];
-  return versions
+  return versionsOf(message)
     .flatMap((name) => LANGUAGES.map((language) => ({ name, language })))
     .filter(({ name, language }) => approvedTemplate(name, language) !== null)
     .filter(({ name, language }) => !rows.some((row) => row.name === name && row.language === language))

@@ -6,10 +6,10 @@
 import { HINDI_BUTTONS, HINDI_LINKS, HINDI_TEXTS } from "./hindi-templates.ts";
 import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName, type WordedMessage } from "./message-templates.ts";
 import { QUESTIONS_WORDS } from "./questions-form.ts";
-import { NEXT_VERSION } from "./template-versions.ts";
+import { versionsOf } from "./template-versions.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
 
-export { AWAITING_APPROVAL, inForce, NEXT_VERSION } from "./template-versions.ts";
+export { AWAITING_APPROVAL, inForce, NEXT_VERSION, versionsOf } from "./template-versions.ts";
 
 /**
  * How WhatsApp prices and polices a template: a login code, a message about something the person has, or one that
@@ -176,7 +176,7 @@ function approved(name: TemplateName): ApprovedTemplate {
     language: "en",
     category: MARKETING.has(name) ? "marketing" : "utility",
     ...renumbered(differs?.text ?? TEMPLATES[name]),
-    imageHeader: name === RESULT_TEMPLATE || name === NEXT_VERSION[RESULT_TEMPLATE],
+    imageHeader: versionsOf(RESULT_TEMPLATE).includes(name),
     // A message that sends the client to the app has its button, after any of its own that do not place it themselves;
     // a nudge's comes first, as what it asks the client to do.
     buttons: MARKETING.has(name) ? [...toApp, ...own] : [...own, ...toApp],

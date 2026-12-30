@@ -302,11 +302,11 @@ describe("the flows", () => {
     expect(await said("payments", "advance_link_v1")).toMatchObject({ hi: null, hi_approved: false });
     expect(await said("day", "technician_arrived_v1")).toMatchObject({ hi_approved: true });
     // The Hindi shown is of the version that goes now, not of a newer one that waits whole.
-    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v2'");
+    await run("UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v3'");
     await run(
-      "UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v1' AND language = 'hi'",
+      "UPDATE message_template_texts SET status = 'awaiting' WHERE name = 'consultation_booked_v2' AND language = 'hi'",
     );
-    await run("UPDATE message_template_texts SET body = 'newer', takes = '[]' WHERE name = 'consultation_booked_v2'");
+    await run("UPDATE message_template_texts SET body = 'newer', takes = '[]' WHERE name = 'consultation_booked_v3'");
     const booked = (await flow("booking")).messages.find(({ template }) => template.startsWith("consultation_booked"));
     expect(booked).toMatchObject({ approved: true, hi: { body: expect.any(String) as string }, hi_approved: false });
     expect([booked?.en?.body, booked?.hi?.body]).not.toContain("newer");
