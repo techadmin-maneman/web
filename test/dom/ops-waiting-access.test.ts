@@ -62,6 +62,8 @@ it("draws the head's buttons once whoami has said who may use them, and never be
   expect(drawn.map(({ buttons }) => buttons().length)).toEqual([0, 0, 0, 0, 0]);
   expect(ofPlan?.setSub).toHaveBeenLastCalledWith(SUB_WAITS);
   expect(ofPlan?.views()).toEqual([true, true, true]);
+  expect(ofPlan?.titled()).toBe(supplyPlan.toApprove);
+  expect(ofPlan?.page.querySelector("[role=search][inert] input[type=search]")).not.toBeNull();
   expect(ofTools?.titled()).toBe(tools.title);
   expect(ofTools?.setSub).toHaveBeenLastCalledWith(SUB_WAITS);
   // Labels may turn out to be another's to open, so the panel does not say so yet.

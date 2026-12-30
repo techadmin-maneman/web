@@ -9,7 +9,7 @@ import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelFailed } from "@maneman/ui/States";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Narrowing } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
@@ -17,7 +17,7 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { failedRequestId, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { PageActions, SUB_WAITS, useHeaderSub } from "../frame/PageHead.tsx";
@@ -47,6 +47,19 @@ const loadCalendar = () => supplyPlanApi.demandEvents();
 const waiting = (line: Line) => line.state === "proposed";
 
 const NARROWED_BY: readonly Column<Line>[] = [{ label: copy.city, choice: (line) => line.city ?? copy.everyCity }];
+
+/** The plan's view while it is read, or where it could not be: its search and a panel where the lines will stand. */
+function PlanWaits({ loaded, onRetry }: ComponentProps<typeof PanelWaits>) {
+  const view = useTableView<Line>([], NARROWED_BY, { search: () => "" });
+  return (
+    <>
+      <Narrowing view={view} label={copy.find} search={copy.find} className={styles.narrowing} waiting />
+      <Panel titleId="plan-lines" title={copy.toApprove}>
+        <PanelWaits loaded={loaded} onRetry={onRetry} />
+      </Panel>
+    </>
+  );
+}
 
 /** The lines that wait, by kind, over those decided. */
 function PlanView({
@@ -178,7 +191,7 @@ function SupplyPlanViews(props: {
   const settled = useAccessSettled();
   return (
     <div className={form.screen}>
-      <WaitingAction loaded={loaded} label={copy.draft} may={settled && mayDraft} />
+      <WaitingAction loaded={loaded} label={copy.draft} busy={false} may={settled && mayDraft} />
       {mayDraft && plan !== null && (
         <PageActions>
           <Button variant="primary" busy={busy} onClick={draft}>
@@ -200,8 +213,7 @@ function SupplyPlanViews(props: {
         />
       </Toolbar>
       {failure !== null && <RefusedPress row={copy.title} said={errorText(copy.errors, failure)} again={draft} />}
-      {view === "plan" && loaded.state === "loading" && <PanelLoading shape={props.waits ? "figures" : undefined} />}
-      {view === "plan" && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {view === "plan" && loaded.state !== "loaded" && <PlanWaits loaded={loaded} onRetry={retry} />}
       {view === "plan" && plan !== null && <PlanView plan={plan} onPlan={onPlan} />}
       {view !== "plan" && <CalendarView view={view} calendar={props.calendar} onCalendar={props.setCalendar} />}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
