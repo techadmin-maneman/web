@@ -144,7 +144,7 @@ export function Next({ lead, today }: { lead: Lead; today: string }) {
   );
 }
 
-/** Who has them, in the Owner column: a name, or that nobody has yet. */
+/** Who has them, under Owner: a name, or that nobody has yet. */
 export function OwnerCell({ owner }: Pick<Lead, "owner">) {
   return (
     <td className={givesWay(CITY_AND_OWNER)}>
