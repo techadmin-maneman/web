@@ -196,6 +196,36 @@ test("names the page and the one above it whole in the bar, at the narrowest des
   expect(await last.evaluate((name) => name.scrollWidth - name.clientWidth)).toBe(0);
 });
 
+test("keeps the search and the city where they stand as the tasks come", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await answer(page, {
+    "GET /api/tasks": async (route) => {
+      await held;
+      return json(TASKS)(route);
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/today");
+  const bar = page.getByRole("banner");
+  const [search, city] = [bar.getByRole("combobox"), bar.getByRole("button", { name: opsCopy.tables.allCities })];
+  await expect(city).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const placed = async () => [await search.boundingBox(), await city.boundingBox()];
+  const waiting = await placed();
+  expect(waiting).not.toContain(null);
+  release();
+  await expect(bar.getByRole("button", { name: opsCopy.shell.mine.label(0) })).toBeVisible();
+  expect(await placed()).toEqual(waiting);
+});
+
+test("draws the menu's scroll bar thin, in the menu's own colour", async ({ page }) => {
+  await page.goto("/stock");
+  const entries = navigation(page).getByRole("list").first();
+  await expect(entries).toHaveCSS("scrollbar-width", "thin");
+  await expect(entries).toHaveCSS("scrollbar-color", "rgb(51, 67, 95) rgba(0, 0, 0, 0)");
+});
+
 test("says who is signed in, at the navigation's foot and in the account's panel", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: opsCopy.shell.account.named("") }).click();

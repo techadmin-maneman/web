@@ -39,6 +39,8 @@
     overflow-x: hidden;
     overflow-y: auto;
     list-style: none;
+    scrollbar-color: var(--nav-current) transparent;
+    scrollbar-width: thin;
   }
 
   /* A group of entries under its name; the groups stand apart from each other. */

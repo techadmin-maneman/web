@@ -1,7 +1,7 @@
 // What is yours on Tasks, in the frame's header: how many tasks were given to you that you have not yet seen, and the
 // list of all yours, each a way to where it is done. It reads the board the navigation reads (../lib/waiting.ts), again
 // each minute a page is open, so a task given to you shows within the minute. What you have seen is kept in this
-// browser alone.
+// browser alone. Until the board is read its room is held, so the search and the city beside it do not move.
 
 import { Popover, PopoverItem, PopoverNote } from "@maneman/ui/Popover";
 import { go } from "@maneman/ui/router";
@@ -72,7 +72,8 @@ export function Mine({ className }: { readonly className?: string }) {
   const mayCall = useMayCall();
   const board = useTaskBoard(mayCall !== null && mayOpen(mayCall, "tasks"));
   const [seen, setSeen] = useState(seenBefore);
-  if (who.state !== "loaded" || board === null) return null;
+  if (who.state === "failed" || (mayCall !== null && !mayOpen(mayCall, "tasks"))) return null;
+  if (who.state === "loading" || board === null) return <div className={className} />;
   const me = who.value.signed_in_as;
   const yours = board.groups.flatMap((group) =>
     group.tasks.filter((task) => task.owner === me).map((task) => ({ group: group.group, task })),
