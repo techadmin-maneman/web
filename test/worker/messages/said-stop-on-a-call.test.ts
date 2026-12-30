@@ -8,6 +8,7 @@ import type { MessageKind } from "../../../src/config/message-kinds.ts";
 import { formPerson } from "../../../src/domain/booking/form-person.ts";
 import { leadNumberProved } from "../../../src/domain/booking/public-lead.ts";
 import { leadStopStatements } from "../../../src/domain/leads/stopped.ts";
+import { refusedOnCall } from "../../../src/domain/messages/said-on-a-call.ts";
 import { stopByReply, toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
@@ -250,6 +251,16 @@ describe("a lead with a visit booked, who says it on a call and whose number is 
     expect(await sent("first_check_in", "next")).toMatchObject(NOT_AGREED);
     await leadNumberProved(env.DB, { personId: PERSON, ipHash: "the-code", now: later(-10) });
     expect(await sent("first_check_in", "next")).toMatchObject({ state: "sent" });
+  });
+
+  it("gets none by that code where they said no to messages on a call after the form", async () => {
+    await types();
+    await env.DB.batch(refusedOnCall(env.DB, { ...said(later(-20)), callId: "a-call" }));
+    await leadNumberProved(env.DB, { personId: PERSON, ipHash: "the-code", now: later(-10) });
+    const latest =
+      "SELECT granted, source FROM consents WHERE purpose = 'whatsapp_visits' ORDER BY created_at DESC, rowid DESC";
+    expect(await env.DB.prepare(latest).first()).toEqual({ granted: 0, source: "on_call" });
+    expect(await sent("first_check_in", "next")).toMatchObject({ state: "skipped" });
   });
 
   it("gets neither where they had stopped our messages on WhatsApp too", async () => {
