@@ -3,7 +3,7 @@
 // orders, a visit's discount code, a refund, and erasing the client. Each is the console's client's (../api.ts), one
 // function a route, so a call is found, and changed, in one place.
 
-import type { Sent, Success } from "@maneman/web-kit/api";
+import { urlOf, type Sent, type Success } from "@maneman/web-kit/api";
 import {
   client,
   type Answer,
@@ -85,6 +85,10 @@ export const clientsApi = {
   sendCustomOrderLink: (id: string) => client.post("/api/custom-orders/{id}/send-link", { path: { id } }),
   /** An advance link for the share in Settings of their recommended hair system's fit price, worked out there. */
   sendAdvanceLink: (id: string) => client.post("/api/clients/{id}/advance-link", { path: { id } }),
+  /** Once one sent is seen on the record, the next is a new one, though the answer to the last was lost. */
+  letAdvanceLinkGo: (id: string) => {
+    client.letGo(urlOf("/api/clients/{id}/advance-link", { id }, undefined));
+  },
   cancelCustomOrder: (id: string) => client.post("/api/custom-orders/{id}/cancel", { path: { id } }),
   refundCustomOrder: (id: string, reason: Sent<paths["/api/custom-orders/{id}/refund"]["post"]>["reason"]) =>
     client.post("/api/custom-orders/{id}/refund", { path: { id }, body: { reason } }),

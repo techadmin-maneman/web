@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ClosableGroup, PartnerStatement, Task } from "../../apps/ops/src/api.ts";
 import { Payments } from "../../apps/ops/src/clients/Payments.tsx";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
-import { askRecorded, askRefund } from "../../apps/ops/src/content/common.ts";
+import { askLink, askRecorded, askRefund } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission } from "../../apps/ops/src/content/partner-commission.ts";
 import { PayoutForm } from "../../apps/ops/src/partner-commission/PayoutForm.tsx";
 import { CloseTask } from "../../apps/ops/src/tasks/CloseTask.tsx";
@@ -74,7 +74,7 @@ beforeEach(() => {
     if ((init.method ?? "GET") === "GET") return notTheApi();
     const { pathname } = new URL(url, "https://ops.maneman.test");
     const key = new Headers(init.headers).get("Idempotency-Key");
-    sent.push({ path: pathname, key, body: JSON.parse(init.body as string) });
+    sent.push({ path: pathname, key, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
     const answer = answers.shift();
     return answer === null ? Promise.reject(new TypeError("Failed to fetch")) : answer;
   };
@@ -137,6 +137,39 @@ it("says free visits put right were saved where what they hold could not be read
   await press(copy.adjusts(2));
   expect(document.querySelector("dialog")).toBeNull();
   expect(saidNow()?.words).toBe(SAID.saved);
+});
+
+it("sends a lost advance link again under its key until the record shows it landed, then a new one", async () => {
+  const offer = {
+    ...{ state: "ready" as const, hair_system: "Natural hair patch", price: 4_500_000 },
+    ...{ share_percent: 20, amount: 900_000, hours: 24 },
+  };
+  const tab = (advance: typeof offer | null) =>
+    show(
+      createElement(Payments, {
+        ...{ clientId: ID, payments: [], links: [], invoices: [], credits: null, onCredits: nothing },
+        advance,
+      }),
+    );
+  const send = async () => {
+    answers = [null];
+    await press(clients.advance.open);
+    await press(clients.advance.send);
+    await press(askLink(rupees(offer.amount)).yes);
+    await press(DISMISS.cancel);
+    await press(DISMISS.cancel);
+  };
+  await tab(offer);
+  await send();
+  // Read again, and nothing landed yet.
+  await tab({ ...offer });
+  await send();
+  await tab(null);
+  await tab(offer);
+  await send();
+  const [lost, again, anew] = sent.map(({ key }) => key);
+  expect(sent.map(({ path }) => path)).toEqual(Array(3).fill(`/api/clients/${ID}/advance-link`));
+  expect([again === lost, anew === lost]).toEqual([true, false]);
 });
 
 it("names nobody in a refund's question where the name kept is blank", () => {

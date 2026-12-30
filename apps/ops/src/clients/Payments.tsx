@@ -231,6 +231,10 @@ export function Payments({
   useEffect(() => {
     if (said !== null) focusIfLost(document.getElementById(LINKS_TITLE_ID));
   }, [said, advance]);
+  // None can be sent while one is open or paid, so the last sent has landed, and its form went with the offer.
+  useEffect(() => {
+    if (advance === null) clientsApi.letAdvanceLinkGo(clientId);
+  }, [advance, clientId]);
   return (
     <div className={styles.visits}>
       <MoneyRecords
