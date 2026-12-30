@@ -122,9 +122,12 @@ function stepBackOr(path: string, isThere: (page: Beneath) => boolean): void {
   });
 }
 
-/** Back to the page the person came from; to `parent`, with no new entry, where they came from none in the app. */
-export function back(parent: string): void {
-  stepBackOr(parent, ({ depth }) => depth > 0);
+/**
+ * Back to the page the person came from; to `parent`, with no new entry, where they came from none in the app, or from
+ * one of the pages under `leaving`: a visit left by its first page is never stepped back into.
+ */
+export function back(parent: string, leaving?: string): void {
+  stepBackOr(parent, ({ depth, from }) => depth > 0 && (leaving === undefined || from?.startsWith(leaving) !== true));
 }
 
 /** Leaves a page that is done with for `path`: back to it where it is the page beneath, else in the page's place. */
