@@ -530,16 +530,12 @@ describe("a session that has ended", () => {
     const heard: string[] = [];
     let session = 1;
     answering(() => refusal(401, "unauthorized"));
-    const client = createClient<Paths, Code>({
-      sessionNow: () => session,
-      onSessionEnded: (code) => heard.push(code),
-    });
-    const asked = client.get("/api/visits/{id}", { path: { id: "a" } });
+    const options = { sessionNow: () => session, onSessionEnded: () => heard.push(`in ${String(session)}`) };
+    const ask = () => createClient<Paths, Code>(options).get("/api/visits/{id}", { path: { id: "a" } });
+    const [, asked] = [await ask(), ask()];
     session = 2;
     expect(await asked).toMatchObject({ ok: false, status: 401 });
-    expect(heard).toEqual([]);
-    await client.get("/api/visits/{id}", { path: { id: "a" } });
-    expect(heard).toEqual(["unauthorized"]);
+    expect(heard).toEqual(["in 1"]);
   });
 
   it("is not heard for any other refusal", async () => {
