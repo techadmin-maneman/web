@@ -3,16 +3,16 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
-import { Button } from "@maneman/ui/Button";
+import { RowButton } from "@maneman/ui/Button";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { ACTIONS, CellDetail, givesWay, RowActions, RowHead, rowRule, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { typeLook } from "@maneman/ui/type";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { classes } from "@maneman/ui/classes";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
@@ -28,8 +28,10 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
 import { lastWords, stepWords } from "../lib/lead-standing.ts";
+import { Late } from "../lib/Left.tsx";
 import { brandWords, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
+import { RowEnd } from "../lib/RowEnd.tsx";
 import { staffName } from "../lib/who.ts";
 import { personPath } from "../route.ts";
 import { broughtBy, lastTold, nextTold, sourceWords, whyNext } from "./lead-words.ts";
@@ -70,7 +72,7 @@ export function Who({ lead }: { lead: Lead }) {
 }
 
 /** A value over a quieter line beneath it, where there is one. */
-export function Lines({ over, beneath }: { over: string; beneath: string | null }) {
+export function Lines({ over, beneath }: { over: ReactNode; beneath: string | null }) {
   return (
     <>
       {over}
@@ -84,7 +86,7 @@ const Source = ({ lead }: { lead: Lead }) => (
 );
 
 function Patch({ patch }: Pick<Lead, "patch">) {
-  if (patch === null) return <span className={styles.quiet}>{copy.filters.patches.not_asked}</span>;
+  if (patch === null) return <span className={typeLook("secondary")}>{copy.filters.patches.not_asked}</span>;
   return (
     <Lines
       over={PATCH_NAMES[patch.kind]}
@@ -119,7 +121,7 @@ export function Step({ lead, today, children }: { lead: Lead; today: string; chi
 }
 
 export function Last({ last, today }: Pick<Lead, "last"> & { today: string }) {
-  if (last === null) return <span className={styles.quiet}>{copy.never}</span>;
+  if (last === null) return <span className={typeLook("secondary")}>{copy.never}</span>;
   return <Lines over={lastWords(last)} beneath={lastTold(last.at, today)} />;
 }
 
@@ -128,9 +130,10 @@ export function Next({ lead, today }: { lead: Lead; today: string }) {
   return (
     <>
       {next !== null && (
-        <span className={next.late ? styles.late : undefined}>
-          <Lines over={nextTold(next, today)} beneath={whyNext(lead)} />
-        </span>
+        <Lines
+          over={next.late ? <Late>{nextTold(next, today)}</Late> : nextTold(next, today)}
+          beneath={whyNext(lead)}
+        />
       )}
       {next === null && !lead.no_contact && <NoValue />}
       {lead.no_contact && <CellDetail>{copy.neverContact}</CellDetail>}
@@ -138,6 +141,15 @@ export function Next({ lead, today }: { lead: Lead; today: string }) {
         {owner === null ? copy.page.owner.none : staffName(owner)}
       </CellDetail>
     </>
+  );
+}
+
+/** Who has them, in the Owner column: a name, or that nobody has yet. */
+export function OwnerCell({ owner }: Pick<Lead, "owner">) {
+  return (
+    <td className={givesWay(CITY_AND_OWNER)}>
+      {owner === null ? <span className={typeLook("secondary")}>{copy.page.owner.none}</span> : staffName(owner)}
+    </td>
   );
 }
 
@@ -175,17 +187,15 @@ export function LogCell({ lead, onLog }: { readonly lead: Lead; readonly onLog: 
   return (
     <td className={ACTIONS}>
       <RowActions>
-        <Button
+        <RowButton
           icon={VERBS.logCall}
-          variant="secondary"
-          size="small"
           aria-label={copy.log.title(calledFor(lead))}
           onClick={() => {
             onLog(lead);
           }}
         >
           {copy.log.open}
-        </Button>
+        </RowButton>
       </RowActions>
     </td>
   );
@@ -232,7 +242,7 @@ export function OpenRows(props: { readonly leads: readonly Lead[]; readonly onLo
           <td className={styles.whole}>
             <Next lead={lead} today={today} />
           </td>
-          <td className={givesWay(CITY_AND_OWNER)}>{lead.owner === null ? <NoValue /> : staffName(lead.owner)}</td>
+          <OwnerCell owner={lead.owner} />
           {mayLog && <LogCell lead={lead} onLog={props.onLog} />}
         </tr>
       ))}
@@ -260,17 +270,15 @@ export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onR
           again={() => void reopen()}
         />
       )}
-      <Button
+      <RowButton
         icon={VERBS.restore}
-        variant="secondary"
-        size="small"
         busy={busy}
         busyLabel={copy.lost.reopening}
         aria-label={copy.lost.reopenLabel(calledFor(lead))}
         onClick={() => void reopen()}
       >
         {copy.lost.reopen}
-      </Button>
+      </RowButton>
     </>
   );
 }
@@ -289,7 +297,7 @@ function WhyLost({ lead, lost }: { lead: Lead; lost: NonNullable<Lead["lost"]> }
         {lost.label}
         {lost.objection !== null && <CellDetail once={WORDS}>{lost.objection}</CellDetail>}
       </td>
-      <td className={classes(styles.words, givesWay(WORDS))}>{lost.objection ?? <NoValue />}</td>
+      <td className={givesWay(WORDS)}>{lost.objection ?? <NoValue />}</td>
       <td className={styles.whole}>{keptWhole(plainDay(indiaDate(lost.at)))}</td>
       <td className={styles.whole}>{againTold(lead) ?? <NoValue />}</td>
     </>
@@ -369,7 +377,7 @@ function ownMetaOf(lead: Lead, today: string): ReactNode {
     <>
       {brand}
       {"\u00a0· "}
-      <span className={styles.late}>{due}</span>
+      <Late>{due}</Late>
       {"\u00a0· "}
       {metaOf(lead)}
     </>
@@ -389,7 +397,7 @@ export function PhoneRows({ leads, own }: { readonly leads: readonly Lead[]; rea
             mark={<Initials name={lead.name} small />}
             title={calledFor(lead)}
             meta={own ? ownMetaOf(lead, today) : metaOf(lead)}
-            end={<span className={styles.end}>{endOf(lead, today)}</span>}
+            end={<RowEnd>{endOf(lead, today)}</RowEnd>}
             endTone={late ? STATE_TONES.due.overdue : "muted"}
             rule={rule}
             to={personPath(lead.id)}

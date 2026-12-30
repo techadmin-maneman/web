@@ -13,14 +13,6 @@
   gap: var(--sp-4);
 }
 
-.quiet {
-  color: var(--ui-text-muted);
-}
-
-.late {
-  color: var(--status-error);
-}
-
 /* A day and its time stay on one line until the table has no room for it. */
 .whole {
   white-space: nowrap;
@@ -30,19 +22,6 @@
   .whole {
     white-space: normal;
   }
-}
-
-/* A lost lead's own words, which run on to a second line before the table scrolls. */
-.words {
-  min-width: calc(var(--sp-48) * 4);
-}
-
-/* When one is contacted next, on two lines rather than crowding their name. */
-.end {
-  display: block;
-  max-width: calc(var(--sp-48) * 2);
-  white-space: normal;
-  text-wrap: balance;
 }
 
 /* On a phone the steps run along one line, scrolled sideways. */

@@ -7,6 +7,7 @@ import { classes } from "@maneman/ui/classes";
 import { waiting } from "../content.ts";
 import { daysUntil } from "./due.ts";
 import { typeLook } from "@maneman/ui/type";
+import type { ReactNode } from "react";
 import styles from "./left.module.css";
 
 function wordsOf(days: number): string {
@@ -14,12 +15,16 @@ function wordsOf(days: number): string {
   return days === 0 ? waiting.today : waiting.left(days);
 }
 
+/** A day gone by, or due and not met: as Left draws one run over, in the size of the words around it. */
+export const Late = ({ children }: { readonly children: ReactNode }) => <span className={styles.late}>{children}</span>;
+
 export function Left({ due, now, beneath = false }: { due: string; now: Date; beneath?: boolean }) {
   const days = daysUntil(due, now);
   return (
     <span
       className={classes(
-        days < 0 ? typeLook("body", styles.late) : typeLook("body", styles.left),
+        typeLook("body", styles.line),
+        days < 0 ? styles.late : styles.left,
         beneath && styles.beneath,
       )}
     >
