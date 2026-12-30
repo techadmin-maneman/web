@@ -47,6 +47,7 @@ test("writes a note on the client, changes it in a drawer and takes it off, each
   const add = strip.getByRole("button", { name: copy.add });
   await add.click();
   const drawer = page.getByRole("dialog", { name: copy.formTitle });
+  await expect(drawer.getByLabel(copy.label, { exact: true })).toBeFocused();
   await drawer.getByLabel(copy.label, { exact: true }).fill(NOTE.body);
   await drawer.getByRole("button", { name: copy.addNote }).click();
   await expect(drawer).toHaveCount(0);
