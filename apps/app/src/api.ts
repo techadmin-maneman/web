@@ -91,9 +91,63 @@ export type Answer<T> = Answered<T, ErrorCode>;
 const HOME_CACHE = "mm-app-home";
 const HOME_PATH = "/api/me";
 
-/** The kept Home is the one personal thing the app keeps on the phone: gone at logout, and once the session has ended. */
+/** Reads of Home are counted, never timed, as a phone's clock can be put right between two: how many were asked for. */
+let asked = 0;
+/** The first of them whose answer may still be drawn: none from before it is. */
+let oldest = 1;
+/** What a read of Home waits for: the phone emptied of the last one. */
+let first: Promise<unknown> = Promise.resolve();
+
+/**
+ * The session on this page, by number, or null with nobody in. Home is read for somebody in alone, but for the one read
+ * that finds out whether they are; and what one session asked for does nothing to the next.
+ */
+let session: number | null = null;
+let sessions = 0;
+export const sessionNow = () => session;
+
+function readAfter(work: Promise<unknown>): void {
+  first = Promise.all([first, work]).catch(() => undefined);
+}
+
+/**
+ * Nothing asked for before now is Home any more, drawn or kept: at logout, and once the session has
+ * ended. The copy is the one personal thing the app keeps on the phone, and one still on its way there
+ * goes with the cache it was meant for (apps/app/sw/sw.ts). A phone that will not empty it has kept nothing to empty.
+ */
 export async function forgetHome(): Promise<void> {
-  if ("caches" in window) await caches.delete(HOME_CACHE);
+  oldest = asked + 1;
+  if (!("caches" in window)) return;
+  const emptied = caches.delete(HOME_CACHE).catch(() => false);
+  readAfter(emptied);
+  await emptied;
+}
+
+/** Nobody is in: Home is forgotten, and none is read until a read finds that somebody is. */
+export async function leaveHome(): Promise<void> {
+  session = null;
+  await forgetHome();
+}
+
+type HomeRead = Answer<Me> & { readonly isOld: boolean };
+const NOT_ASKED = { ok: false, status: 0, code: "offline", fields: [], moved: null, requestId: null } as const;
+
+/**
+ * Home, and whether the answer is too old to draw: Home was forgotten since it was asked
+ * for. With nobody in, nothing is sent.
+ */
+async function readHome(finds = false): Promise<HomeRead> {
+  await first;
+  if (session === null && !finds) return { ...NOT_ASKED, isOld: true };
+  asked += 1;
+  const mine = asked;
+  const answer = await client.get(HOME_PATH);
+  const isOld = mine < oldest;
+  if (answer.ok && finds) {
+    sessions += 1;
+    session = sessions;
+  }
+  return { ...answer, isOld };
 }
 
 /**
@@ -130,6 +184,7 @@ const client = createClient<paths, ErrorCode>({
   },
   // Every screen showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
+  sessionNow,
 });
 // A session that ends forgets what its screens showed, so the next person on the device sees none of it.
 client.onSessionEnded(forgetKept);
@@ -148,7 +203,9 @@ export const api = {
   verify: (challengeId: string, code: string) =>
     client.post("/api/auth/verify", { body: { challenge_id: challengeId, code } }),
   logout: () => client.post("/api/auth/logout"),
-  me: () => client.get(HOME_PATH),
+  me: () => readHome(),
+  /** The read that finds out whether somebody is in, as the app opens. */
+  findHome: () => readHome(true),
   customOrders: () => client.get("/api/me/custom-orders"),
   heldBookings: () => client.get("/api/me/held-bookings"),
   profile: () => client.get("/api/profile"),

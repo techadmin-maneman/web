@@ -157,6 +157,11 @@ export interface ClientOptions {
   readonly sessionEnded?: (response: Response, code: string | undefined) => boolean;
   /** The one place a session that has ended is heard, with the API's code, whichever call met it. */
   readonly onSessionEnded?: (code: string) => void;
+  /**
+   * Which session the app is in, read as a call goes and again as it is refused: one asked for in another session says
+   * nothing of this one's end. Without it, every call's refusal is heard.
+   */
+  readonly sessionNow?: () => unknown;
   /** Every answer that reached the API, once read: the technician app sets its signal from it. */
   readonly onAnswer?: (response: Response) => void;
   /** Each answer the API gave now, not one a service worker answered from its copy: the apps set their clock from it. */
@@ -506,7 +511,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     if (init.upload !== true) options.onUnreached?.();
   }
 
-  async function read<T>(response: Response, init: Asking): Promise<Answer<T, Code>> {
+  async function read<T>(response: Response, init: Asking, askedIn: unknown): Promise<Answer<T, Code>> {
     if (response.ok) {
       const body = init.file === true ? await response.blob().catch(() => undefined) : await bodyOf(response);
       if (body === undefined) {
@@ -523,7 +528,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     }
     answered(response);
     const { given, answer } = await refusalAnswer(response, missingCode);
-    if (sessionEnded(response, given)) {
+    if (sessionEnded(response, given) && options.sessionNow?.() === askedIn) {
       options.onSessionEnded?.(given ?? "unknown");
       ended.tell(given ?? "unknown");
     }
@@ -531,6 +536,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
   }
 
   async function send<T>(method: string, url: string, init: Asking = {}): Promise<Answer<T, Code>> {
+    const askedIn = options.sessionNow?.();
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
@@ -556,7 +562,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       unreached(init);
       return heard(OFFLINE);
     }
-    return heard(await read<T>(reached.response, init).finally(reached.finished));
+    return heard(await read<T>(reached.response, init, askedIn).finally(reached.finished));
   }
 
   const request = sharedCalls(send, options);
