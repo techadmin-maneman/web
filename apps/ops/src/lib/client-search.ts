@@ -42,6 +42,13 @@ export function keepSearch(search: KeptSearch): void {
   window.history.replaceState({ ...others, [SEARCH]: search }, "");
 }
 
+/** Lets go of the search this history entry holds, once it is cleared. */
+export function dropSearch(): void {
+  const state: unknown = window.history.state;
+  if (typeof state !== "object" || state === null || !(SEARCH in state)) return;
+  window.history.replaceState({ ...state, [SEARCH]: undefined }, "");
+}
+
 const STAGES: readonly unknown[] = ["lead", "consulted", "fitted", "active"] satisfies ClientRecord["stage"][];
 
 const isRecent = (each: unknown): each is RecentClient =>

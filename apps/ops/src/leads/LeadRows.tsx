@@ -148,7 +148,11 @@ export function Next({ lead, today }: { lead: Lead; today: string }) {
 export function OwnerCell({ owner }: Pick<Lead, "owner">) {
   return (
     <td className={givesWay(CITY_AND_OWNER)}>
-      {owner === null ? <span className={typeLook("secondary")}>{copy.page.owner.none}</span> : staffName(owner)}
+      {owner === null ? (
+        <span className={typeLook("secondary")}>{keptWhole(copy.page.owner.none)}</span>
+      ) : (
+        staffName(owner)
+      )}
     </td>
   );
 }

@@ -13,11 +13,12 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { hasName } from "@rules/lib/person-name.ts";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type ClientsFound } from "../api.ts";
 import { clients } from "../content.ts";
-import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
+import { dropSearch, keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { useMayCall } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -36,6 +37,9 @@ const copy = clients.find;
 
 /** A pause in typing long enough to search: the API is asked once a word is down, not at every key. */
 const FIND_AFTER_MS = 300;
+
+/** As much as the API takes of a search. */
+const TYPED_MOST = 60;
 
 /** What the API takes: two letters of a name, or four digits of a number. */
 const askable = (typed: string): boolean =>
@@ -127,6 +131,13 @@ function insteadOf(finding: Finding, again: (text: string) => void): ReactNode {
   }
 }
 
+/** What a search came to, read out: how many, and that there are more; nothing for none, which its own line says. */
+function cameTo(finding: Finding): string {
+  if (finding.step !== "found" || finding.found.clients.length === 0) return "";
+  const many = clients.list.sub(finding.found.clients.length, null);
+  return finding.found.more ? `${many}. ${copy.more}` : many;
+}
+
 type Opened = ReturnType<typeof recentClients>[number];
 
 /**
@@ -215,6 +226,14 @@ function useFinding() {
     keepSearch({ text: words, found: answer.body });
   }, []);
 
+  // An answer that comes once the page is left is nobody's, and would be kept in the next page's entry.
+  useEffect(
+    () => () => {
+      asked.current = { words: "", nth: asked.current.nth + 1 };
+    },
+    [],
+  );
+
   useEffect(() => {
     if (kept !== null && kept.found === null) void find(kept.text);
   }, [kept, find]);
@@ -224,6 +243,7 @@ function useFinding() {
     if (!askable(typed)) {
       // An answer still on its way is for words no longer there.
       asked.current = { words: "", nth: asked.current.nth + 1 };
+      if (typed === "") dropSearch();
       setFinding((was) => (typed !== "" && was.step === "found" ? was : IDLE));
       return;
     }
@@ -255,7 +275,7 @@ function ClientsPage() {
         submit();
       }}
     >
-      <SearchInput label={copy.label} placeholder={copy.label} value={text} onChange={setText} />
+      <SearchInput label={copy.label} placeholder={copy.label} value={text} maxLength={TYPED_MOST} onChange={setText} />
     </form>
   );
   return (
@@ -264,7 +284,10 @@ function ClientsPage() {
         <CallLead onTaken={setTaken} />
       </PageActions>
       {taken !== null && <CallTakenLine taken={taken} className={styles.taken} />}
-      {finding.step === "idle" && <Recent />}
+      <VisuallyHidden>
+        <span role="status">{cameTo(finding)}</span>
+      </VisuallyHidden>
+      {finding.step === "idle" && text.trim() === "" && <Recent />}
       <ClientList search={box} instead={insteadOf(finding, (words) => void find(words))} />
     </>
   );

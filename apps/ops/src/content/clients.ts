@@ -46,7 +46,8 @@ export const clients = {
       not_permitted: NOT_PERMITTED,
       invalid_request: "Type 2+ letters of a name, or 4+ digits.",
       offline: OFFLINE,
-      unconfirmed: UNCONFIRMED,
+      // A search changes nothing, so one that never reached the server only failed.
+      unconfirmed: FAILED,
       unknown: FAILED,
     },
   },
