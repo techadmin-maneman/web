@@ -10903,15 +10903,32 @@
    "automate": "test"
   },
   {
-   "id": "M895",
+   "id": "M896",
    "class": "async",
    "triggers": [
     "async",
     "write"
    ],
    "check": "automated",
-   "text": "a check begun as a state is entered: a part gone since (a login replaced) that sets the same state again in the turn the check ends leaves the screen waiting for good, as the state did not change; only the part on the page speaks",
-   "source": "#1253 round 3, before the review",
+   "text": "a check begun as a state is entered: what sets the same state again in the turn the check ends leaves the screen waiting for good, as the state did not change; and what is told while another part is drawn is never just ignored, as that part may show the last person's: do nothing only where the check is already on its way",
+   "source": "#1253 round 3, before the review and in it",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test",
+   "merged": [
+    "M895"
+   ]
+  },
+  {
+   "id": "M897",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a phone emptied for the next person before the call that makes them the one signed in: another window can keep the last one's data while it is on its way; empty it after the answer, and only then say that somebody is in",
+   "source": "#1253 design page, before the code",
    "added": "2026-12-30",
    "ref": "test/dom/app-home-holds.test.ts",
    "automate": "test"
