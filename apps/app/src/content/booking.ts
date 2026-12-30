@@ -268,6 +268,10 @@ export const booking = {
   /** What a price is made of, as rows (booking/PriceTable.tsx). */
   priceTable: {
     label: "Price",
+    hairPatch: "Hair patch",
+    serviceVisit: "Service visit",
+    /** "Advance paid 20 Nov", or with no day where it is not known. */
+    advance: (day: string | null) => (day === null ? "Advance paid" : keptWhole(`Advance paid ${day}`)),
     code: "Discount code",
     add: "Add",
     addCode: "Add a discount code",

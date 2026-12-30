@@ -1,5 +1,6 @@
 /* The price's rows (./PriceTable.tsx): each at least 48 px on a hairline, a long name wrapping, an amount never; the
-   last total larger, with no line beneath it. */
+   last total larger, with no line beneath it. And a refusal over the two buttons of the sheet a code is typed in
+   (./CodeSheet.tsx). */
 
 .table {
   width: 100%;
@@ -10,20 +11,26 @@
   height: var(--sp-48);
   padding: 0;
   border-bottom: var(--hairline) solid var(--ui-line);
-  font-weight: inherit;
   text-align: left;
+}
+
+.table .name {
+  overflow-wrap: anywhere;
+}
+
+/* A name of two lines keeps clear of the hairlines; one with a button beside it is as tall as the button. */
+.table .name:not(:has(button)) {
+  padding-block: var(--sp-8);
 }
 
 .table .amount {
   padding-left: calc(var(--sp-8) + var(--sp-2));
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
 }
 
-.name {
-  overflow-wrap: anywhere;
+.line .amount {
+  font-weight: var(--weight-medium);
 }
 
 .code {
@@ -32,16 +39,22 @@
   gap: var(--sp-4);
 }
 
-.table :is(.total, .last) :is(th, td) {
-  font-weight: var(--weight-semibold);
+.table .total :is(th, td) {
+  padding-block: calc(var(--sp-12) + var(--sp-2)) var(--sp-12);
+  vertical-align: baseline;
 }
 
 .table .last :is(th, td) {
+  padding-block: calc(var(--sp-12) + var(--sp-2)) var(--sp-16);
   border-bottom: 0;
+  vertical-align: baseline;
 }
 
 .table .last .amount {
-  color: var(--ui-title);
   font-size: var(--fs-22);
   line-height: calc(28 / 22);
+}
+
+.refused {
+  flex-basis: 100%;
 }

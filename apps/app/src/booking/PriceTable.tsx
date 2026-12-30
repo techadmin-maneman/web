@@ -3,11 +3,12 @@
 // worked out here. A real table, so each amount is read out with its name.
 
 import { ICONS } from "@maneman/brand/icons";
+import { isFocusLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { typeLook } from "@maneman/ui/type";
 import { rupees } from "@maneman/web-kit/money";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { booking } from "../content.ts";
 import styles from "./price-table.module.css";
 
@@ -23,38 +24,70 @@ export interface PriceRow {
 /** The code's row: the one on it and what it takes off, or none and the way to add one. */
 export interface CodeRow {
   readonly applied: { readonly code: string; readonly amount: number } | null;
-  readonly busy: boolean;
+  /** Being taken off. */
+  readonly removing: boolean;
+  /** Not to be changed now: something else is on its way. */
+  readonly held: boolean;
   readonly onAdd: () => void;
   readonly onRemove: () => void;
 }
 
-function Row({ name, className, children }: { name: ReactNode; className?: string | undefined; children: ReactNode }) {
+/** A line; the total with more beneath it; or the last of them all, larger. */
+type RowLook = "line" | "total" | "last";
+
+function Row({ name, look = "line", children }: { name: ReactNode; look?: RowLook; children: ReactNode }) {
+  const type = look === "line" ? "body" : "card";
   return (
-    <tr className={className}>
-      <th scope="row" className={typeLook("body", styles.name)}>
+    <tr className={styles[look]}>
+      <th scope="row" className={typeLook(type, styles.name)}>
         {name}
       </th>
-      <td className={typeLook("body", styles.amount)}>{children}</td>
+      <td className={typeLook(type, styles.amount)}>{children}</td>
     </tr>
   );
 }
 
+/** The code's row. Where its button gives way to the other, the keyboard that was on it goes to the one that came. */
 function Code({ row }: { row: CodeRow }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const code = row.applied?.code ?? null;
+  const before = useRef(code);
+  useLayoutEffect(() => {
+    if (before.current === code) return;
+    before.current = code;
+    if (isFocusLost()) button.current?.focus({ preventScroll: true });
+  }, [code]);
   if (row.applied === null) {
     return (
       <Row name={copy.code}>
-        <Button variant="secondary" size="small" disabled={row.busy} aria-label={copy.addCode} onClick={row.onAdd}>
+        <Button
+          ref={button}
+          variant="secondary"
+          size="small"
+          settling={row.held}
+          aria-label={copy.addCode}
+          onClick={row.onAdd}
+        >
           {copy.add}
         </Button>
       </Row>
     );
   }
-  const cross = <IconButton d={ICONS.cross} label={copy.removeCode} disabled={row.busy} onClick={row.onRemove} />;
+  const cross = (
+    <IconButton
+      ref={button}
+      d={ICONS.cross}
+      label={copy.removeCode}
+      busy={row.removing}
+      settling={row.held}
+      onClick={row.onRemove}
+    />
+  );
   return (
     <Row
       name={
         <span className={styles.code}>
-          {row.applied.code}
+          {code}
           {cross}
         </span>
       }
@@ -91,12 +124,12 @@ export function PriceTable({
       <tbody>
         {lines(rows)}
         {code !== undefined && <Code row={code} />}
-        <Row name={copy.total} className={toPay === undefined ? styles.last : styles.total}>
+        <Row name={copy.total} look={toPay === undefined ? "last" : "total"}>
           {rupees(total)}
         </Row>
         {lines(after)}
         {toPay !== undefined && (
-          <Row name={copy.toPay} className={styles.last}>
+          <Row name={copy.toPay} look="last">
             {rupees(toPay)}
           </Row>
         )}

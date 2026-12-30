@@ -79,9 +79,18 @@
   color: var(--ui-text);
 }
 
-/* The code box, first in the hair system's panel, sits on the panel's own padding. */
-.panel > :first-child {
-  margin-top: 0;
+/* The price's rows bring their own room: 6 px over the first, and the last's own to the button beneath it. */
+.panel:has(> table) {
+  padding-top: calc(var(--sp-4) + var(--sp-2));
+}
+
+.panel > table {
+  margin-bottom: calc(-1 * var(--sp-8));
+}
+
+.refund {
+  margin: var(--sp-4) 0 0;
+  text-align: center;
 }
 
 .panelTitle {

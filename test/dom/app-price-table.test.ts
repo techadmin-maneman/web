@@ -33,7 +33,8 @@ const PARTS = [
 ];
 const code = (applied: { code: string; amount: number } | null) => ({
   applied,
-  busy: false,
+  removing: false,
+  held: false,
   onAdd: vi.fn(),
   onRemove: vi.fn(),
 });
