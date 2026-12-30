@@ -241,7 +241,7 @@ const SPEND_DAYS_BEFORE = week(BEFORE.from).map((day, i) => ({
 }));
 
 /** Each day both ad accounts' clicks, GA4's sessions and our visitors, adding up to the channels'; on the fourth day GA4
- * has far fewer of Google's. */
+ * has far fewer of Google's. No page said whether it was on screen on the first three. */
 const SOURCES = week(DAYS.from).flatMap((day, i) => [
   {
     day,
@@ -249,8 +249,16 @@ const SOURCES = week(DAYS.from).flatMap((day, i) => [
     clicks: i < 5 ? 164 : 165,
     sessions: i === 3 ? 60 : 110,
     visitors: i < 5 ? 106 : 105,
+    seen: i < 3 ? null : 101,
   },
-  { day, channel: "meta_ads" as const, clicks: i < 4 ? 171 : 172, sessions: 75, visitors: i < 3 ? 72 : 71 },
+  {
+    day,
+    channel: "meta_ads" as const,
+    clicks: i < 4 ? 171 : 172,
+    sessions: 75,
+    visitors: i < 3 ? 72 : 71,
+    seen: i < 3 ? null : 52,
+  },
 ]);
 
 const READ_AT = "2027-01-20T00:30:00.000Z";
