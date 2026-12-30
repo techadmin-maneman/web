@@ -64,12 +64,12 @@ export function ReceiveButtons({
   /** The caller acts where the order is delivered; elsewhere they may see it but not receive it. */
   reached: boolean;
   onReceive: () => void;
-  onAnswer: (answer: Awaited<ReturnType<typeof purchasingApi.closeOrder>>, said: string) => void;
+  onAnswer: (answer: Awaited<ReturnType<typeof purchasingApi.closeOrder>>, said: string, again: () => void) => void;
 }) {
   const access = useAccess();
   const receivable = order.state === "sent" || order.state === "part_received";
   const close = async () => {
-    onAnswer(await purchasingApi.closeOrder(order.id), copy.receive.closed);
+    onAnswer(await purchasingApi.closeOrder(order.id), copy.receive.closed, () => void close());
   };
   return (
     <>

@@ -28,7 +28,7 @@ import { OrderActs } from "./OrderActs.tsx";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
-import { Refused } from "@maneman/ui/Refusal";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { ValueRow } from "@maneman/ui/ValueRow";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -291,17 +291,17 @@ export function OrderPanel({
 }) {
   const [printing, setPrinting] = useState(false);
   const [receiving, setReceiving] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [failure, setFailure] = useState<{ readonly said: string; readonly again?: () => void } | null>(null);
   // A step taken goes with its button: the keyboard goes on to the order's own heading.
   const changed = async (next: Orders, said: string) => {
     await onChanged(next, said);
     goOnFrom(() => document.getElementById(HEADING));
   };
-  const answered = (answer: Answer, said: string) => {
+  const answered = (answer: Answer, said: string, again?: () => void) => {
     if (answer.ok) {
       setFailure(null);
       void changed(answer.body, said);
-    } else setFailure({ code: answer.code, fields: answer.fields });
+    } else setFailure({ said: errorText(copy.errors, answer), ...(again === undefined ? {} : { again }) });
   };
   return (
     <Panel id={id} opened titleId={HEADING} title={`${copy.number(order.number)} · ${supplierOf(orders, order)}`}>
@@ -344,7 +344,7 @@ export function OrderPanel({
           setReceiving(false);
         }}
       />
-      <Refused errors={copy.errors} failed={failure} />
+      {failure !== null && <RefusedPress row={copy.number(order.number)} said={failure.said} again={failure.again} />}
       {printing && (
         <OrderSheet
           orders={orders}

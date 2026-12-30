@@ -11,11 +11,16 @@ import { careApi, type ChatThread } from "./care-api.ts";
 
 const copy = care.notAClient;
 
+/** Why a mark did not go through, and the press again. */
+export interface NotMarked extends Failure {
+  readonly again: () => void;
+}
+
 export function NotAClient(props: {
   readonly conversationId: string;
   readonly marked: boolean;
   readonly onThread: (thread: ChatThread, said: string) => void;
-  readonly onRefused: (failure: Failure | null) => void;
+  readonly onRefused: (refused: NotMarked | null) => void;
 }) {
   const { marked } = props;
   const [busy, once] = useOneAtATime();
@@ -24,7 +29,7 @@ export function NotAClient(props: {
       props.onRefused(null);
       const answer = await careApi.notAClient(props.conversationId, !marked);
       if (!answer.ok) {
-        props.onRefused({ code: answer.code, fields: answer.fields });
+        props.onRefused({ code: answer.code, fields: answer.fields, again: () => void press() });
         return;
       }
       const { person, not_a_client: isNow } = answer.body.conversation;

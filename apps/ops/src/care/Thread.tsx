@@ -25,14 +25,14 @@ import { ASKED_NOT } from "../content/common.ts";
 import { today } from "../content/today.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { Refused } from "@maneman/ui/Refusal";
-import type { Failure } from "@maneman/web-kit/refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
+import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { CloseChat, Composer } from "./Composer.tsx";
-import { NotAClient } from "./NotAClient.tsx";
+import { NotAClient, type NotMarked } from "./NotAClient.tsx";
 import { accountOf, nameIn } from "../lib/chat-called.ts";
 import { InstagramMark } from "./chat-names.tsx";
 import { SecondNumber } from "./SecondNumber.tsx";
@@ -161,8 +161,8 @@ function ActingHead(props: {
   readonly chat: ChatThread | null;
   readonly onBack: (() => void) | undefined;
   readonly mayAct: boolean;
-  readonly refused: Failure | null;
-  readonly onRefused: (failure: Failure | null) => void;
+  readonly refused: NotMarked | null;
+  readonly onRefused: (refused: NotMarked | null) => void;
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   const { chat, refused, onThread } = props;
@@ -199,9 +199,11 @@ function ActingHead(props: {
     <>
       <Head conversation={conversation} nameId={nameId} onBack={props.onBack} actions={props.mayAct && actions} />
       {refused !== null && (
-        <div className={styles.refused}>
-          <Refused failed={refused} errors={copy.notAClient.errors} />
-        </div>
+        <RefusedPress
+          row={whoOf(conversation)}
+          said={errorText(copy.notAClient.errors, refused)}
+          again={refused.code === "not_a_client" ? undefined : refused.again}
+        />
       )}
     </>
   );
@@ -266,7 +268,7 @@ export function Thread({
   const chat = loaded.state === "loaded" ? loaded.value : null;
   const known = useHeadChanged(chat?.conversation ?? null, conversation, onChanged);
   const [said, say] = useSaid();
-  const [refused, setRefused] = useState<Failure | null>(null);
+  const [refused, setRefused] = useState<NotMarked | null>(null);
   const mayAct = useAccess().mayCall("POST /api/conversations/{id}/replies");
   // Named as the chat stands once it is read: they may have been erased, or named, since it was listed.
   const who = whoOf(chat?.conversation ?? conversation);
@@ -285,10 +287,10 @@ export function Thread({
       onBack={onBack}
       mayAct={mayAct}
       refused={refused}
-      onRefused={(failure) => {
-        setRefused(failure);
+      onRefused={(why) => {
+        setRefused(why);
         // The chat is read again as it stands, they have booked since, say, and keeps what it shows with no signal.
-        if (failure !== null) refresh();
+        if (why !== null) refresh();
       }}
       onThread={applied}
     />
