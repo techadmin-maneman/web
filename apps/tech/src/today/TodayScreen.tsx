@@ -188,7 +188,7 @@ export function TodayScreen() {
   const unsentOnPhone = waiting.events.length > 0 || waiting.frames.some((frame) => !isOfPatch(frame));
 
   return (
-    <main className={styles.screen}>
+    <main className={styles.screen} data-ground="card">
       <Head date={date} title={titleOf(jobs, states, day.state === "loaded")} heading={heading} />
 
       <div className={styles.problems}>

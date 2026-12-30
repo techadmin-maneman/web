@@ -291,7 +291,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
   const shown = days.find((day) => day.date === date) ?? days[0];
   const jobs = days.reduce((count, day) => count + (day.jobs?.length ?? 0), 0);
   return (
-    <main className={styles.screen}>
+    <main className={styles.screen} data-ground="card">
       <header className={classes(styles.head, styles.weekHead)}>
         <h1 className={typeLook("page", styles.title)} id={stripId} ref={heading} tabIndex={-1}>
           {copy.title}
