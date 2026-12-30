@@ -31,7 +31,7 @@ const callersRoute = createRoute({
 
 export function registerCallersHook(app: App): void {
   app.openapi(callersRoute, async (c) => {
-    const asks = await askedByProvider(c);
+    const asks = await askedByProvider(c, "caller");
     if (typeof asks === "string") return refuse(c, asks);
     const { calling, callers, now, late, isWithin, taken } = asks;
     const { log, config } = c.var;

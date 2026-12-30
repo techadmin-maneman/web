@@ -7,7 +7,7 @@ import { IMRAN, SANDEEP, technician, visit } from "../booking/client-booking-fix
 import { aConsent, aHold, anOutcome, aPerson } from "../fixtures/index.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, type By, CARE, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
-import { heldAt } from "./slow-database.ts";
+import { heldAt, heldFor } from "./slow-database.ts";
 import { NOW, PERSON, run } from "./someone-to-call.ts";
 
 const AT = { day: FRIDAY, time: "11:30", pincode: SERVED };
@@ -72,7 +72,8 @@ describe("who it is booked for", () => {
   it("makes somebody new a lead by the call, once, and tells the CRM", async () => {
     const reference = await rings(NEW);
     expect(await books(reference)).toEqual({ answer: "need_name" });
-    expect(await books(reference, { name: "none" })).toEqual({ answer: "need_name" });
+    for (const name of ["none", "None", "%(name)s", ""])
+      expect(await books(reference, { name })).toEqual({ answer: "need_name" });
     expect(await count("leads")).toBe(0);
     expect((await books(reference, { name: "Vikram" })).answer).toBe("booked");
     expect((await books(reference, { name: "Vikram" })).answer).toBe("booked");
@@ -273,12 +274,19 @@ describe("in time, whatever happens", () => {
   it("says not yet, and books it all the same", async () => {
     const reference = await rings();
     const slow = heldAt("trim(name)");
-    const asked = books(reference, {}, { db: slow.db });
-    setTimeout(() => {
-      slow.letGo(undefined);
-    }, 2200);
-    expect(await asked).toEqual({ answer: "not_yet", messages: "yes" });
-    await expect.poll(visits, { timeout: 5000 }).toBe(1);
+    const asked = () => books(reference, {}, { db: slow.db });
+    expect(await heldFor(slow, asked)).toEqual({ answer: "not_yet", messages: "yes" });
+    expect(await visits()).toBe(1);
+  });
+
+  it("books it though they hang up, and the request ends, before it is answered", async () => {
+    const [slow, after] = [heldAt("trim(name)"), [] as Promise<unknown>[]];
+    void books(await rings(), {}, { db: slow.db, after });
+    await slow.reached;
+    expect(after).toHaveLength(1);
+    slow.letGo(undefined);
+    await Promise.all(after);
+    expect(await visits()).toBe(1);
   });
 
   it("is Care's where the look fails, and nothing is booked", async () => {

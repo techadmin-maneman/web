@@ -3,6 +3,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
+import { visitWords } from "../../../src/policy/visit-words.ts";
+import { ANSWERS } from "../../../src/routes/hooks/call-bookings.ts";
 import { IMRAN, visit } from "../booking/client-booking-fixtures.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
@@ -53,6 +55,11 @@ it("books no demo beside a visit to come, and moves none that is not there", asy
   await visit(PERSON, "service", "scheduled", FRIDAY_AT, IMRAN);
   const demo = await asks("demo", { reference: await rings(), day: "2026-10-10", time: "15:00" });
   expect(demo).toEqual({ answer: "has_visit", visit: ON_FRIDAY });
+});
+
+it("has every answer of the routes in the words of an agent that books and moves", () => {
+  const words = visitWords("both", "offer a call back.");
+  expect(ANSWERS.filter((answer) => !words.includes(`"${answer}"`))).toEqual([]);
 });
 
 it("answers one call 20 times in an hour and no more, which takes nothing from the others", async () => {

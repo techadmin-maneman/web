@@ -10,8 +10,11 @@ import type { CallerLookup, CallingProvider } from "../providers/calling/index.t
 import type { AppEnv } from "./context.ts";
 import { bearerToken } from "./inbound-context.ts";
 
-/** The provider waits three seconds as a call comes in, the way there and back among them; of a tool it says no time. */
-export const ANSWERED_WITHIN_MS = 1800;
+/**
+ * How long each may take from when it came in, the way there and back beside it: the provider waits three seconds as a call
+ * comes in, and ten for a tool.
+ */
+export const ANSWERED_WITHIN_MS = { caller: 1_800, tool: 6_000 } as const;
 const after = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface ProviderAsks {
@@ -26,15 +29,19 @@ interface ProviderAsks {
   readonly taken: () => Promise<void>;
 }
 
-/** The provider asking, or why it is refused. */
-export async function askedByProvider(c: Context<AppEnv>): Promise<ProviderAsks | "not_found" | "unauthorized"> {
+/** The provider asking, of a caller or by a tool, or why it is refused. */
+export async function askedByProvider(
+  c: Context<AppEnv>,
+  asks: keyof typeof ANSWERED_WITHIN_MS,
+): Promise<ProviderAsks | "not_found" | "unauthorized"> {
   const { log, config, deps } = c.var;
   const { settings } = config;
   const token = settings.calling?.webhookToken ?? null;
   const { calling } = deps;
   const callers = calling?.callers;
   if (token === null || calling === null || callers === undefined) return "not_found";
-  const [db, now, late] = [c.env.DB, c.var.cameAt, after(ANSWERED_WITHIN_MS)];
+  const [db, now] = [c.env.DB, c.var.cameAt];
+  const late = after(ANSWERED_WITHIN_MS[asks] - (deps.now().getTime() - now.getTime()));
   if (!(await secretsMatch(bearerToken(c), token))) {
     log.warn("callers_hook_unauthorized");
     await webhookRefused({ db, alertOnce: deps.alertOnce, now }, "calls");
