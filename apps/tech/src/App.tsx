@@ -5,6 +5,8 @@
 // script, so no part that does not load ever stands in front of them.
 
 import { SkipLink } from "@maneman/ui/SkipLink";
+import { typeLook } from "@maneman/ui/type";
+import { useEffect } from "react";
 import { UnsentSos } from "./frame/Safety.tsx";
 import { NoSignalStrip } from "./frame/Strip.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
@@ -14,11 +16,13 @@ import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
 import { useReplayTriggers } from "./lib/useReplayTriggers.ts";
 import { useSessionLifecycle } from "./lib/useSessionLifecycle.ts";
 import { useFetchedAhead, useSignedIn } from "./lib/useSignedIn.ts";
-import { SignIn } from "./login/SignIn.tsx";
+import { signInPart, SignedOut } from "./login/SignedOut.tsx";
 import { usePath } from "./route.ts";
+import { enrolledAt } from "./store/device.ts";
 import { SessionContext, useNoNetwork, useOnline, type Session } from "./session.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import { Loading } from "./frame/States.tsx";
+import frame from "./frame/frame.module.css";
 import styles from "./app.module.css";
 
 /** The app's screens, once their part of it is here. */
@@ -53,6 +57,15 @@ export function App() {
   const path = usePath();
   useReplayTriggers({ online, noNetwork, check });
   useFetchedAhead(state.kind === "out");
+  // A phone nobody is signed in on opens at the sign-in, which is fetched while the API is asked who they are.
+  useEffect(() => {
+    enrolledAt().then(
+      (at) => {
+        if (at === null) signInPart.ahead();
+      },
+      () => undefined,
+    );
+  }, []);
 
   switch (state.kind) {
     case "checking":
@@ -61,8 +74,10 @@ export function App() {
       return (
         <>
           <UnsentSos technician={null} />
-          <main className={styles.leaving}>
-            <p role="status">{sessionCopy.signingOut}</p>
+          <main className={frame.head}>
+            <div role="status" className={typeLook("body")}>
+              {sessionCopy.signingOut}
+            </div>
           </main>
         </>
       );
@@ -74,7 +89,7 @@ export function App() {
           <Unsaved />
           <UnsentSos technician={null} />
           <main className={styles.out}>
-            <SignIn why={state.why} noNetwork={noNetwork} onSignedIn={check} />
+            <SignedOut why={state.why} noNetwork={noNetwork} onSignedIn={check} />
           </main>
         </>
       );

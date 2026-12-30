@@ -146,6 +146,7 @@ const TITLES: Readonly<Record<string, readonly string[]>> = {
   "apps/tech/src/camera/CaptureScreen.tsx": ["section"],
   "apps/tech/src/kit/KitScreen.tsx": ["page"],
   "apps/tech/src/login/SignIn.tsx": ["page"],
+  "apps/tech/src/login/SignedOut.tsx": ["page"],
   "apps/tech/src/me/MeScreen.tsx": ["page"],
   "apps/tech/src/schedule/ScheduleScreen.tsx": ["page"],
   "apps/tech/src/steps/CloseOut.tsx": ["page"],
