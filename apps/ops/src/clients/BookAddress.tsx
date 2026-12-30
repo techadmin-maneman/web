@@ -57,7 +57,7 @@ export function AddressFirst(props: AddressAsked) {
   if (!maySave) return <EmptyState look="line" line={line} />;
   return (
     <>
-      {props.refused && <Refusal className={shared.error} said={line} />}
+      {props.refused && <Refusal className={styles.why} said={line} />}
       <GivenAddressForm
         titled
         clientId={props.clientId}

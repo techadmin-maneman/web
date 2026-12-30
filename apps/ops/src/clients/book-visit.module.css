@@ -28,6 +28,11 @@
   }
 }
 
+/* Why Book was refused, over the address form, whose own gap stands between them. */
+.why {
+  margin: 0 0 var(--sp-12);
+}
+
 /* A pincode we do not come to, said across the panel, and replacing the address at its end. */
 .notServed {
   display: flex;
