@@ -5,7 +5,9 @@ import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { PAYS } from "../../domain/booking/visit-booking.ts";
-import { AddOnsQuery, ServiceSchema } from "../schemas/booking.ts";
+import { PersonNameSchema } from "../../http/openapi.ts";
+import { AddOnCodesSchema, AddOnsQuery, FormStartSchema, ServiceSchema, startOnDate } from "../schemas/booking.ts";
+import { ClientAddressSchema } from "../schemas/clients.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
 
 /** What the console asks the fortnight of windows for. */
@@ -112,6 +114,15 @@ export const OpsAvailabilitySchema = z
         "What a visit of this kind may make good for the client, free and with no late fee, oldest first " +
         "(docs/decisions/0192-free-remakes.md).",
     }),
+    address: z.union([ClientAddressSchema, z.null()]).openapi({
+      description: "The address the visit would go to, the client's own now, whole or not. Null while they have none.",
+    }),
+    address_refusal: z.union([z.enum(["address_required", "not_served"]), z.null()]).openapi({
+      description:
+        "What the address stops the visit for, as booking it would be refused: address_required, with none or a part " +
+        "missing; not_served, in a pincode we do not come to, or, for a consultation or a one visit, one taking no new " +
+        "clients. No days are given with either. Null where nothing stops it.",
+    }),
     days: z.array(
       z
         .object({
@@ -152,6 +163,49 @@ export const OpsAvailabilitySchema = z
   })
   .strict()
   .openapi("OpsAvailability");
+
+/** What the console books. */
+export const VisitToBookSchema = z
+  .object({
+    client: z.uuid(),
+    kind: z.enum(VISIT_TYPES),
+    tier: z.string().regex(PRICE_TIER).optional().openapi({
+      description: "The service; left out, the kind's standard one. A first fit names the hair system.",
+    }),
+    technician: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .openapi({
+        description:
+          "The technician ops chose; left out, whoever is free. Never the one who took the client's visit just before or " +
+          "just after it.",
+      }),
+    date: z.iso.date(),
+    window: z.enum(BOOKING_WINDOWS),
+    starts_at: FormStartSchema,
+    one_visit: z
+      .boolean()
+      .optional()
+      .openapi({ description: "A consultation and fit in one visit: a first fit, morning or afternoon." }),
+    code: z.string().min(1).max(40).optional().openapi({ description: "A discount code the client gave." }),
+    add_ons: AddOnCodesSchema.optional().openapi({
+      description:
+        "The add-ons with the visit, by code, from availability's `add_ons`: their minutes and prices added; a one " +
+        "visit's are paid with its fit.",
+    }),
+    name: PersonNameSchema.optional().openapi({
+      description: "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp.",
+    }),
+    covers: z.string().min(1).max(64).optional().openapi({
+      description:
+        "One of availability's `owed`, which the visit makes good: free, with no late fee. Not with a one visit or a code.",
+    }),
+  })
+  .strict()
+  .refine(startOnDate, { message: "the start is on another day", path: ["starts_at"] })
+  .openapi("VisitToBook");
 
 const OUTCOMES = ["booked", "being_booked", "awaiting_payment"] as const;
 

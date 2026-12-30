@@ -10,8 +10,8 @@ import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { holdSlot } from "../../domain/booking/hold-slot.ts";
 import { heldWithAddOns } from "../../domain/booking/add-ons.ts";
 import { clientHold, holdAtCheckout, releaseHold, takeBackAtCheckout } from "../../domain/booking/holds.ts";
+import { servedFor, addressRefusal } from "../../domain/booking/visit-address.ts";
 import { currentAddress } from "../../domain/clients/profile.ts";
-import { isServed, takesNewClients } from "../../domain/clients/service-area.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
 import { codeToCarry } from "../../domain/money/discount-code-uses.ts";
 import { checkForOneVisit, enterOnHold, useOnNewHold } from "../../domain/money/discount-code-holds.ts";
@@ -20,7 +20,6 @@ import { linkCodeFor } from "../../domain/growth/campaign-links.ts";
 import { keepShownConsents, recordBookingConsents } from "../../domain/privacy/booking-consents.ts";
 import { acceptTerms } from "../../domain/privacy/terms-acceptances.ts";
 import {
-  type AddressRefusal,
   bookable,
   movedService,
   moveTermsFor,
@@ -264,27 +263,6 @@ async function resumeAtCheckout(
   const holdSeconds = asked.inputs.paymentHold.countdown * 60;
   await takeBackAtCheckout(db, { holdId, personId: asked.personId, now: asked.now, holdSeconds });
   return clientHold(db, holdId, asked.personId, asked.now);
-}
-
-/** Whether a visit of this kind is booked at the address's pincode: a paused one takes no new consultation (ADR 0221). */
-async function servedFor(
-  db: D1Database,
-  address: Awaited<ReturnType<typeof currentAddress>>,
-  type: VisitType,
-  now: Date,
-): Promise<boolean> {
-  if (!isFullAddress(address)) return false;
-  return type === "consultation" ? takesNewClients(db, address.pincode, now) : isServed(db, address.pincode);
-}
-/** The refusal the address gives a visit: none given yet, or one we do not come to; null for one we come to. */
-async function addressRefusal(
-  db: D1Database,
-  address: Awaited<ReturnType<typeof currentAddress>>,
-  type: VisitType,
-  now: Date,
-): Promise<AddressRefusal> {
-  if (!isFullAddress(address)) return "address_required";
-  return (await servedFor(db, address, type, now)) ? null : "not_served";
 }
 
 type HoldAsked = z.infer<(typeof holdRoute)["request"]["body"]["content"]["application/json"]["schema"]>;

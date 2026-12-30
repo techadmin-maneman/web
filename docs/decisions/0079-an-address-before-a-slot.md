@@ -21,6 +21,8 @@ That was how it was built. The booking sheet went from the date to the window to
 
 **Home's prompt for an address stays.** A visit booked on the site or by ops before this, or by ops still, can have no address; Home asks for one while anything is booked, and the Tasks board's Address to confirm stays (ADR 0074).
 
+**The console's Book a visit asks for it too**, before the day and time (30 December 2026). The windows and the booking both refuse with the app's two codes, by the one rule (`src/domain/booking/visit-address.ts`), and the drawer holds the form for an address given by phone until there is a whole one in a pincode we come to. A call books by the pincode said on it, as before.
+
 **The site's booking forms** take the address as well, in their own change (ADR 0081; ADR 0025, item 62).
 
 ## Consequences

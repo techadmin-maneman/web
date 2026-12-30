@@ -42,6 +42,8 @@ export const WINDOWS = {
   credits: 0,
   add_ons: [],
   owed: [],
+  address: RECORD.address,
+  address_refusal: null,
   days: [
     {
       date: "2027-09-23",
