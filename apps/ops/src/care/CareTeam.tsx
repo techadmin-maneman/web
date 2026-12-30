@@ -181,6 +181,7 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
 function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
   const { busy, failure, send } = useSend(props.onDone);
   const since = props.me.on_shift_since;
+  const press = () => void send(() => careApi.setOnShift(since === null));
   return (
     <div className={styles.tools}>
       <Note>{since === null ? copy.you.off : copy.you.on(clockOf(since))}</Note>
@@ -189,12 +190,16 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
         size="small"
         icon={since === null ? VERBS.switchOn : VERBS.switchOff}
         busy={busy}
-        onClick={() => void send(() => careApi.setOnShift(since === null))}
+        onClick={press}
       >
         {since === null ? copy.goOn : copy.goOff}
       </Button>
       <PhoneAlerts />
-      <Refused failed={failure} errors={copy.errors} />
+      <RefusedPress
+        row={props.me.name ?? props.me.email}
+        said={failure === null ? null : errorText(copy.errors, failure)}
+        again={press}
+      />
     </div>
   );
 }

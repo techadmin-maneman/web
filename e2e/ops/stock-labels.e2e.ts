@@ -205,14 +205,14 @@ test("labels the pieces a place held before labels, an item at a time", async ({
   await clipper.click({ force: true });
   expect(tries).toBe(1);
   refused.release();
-  await expect(labels.getByText(stockLabels.notLabelled, { exact: true })).toBeVisible();
+  await expect(page.getByText(stockLabels.errors.unknown)).toBeVisible();
 
   const sent = posted(page, "/api/stock/units");
   await hair.click();
   expect((await sent).postDataJSON()).toEqual({ consumable_code: HAIR.code, place_id: "central", quantity: 4 });
   await expect(labels.getByRole("rowheader", { name: HAIR.name })).toHaveCount(2);
   await expect(hair).toHaveCount(0);
-  await expect(labels.getByText(stockLabels.notLabelled, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(stockLabels.errors.unknown)).toHaveCount(0);
   await expect(clipper).toBeEnabled();
 });
 

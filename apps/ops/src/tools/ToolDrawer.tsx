@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { ValueRow } from "@maneman/ui/ValueRow";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
 import form from "@maneman/ui/forms.module.css";
@@ -97,6 +97,7 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
   const found = useWrite<Tools>((next) => {
     props.onSaved(next, copy.found.done);
   });
+  const find = () => void found.send(() => toolsApi.findTool(tool.id));
   const done = (said: string) => (next: Tools) => {
     setAsking(null);
     setPutAway(null);
@@ -148,20 +149,16 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
   return (
     <>
       {isFindable(tool, tools) && access.mayCall("POST /api/tools/{id}/found") && (
-        <Button
-          icon={VERBS.restore}
-          variant="secondary"
-          size="small"
-          busy={found.busy}
-          onClick={() => void found.send(() => toolsApi.findTool(tool.id))}
-        >
+        <Button icon={VERBS.restore} variant="secondary" size="small" busy={found.busy} onClick={find}>
           {copy.found.open}
         </Button>
       )}
       {held && places.length > 0 && access.mayCall("POST /api/tools/{id}/move") && opener("move", VERBS.transfer)}
       {held && access.mayCall("POST /api/tools/{id}/lost") && opener("lost", VERBS.writeOff)}
       {held && access.mayCall("POST /api/tools/{id}/retire") && opener("retire", VERBS.retire)}
-      {found.failure !== null && <Refusal said={errorText(copy.errors, found.failure)} />}
+      {found.failure !== null && (
+        <RefusedPress row={tool.name} said={errorText(copy.errors, found.failure)} again={find} />
+      )}
     </>
   );
 }

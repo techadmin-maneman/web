@@ -46,8 +46,7 @@
   padding-left: var(--sp-24);
 }
 
-/* A count refused beneath the kit, and what the visits need not read above it, inset as the table's cells are. */
-.refusal,
+/* What the visits need not read, above the kit, inset as the table's cells are. */
 .unread {
   margin: var(--sp-12) var(--sp-20) 0;
 }

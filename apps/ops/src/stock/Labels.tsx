@@ -10,7 +10,8 @@ import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
+import { errorText } from "@maneman/web-kit/refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -42,15 +43,15 @@ function Unlabelled(props: {
   const { stock, units, onLabelled } = props;
   const access = useAccess();
   const [busy, once] = useOneAtATime();
-  /** The item last labelled, and whether it was refused. */
-  const [last, setLast] = useState<{ readonly code: string; readonly failed: boolean } | null>(null);
+  /** The item last labelled, and why it was refused. */
+  const [last, setLast] = useState<{ readonly code: string; readonly refused: string | null } | null>(null);
   const waiting = units.items.filter((each) => each.unlabelled > 0);
   const label = (code: string, quantity: number) =>
     once(async () => {
-      setLast({ code, failed: false });
+      setLast({ code, refused: null });
       const answer = await stockApi.addUnits({ consumable_code: code, place_id: units.place_id, quantity });
       if (answer.ok) onLabelled(answer.body);
-      else setLast({ code, failed: true });
+      else setLast({ code, refused: errorText(copy.errors, answer) });
     });
   return (
     <ChosenPlace count={waiting.length}>
@@ -76,7 +77,9 @@ function Unlabelled(props: {
                 </Button>
               </div>
             )}
-            {last?.code === code && last.failed && <Refusal className={form.error} said={copy.notLabelled} />}
+            {last?.code === code && (
+              <RefusedPress row={name} said={last.refused} again={() => void label(code, toLabel)} />
+            )}
           </div>
         );
       })}

@@ -1,5 +1,6 @@
 import { states } from "@maneman/ui/words";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { UNCONFIRMED } from "./common.ts";
 // The Stock page's labels, and the pieces scanned by them (docs/decisions/0161-pieces-as-units.md,
 // 0162-scanning-labels.md). Only the Stock page reads it.
 
@@ -23,7 +24,7 @@ export const stockLabels = {
   labelThem: (count: number) => keptWhole(`Label ${items(count)}`),
   labelThemOf: (item: string, count: number) => keptWhole(`Label ${items(count)}: ${item}`),
   labelling: "Labelling…",
-  notLabelled: "Couldn’t label them. Try again.",
+  errors: { unconfirmed: UNCONFIRMED, unknown: "Couldn’t label them. Try again." },
   /** "Labelled Mon 21 Sep" */
   labelled: (day: string) => keptWhole(`Labelled ${day}`),
   print: (count: number) => keptWhole(`Print ${labels(count)}`),

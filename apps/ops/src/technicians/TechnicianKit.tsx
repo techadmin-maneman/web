@@ -10,7 +10,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Failed, PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ACTIONS, FIGURE, RowActions, Table } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
@@ -62,7 +62,7 @@ const noneHeld = (code: string, place: string): Holding => ({
 });
 
 /** What a count asked for from a row came to: sent, or refused in words. */
-type Asked = { readonly sent: string } | { readonly refused: string };
+type Asked = { readonly sent: string } | { readonly refused: string; readonly code: string };
 
 /**
  * How much short the kit is of a code for the visits allotted ahead, against what it holds now and has on its way, so
@@ -160,7 +160,9 @@ function KitTable({
     setAsked(null);
     const answer = await countsApi.startCount({ place_id: place, consumable_code: code });
     setAsked(
-      answer.ok ? { sent: copy.counting(firstNameOf(technician.name)) } : { refused: errorText(counts.errors, answer) },
+      answer.ok
+        ? { sent: copy.counting(firstNameOf(technician.name)) }
+        : { refused: errorText(counts.errors, answer), code },
     );
   };
   const shortOf = (holding: Holding) => shorts.find((short) => short.consumable_code === holding.consumable_code);
@@ -202,7 +204,13 @@ function KitTable({
         </tbody>
       </Table>
       {asked !== null && "sent" in asked && <Toast>{asked.sent}</Toast>}
-      {asked !== null && "refused" in asked && <Refusal className={styles.refusal} said={asked.refused} />}
+      {asked !== null && "refused" in asked && (
+        <RefusedPress
+          row={kitStock.consumables.find((each) => each.code === asked.code)?.name ?? asked.code}
+          said={asked.refused}
+          again={() => void ask(asked.code)}
+        />
+      )}
     </>
   );
 }
