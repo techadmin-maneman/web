@@ -11,6 +11,7 @@ import { LinkedNames } from "../lib/LinkedNames.tsx";
 import { libraryItemPath } from "../lib/library-item.ts";
 import { newestShape } from "./came-first.ts";
 import { EditDrawer, type EditProps } from "./EditKind.tsx";
+import { isAlwaysUsed } from "./kind-files.ts";
 
 const wide = classes(form.field, form.wide);
 
@@ -40,17 +41,21 @@ export function EditLibrary(props: EditProps) {
           if (listed.length === 0) return null;
           return (
             <ChoiceGroup key={role} legend={library.roles[role]} className={wide}>
-              {listed.map(({ id, name, own, retired }) => (
-                <Checkbox
-                  key={id}
-                  label={retired ? copy.library.retired(name) : name}
-                  checked={own || chosen.has(id)}
-                  disabled={own}
-                  onChange={({ target }) => {
-                    setChosen(new Set(target.checked ? [...chosen, id] : [...chosen].filter((each) => each !== id)));
-                  }}
-                />
-              ))}
+              {listed.map((file) => {
+                const { id, name, retired } = file;
+                const isFixed = isAlwaysUsed(file);
+                return (
+                  <Checkbox
+                    key={id}
+                    label={retired ? copy.library.retired(name) : name}
+                    checked={isFixed || chosen.has(id)}
+                    disabled={isFixed}
+                    onChange={({ target }) => {
+                      setChosen(new Set(target.checked ? [...chosen, id] : [...chosen].filter((each) => each !== id)));
+                    }}
+                  />
+                );
+              })}
             </ChoiceGroup>
           );
         })}

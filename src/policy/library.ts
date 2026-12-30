@@ -10,6 +10,9 @@ export const OWN_ITEM = "mane_man";
 
 export const LIBRARY_ROLES = ["knowledge", "prices", "script", "tone"] as const;
 export type LibraryRole = (typeof LIBRARY_ROLES)[number];
+/** Whether every kind of call has an item, picked or not: our own, and the brand's voice. */
+export const isForEveryKind = ({ own, role }: { readonly own: boolean; readonly role: LibraryRole }): boolean =>
+  own || role === "tone";
 
 /** Whoever manages either team's calls may add, change and retire a file. */
 export const CHANGING_THE_LIBRARY: RouteNeed = need(["growth", "clients_care"], "manage");

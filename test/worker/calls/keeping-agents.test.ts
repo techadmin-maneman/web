@@ -68,12 +68,12 @@ describe("an agent kept in step", () => {
   it("moves only the agents that use a file, as its text changes", async () => {
     await run(
       `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
-       VALUES ('voice', 'Voice', 'voice', 'tone', 'r', 'neha', ?1, ?1)`,
+       VALUES ('voice', 'Voice', 'voice', 'script', 'r', 'neha', ?1, ?1)`,
       NOW.toISOString(),
     );
     const text = (version: number, words: string) =>
       run(
-        `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at) VALUES (?1, 'voice', ?2, 'tone', ?3, ?1, ?4)`,
+        `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at) VALUES (?1, 'voice', ?2, 'script', ?3, ?1, ?4)`,
         `voice-${String(version)}`,
         version,
         words,

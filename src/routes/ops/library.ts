@@ -32,7 +32,13 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { permits, wouldPermit } from "../../http/staff-access.ts";
 import { cappedBody } from "../../lib/capped-body.ts";
 import { DAY_MS } from "../../lib/durations.ts";
-import { CHANGING_THE_LIBRARY, FILE_BYTES_AT_MOST, SEEING_PRICES, type LibraryRole } from "../../policy/library.ts";
+import {
+  CHANGING_THE_LIBRARY,
+  FILE_BYTES_AT_MOST,
+  isForEveryKind,
+  SEEING_PRICES,
+  type LibraryRole,
+} from "../../policy/library.ts";
 import {
   addRoute,
   checkRoute,
@@ -51,9 +57,9 @@ type Ops = Context<AppEnv>;
 
 const seesPrices = (c: Ops): Promise<boolean> => wouldPermit(c, SEEING_PRICES);
 
-/** The kinds that use an item, in their order: our own goes to every one. */
-const usersOf = ({ id, own }: LibraryItem, { kinds, using }: Awaited<ReturnType<typeof kindsByFile>>) =>
-  own ? [...kinds] : kinds.filter((kind) => using.get(id)?.has(kind.id));
+/** The kinds that use an item, in their order. */
+const usersOf = (item: LibraryItem, { kinds, using }: Awaited<ReturnType<typeof kindsByFile>>) =>
+  isForEveryKind(item) && item.retired === null ? [...kinds] : kinds.filter((kind) => using.get(item.id)?.has(kind.id));
 
 /** The fields of a refusal of what was given: `item.` and its ID where another has the same words. */
 function wrongFields(wrong: LibraryWrong): string[] {
