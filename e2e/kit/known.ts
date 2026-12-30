@@ -94,7 +94,6 @@ export const KNOWN: readonly Known[] = [
     "CodeField: Checking (card) = Not usable (card)",
   ),
   ...known(["ops-dark"], "its name is underlined in a hairline's grey, dark on dark", "Panel: Pointer over = "),
-  ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
   ...known(
     ["site-390", "site-1440"],
     "the console's lists and menus, whose ring is brass on white on the site",

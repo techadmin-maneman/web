@@ -440,10 +440,17 @@ function stateIn(body: unknown): JobState | null {
   return { started_at: progress.started_at ?? null, outcome: progress.outcome ?? null };
 }
 
+/** Whether the API sent the client each word that has landed since the app opened, by the word's event. */
+const wordsSent = new Map<string, boolean>();
+
+/** Whether the word went to the client; undefined for one that has not landed. */
+export const wordSent = (eventId: string): boolean | undefined => wordsSent.get(eventId);
+
 /** What a landed write leaves on the phone: the arrival a check-in answered, where the job stands, and no early refusal. */
 async function landed(event: Queued, body: unknown): Promise<void> {
   // A check-in answers pass or fail with the distance; the job screen shows it.
   if (event.kind === "check_in") await keepArrival(event.job_id, body as CheckIn);
+  if (event.kind === "update") wordsSent.set(event.id, (body as { readonly sent?: unknown } | null)?.sent === true);
   await keepWhatLanded(event, stateIn(body), body);
   await remove("outbox", event.seq);
   await dropEarlier(event);

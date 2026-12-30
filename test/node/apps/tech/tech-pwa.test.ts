@@ -9,7 +9,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TECH_APP } from "../../../../apps/tech/pwa.ts";
-import { ICONS, manifest as manifestOf, precacheList, token, version } from "../../../../packages/web-kit/pwa.ts";
+import {
+  filesOfParts,
+  ICONS,
+  manifest as manifestOf,
+  precacheList,
+  token,
+  version,
+} from "../../../../packages/web-kit/pwa.ts";
 
 const manifest = (ground: string) => manifestOf(TECH_APP, ground);
 
@@ -71,6 +78,14 @@ describe("what the service worker keeps", () => {
       "assets/eb-garamond-rupee-400-d.woff",
     ];
     expect(precacheList(built)).toEqual(["/", "/assets/instrument-sans-latin-400-normal-a.woff2"]);
+  });
+
+  it("names the files of the parts not kept, and stops a build where one is missing or a kept file waits for it", () => {
+    const chunk = (name: string, ...imports: string[]) => ({ name, fileName: `assets/${name}-a1.js`, imports });
+    const parts = [chunk("first"), chunk("screens", "assets/first-a1.js"), chunk("KitPart", "assets/screens-a1.js")];
+    expect(filesOfParts(["KitPart"], parts)).toEqual(["assets/KitPart-a1.js"]);
+    expect(() => filesOfParts(["SignIn"], parts)).toThrow("no one part named SignIn");
+    expect(() => filesOfParts(["first"], parts)).toThrow("assets/screens-a1.js, which a phone keeps, waits for");
   });
 
   it("changes its version when any kept file changes, so a new build installs afresh", () => {

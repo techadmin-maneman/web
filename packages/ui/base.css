@@ -181,8 +181,10 @@
     --row-inset: var(--sp-20);
     /* How far in a panel's loading shape or failure stands (./states.module.css). */
     --state-inset: var(--sp-24);
-    /* The same of a page's own, in the apps; nothing in what is set in from the screen's edge already. */
+    /* The same of a page's own, in the apps; nothing in what is set in from the screen's edge already. Its room above and
+       beneath: unset, so it is each state's own; what holds it may set one. */
     --place-inset: var(--sp-20);
+    --place-room: initial;
     /* Where a long table's heads stay as it scrolls: over the room above, where what scrolls has some (./Table.tsx). */
     --heads-top: 0;
     /* A name beside its value or its box, where a screen lines them up in two columns. */

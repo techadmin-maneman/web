@@ -1,7 +1,8 @@
 // The technician's Today with a browser's own text at 130% and 200% on a phone: no word cut, nothing sideways (../holds.ts);
-// and a payslip's month, whole on its line.
+// the minutes of a word to a client, each in its pill; and a payslip's month, whole on its line.
 
-import { growsWith, LARGER_TEXT } from "../holds.ts";
+import * as techCopy from "../../apps/tech/src/content.ts";
+import { growsWith, holds, LARGER_TEXT, named } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { fakeTech } from "./fake-tech.ts";
 
@@ -12,6 +13,31 @@ test("Today holds its words at larger text", async ({ page }) => {
   for (const size of LARGER_TEXT)
     await growsWith(page, size, `Today at ${String(size.width)} px, ${String(size.text)}`);
 });
+
+for (const language of ["en", "hi"])
+  test(`the minutes of a word to a client keep inside their pills, ${language}`, async ({ page }) => {
+    await fakeTech(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: techCopy.today.message("Rohit") }).waitFor();
+    await page.evaluate((chosen) => {
+      window.localStorage.setItem("mm-tech-language", chosen);
+    }, language);
+    await page.reload();
+    await page.getByRole("button", { name: /Rohit/ }).and(page.locator("[aria-label]")).first().click();
+    const minutes = page.getByRole("dialog").getByRole("group").getByRole("button");
+    await expect(minutes).toHaveCount(5);
+    for (const size of [
+      { width: 390, zoom: 1 },
+      { width: 320, zoom: 1 },
+      { width: 320, zoom: 1.3 },
+      { width: 390, zoom: 2 },
+    ])
+      await holds(page, size, named(size), "dialog[open] [role=group]");
+    // Five to a row on an ordinary phone, at its own text size.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const tops = await minutes.evaluateAll((pills) => pills.map((pill) => pill.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+  });
 
 test("a payslip's month stands whole on one line, its net pay beneath where there is no room beside it", async ({
   page,

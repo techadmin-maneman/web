@@ -12,6 +12,7 @@ import { Said } from "./frame/Said.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
 import { me, update } from "./content.ts";
+import { kitPart } from "./kit/part.ts";
 import { notePage } from "./lib/opened-from.ts";
 import { routeOf, type Route } from "./route.ts";
 import { useSession } from "./session.ts";
@@ -29,11 +30,13 @@ const screens = () => import("./screens.ts");
 
 /**
  * Fetched as soon as the first screen has drawn, so every screen opens with no signal from then on, before the service
- * worker keeps them on a phone's first visit. What cannot be fetched now is fetched when a screen opens.
+ * worker keeps them on a phone's first visit, and the kit, which it does not keep, with no wait. What cannot be fetched
+ * now is fetched when a screen opens.
  */
 function useEveryScreen(): void {
   useEffect(() => {
     screens().catch(() => undefined);
+    kitPart.ahead();
   }, []);
 }
 const CaptureScreen = lazyScreen(() => screens().then((module) => module.CaptureScreen));

@@ -505,6 +505,13 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
   };
 }
 
+/** Vikram's own card, the visit after Rohit's: another client, on another number. */
+export function secondCard(date: string): Card {
+  const { next: _next, drive_minutes: _drive, drive_km: _km, leave_by: _leave, ...job } = secondJob(date);
+  const client = { name: "Vikram S.", mobile: "+919810000002", note: null, whatsapp: true };
+  return { ...card(date, NOTHING_DONE), ...job, client, progress: NOTHING_DONE };
+}
+
 /** A job further out: time, type and sector only, as the day-before unlock leaves it. */
 export function lockedCard(date: string): Card {
   const { next: _next, drive_minutes: _drive, drive_km: _km, leave_by: _leave, ...job } = lockedJob(date);

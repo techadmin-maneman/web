@@ -36,7 +36,10 @@ function built(page: string, withWorker: boolean): string {
     writeFileSync(join(dist, "assets", file), "export {};");
   }
   writeFileSync(join(dist, "assets", "index-c3.css"), "a{}");
-  if (withWorker) writeFileSync(join(dist, "sw.js"), "self;");
+  // The worker's own list of what it keeps, without a part of no use offline.
+  writeFileSync(join(dist, "assets", "KitPart-e5.js"), "export {};");
+  const kept = ["/", "/assets/index-a1.js", "/assets/shared-b2.js", "/assets/SettingsScreen-d4.js"];
+  if (withWorker) writeFileSync(join(dist, "sw.js"), `serve(${JSON.stringify(kept)});`);
   return dist;
 }
 
@@ -58,7 +61,7 @@ describe("the JavaScript a first visit fetches", () => {
 });
 
 describe("what a service worker keeps", () => {
-  it("is every script, and the worker; nothing where there is no worker", () => {
+  it("is every script the worker names, and the worker; nothing where there is no worker", () => {
     expect(names(precachedScripts(built(PAGE, true)))).toEqual([
       "assets/SettingsScreen-d4.js",
       "assets/index-a1.js",

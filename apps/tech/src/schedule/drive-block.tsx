@@ -15,7 +15,7 @@ function DriveLine({ minutes, leaveBy, way }: Pick<DriveBefore, "minutes" | "lea
   const line = (
     <>
       <Icon className={styles.driveIcon} d={GLYPHS.navigate} size="sm" />
-      {copy.drive(minutes, clock(leaveBy))}
+      <span>{copy.drive(minutes, clock(leaveBy))}</span>
     </>
   );
   if (way === null) return <span className={styles.drive}>{line}</span>;
