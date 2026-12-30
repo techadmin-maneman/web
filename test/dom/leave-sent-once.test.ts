@@ -20,6 +20,9 @@ interface Sent {
   readonly answer: (how: unknown) => void;
 }
 const sent = vi.hoisted(() => [] as Sent[]);
+/** What the technician's list answers, each time it is read; the last one stands. */
+const lists = vi.hoisted(() => [] as unknown[]);
+const readList = () => Promise.resolve(lists.length > 1 ? lists.shift() : lists[0]);
 const held = (body: unknown) =>
   new Promise((answer) => {
     sent.push({ body: body as Sent["body"], answer });
@@ -34,7 +37,7 @@ vi.mock("../../apps/ops/src/technicians/technicians-api.ts", () => ({
 vi.mock("../../apps/tech/src/api.ts", async (original) => ({
   ...(await original<object>()),
   api: {
-    leave: () => Promise.resolve({ ok: true, body: { requests: [], balances: null } }),
+    leave: () => readList(),
     askLeave: (body: unknown) => held(body),
   },
 }));
@@ -45,6 +48,26 @@ const { LeaveScreen } = await import("../../apps/tech/src/me/LeaveScreen.tsx");
 const TECHNICIAN = { id: "t-1", name: "Imran Qureshi" } as TechnicianSummary;
 const SESSION = { offline: false } as Session;
 const REFUSED = { ok: false, code: "internal_error", status: 500, requestId: null };
+
+const UNANSWERED = { ...REFUSED, code: "unconfirmed", status: 0 };
+
+/** The list with these asks on it, each for the days the page chooses, of its first kind and with no reason. */
+const listOf = (...asks: readonly object[]) => ({
+  ok: true,
+  body: {
+    requests: asks.map((ask) => ({ ...ASK, ...ask })),
+    balances: null,
+  },
+});
+const ASK = {
+  id: "ask-1",
+  from: "2027-10-12",
+  to: "2027-10-14",
+  note: null,
+  state: "asked",
+  requested_at: "2027-10-01T06:00:01.000Z",
+  leave_type: "casual",
+};
 
 let page: HTMLDivElement;
 let root: Root;
@@ -61,13 +84,14 @@ const answer = (at: number, how: unknown) =>
   });
 
 /** Each surface: its form drawn, and the button that sends it. */
+const TECH_APP = {
+  where: "the technician app",
+  draw: createElement(SessionContext, { value: SESSION }, createElement(LeaveScreen)),
+  opens: null,
+  sends: techCopy.ask,
+};
 const SURFACES = [
-  {
-    where: "the technician app",
-    draw: createElement(SessionContext, { value: SESSION }, createElement(LeaveScreen)),
-    opens: null,
-    sends: techCopy.ask,
-  },
+  TECH_APP,
   {
     where: "the console",
     draw: createElement(Leave, { technician: TECHNICIAN }),
@@ -86,6 +110,7 @@ beforeEach(() => {
     contractChecked("ops", () => Promise.reject(new TypeError("offline"))),
   );
   sent.length = 0;
+  lists.splice(0, lists.length, listOf());
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -175,4 +200,30 @@ it("sends part of a day just past as that day, and one soon to come as next year
     });
     expect(sent.map(({ body }) => body.from)).toEqual([day]);
   }
+});
+
+it.each([
+  { list: "holds it", lists: [listOf(), listOf({})], arrived: true },
+  { list: "holds nothing", lists: [listOf()], arrived: false },
+  { list: "held one like it before the press", lists: [listOf({})], arrived: false },
+  { list: "holds one for other days", lists: [listOf(), listOf({ to: "2027-10-15" })], arrived: false },
+  { list: "holds one of another kind", lists: [listOf(), listOf({ leave_type: "sick" })], arrived: false },
+  { list: "holds one with another reason", lists: [listOf(), listOf({ note: "A wedding" })], arrived: false },
+  { list: "cannot be read either", lists: [listOf(), UNANSWERED], arrived: false },
+  { list: "was not known, and holds it", lists: [UNANSWERED, listOf({})], arrived: true },
+  {
+    list: "was not known, and holds one asked for before",
+    lists: [UNANSWERED, listOf({ requested_at: "2027-10-01T05:59:00.000Z" })],
+    arrived: false,
+  },
+])("says an unanswered ask was sent only where the list has it: it $list", async ({ lists: read, arrived }) => {
+  lists.splice(0, lists.length, ...read);
+  await drawn(TECH_APP);
+  await act(async () => {
+    button(techCopy.ask)?.click();
+    await answered();
+  });
+  await answer(0, UNANSWERED);
+  await act(answered);
+  expect(page.textContent.includes(techCopy.notDone)).toBe(!arrived);
 });

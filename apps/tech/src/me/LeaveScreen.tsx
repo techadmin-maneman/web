@@ -67,8 +67,29 @@ function Kinds(props: {
   );
 }
 
-function Ask(props: { readonly balances: LeaveRequests["balances"]; readonly onAsked: (asks: LeaveRequests) => void }) {
-  const { onAsked } = props;
+type Requests = LeaveRequests["requests"];
+
+/**
+ * Whether an ask that had no answer is on the list all the same: one with its days, kind and reason, which was not there
+ * as it was pressed or, where the list was not known then, asked for no earlier than the press.
+ */
+function arrived(asked: Omit<Requests[number], "id" | "state">, before: Requests | null, now: Requests): boolean {
+  const isNew = (each: Requests[number]) =>
+    before === null
+      ? Date.parse(each.requested_at) >= Date.parse(asked.requested_at)
+      : !before.some(({ id }) => id === each.id);
+  return now.some(
+    (each) =>
+      isNew(each) &&
+      each.from === asked.from &&
+      each.to === asked.to &&
+      each.leave_type === asked.leave_type &&
+      each.note === asked.note,
+  );
+}
+
+function Ask(props: { readonly asks: LeaveRequests | null; readonly onAsked: (asks: LeaveRequests) => void }) {
+  const { asks, onAsked } = props;
   const noNetwork = useNoNetwork();
   const today = todayInIndia(apiNow());
   const [range, setRange] = useState<DayRange>({ from: today, to: today });
@@ -81,14 +102,26 @@ function Ask(props: { readonly balances: LeaveRequests["balances"]; readonly onA
       setProblem(null);
       const why = note.trim();
       const asked = { ...range, leave_type: kind };
+      const requested_at = new Date(apiNow()).toISOString();
       const answer = await api.askLeave(why === "" ? asked : { ...asked, note: why });
-      if (answer.ok) {
+      const sent = () => {
+        setProblem(null);
         setNote("");
         say({ words: copy.sent });
+      };
+      if (answer.ok) {
+        sent();
         onAsked(answer.body);
-      } else {
-        setProblem({ words: answer.status === 400 ? copy.badDates : copy.notDone, requestId: answer.requestId });
+        return;
       }
+      setProblem({ words: answer.status === 400 ? copy.badDates : copy.notDone, requestId: answer.requestId });
+      if (answer.status !== 0) return;
+      // Nothing answered, so the ask may have arrived: the list says.
+      const list = await api.leave();
+      if (!list.ok) return;
+      onAsked(list.body);
+      const one = { ...asked, note: why === "" ? null : why, requested_at };
+      if (arrived(one, asks?.requests ?? null, list.body.requests)) sent();
     });
   return (
     <div className={styles.form}>
@@ -103,7 +136,7 @@ function Ask(props: { readonly balances: LeaveRequests["balances"]; readonly onA
         say={sayNow}
         onRange={setRange}
       />
-      <Kinds kind={kind} balances={props.balances} onKind={setKind} />
+      <Kinds kind={kind} balances={asks?.balances ?? null} onKind={setKind} />
       <Field label={copy.note}>
         {(control) => (
           <TextInput
@@ -163,7 +196,7 @@ export function LeaveScreen() {
       <div className={frame.cards}>
         <Card>
           <SectionHead title={copy.askTitle} />
-          <Ask balances={asks?.balances ?? null} onAsked={setAfter} />
+          <Ask asks={asks} onAsked={setAfter} />
         </Card>
         <Card>
           <SectionHead title={copy.askedTitle} />
