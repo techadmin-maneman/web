@@ -171,7 +171,14 @@ it("does not say a withdrawal's refusal at the box for a new number", async () =
 });
 
 it("leaves Help open as a code asked for before it is sent", async () => {
-  await show(createElement(Login, { ended: false, linked: { mobile: "", signIn: null }, onSignedIn: () => undefined }));
+  await show(
+    createElement(Login, {
+      ended: false,
+      linked: { mobile: "", signIn: null },
+      onLinkTaken: () => undefined,
+      onSignedIn: () => undefined,
+    }),
+  );
   type(page.querySelector("input"), "9800000001");
   await press(page.querySelector<HTMLElement>("button[type=submit]"));
   await answer("auth/otp", sent(CLIENT_CODE));
