@@ -479,6 +479,22 @@ describe("a page opened again with a click its visitor came by", () => {
     expect(clicks()).toEqual(["Cj0_one", "IwAR_one", "Cj0_two", "Cj0_one"]);
   });
 
+  it("leaves the latest ad the last touch where the first touch is past its 13 months", async () => {
+    const day = 86_400_000;
+    await land("/");
+    vi.setSystemTime(Date.now() + 200 * day);
+    await land(GOOGLE);
+    vi.setSystemTime(Date.now() + 100 * day);
+    await land(META);
+    vi.setSystemTime(Date.now() + 100 * day);
+    await land(GOOGLE);
+    expect(readAttribution()).toMatchObject({ utm_source: "meta" });
+    expect(localStorage.getItem("mm_first_touch")).toContain("Cj0_one");
+
+    await land("/guides");
+    expect(readAttribution()).toMatchObject({ utm_source: "meta" });
+  });
+
   it("is a first landing again where the browser's storage was cleared", async () => {
     await land(GOOGLE);
     localStorage.clear();

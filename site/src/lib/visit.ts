@@ -193,7 +193,8 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
       ? before.find(({ click, unheard }) => unheard === true && click === clickOf(touch))?.at
       : undefined;
   if (keptFirst === null) keep(FIRST, JSON.stringify(landed));
-  if (keptFirst === null || campaign) {
+  // The first touch lapses before the last: the ad last landed from stays, whatever page is opened then.
+  if (campaign || (keptFirst === null && keptLast === null)) {
     keep(LAST, JSON.stringify(keptLast === null ? landed : { ...landed, before: replaced(keptLast) }));
     keep(LAST_UNHEARD, landed.at);
   }
