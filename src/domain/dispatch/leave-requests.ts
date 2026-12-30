@@ -49,7 +49,7 @@ const SAME_ASK_MS = 10 * 60_000;
 /**
  * An ask for leave from today on, as far ahead as leave may be recorded; "bad_dates" for any other. One with the days,
  * kind and note of an ask still with ops, or made just before and approved, is that one: the write itself adds no second
- * row, so two presses at once, or one again after a lost answer, ask once. One like an ask they declined is a new one.
+ * row, so two presses at once, or one again after a lost answer, ask once. One like an ask they declined, or whose leave they took off, is new.
  */
 export async function requestLeave(
   db: D1Database,
@@ -71,7 +71,8 @@ export async function requestLeave(
        WHERE NOT EXISTS (
          SELECT 1 FROM leave_requests
          WHERE technician_id = ?2 AND from_date = ?3 AND to_date = ?4 AND note IS ?5 AND leave_type IS ?7
-           AND (decision IS NULL OR (decision = 'approved' AND requested_at >= ?8)))`,
+           AND (decision IS NULL OR (decision = 'approved' AND requested_at >= ?8 AND NOT EXISTS (
+             SELECT 1 FROM technician_leave l WHERE l.id = leave_requests.leave_id AND l.cancelled_at IS NOT NULL))))`,
     )
     .bind(
       crypto.randomUUID(),

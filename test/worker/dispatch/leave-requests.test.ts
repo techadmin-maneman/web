@@ -134,6 +134,19 @@ describe("the same ask again", () => {
     expect(await leaveTasks()).toHaveLength(1);
   });
 
+  it("is a new one, on Tasks, once ops took off the leave they approved", async () => {
+    await ask(LEAVE);
+    expect((await decide("approved")).status).toBe(204);
+    await ask(LEAVE);
+    expect(await asks()).toBe(1);
+    await env.DB.prepare("UPDATE technician_leave SET cancelled_at = ?2, cancelled_by = 'ops' WHERE technician_id = ?1")
+      .bind(IMRAN, NOW.toISOString())
+      .run();
+    await ask(LEAVE);
+    expect(await asks()).toBe(2);
+    expect(await leaveTasks()).toHaveLength(1);
+  });
+
   it("is the one approved for ten minutes, and a new one after", async () => {
     await ask(LEAVE);
     expect((await decide("approved")).status).toBe(204);
