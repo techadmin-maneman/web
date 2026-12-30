@@ -10551,6 +10551,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-fit-code-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M870",
+   "class": "tests",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a seeded random run: it picks only steps a person could take then, holds what is seen against the design's table after every step, and counts that it reached each state its rules are about; a claim that each rule was taken out lists every rule, typing on included",
+   "source": "#1248 R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-fit-code-random.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -91,11 +91,21 @@ const start = (code: string | null) => {
   root = createRoot(page);
   read();
 };
-const stop = () => {
+/** What the browser says of a sheet's own history entry comes after the press that closed it, as between two presses. */
+const landed = () =>
+  act(async () => {
+    await new Promise((done) => {
+      setTimeout(done, 2);
+    });
+  });
+
+/** A sheet still open leaves its history entry behind it, whose going would shut the next one's. */
+const stop = async () => {
   act(() => {
     root.unmount();
   });
   page.remove();
+  await landed();
 };
 
 const sheet = () => document.querySelector<HTMLDialogElement>("dialog[open]");
@@ -129,28 +139,24 @@ const answer = async (how: "said" | "lost" | "never") => {
   if (call === undefined) return;
   const given = (how === "never" ? LOST : call.act()) as { ok: boolean; status: number };
   // Its own answer is drawn at once.
-  if (how === "said" && (given.ok || given.status === 404)) server.drawn.code = call.leaves ?? null;
+  if (how === "said" && (given.ok || given.status === 404)) {
+    server.drawn.code = call.leaves ?? null;
+    // A code taken comes with its price.
+    if (typeof call.leaves === "string") server.drawn.priced = true;
+  }
   await act(async () => {
     call.answer(how === "said" ? given : LOST);
     await Promise.resolve();
   });
 };
 
+afterEach(stop);
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
 });
-afterEach(stop);
 
 const errors = booking.pay.code.errors;
-
-/** What the browser says of a sheet's own history entry comes after the press that closed it, as between two presses. */
-const landed = () =>
-  act(async () => {
-    await new Promise((done) => {
-      setTimeout(done, 2);
-    });
-  });
 
 it("puts a code on from the sheet and takes it off again, the keyboard going to the row's other button", async () => {
   start(null);
@@ -258,6 +264,19 @@ it("leaves the sheet and the typing be when a Home with another code is drawn, t
   expect(document.activeElement).toBe(cross());
 });
 
+it("ends the words at the first letter typed after them, and leaves what is typed be as the lost code turns up", async () => {
+  start(null);
+  press(add());
+  type("tenoff");
+  apply();
+  await answer("lost");
+  expect(alerts()).toBe(errors.offline);
+  type("other");
+  expect(alerts()).toBe("");
+  read();
+  expect([sheet()?.querySelector("input")?.value, cross() !== null]).toEqual(["other", true]);
+});
+
 it("says again that a code did not come off, once a Home from before it was on has gone", async () => {
   start(null);
   hold("TENOFF");
@@ -278,12 +297,15 @@ const randomOf = (seed: number) => () => {
 };
 const paise = (words = "") => Number(words.replace(/[^\d]/g, "")) * 100 * (words.startsWith("−") ? -1 : 1);
 
-/** What a person sees of the last press: the words said, whether the sheet is open, and what is typed there. */
-const seen = () => ({ words: alerts(), open: sheet() !== null, typed: sheet()?.querySelector("input")?.value });
+/** What a person sees: the words said, whether the sheet is open and what is typed there, and the code on the row. */
+const seen = () => ({
+  words: alerts(),
+  open: sheet() !== null,
+  typed: sheet()?.querySelector("input")?.value,
+  on: cross() !== null,
+});
 
-/** What holds after every step that drew a Home or an answer, whatever came before it. */
-function holds(at: string) {
-  expect(server.out.length, `${at}: one call at a time`).toBeLessThanOrEqual(1);
+function addsUp(at: string) {
   const cells = [...page.querySelectorAll('[role="cell"]')].map((cell) => paise(cell.textContent));
   const total = cells.pop() ?? 0;
   expect(
@@ -292,25 +314,90 @@ function holds(at: string) {
   ).toBe(total);
 }
 
+const TYPED = "tenoff";
+
+/** The panel as it should stand: the sheet and what is typed there, and why the last press came to nothing. */
+class Standing {
+  open = false;
+  typed = "";
+  refused: { words: string | undefined; leaves: string | null | undefined } | null = null;
+
+  /** A press or a letter that did something ends the words of the one before. */
+  press(name: string) {
+    this.refused = null;
+    if (name === "add") Object.assign(this, { open: true, typed: "" });
+    if (name === "type") this.typed = "other";
+    if (name === "apply") this.typed = TYPED;
+    if (name === "cancel") this.open = false;
+  }
+
+  /** The call that would leave `leaves` on the approval, answered. */
+  answered(leaves: string | null | undefined, wentThrough: boolean, said: boolean) {
+    if (wentThrough) {
+      this.open = false;
+      return;
+    }
+    const why = said ? errors.already_discounted : errors.offline;
+    this.refused = { words: leaves === undefined ? live.fitApproval.failed : why, leaves };
+  }
+
+  /** Over the approval drawn: with no price all of it goes, and the sheet closes once its own code is on. */
+  expected() {
+    const { code, priced } = server.drawn;
+    if (!priced) this.refused = null;
+    const isThere = this.refused !== null && this.refused.leaves === code;
+    if (server.out.length === 0 && (!priced || isThere)) this.open = false;
+    return {
+      words: isThere ? "" : (this.refused?.words ?? ""),
+      open: this.open,
+      typed: this.open ? this.typed : undefined,
+      on: priced && code !== null,
+    };
+  }
+}
+
+const PRESSES: Readonly<Record<string, () => void>> = {
+  add: () => {
+    press(add());
+  },
+  type: () => {
+    type("other");
+  },
+  apply: () => {
+    type(TYPED);
+    apply();
+  },
+  cancel: () => {
+    press(inSheet("Cancel"));
+  },
+  remove: () => {
+    press(cross());
+  },
+  pay: () => {
+    press(pay());
+  },
+};
+
+/** What a person could press now: the sheet covers what is under it, and with a call out a press does nothing. */
+function pressable(): string[] {
+  const isOut = server.out.length > 0;
+  if (sheet() !== null) return isOut ? ["apply"] : ["type", "apply", "cancel"];
+  return [
+    // Oftener than the rest, as the sheet is where most can go wrong.
+    ...(add() !== null && !isOut ? ["add", "add", "add", "add"] : []),
+    ...(cross() === null ? [] : ["remove"]),
+    ...(pay() === undefined ? [] : ["pay"]),
+  ];
+}
+
 it("holds in any order of presses, reads and answers", async () => {
+  /** How often words stood in an open sheet, and over the pay button, as a step was taken: the run reaches both. */
+  const reached = { inSheet: 0, overPay: 0 };
   for (let seed = 1; seed <= 60; seed += 1) {
-    const random = randomOf(seed);
+    const random = randomOf(seed * 7_919);
     const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)] as T;
     start(pick([null, "OLD"]));
-    const steps: Readonly<Record<string, () => unknown>> = {
-      add: () => {
-        press(add());
-      },
-      apply: () => {
-        type("tenoff");
-        apply();
-      },
-      cancel: () => {
-        press(inSheet("Cancel"));
-      },
-      remove: () => {
-        press(cross());
-      },
+    const reads: Readonly<Record<string, () => void>> = {
       read: () => {
         read();
       },
@@ -323,51 +410,39 @@ it("holds in any order of presses, reads and answers", async () => {
       elsewhere: () => {
         hold(pick([null, "OTHER"]));
       },
-      pay: () => {
-        press(pay());
-      },
-      said: () => answer("said"),
-      lost: () => answer("lost"),
-      never: () => answer("never"),
     };
+    const should = new Standing();
     const done: string[] = [];
-    /** Why the last press that came to nothing did, and the code it would have left: undefined for a payment. */
-    let refused: { words: string; leaves: string | null | undefined } | null = null;
     for (let step = 0; step < 25; step += 1) {
-      const name = pick(Object.keys(steps));
-      done.push(name);
-      const at = `seed ${String(seed)}, ${done.join(" ")}`;
+      const [call] = server.out;
       const before = seen();
-      const call = server.out[0];
-      await steps[name]?.();
+      if (before.words !== "") reached[before.open ? "inSheet" : "overPay"] += 1;
+      const presses = pressable();
+      const answers = call === undefined ? [] : ["said", "lost", "never"];
+      const name = pick([...presses, ...presses, ...answers, ...answers, ...Object.keys(reads)]);
+      done.push(name);
+      if (name in PRESSES) {
+        PRESSES[name]?.();
+        if (call === undefined) should.press(name);
+      } else if (name in reads) {
+        reads[name]?.();
+      } else {
+        const wasOn = server.code;
+        await answer(name as "said" | "lost" | "never");
+        const isRefused = call?.leaves === undefined || (call.leaves !== null && wasOn !== null);
+        should.answered(call?.leaves, name === "said" && !isRefused, name === "said");
+      }
       if (before.open && sheet() === null) await landed();
-      holds(at);
-      const after = seen();
-      const { code, priced } = server.drawn;
-      if (["add", "apply", "cancel", "remove", "pay"].includes(name)) {
-        // A press that did something ends the words; one that did nothing leaves them.
-        if (after.words === "") refused = null;
-        else expect(after.words, `${at}: a press says nothing new`).toBe(before.words);
-        continue;
-      }
-      if (["said", "lost", "never"].includes(name) && call !== undefined) {
-        const asked = call.leaves === undefined ? "a payment" : call.leaves;
-        const isThere = asked !== "a payment" && code === asked;
-        if (!isThere && priced) expect(after.words, `${at}: says why`).not.toBe("");
-        refused = after.words === "" ? null : { words: after.words, leaves: call.leaves };
-        if (name !== "said" && isThere && priced) refused = { words: errors.offline ?? "", leaves: call.leaves };
-      }
-      if (!priced) refused = null;
-      const isUnsaid = refused === null || (refused.leaves !== undefined && refused.leaves === code);
-      expect(after.words, `${at}: the words of the last press`).toBe(isUnsaid ? "" : refused?.words);
-      if (before.open && call === undefined) {
-        const isOver = !priced || (before.words !== "" && isUnsaid);
-        expect(after, `${at}: the sheet`).toMatchObject(isOver ? { open: false } : before);
-      }
+      const at = `seed ${String(seed)}, ${done.join(" ")}`;
+      expect(server.out.length, `${at}: one call at a time`).toBeLessThanOrEqual(1);
+      expect(seen(), at).toEqual(should.expected());
+      addsUp(at);
     }
     while (server.out.length > 0) await answer(pick(["said", "lost"]));
     read();
     expect(cross() !== null, `seed ${String(seed)}, ${done.join(" ")}: as the API holds it`).toBe(server.code !== null);
-    if (seed < 60) stop();
+    if (seed === 60) continue;
+    await stop();
   }
-});
+  expect(Math.min(reached.inSheet, reached.overPay)).toBeGreaterThan(30);
+}, 20_000);
