@@ -10312,6 +10312,61 @@
    "merged": [
     "M852"
    ]
+  },
+  {
+   "id": "M854",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "two nested shapes held against each other: a key only one of them has is found at every depth and from both sides, and one that is there but empty is no difference",
+   "source": "#1243 R1 security",
+   "added": "2026-12-30",
+   "ref": "test/worker/calls/agents-with-tools.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M855",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "words for an answer that found nothing: they say what cannot be seen, never that it is not there",
+   "source": "#1243 R1 ui",
+   "added": "2026-12-30",
+   "ref": "test/node/policy/call-agents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M856",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "one answer that two different asks can reach: its words are read once for each ask, and are true and of use to both",
+   "source": "#1243 R1 ui",
+   "added": "2026-12-30",
+   "ref": "test/node/policy/call-agents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M857",
+   "class": "async",
+   "triggers": [
+    "async",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "an answer given before the work is done speaks of a message only where something is kept that will send it: tried with an input that cannot be read, held past the wait",
+   "source": "#1243 R1 logic",
+   "added": "2026-12-30",
+   "ref": "test/worker/calls/books-and-moves.test.ts",
+   "automate": "test"
   }
  ]
 }
