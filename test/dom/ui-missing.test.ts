@@ -125,6 +125,18 @@ describe("a form with a box still empty", () => {
     await vi.waitFor(() => {
       expect(seen).toEqual([...both, ...both]);
     });
+
+    // A field's line is opened by what it is in.
+    seen.length = 0;
+    page.innerHTML =
+      '<input aria-invalid="true" aria-describedby="wrong"><div data-told><div><p id="wrong">Write it</p></div></div>';
+    const room = page.querySelector("[data-told]");
+    if (room !== null) Reflect.set(room, "getAnimations", () => [{ finished: Promise.resolve() }]);
+    goToMarked(page);
+    const field = [page.querySelector("input"), page.querySelector("p")];
+    await vi.waitFor(() => {
+      expect(seen).toEqual([...field, ...field]);
+    });
   });
 
   it("clears a box as it is filled, and the next press goes to the one left", () => {

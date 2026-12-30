@@ -43,7 +43,8 @@ function showWithLine(box: Element): void {
     for (const each of [box, ...lines]) each.scrollIntoView({ block: "nearest" });
   };
   show();
-  const opening = lines.flatMap((line) => ("getAnimations" in line ? line.getAnimations({ subtree: true }) : []));
+  const rooms = lines.map((line) => line.closest("[data-told]") ?? line); // a field's line is opened by its room
+  const opening = rooms.flatMap((room) => ("getAnimations" in room ? room.getAnimations({ subtree: true }) : []));
   if (opening.length === 0) return;
   void Promise.allSettled(opening.map(({ finished }) => finished)).then(() => {
     if (box.matches(MARKED) && box.contains(document.activeElement)) show();

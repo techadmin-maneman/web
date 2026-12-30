@@ -96,7 +96,7 @@ function person(next: () => number) {
   const mark = (box: Box) => {
     box.group.toggleAttribute("data-missing", box.empty);
     if (!box.empty) {
-      box.line?.drawn.remove();
+      (box.line?.drawn.closest("[data-told]") ?? box.line?.drawn)?.remove();
       box.line = null;
       box.group.removeAttribute("aria-describedby");
       return;
@@ -112,14 +112,20 @@ function person(next: () => number) {
         opened.resolve(null);
       },
     };
-    Reflect.set(drawn, "getAnimations", () => (line.open ? [] : [{ finished: opened.promise }]));
+    // A field's line is opened by its room, as ./field-frame.tsx draws it; any other by itself.
+    const room = box.place === "beneath it" ? document.createElement("div") : drawn;
+    if (room !== drawn) {
+      room.dataset.told = "";
+      room.append(drawn);
+    }
+    Reflect.set(room, "getAnimations", () => (line.open ? [] : [{ finished: opened.promise }]));
     drawn.id = `${box.group.id}-line`;
     if (box.place === "in it") {
       drawn.setAttribute("role", "alert");
       box.group.append(drawn);
     } else {
       box.group.setAttribute("aria-describedby", drawn.id);
-      box.group[box.place === "above it" ? "before" : "after"](drawn);
+      box.group[box.place === "above it" ? "before" : "after"](room);
     }
     box.line = line;
     opening.push(line);

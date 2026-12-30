@@ -165,4 +165,15 @@ test.describe("a category still missing, with motion", () => {
       ratio: 0.9,
     });
   });
+
+  test("shows a box's own line on a short screen, once it has opened", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 300 });
+    await logIn(page, fittedClient().mobile);
+    await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+    await page.goto("/visits/issues/new");
+    await page.getByRole("radio", { name: appCopy.ISSUE_CATEGORIES.shedding }).click();
+    await page.getByRole("button", { name: copy.raise.send }).click();
+    await expect(page.getByRole("textbox", { name: copy.raise.what })).toBeFocused();
+    await expect(page.getByText(appCopy.missing.raise.words)).toBeInViewport({ ratio: 0.9 });
+  });
 });
