@@ -170,3 +170,14 @@ The audit of 24 September found Home going quiet while a visit was still open, t
 - **Thumbnails** load as they near the screen and say their size. They are still the whole photograph: no smaller copy exists yet (`docs/open-points.md`, item 66).
 - **Focus.** The screens' own rings gave way to the one in `styles/global.css`; an ink block sets `--focus-colour`. Kept: a field's inset edge on focus, the compare's picker (its select is unseen) and the payments list's inset ring at the page's top edge.
 - **Tests.** `test/worker/app/client-visits.test.ts`, `client-profile.test.ts` and `referrals.test.ts` cover the API's side; `test/node/front-ends/app-referral-card.test.ts` holds the card and the house card to board A1, and `app-documents.test.ts` the documents' lines; `e2e/app/` the screens.
+
+## Update of 30 December 2026: which Home is drawn
+
+A late answer, or the copy the phone kept, could put back a Home from before the client's last press, or from before they logged out. No older copy is left on the phone to be told apart from a newer one.
+
+- **Home is forgotten as it changes.** The app empties the kept Home at logout, when the session has ended, and once the API has taken a write that changes it (`changesHome` in `apps/app/src/api.ts`), and from then on draws no read of Home asked for earlier. Turning measurement off empties it at the press, and holds the next read until the API has answered. A payment counts once it is confirmed, not when its order is made.
+- **An answer on its way is not kept after that.** The service worker opens the cache before it asks for Home. What is put into a cache deleted since goes with it.
+- **Reads are counted, never timed.** A phone's clock can be put right between two of them. Each read of Home goes by itself, so none waits on one that has stalled.
+- **Logging out marks the phone first.** The mark goes before the request, so an app closed before the answer opens on the login; it comes off if the API refuses. With no answer it stays until a Home asked for since then comes fresh.
+- **The cost.** A client who presses, loses the signal before Home is read again and opens the app once more sees that Home could not be loaded, not the Home from before the press.
+- **Tests.** `test/dom/app-home-drawn.test.ts` tries the orders of answers, presses and openings; `e2e/app/home-kept.e2e.ts` runs two of them with the real service worker.
