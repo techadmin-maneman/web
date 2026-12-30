@@ -10579,6 +10579,76 @@
    "added": "2026-12-30",
    "ref": "test/node/front-ends/web-kit-api.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M872",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "which of two answers on a phone is newer is told by a count that goes with each read, never by the phone's clock: tried with the clock fast and slow, put right while the app is open and while it is closed",
+   "source": "#1246 R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M873",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an answer whose headers come and whose body stalls holds back nothing after it: no queue of saves waits on it, no later read is given it by sharing its call, and what is kept is read whole first; the fake reads a body as the browser does",
+   "source": "#1246 R2",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M874",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "what is saved after a person's data was emptied at sign out: an answer still on its way, or a save still waiting its turn, puts none of it back, so the store is opened before the asking; the fake store loses what is put in one deleted since it was opened",
+   "source": "#1246 R3",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M875",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a mark set at a press whose answer may be lost (signed out here): only an answer asked for after the mark takes it back, never one from before it, and a second press begins the doubt anew",
+   "source": "78c design read",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M876",
+   "class": "async",
+   "triggers": [
+    "async",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a write answered before what it is for has happened (an order made, not yet paid): what it changes is let go once that is confirmed, not at the write's answer, and Checkout closed unpaid leaves it as it was",
+   "source": "78c design read",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-changes.test.ts",
+   "automate": "test"
   }
  ]
 }
