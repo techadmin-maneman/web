@@ -31,8 +31,8 @@ import { Shell } from "../frame/Shell.tsx";
 import { nextVisitWords, replacementLine } from "./next-visit-words.ts";
 import {
   Actions,
+  Away,
   changingOf,
-  daysAway,
   Fact,
   hasBegun,
   notingOf,
@@ -56,8 +56,7 @@ import { HomeRows } from "./HomeRows.tsx";
 import { QuestionsRow } from "./QuestionsRow.tsx";
 import { ServiceOwnPatch } from "./ServiceOwnPatch.tsx";
 import { isLive, leadsWithOwnPatch, LiveCard } from "./LiveCard.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
 
 import { firstNameOf } from "@rules/lib/names.ts";
@@ -120,6 +119,7 @@ function HomeBody({ me, offline, ownPatch }: { me: Me; offline: boolean; ownPatc
         changing={changingOf(visit, VISIT_TYPES.consultation)}
         noting={notingOf(visit)}
         begun={hasBegun(visit)}
+        booked={visit.stage === "booked"}
         technician={visit.technician}
         technicianPending={visit.technician_pending}
         proposal={visit.proposed_move === null ? null : { visitId: visit.id, move: visit.proposed_move }}
@@ -186,6 +186,8 @@ function Consultation(props: {
   /** Null for a consultation from the site: a note goes to ops on WhatsApp. */
   noting: NotingVisit | null;
   begun?: boolean;
+  /** On record, rather than only asked for or on its way there. */
+  booked?: boolean;
   /** Asked for on the site, and not yet booked. */
   requested?: boolean;
   /** The consultation and the first fit in one visit: its code, and whether it leaves nothing to pay. */
@@ -215,9 +217,7 @@ function Consultation(props: {
           <p className={typeLook("page", styles.date)}>
             {keptWhole(`${weekdayName(props.date)} ${dayMonth(props.date)}`)}
           </p>
-          {!begun && (
-            <p className={typeLook("secondary", classes(strong, styles.away))}>{home.away(daysAway(props.date))}</p>
-          )}
+          {!begun && <Away date={props.date} confirmed={props.booked === true && proposal === null} />}
           <ul className={typeLook("secondary", styles.facts)}>
             <Fact icon={GLYPHS.clock}>
               {props.when}
