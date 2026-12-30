@@ -10,6 +10,7 @@ import {
   type VisitType,
   type BlackoutAdd,
   type BlackoutRemove,
+  type BlackoutsTaken,
   type SlotTimesChange,
 } from "../api.ts";
 
@@ -24,15 +25,17 @@ export const settingsApi = {
   /** Every day from today on that no visit is offered, with what is still booked on each. */
   blackouts: () => client.get("/api/blackouts"),
   slotTimes: () => client.get("/api/slot-times"),
+  /** With `before`, a change just withdrawn is set again as it was. */
   setSlotTimes: (change: SlotTimesChange) => client.post("/api/slot-times", { body: change }),
-  withdrawSlotTimes: (from: string) =>
-    client.delete("/api/slot-times/{applies_from}", { path: { applies_from: from } }),
+  withdrawSlotTimes: (from: string) => client.post("/api/slot-times/withdraw", { body: { applies_from: from } }),
   /** The visits still booked on the days from the first to the last, which closing them strands. */
   blackoutsBooked: (period: BlackoutRemove) => client.get("/api/blackouts/booked", { query: period }),
   /** Every day from the first to the last, both included. A day already blacked out takes this reason. */
   addBlackouts: (period: BlackoutAdd) => client.post("/api/blackouts", { body: period }),
   /** The days from the first to the last are offered again. */
   removeBlackouts: (period: BlackoutRemove) => client.post("/api/blackouts/remove", { body: period }),
+  /** The days a removal answered it took, closed again as they were. */
+  restoreBlackouts: (undo: BlackoutsTaken) => client.post("/api/blackouts/restore", { body: { undo } }),
   jobSheet: () => client.get("/api/job-sheet"),
   /** A kind of visit's whole checklist, in its order. An item left out is retired, not forgotten. */
   setChecklist: (type: VisitType, items: readonly JobSheetItemSent[]) =>

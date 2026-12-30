@@ -32062,7 +32062,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description slot_times_too_soon: the day is before the earliest a change may apply from, which GET says */
+                /** @description slot_times_too_soon: the day is before the earliest a change may apply from, which GET says; not_changeable: a change withdrawn can no longer go back */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -32071,7 +32071,133 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "slot_times_too_soon";
+                                code: "not_changeable" | "slot_times_too_soon";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/slot-times/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The last change of the times withdrawn as the DELETE does, answering what it took */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        applies_from: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Withdrawn, and the change as it was, which its Undo sends back as it is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            undo: {
+                                /** Format: date */
+                                applies_from: string;
+                                /** @description When each of the day's eight half-slots starts, in order. */
+                                unit_starts: string[];
+                                /** @description When the day, and the evening with it, ends. */
+                                day_end: string;
+                                /** Format: date */
+                                before: string | null;
+                            };
+                        };
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no change from that day */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description slot_times_in_use: a later change follows it, or a visit is booked or held on its day or later */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "slot_times_in_use";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -32504,13 +32630,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The days as they now stand */
+                /** @description The days as they now stand, and what was taken, which its Undo sends back as it is */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Blackouts"];
+                        "application/json": components["schemas"]["BlackoutsReopened"];
                     };
                 };
                 /** @description invalid_request: fields names from when it is before today, to when it is before from, and city when it is not one of ours */
@@ -32559,6 +32685,120 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/blackouts/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close again the days a removal took away, those still to come and not closed since */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        undo: components["schemas"]["BlackoutsTaken"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The days as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Blackouts"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: the city has gone */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: the days have passed, or none stands as it was */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -53930,6 +54170,11 @@ export interface components {
             unit_starts: string[];
             /** @description When the day, and the evening with it, ends. */
             day_end: string;
+            /**
+             * Format: date
+             * @description Sent by the Undo of a withdrawal alone: the day of the change before it, null for the times in code.
+             */
+            before?: string | null;
         };
         Blackouts: {
             blackouts: components["schemas"]["Blackout"][];
@@ -53972,6 +54217,31 @@ export interface components {
             /** @description One of the cities the list names. */
             city?: string;
             reason: string;
+        };
+        BlackoutsReopened: {
+            blackouts: components["schemas"]["Blackout"][];
+            /**
+             * Format: date
+             * @description India's date, the first a day may be blacked out from.
+             */
+            today: string;
+            /** @description The most days one addition may cover. */
+            max_days: number;
+            /** @description The cities a day may be closed in alone. */
+            cities: string[];
+            undo?: components["schemas"]["BlackoutsTaken"];
+        };
+        /** @description The days a removal took away, each with its reason. */
+        BlackoutsTaken: {
+            /** Format: date */
+            from: string;
+            /** @description One of the cities the list names. */
+            city: string | null;
+            days: {
+                /** Format: date */
+                date: string;
+                reason: string;
+            }[];
         };
         BlackoutRemove: {
             /**

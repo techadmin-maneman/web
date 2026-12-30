@@ -46,3 +46,5 @@ A change set for the wrong day could not be taken back, so the day before a corr
 The last change may now be withdrawn, from the console's Window times, while no visit is booked or held from its day:
 nobody was offered its times. Migration 0185 narrows the trigger that kept every change to that rule; every other
 change stays for good, and the audit log keeps who withdrew one (`slot_times.withdraw`).
+Undo sets it again from the same day, which may be nearer than a new change's, as nothing has been booked from it since
+([ADR 0478](0478-what-is-taken-off-is-put-back.md), item 8).

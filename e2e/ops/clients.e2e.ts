@@ -269,26 +269,60 @@ test("keeps a long name clear of the search on a phone, its words whole wherever
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, name }) });
   const title = page.getByRole("heading", { level: 1 });
   await expect(title).toHaveText(name);
-  /** How many lines its first word is drawn on, and how far right any of the name's reach. */
-  const drawn = () =>
-    title.evaluate((heading) => {
+  /** How many lines its first word is drawn on, and whether any of the name's stands under the search or past the side. */
+  const drawn = async () => {
+    const search = await page.getByRole("button", { name: opsCopy.shell.search, exact: true }).boundingBox();
+    if (search === null) throw new Error("the search is not drawn");
+    return title.evaluate((heading, { x, y, width, height }) => {
       const range = document.createRange();
       range.selectNodeContents(heading);
-      const right = Math.max(...[...range.getClientRects()].map((box) => box.right));
+      const clear = [...range.getClientRects()].every(
+        (line) =>
+          line.right <= innerWidth &&
+          (line.right <= x || line.left >= x + width || line.top >= y + height || line.bottom <= y),
+      );
       const words = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode();
-      if (words === null) return { lines: 0, right };
+      if (words === null) return { lines: 0, clear };
       range.setStart(words, 0);
       range.setEnd(words, (words.textContent ?? "").indexOf(" "));
-      return { lines: range.getClientRects().length, right };
-    });
-  const search = async () =>
-    (await page.getByRole("button", { name: opsCopy.shell.search, exact: true }).boundingBox())?.x ?? 0;
-  expect((await drawn()).lines).toBe(1);
-  expect((await drawn()).right).toBeLessThan(await search());
-  // On the smallest it is longer than the line, so it breaks rather than run on.
-  await page.setViewportSize({ width: 360, height: 664 });
-  expect((await drawn()).right).toBeLessThan(await search());
+      return { lines: range.getClientRects().length, clear };
+    }, search);
+  };
+  // Where its longest word has no room beside the search, the name takes the row beneath it, so the word stays whole.
+  for (const text of [100, 130])
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${String(size)}%`;
+      }, text);
+      expect(await drawn(), `${String(width)} px, text at ${String(text)}%`).toEqual({ lines: 1, clear: true });
+    }
 });
+
+/** Long names whose longest word fits beside the search at the smallest a title is set, on the narrowest phone it does. */
+const FITS = [
+  { name: "Venkatanarasimha Raghunathan Iyer", width: 375 },
+  { name: "Raghunandan Venkataraghavan", width: 360 },
+];
+
+for (const { name, width } of FITS)
+  test(`keeps ${name} beside the search at ${String(width)} px, its words whole`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 664 });
+    await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, name }) });
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText(name);
+    await page.evaluate(() => document.fonts.ready);
+    const search = await page.getByRole("button", { name: opsCopy.shell.search, exact: true }).boundingBox();
+    const lines = await title.locator("> span").evaluate((words) => {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      return [...range.getClientRects()].map(({ top, right }) => ({ top, right }));
+    });
+    if (search === null) throw new Error("the search is not drawn");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.top).toBeLessThan(search.y + search.height / 2);
+    expect(Math.max(...lines.map(({ right }) => right))).toBeLessThanOrEqual(search.x);
+  });
 
 test("says on How they found us who invited the client, a way to their page, and the invite’s code", async ({
   page,

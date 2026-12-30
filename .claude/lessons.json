@@ -10315,6 +10315,92 @@
   },
   {
    "id": "M854",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a page whose own read answers before whoami does, for someone who may only look: no button, view or row's act is drawn and then taken away (useOnceSettled)",
+   "source": "#1241 round 1 (logic)",
+   "added": "2026-12-30",
+   "ref": "test/dom/ops-waiting-viewer.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M852",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a part of the frame's bar that comes with a read holds its room until then, and what stands beside it does not move; a list that scrolls on the ink has a thin scroll bar in the menu's colour",
+   "source": "#1241 round 1 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/console.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M855",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a frame built from an approved drawing: every rule of it measured beside the built one, and each value that differs mended or named with its reason, before the review",
+   "source": "#1241 round 1 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/console.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M856",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "words set in the middle beside an icon: on two lines the icon stays by the first of them, and a button that wraps beneath starts where the words do",
+   "source": "#1241 round 1 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/sos-banner.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M857",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a phone head's kept room, title size or gaps changed: every page's button and title measured beside main's console at each phone width, and none takes more lines than it did",
+   "source": "#1241 before round 2",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/heads.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M858",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a rule that moves a title where it does not fit goes by the word's real width in its font, and the measurement beside main's says where the title stands, not only its lines and size",
+   "source": "#1241 round 2 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/clients.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M859",
    "class": "vendor",
    "triggers": [
     "vendor"
@@ -10327,7 +10413,7 @@
    "automate": "test"
   },
   {
-   "id": "M855",
+   "id": "M860",
    "class": "copy",
    "triggers": [
     "copy",
@@ -10341,7 +10427,7 @@
    "automate": "test"
   },
   {
-   "id": "M856",
+   "id": "M861",
    "class": "copy",
    "triggers": [
     "copy",
@@ -10355,7 +10441,7 @@
    "automate": "test"
   },
   {
-   "id": "M857",
+   "id": "M862",
    "class": "async",
    "triggers": [
     "async",

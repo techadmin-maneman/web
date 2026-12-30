@@ -14,6 +14,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { NoValue } from "@maneman/ui/NoValue";
 import { tools as copy } from "../content/tools.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { WaitingFilters } from "../lib/PanelWaits.tsx";
 import { statusWords, ToolStatus } from "./ToolStatus.tsx";
 import type { Tool } from "./tools-api.ts";
 import styles from "./tools.module.css";
@@ -206,6 +207,9 @@ function DeskTable({ id, view, costs, opened, onOpen }: Drawn & { readonly id: s
     </TableScroll>
   );
 }
+
+/** What narrows the tools before they come. */
+export const ToolFilters = () => <WaitingFilters columns={NARROWS} label={copy.find} searches />;
 
 /** `id`: the heading of the panel it stands in, which names its region. */
 export function ToolTable(props: {

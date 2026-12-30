@@ -8,7 +8,9 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { StatTile, StatTiles, type StatTone } from "@maneman/ui/StatTile";
+import type { Loaded } from "@maneman/ui/useLoad";
 import type { ReactElement, ReactNode } from "react";
+import type { Tasks } from "../api.ts";
 import { today as copy } from "../content/today.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
@@ -41,12 +43,23 @@ export const pendingFigure = (label: string, page: Page, noted = false): Figure 
   ...(noted ? { note: "" } : {}),
 });
 
+/** A figure the task board counts: its room held while the board is read, none where it did not come. */
+export function boardFigure(
+  board: Loaded<Tasks>,
+  count: (tasks: Tasks) => number,
+  figure: Omit<Figure, "value">,
+): Shown {
+  if (board.state === "failed") return null;
+  return { ...figure, value: board.state === "loaded" ? count(board.value) : null };
+}
+
 const toneOf = (figure: Figure): StatTone =>
   typeof figure.value === "number" && figure.value > 0 ? (figure.tone ?? "plain") : "plain";
 
 function Figures({ figures }: { figures: readonly Shown[] }) {
   const mayCall = useMayCall();
   const shown = figures.filter((figure): figure is Figure => figure !== null && mayOpen(mayCall, figure.page));
+  if (shown.length === 0) return null;
   // Where one tile has a line beneath its figure, every tile keeps its room, so the figures stand level.
   const noted = shown.some((figure) => figure.note !== undefined);
   return (
@@ -120,6 +133,24 @@ export function AsideList(props: {
         </ListRows>
       )}
     </Panel>
+  );
+}
+
+const UNNAMED = [0, 1, 2, 3];
+/** Holds a name's line. */
+const NO_NAME = "\u00a0";
+
+/** The page before whose home it is is known: as many figures as a home has, not named yet. */
+export function HomeWaits({ needs }: { readonly needs: ReactNode }) {
+  return (
+    <>
+      <StatTiles>
+        {UNNAMED.map((tile) => (
+          <StatTile key={tile} label={NO_NAME} value={null} note="" />
+        ))}
+      </StatTiles>
+      <div className={styles.panels}>{needs}</div>
+    </>
   );
 }
 

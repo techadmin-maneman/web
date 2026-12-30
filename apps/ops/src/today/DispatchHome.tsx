@@ -3,6 +3,7 @@
 // Its sentence is how many visits today still need a technician.
 
 import type { BadgeTone } from "@maneman/ui/Badge";
+import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, minutesBetween } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
@@ -12,7 +13,7 @@ import { dispatch, tasks as taskWords } from "../content.ts";
 import { today as copy } from "../content/today.ts";
 import { useHeading } from "../frame/PageHead.tsx";
 import { dispatchPath, stockPath } from "../route.ts";
-import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
+import { AsideList, boardFigure, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { isDone, isLate, unassignedToday, useRoadState, type Block, type Road } from "./road.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
@@ -104,17 +105,16 @@ function comingUp(road: Road): AsideRow[] {
     .map(({ row }) => row);
 }
 
-export function DispatchHome({ board, needs }: { readonly board: Tasks; readonly needs: ReactNode }) {
+export function DispatchHome({ board, needs }: { readonly board: Loaded<Tasks>; readonly needs: ReactNode }) {
   const { road, pending } = useRoadState();
   const { visits, unassigned, late } = roadFigures(road, pending);
   useHeading(road === null ? undefined : copy.greeting.dispatch(unassignedToday(road).length));
-  const lowStock: Shown = {
+  const lowStock = boardFigure(board, (tasks) => tasks.low_stock_places, {
     label: copy.tiles.lowStock,
-    value: board.low_stock_places,
     tone: STATE_TONES.stock.low,
     page: "stock",
     to: stockPath("on-hand"),
-  };
+  });
   return (
     <HomeLayout
       figures={[visits, unassigned, late, lowStock]}

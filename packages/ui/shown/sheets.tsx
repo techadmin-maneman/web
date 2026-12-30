@@ -25,8 +25,8 @@ import {
 import { PickList } from "../PickList.tsx";
 import { QuestionDrawer } from "../QuestionDrawer.tsx";
 import { SearchMenu } from "../SearchMenu.tsx";
+import { Segmented } from "../Segmented.tsx";
 import { Sheet, SheetPanel } from "../Sheet.tsx";
-import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { adding } from "./facts.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
@@ -53,6 +53,8 @@ const people = [
   { key: "rohan", label: PEOPLE.rohan, detail: PEOPLE.area, onChoose: nothing },
   { key: "karan", label: PEOPLE.karan, detail: PEOPLE.otherArea, onChoose: nothing },
 ];
+
+const TWO_CITIES = FIELDS.cities.slice(0, 2).map((each) => [each, each] as const);
 
 /** A search as the console's head holds it: a box of its own width, its results no wider. */
 const searched = (
@@ -367,11 +369,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       STATES.rest,
       () => (
         <PopoverGroup label={FIELDS.city} note={SAID.gst}>
-          {FIELDS.cities.slice(0, 2).map((each, at) => (
-            <ToggleButton key={each} pressed={at === 0} onClick={nothing}>
-              {each}
-            </ToggleButton>
-          ))}
+          <Segmented pressed label={FIELDS.city} options={TWO_CITIES} value={FIELDS.cities[0]} onChange={nothing} />
         </PopoverGroup>
       ),
     ],

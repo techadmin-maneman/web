@@ -1,7 +1,7 @@
 // Every write Settings makes goes one of the ways it is meant to (docs/decisions/0212-editing-in-place.md): as the
 // `save` of a value changed on its own row, which opens on the value as it stands and sends only on Enter or Save; as
-// the `send` of an AddForm, sent only by its Add; from a DeleteAction, which asks once; from an action on the rows
-// chosen, which names them and asks once; or from a list's own buttons, each move or taking off undone by another. A
+// the `send` of an AddForm, sent only by its Add; from a DeleteAction, which asks once; from useTakeOff, which offers
+// Undo for a minute; from an action on the rows chosen, which names them and asks once; or from a list's own buttons, each move or taking off undone by another. A
 // write sent straight from a page's button would save in one press, as closing days once did.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -80,10 +80,17 @@ function sendOfChosen(node: ts.Node): boolean {
   return false;
 }
 
+/** Whether a node is the `send` of a thing taken off by useTakeOff, or its `putBack`, which only Undo sends. */
+const sendOfTakeOff = (node: ts.Node): boolean =>
+  ts.isPropertyAssignment(node) &&
+  /^(send|putBack)$/.test(node.name.getText()) &&
+  ts.isCallExpression(node.parent.parent) &&
+  node.parent.parent.expression.getText() === "take";
+
 /** Whether a call sits in a row's save, or the send of a part that waits on its own press. */
 function sentTheOneWay(node: ts.Node): boolean {
   for (let at = node.parent as ts.Node | undefined; at !== undefined; at = at.parent as ts.Node | undefined) {
-    if (sendOfChosen(at)) return true;
+    if (sendOfChosen(at) || sendOfTakeOff(at)) return true;
     if (
       ts.isJsxAttribute(at) &&
       at.name.getText() === "save" &&

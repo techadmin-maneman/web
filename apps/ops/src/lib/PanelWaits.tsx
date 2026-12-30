@@ -32,19 +32,22 @@ export function WaitingAction({
   loaded,
   label,
   icon,
+  busy,
   may = true,
 }: {
   readonly loaded: Loaded<unknown>;
   readonly label: string;
   /** Its icon, where it is not the page's one main act. */
   readonly icon?: string;
+  /** Given where the button itself has a spinner, so this one keeps the same room for it. */
+  readonly busy?: false;
   /** Whether this person will have it. */
   readonly may?: boolean;
 }) {
   if (loaded.state !== "loading" || !may) return null;
   return (
     <PageActions>
-      <Button settling variant={icon === undefined ? "primary" : "secondary"} icon={icon}>
+      <Button settling variant={icon === undefined ? "primary" : "secondary"} icon={icon} busy={busy}>
         {label}
       </Button>
     </PageActions>

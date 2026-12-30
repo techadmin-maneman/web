@@ -36,13 +36,14 @@ test("an SOS shows over every screen, with whose it is, the visit and a map, unt
   await expect(banner).toBeVisible();
   await expect(banner).toContainText(shell.sos.visit("Rohit Malhotra", "11:30 am"));
   await expect(banner).toContainText(shell.sos.call);
-  await expect(banner.getByRole("link", { name: shell.sos.map("12:11 pm") })).toHaveAttribute(
+  // Its buttons stand beside what is read out, so a press on one says nothing again.
+  await expect(page.getByRole("link", { name: shell.sos.map("12:11 pm") })).toHaveAttribute(
     "href",
     "https://www.google.com/maps?q=28.39880,77.07000",
   );
   expect(await axeViolations(page)).toEqual([]);
 
-  await banner.getByRole("button", { name: shell.sos.handled }).click();
+  await page.getByRole("button", { name: shell.sos.handled }).click();
   await expect(banner).toHaveCount(0);
 });
 
@@ -101,4 +102,51 @@ test("says when the technician said they are safe", async ({ page }) => {
   await answer(page, { "GET /api/sos": json({ open: [{ ...SOS, safe_at: "2026-09-21T06:45:00.000Z" }] }) });
   await page.goto("/settings/cities");
   await expect(page.getByRole("alert").filter({ hasText: shell.sos.safe("12:15 pm") })).toBeVisible();
+});
+
+// However many lines the words take, the icon stands by the first of them; and on a phone what goes beneath them begins
+// where they do.
+test("keeps an SOS's icon by its title, and what is beneath the words in line with them", async ({ page }) => {
+  await answer(page, {
+    "GET /api/sos": json({
+      open: [
+        {
+          ...SOS,
+          technician: { name: "Mohammad Imranuddin Qureshi" },
+          visit: { starts_at: SOS.visit?.starts_at ?? "", client_name: "Venkatanarasimha Raghunathan Iyer" },
+          position: null,
+        },
+      ],
+    }),
+  });
+  await page.goto("/settings/cities");
+  const banner = page.getByRole("alert").filter({ hasText: "Mohammad Imranuddin Qureshi" });
+  await expect(banner).toBeVisible();
+  const places = () =>
+    banner.evaluate((words) => {
+      const [title, more] = [...words.querySelectorAll("p")].map((line) => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return range.getBoundingClientRect();
+      });
+      const icon = words.querySelector("svg")?.getBoundingClientRect();
+      const button = words.parentElement?.querySelector("button")?.getBoundingClientRect();
+      if (!title || !more || !icon || !button) throw new Error("a strip has an icon, two lines and a button");
+      return {
+        gap: Math.round(title.left - icon.right),
+        lines: more.top >= title.bottom - 2 ? 2 : 1,
+        beneath: button.top >= more.bottom,
+        off: Math.round(button.left - title.left),
+      };
+    });
+  for (const width of [1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await places(), `at ${String(width)} px`).toMatchObject({ gap: 8, lines: 2 });
+  }
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await places()).toMatchObject({ gap: 8, lines: 2 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "150%";
+  });
+  expect(await places()).toMatchObject({ gap: 8, beneath: true, off: 0 });
 });

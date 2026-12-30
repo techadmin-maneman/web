@@ -128,6 +128,38 @@ async function decided(page: Page) {
 const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
+for (const width of [390, 1440])
+  test(`draws its button, its search and its panel at ${String(width)} where they stand once it is read`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await open(page, {
+      "GET /api/supply-plan": async (route) => {
+        await held;
+        return json(PLAN)(route);
+      },
+    });
+    const parts = (panel: string) => [
+      page.getByRole("button", { name: copy.draft }),
+      page.getByRole("searchbox", { name: copy.find, includeHidden: true }),
+      page.getByRole("heading", { level: 2, name: panel }),
+    ];
+    const placed = async (panel: string) => {
+      const boxes = await Promise.all(parts(panel).map((part) => part.boundingBox()));
+      return boxes.map((box, at) => (at === 2 ? [box?.x, box?.y] : box));
+    };
+    await expect(page.getByRole("button", { name: copy.draft })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("heading", { level: 2, name: copy.toApprove })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const waiting = await placed(copy.toApprove);
+    expect(waiting).not.toContain(null);
+    release();
+    await expect(page.getByRole("heading", { level: 2, name: copy.transfers })).toBeVisible();
+    expect(await placed(copy.transfers)).toEqual(waiting);
+  });
+
 test("says beside its title how many lines await approval, one approved not among them", async ({ page }) => {
   const approved = { ...ORDER, id: "pl-3", state: "approved" as const };
   await open(page, { "GET /api/supply-plan": json({ ...PLAN, lines: [LOAN, ORDER, approved] }) });

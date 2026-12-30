@@ -16,10 +16,11 @@
 import { quantity } from "@maneman/web-kit/figures";
 import { useId, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
+import { Initials } from "./Initials.tsx";
 import { Popover } from "./Popover.tsx";
 import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./side-nav.module.css";
 
 /** Words in the navigation's head that fold away with the names: the app's own name beside its mark. */
@@ -64,7 +65,7 @@ export function NavGroup({ label, children }: { readonly label?: string | undefi
   return (
     <li className={styles.group}>
       {label !== undefined && (
-        <span className={typeLook("caption", styles.groupLabel)} id={id}>
+        <span className={typeLook("caption", classes(strong, styles.groupLabel))} id={id}>
           {label}
         </span>
       )}
@@ -182,14 +183,12 @@ export function NavButton({
  */
 export function NavAccount({
   label,
-  initials,
   name,
   detail,
   children,
 }: {
   /** Read out, holding the name it shows: "Account, Priya Sharma". */
   readonly label: string;
-  readonly initials: string;
   readonly name: string;
   /** Beneath the name: their e-mail. */
   readonly detail?: string | undefined;
@@ -204,15 +203,13 @@ export function NavAccount({
       label={label}
       button={
         <>
-          <span className={styles.initials} aria-hidden="true">
-            {initials}
-          </span>
+          <Initials name={name} small />
           <span className={typeLook("secondary", styles.person)}>
             <span className={styles.personName} title={name}>
               {name}
             </span>
             {detail !== undefined && (
-              <span className={styles.personDetail} title={detail}>
+              <span className={typeLook("caption", styles.personDetail)} title={detail}>
                 {detail}
               </span>
             )}

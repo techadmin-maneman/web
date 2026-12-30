@@ -14,7 +14,9 @@ import {
   bookedBetween,
   BLACKOUT_MAX_DAYS,
   blackoutsFrom,
+  mayGoBack,
   periodRefusal,
+  putBackBlackouts,
   removeBlackouts,
 } from "../../domain/dispatch/blackouts.ts";
 import { listCities } from "../../domain/cities/cities.ts";
@@ -60,6 +62,18 @@ const Period = {
   from: z.iso.date().openapi({ description: "The first day, today or later." }),
   to: z.iso.date().openapi({ description: "The last day, the first included; a month on at most when adding." }),
 };
+
+const TakenSchema = z
+  .object({
+    from: z.iso.date(),
+    city: CitySchema.nullable(),
+    days: z
+      .array(z.object({ date: z.iso.date(), reason: z.string().refine(isBlackoutReason) }).strict())
+      .min(1)
+      .max(1000),
+  })
+  .strict()
+  .openapi("BlackoutsTaken", { description: "The days a removal took away, each with its reason." });
 
 const listRoute = opsRoute({
   method: "get",
@@ -122,12 +136,27 @@ const removeRoute = opsRoute({
     },
   },
   responses: {
-    200: { description: "The days as they now stand", ...json(ListSchema) },
+    200: {
+      description: "The days as they now stand, and what was taken, which its Undo sends back as it is",
+      ...json(ListSchema.extend({ undo: TakenSchema.optional() }).openapi("BlackoutsReopened")),
+    },
     400: errorResponse(
       "invalid_request: fields names from when it is before today, to when it is before from, and city when it is " +
         "not one of ours",
     ),
     404: errorResponse("not_found: none of those days is blacked out"),
+  },
+});
+
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/blackouts/restore",
+  summary: "Close again the days a removal took away, those still to come and not closed since",
+  request: { body: { required: true, ...json(z.object({ undo: TakenSchema }).strict()) } },
+  responses: {
+    200: { description: "The days as they now stand", ...json(ListSchema) },
+    404: errorResponse("not_found: the city has gone"),
+    409: errorResponse("not_changeable: the days have passed, or none stands as it was"),
   },
 });
 
@@ -190,6 +219,18 @@ export function registerOpsBlackouts(app: App): void {
       now,
     });
     if (removed === "not_found") return refuse(c, "not_found");
+    const undo = mayGoBack(removed) ? { ...removed, days: [...removed.days] } : undefined;
+    return c.json({ ...(await list(c.env.DB, today, EVERYWHERE)), undo }, 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const now = c.var.deps.now();
+    const today = indiaDate(now);
+    const { undo } = c.req.valid("json");
+    if ((await cityAsked(c.env.DB, undo.city ?? undefined)) === undefined) return refuse(c, "not_found");
+    const requestId = c.var.requestId;
+    const back = await putBackBlackouts(c.env.DB, { undo, today, actor: actorOf(c), requestId, now });
+    if (back !== "restored") return refuse(c, back);
     return c.json(await list(c.env.DB, today, EVERYWHERE), 200);
   });
 }

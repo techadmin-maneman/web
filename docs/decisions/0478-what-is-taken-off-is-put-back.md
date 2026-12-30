@@ -25,7 +25,7 @@ question, and only typing it again brought one back.
    queuing it again if it stands by then, and Frappe's news of our own cancel (`modified_by` our user) takes no leave off.
 7. **Taking off asks nothing first:** one press, then Undo (`apps/ops/src/lib/put-back.ts`). An Undo with no answer is offered again
    within its minute; that try, told there is nothing to put back, reads the list before it says so.
-8. **A retirement, a pause, a supplier's item, a price to come, a client's link tag and a stock place answer what they took,** as `undo`
+8. **A retirement, a pause, a supplier's item, a price to come, a client's link tag, a stock place, closed days and window times answer what they took,** as `undo`
    (`undo_item` for the item), and the Undo sends that back untouched on the call that puts such a thing back (`putBackAsTaken`). What the
    page had read is never sent.
    - The removal writes, and logs, only where the thing is still on; one that changed nothing answers no `undo`, so no Undo is offered.
@@ -37,6 +37,10 @@ question, and only typing it again brought one back.
      the tree are as they stand. Refused so, it is 400, as an opening is. A closed place leaves the list, so its Undo is the way back.
    - A place's change writes only the fields it names, so a rename cannot open or close it, and a close holds in its write that nothing is in it,
      under it or on its way there.
+   - Closed days go back each for its own reason: those still to come, not closed since and named by the removal's entry, by
+     `POST /api/blackouts/restore`. A reason that would be refused today: no `undo`.
+   - Window times go back while their day is to come, the change before them is still the last, no visit is booked or held from it, and the
+     withdrawal's entry holds those hours. Theirs is `POST /api/slot-times/withdraw`; the DELETE stays for a console still open.
    - Unlike item 1, one that stands already just as it was is answered as put back, and nothing is written.
    - A time is only the name of one pause or retirement, never compared as earlier or later. A retirement day already past comes back only as
      the retirement's own entry says it stood.
@@ -59,7 +63,8 @@ question, and only typing it again brought one back.
 - A pause, a retirement or a supplier's item put back and taken off again in the same way within its minute is put back by the first one's Undo; one
   press mends it.
 - A tag or a place put back and taken off again within the minute is put back by the first one's Undo too.
-- Closed days, window times and a rule put back to its default have no such Undo yet.
+- Closed days or hours put back and taken off again within the minute, the same.
+- A rule put back to its default has no such Undo yet.
 - Tests: `test/worker/ops/undo.test.ts`, `test/worker/money/discount-code-put-back.test.ts`, `test/worker/hr/leave-put-back.test.ts`,
   `test/dom/ops-put-back.test.ts`, `test/dom/ops-take-off.test.ts`, each thing's own, and random runs in `test/worker/hr/leave-put-back-by-chance.test.ts`
   and `test/dom/ops-put-back-random.test.ts`.

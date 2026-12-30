@@ -18,12 +18,15 @@
     display: inline-block;
     width: calc(var(--sp-4) + var(--sp-2));
     height: calc(var(--sp-4) + var(--sp-2));
-    margin: 0 var(--sp-12) 0 var(--sp-8);
-    border-top: var(--hairline) solid var(--ui-text-muted);
-    border-right: var(--hairline) solid var(--ui-text-muted);
-    vertical-align: middle;
+    margin: 0 calc(var(--sp-8) + var(--sp-2)) var(--sp-2) calc(var(--sp-4) + var(--sp-2));
+    border-top: calc(var(--hairline) * 1.5) solid var(--ui-text-muted);
+    border-right: calc(var(--hairline) * 1.5) solid var(--ui-text-muted);
     transform: rotate(45deg);
     content: "";
+  }
+
+  .crumb:last-child {
+    font-weight: var(--weight-medium);
   }
 
   .link {

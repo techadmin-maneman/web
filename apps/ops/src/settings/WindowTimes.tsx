@@ -1,7 +1,7 @@
 // Settings › Window times: the day's eight half-slot starts and its end, from which the morning, afternoon and evening
 // are read (docs/decisions/0102-window-times.md). A change applies from a day nothing is booked or bookable on, which
-// the API names as the earliest, and is kept for good, so the list of changes only grows. A change is made beside the
-// page, each window's hours read beneath its boxes as they are typed, before it is set.
+// the API names as the earliest; the last, while still to come, is withdrawn from its line, with Undo. A change is made
+// beside the page, each window's hours read beneath its boxes as they are typed, before it is set.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Fact } from "@maneman/ui/DescriptionList";
@@ -12,10 +12,10 @@ import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { errorText } from "@maneman/web-kit/refusal";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
+import { usePressed } from "@maneman/ui/usePressed";
 import { hoursFromTo } from "../lib/written.ts";
 import { windowTimesOf } from "@rules/policy/slot-times.ts";
 import { WINDOW_SLOT_MAP } from "@rules/config/scheduling.ts";
@@ -28,6 +28,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
 import { useSaid } from "../lib/said.ts";
+import { useTakeOff } from "../lib/take-off.tsx";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { settingsApi } from "./settings-api.ts";
@@ -159,45 +160,63 @@ function setsOf(change: SlotTimes["changes"][number]): string[] {
   return WINDOWS.map((window) => `${copy.window[window]} ${hours(window)}`);
 }
 
-/** The last change, still to come, withdrawn: the API refuses once a visit is booked or held on its day or after. */
-function Withdraw({ from, onWithdrawn }: { from: string; onWithdrawn: () => void }) {
-  return (
-    <DeleteAction
-      icon={null}
-      name={plainDay(from)}
-      words={copy.withdrawing}
-      send={() => settingsApi.withdrawSlotTimes(from)}
-      refusal={(code) => errorText(copy.errors, { code })}
-      onDeleted={onWithdrawn}
-    />
-  );
-}
-
-/** Every change set, each from its day, by whom, and what it sets; the last, while still to come, may be withdrawn. */
-function Changes({ times, onWithdrawn }: { times: SlotTimes; onWithdrawn: () => void }) {
-  const mayWithdraw = useAccess().mayCall("DELETE /api/slot-times/{applies_from}");
+/**
+ * Every change set, each from its day, by whom, and what it sets; the last, while still to come, may be withdrawn: the
+ * API refuses once a visit is booked or held on its day or after.
+ */
+function Changes({ times, shows }: { times: SlotTimes; shows: (times: SlotTimes) => void }) {
+  const mayWithdraw = useAccess().mayCall("POST /api/slot-times/withdraw");
+  const { busy, take, refusal } = useTakeOff(copy.errors);
+  const pressed = usePressed(busy);
+  const withdraw = (from: string) => {
+    take({
+      ...{ name: plainDay(from), says: copy.withdrawn },
+      send: () => settingsApi.withdrawSlotTimes(from),
+      took: ({ undo }) => undo,
+      putBack: settingsApi.setSlotTimes,
+      read: settingsApi.slotTimes,
+      isOn: ({ changes }) => changes.some((change) => change.applies_from === from),
+      shows,
+    });
+  };
   if (times.changes.length === 0) return <EmptyState look="panel" line={copy.none} />;
   const last = times.changes.at(-1);
   const toCome = last !== undefined && last.applies_from !== times.in_force.applies_from;
   return (
-    <ul className={form.rules} data-table="">
-      {times.changes.map((change) => (
-        <li key={`${change.applies_from}-${change.set_at}`} className={form.rule}>
-          {copy.setBy(plainDay(change.applies_from), whoWords(change.set_by), plainDay(indiaDate(change.set_at)))}
-          <br />
-          {copy.sets(setsOf(change))}
-          {mayWithdraw && toCome && change === last && (
-            <Withdraw from={change.applies_from} onWithdrawn={onWithdrawn} />
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      {refusal}
+      <ul className={form.rules} data-table="">
+        {times.changes.map((change) => (
+          <li key={`${change.applies_from}-${change.set_at}`} className={form.rule}>
+            {copy.setBy(plainDay(change.applies_from), whoWords(change.set_by), plainDay(indiaDate(change.set_at)))}
+            <br />
+            {copy.sets(setsOf(change))}
+            {mayWithdraw && toCome && change === last && (
+              <div className={form.actions}>
+                <Button
+                  variant="secondary"
+                  tone="danger"
+                  size="small"
+                  words
+                  aria-label={copy.withdrawing.label(plainDay(change.applies_from))}
+                  {...pressed(change.applies_from, () => {
+                    withdraw(change.applies_from);
+                  })}
+                >
+                  {copy.withdrawing.open}
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
 export function WindowTimes() {
   const access = useAccess();
-  const [loaded, retry] = useLoad(settingsApi.slotTimes);
+  const [loaded, retry, setTimes] = useLoad(settingsApi.slotTimes);
   const [said, say] = useSaid();
   const mayChange = access.mayCall("POST /api/slot-times");
   if (loaded.state !== "loaded") {
@@ -232,13 +251,7 @@ export function WindowTimes() {
       <InForce times={times} />
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <Panel titleId="window-times-changes" title={copy.history}>
-        <Changes
-          times={times}
-          onWithdrawn={() => {
-            say(copy.withdrawn);
-            retry();
-          }}
-        />
+        <Changes times={times} shows={setTimes} />
       </Panel>
     </>
   );

@@ -56,6 +56,8 @@ export const CONTAINER = {
   widerBeside: "(width >= 1100px)",
   /** Under it a record's badges have no room beside its title: a line of their own, then. */
   titleBeside: "(width < 7rem)",
+  /** Under it a page's long title has no room beside its action, at text a third larger: the action beneath, then. */
+  actionBeside: "(width < 321px)",
   /** Under it a calendar's longest month, "September 2026", no longer fits a line between its arrows: every year beneath, then. */
   monthName: "(width < 13.8rem)",
   /** Under it the words over a picture stand nearer its edges. */

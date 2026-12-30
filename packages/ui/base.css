@@ -18,6 +18,13 @@
     inherits: false;
   }
 
+  /* What a page's head keeps free at its title's right (./page-header.module.css), worked out once, on the whole line. */
+  @property --page-head-right {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0;
+  }
+
   @property --focus-ring {
     syntax: "*";
     inherits: false;
@@ -87,6 +94,10 @@
     --link-mark: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
+    --banner-navy: var(--ink); /* a line across the window (./Banner.tsx), lifted off the page in the console's dark */
+    --box-edge: initial; /* a box's edge where its place has one of its own, as the console's bar has none */
+    --panel-width: initial; /* a menu's width, and its least, where its button's place gives one (./Popover.tsx) */
+    --panel-least: initial;
     /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
        Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;
@@ -270,7 +281,7 @@
        each list falls back to its own edge (./list-row.module.css). */
     --list-edge-block: initial;
     /* On a phone, the room a page's head keeps at the right of its title for what the frame stands there. */
-    --page-head-right: calc(0 * var(--sp-16));
+    --page-head-held: calc(0 * var(--sp-16));
     /* How far a row's words sit from the list's sides: none where the list runs the column's width, as the client's;
        and from its rules above and below. */
     --row-pad-x: var(--sp-16);

@@ -6,13 +6,13 @@ import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PageRefresh } from "@maneman/ui/refresh";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { LONGEST_AWAY } from "@rules/policy/call-rules.ts";
 import { callRules as copy } from "../content/call-rules.ts";
-import { useAccess, useMayCall } from "../lib/access.ts";
+import { useAccess, useMayCall, useOnceSettled } from "../lib/access.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { clockText, hoursFromTo } from "../lib/written.ts";
 import { mayOpenSetting, settingsPath } from "../route.ts";
@@ -45,10 +45,16 @@ function CareHours({ opens, closes }: Rules["care_hours"]) {
 }
 
 export function CallRules() {
-  const [loaded, retry, setLatest] = useLoad(callRulesApi.rules);
+  const [read, retry, setLatest] = useLoad(callRulesApi.rules);
+  const loaded = useOnceSettled(read);
   const mayCall = useAccess().mayCall("PATCH /api/call-rules/{rule}");
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (loaded.state !== "loaded") return <PanelLoading />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="calls-to-us" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const { rules, care_hours: hours, mine } = loaded.value;
   const row = (key: (typeof NUMBERS | typeof WORDS)[number]) => ({
     label: copy.names[key],

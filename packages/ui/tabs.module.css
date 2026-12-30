@@ -59,7 +59,7 @@
     padding-inline: var(--ring);
   }
 
-  /* A tab as short as Kit still gives a 24 px target. */
+  /* A tab as short as Kit still gives a 24 px target. Whatever stands after its name, a count or a badge, is set off alike. */
   .tab {
     composes: held from "./pressed.module.css";
     position: relative;
@@ -67,6 +67,7 @@
     flex: none;
     align-items: center;
     justify-content: center;
+    gap: calc(var(--sp-4) + var(--sp-2));
     min-width: var(--sp-24);
     min-height: var(--sp-48);
     border-radius: var(--radius-control);
@@ -123,7 +124,6 @@
   /* The room of two figures, there or not. */
   .count {
     min-width: var(--tab-count-room);
-    margin-left: calc(var(--sp-4) + var(--sp-2));
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }

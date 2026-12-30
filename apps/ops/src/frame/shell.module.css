@@ -17,13 +17,14 @@
 
 /* The bar: where the page sits, the search and the city, as far in as the page beneath. */
 .bar {
+  --box-edge: transparent; /* white on the page's grey, its boxes are told by their fill */
+
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--sp-12);
-  min-height: var(--header-h);
+  min-height: var(--sp-64);
   padding: 0 var(--sp-32);
-  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .crumbs {
@@ -32,13 +33,21 @@
 }
 
 .search {
+  --search-width: var(--ops-search);
+
   flex: 0 1 var(--search-width);
   min-width: 0;
 }
 
 .city {
+  --panel-least: var(--ops-city);
+
   flex-shrink: 0;
-  width: var(--ops-filter);
+  width: var(--ops-city);
+}
+
+.mine {
+  min-width: var(--ops-mine);
 }
 
 /* The bar's Menu, for a narrow window alone. */
@@ -55,6 +64,10 @@
 
 /* Short of a desk, the bar names the page and the one above it, on a line; the section is named by the tabs beneath. */
 @media (max-width: 1279px) {
+  .search {
+    --search-width: var(--ops-setting-label); /* a list's width, so the two names have the room */
+  }
+
   .crumbs li:not(:nth-last-child(-n + 2)) {
     display: none;
   }
@@ -88,24 +101,10 @@
   display: none;
 }
 
-/* A spent Access session, said once under the bar and over whichever page is open. */
-.lapsed {
-  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
-
-  display: flex;
+/* What stands over whichever page is open (@maneman/ui/Banner), one under another, as far in as the page. */
+.strip {
   flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-16);
-  padding: var(--sp-8) var(--sp-32) var(--sp-8) calc(var(--sp-32) - var(--rule-strong));
-  border-bottom: var(--hairline) solid var(--ui-line);
-  border-left: var(--rule-strong) solid var(--status-error);
-  background: var(--ui-raised);
-}
-
-.lapsedLine {
-  margin: 0;
-  color: var(--status-error);
+  margin: var(--sp-8) var(--sp-32) 0;
 }
 
 /*
@@ -135,10 +134,13 @@
   /* A part of the page loading or failed, on no panel, in line with the page's title. */
   --state-inset: 0;
   /* A long table's heads stay at the page's very top, over its room above, so no row shows above them. */
-  --heads-top: calc(-1 * var(--sp-24));
+  --heads-top: calc(-1 * var(--sp-12));
 
-  gap: var(--sp-20);
-  padding: var(--sp-24) var(--sp-32) var(--sp-48);
+  padding-block: var(--sp-12) var(--sp-48);
+}
+
+.page > * {
+  flex: 1 0 auto; /* its body (@maneman/ui/Page) fills it, as Messages does the window, or runs on past it */
 }
 
 /*
@@ -146,7 +148,6 @@
  * that scrolls sideways is, may otherwise shrink to nothing once the page runs taller than the window: Stock's views
  * did, on Movements, leaving a line where their tabs were.
  */
-.page > *,
 .lead > * {
   flex-shrink: 0;
 }
@@ -191,13 +192,17 @@
   }
 }
 
+.live:empty {
+  position: absolute; /* why the page was read again has no room of its own until it says so */
+}
+
 .head {
   max-width: var(--ops-list);
 }
 
 /* The dispatch board runs to the frame's edges beneath its head, and holds its own tray against the right. */
 .flushHead {
-  padding: var(--sp-24) var(--sp-32) var(--sp-12);
+  padding: var(--sp-12) var(--sp-32) var(--sp-12);
 }
 
 /*
@@ -213,23 +218,25 @@
   /* The search and the person signed in at the top right, on the title's line; the search keeps its place while who is
      signed in is read. */
   .phoneTools {
+    --box-edge: transparent;
+
     position: absolute;
     top: var(--sp-16);
     right: var(--sp-16);
     display: flex;
     justify-content: space-between;
     gap: var(--sp-8);
-    min-width: calc(var(--touch) + var(--tap) + var(--sp-8));
+    min-width: calc(var(--touch) * 2 + var(--sp-8));
   }
 
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */
   .head,
   .flushHead {
-    --page-head-right: calc(var(--touch) + var(--tap) + var(--sp-8) * 2);
+    --page-head-held: calc(var(--touch) * 2 + var(--sp-24));
   }
 
-  :is(.head, .flushHead) > :first-child {
-    padding-right: var(--page-head-right);
+  .actions {
+    --tap: var(--touch); /* an act drawn as its icon stands as tall as the search beside it */
   }
 
   .chips {
@@ -246,8 +253,7 @@
   .page {
     --heads-top: calc(-1 * var(--sp-16));
 
-    gap: var(--sp-12);
-    padding: var(--sp-16) var(--sp-16) var(--sp-32);
+    padding-block: var(--sp-16) var(--sp-32);
   }
 
   .flushPage {
@@ -259,14 +265,8 @@
     margin-top: var(--sp-8);
   }
 
-  /* Why the page was read again has no room of its own until it says so. */
-  .live:empty {
-    position: absolute;
-  }
-
-  .lapsed {
-    padding-right: var(--sp-16);
-    padding-left: calc(var(--sp-16) - var(--rule-strong));
+  .strip {
+    margin-inline: var(--sp-16);
   }
 
   /* The way back before Settings' title: its arrow drawn at the page's edge, answering a tap beside it too. */
@@ -293,9 +293,4 @@
 
 .note {
   margin: 0;
-}
-
-.closed {
-  margin: 0;
-  color: var(--ui-text-muted);
 }

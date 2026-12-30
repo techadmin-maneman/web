@@ -40,6 +40,7 @@ export function Segmented<T extends string>({
   names,
   pressed = false,
   disabled = false,
+  busy = false,
   className,
 }: {
   /** What the choice is, read out. */
@@ -55,6 +56,8 @@ export function Segmented<T extends string>({
   readonly pressed?: boolean;
   /** While a save made in what it shows is on its way, whose answer is told there. It looks as it did. */
   readonly disabled?: boolean;
+  /** While the option pressed is on its way: said of the group, and a press does nothing, the keyboard staying on it. */
+  readonly busy?: boolean;
   readonly className?: string | undefined;
 }) {
   const keys = useRadioKeys();
@@ -65,6 +68,7 @@ export function Segmented<T extends string>({
       className={classes(styles.track, className)}
       role={pressed ? "group" : "radiogroup"}
       aria-label={label}
+      aria-busy={busy || undefined}
     >
       <div className={styles.rows}>
         {options.map(([each, words, count]) => (
@@ -76,7 +80,7 @@ export function Segmented<T extends string>({
             {...(pressed ? { "aria-pressed": each === value } : { role: "radio", "aria-checked": each === value })}
             className={typeLook("secondary", styles.segment)}
             onClick={() => {
-              onChange(each);
+              if (!busy) onChange(each);
             }}
           >
             <span className={classes(styles.words, each === value && strong)} data-words={words}>
