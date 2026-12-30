@@ -155,7 +155,11 @@ describe.each(CASES)("$goes", (one) => {
 });
 
 describe("what they say", () => {
-  const of = (goes: TemplateName) => CASES.find((one) => one.goes === goes) ?? CASES[0]!;
+  const of = (goes: TemplateName): Case => {
+    const found = CASES.find((one) => one.goes === goes);
+    if (found === undefined) throw new Error(`${goes} is not one of them`);
+    return found;
+  };
 
   it("is the look with a first name alone: no link to book", async () => {
     await of("tryon_result_v3").holds();
