@@ -30,7 +30,6 @@ export const booking = {
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
     /** An add-on booked with a consultation and fit, beneath the fit's parts: "Dye Rs. 800". */
-    addOnPart: (name: string, amount: string) => keptWhole(`${name} ${amount}`),
     continue: "Continue",
     /** Add-ons, each ticked onto the visit chosen above them, by its name: "Dye", "30 minutes more". */
     addToVisit: "Add to your visit",
