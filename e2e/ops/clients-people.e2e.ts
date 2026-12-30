@@ -296,7 +296,7 @@ test("leaves out of the recently opened a client kept with a stage it does not k
   await expect(recent.getByRole("link")).toContainText(CLIENT.name);
 });
 
-test("says why a note changed in place to nothing is refused, keeping it open", async ({ page }) => {
+test("says why a note changed to nothing is refused, its drawer kept open", async ({ page }) => {
   const note = {
     id: "5c000000-0000-4000-8000-000000000001",
     body: "Prefers early mornings.",
@@ -307,8 +307,8 @@ test("says why a note changed in place to nothing is refused, keeping it open", 
     "GET /api/clients/{id}/notes": json({ notes: [note] }),
     "POST /api/clients/{id}/notes": fails(400, "invalid_request", ["body"]),
   });
-  const notes = card(page, staffNotes.title);
-  await notes.getByRole("button", { name: staffNotes.change }).click();
+  await card(page, staffNotes.title).getByRole("button", { name: staffNotes.change }).click();
+  const notes = page.getByRole("dialog", { name: staffNotes.label, exact: true });
   await notes.getByLabel(staffNotes.label, { exact: true }).fill("");
   await notes.getByRole("button", { name: staffNotes.save }).click();
   await expect(notes.getByText(staffNotes.errors.body)).toBeVisible();
