@@ -178,13 +178,15 @@ describe("a page opened again with a click its visitor came by", () => {
     // A Google landing's address shared on Facebook, opened there.
     await land({ ...GOOGLE, fbclid: "IwAR_shared" });
     await land(META);
-    await land({ ...META, gclid: "Cj0_three" });
+    await land({ ...META, gclid: "Cj0_three", fbclid: "IwAR_two" });
+    await land({ ...META, fbclid: "IwAR_two" });
 
     expect((await rows("SELECT gclid, fbclid FROM touches ORDER BY rowid")).map((row) => Object.values(row))).toEqual([
       ["Cj0_one", null],
       ["Cj0_two", null],
       [null, "IwAR_one"],
-      ["Cj0_three", "IwAR_one"],
+      ["Cj0_three", "IwAR_two"],
+      [null, "IwAR_two"],
     ]);
   });
 
