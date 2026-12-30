@@ -603,10 +603,14 @@ describe("two windows", () => {
     void booked();
     await pass(100);
     net.write = "taken";
+    // The window that signs in looks as its code goes. A browser's other window hears nothing of that; here they share one.
+    const look = vi.spyOn(window, "dispatchEvent").mockReturnValueOnce(true);
     act(() => {
       document.querySelector<HTMLElement>("#sign-in")?.click();
     });
     await pass(1_000);
+    expect(look).toHaveBeenCalled();
+    look.mockRestore();
     expect(signedOutHere()).toBe(false);
     await pass(4_000);
     expect(signedOutHere()).toBe(false);
