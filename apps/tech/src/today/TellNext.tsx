@@ -3,7 +3,6 @@
 // of the word. "Sent" is said, and marked, only of one the API answered it sent.
 
 import { say } from "@maneman/ui/say";
-import { useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { job as jobCopy, today as copy } from "../content.ts";
 import { MessageSheet, type OnSent, type Sent } from "../job/index.ts";
@@ -19,6 +18,8 @@ export interface Telling {
   readonly job: Job;
   readonly who: string;
   readonly startsAt: string;
+  /** Whether the API has said since that it is not as it was. */
+  readonly isChanged: boolean;
 }
 
 /** What Today knows of the visit now. */
@@ -35,14 +36,11 @@ function hasChanged({ job, startsAt }: Telling, { day, states }: Known): boolean
 }
 
 /**
- * Whether the API has said the visit is not as it was, at any time since Message was pressed on it: the phone's own list,
- * read once the signal goes, may still have it so. `newest` is the list as last read, not as held beneath a Safety sheet.
+ * `telling` once `newest` is heard: changed from when the API first says the visit is not as it was, whatever is read
+ * after, since the phone's own list may still have it so. `newest` is as last read, not as held beneath a Safety sheet.
  */
-export function useChanged(telling: Telling | null, newest: Known): boolean {
-  const [changed, setChanged] = useState<Telling | null>(null);
-  if (telling !== null && changed !== telling && hasChanged(telling, newest)) setChanged(telling);
-  return telling !== null && changed === telling;
-}
+export const heard = (telling: Telling | null, newest: Known): Telling | null =>
+  telling === null || telling.isChanged || !hasChanged(telling, newest) ? telling : { ...telling, isChanged: true };
 
 /** Why no word can go now: the queue keeps one a visit, and holds all behind a step that was stopped. */
 function whyNot(jobId: string, events: readonly Queued[], isOffline: boolean): string | null {

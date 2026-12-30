@@ -31,7 +31,7 @@ import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import { LaterToday, Tomorrow } from "./LaterToday.tsx";
 import { NextJob } from "./NextJob.tsx";
-import { TellNext, type Telling, useChanged } from "./TellNext.tsx";
+import { TellNext, type Telling, heard as heardOf } from "./TellNext.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 
@@ -240,7 +240,9 @@ export function TodayScreen() {
   const heading = useScreen(titles.today);
   const [newest, retry] = useToday(date);
   const [telling, setTelling] = useState<Telling | null>(null);
-  const isChanged = useChanged(telling, newest);
+  const told = heardOf(telling, newest);
+  if (told !== telling) setTelling(told);
+  const isChanged = told?.isChanged === true;
   const today = useStill({ ...newest, isChanged }, { ...unread(newest), isChanged });
   const [sent, setSent] = useState<Readonly<Partial<Record<string, Sent>>>>({});
   const { day, tomorrow, events, names, jobs, states, next, heard } = today;
@@ -274,7 +276,7 @@ export function TodayScreen() {
             after={after}
             card={today.card}
             onMessage={(job, who) => {
-              setTelling({ job, who, startsAt: next.starts_at });
+              setTelling({ job, who, startsAt: next.starts_at, isChanged: false });
             }}
           />
         )}

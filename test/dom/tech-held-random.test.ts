@@ -2,7 +2,7 @@
 // words opened for one client (apps/tech/src/today/TellNext.tsx), the page held beneath a Safety sheet (lib/still.ts), and a
 // part of the app that is fetched as it is wanted (lib/parts.ts). Every name and number is made up.
 
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
@@ -37,7 +37,7 @@ vi.mock("@maneman/web-kit/sw-update", async (original) => ({
 }));
 vi.mock("@maneman/web-kit/load-or-reload", () => ({ loadOrReload: (load: () => Promise<unknown>) => load() }));
 
-const { TellNext, useChanged } = await import("../../apps/tech/src/today/TellNext.tsx");
+const { TellNext, heard } = await import("../../apps/tech/src/today/TellNext.tsx");
 const { onlinePart } = await import("../../apps/tech/src/lib/parts.ts");
 
 const SEEDS = Array.from({ length: 40 }, (_, seed) => seed + 1);
@@ -63,11 +63,14 @@ const JOB = {
 } as unknown as Job;
 
 type Tell = Parameters<typeof TellNext>[0];
-type Newest = Parameters<typeof useChanged>[1] & Pick<Tell, "events">;
+type Newest = Parameters<typeof heard>[1] & Pick<Tell, "events">;
 
 /** The sheet as Today draws it: a change is heard from the newest list, and shown once no Safety sheet is open. */
 function Sheet({ newest, ...tell }: Omit<Tell, "isChanged" | "events"> & { readonly newest: Newest }) {
-  const now = { events: newest.events, isChanged: useChanged(tell.telling, newest) };
+  const [telling, setTelling] = useState<Tell["telling"] | null>(tell.telling);
+  const told = heard(telling, newest);
+  if (told !== telling) setTelling(told);
+  const now = { events: newest.events, isChanged: told?.isChanged === true };
   return createElement(TellNext, { ...tell, ...useStill(now, now) });
 }
 
@@ -91,7 +94,7 @@ describe("what Today and Schedule remember, in any order", () => {
     let marks = 0;
     // Once the API has said so it stays said, whatever is read after, until the sheet closes.
     let isTold = false;
-    const telling = { job: JOB, who: "Rohit", startsAt: STARTS_AT };
+    const telling = { job: JOB, who: "Rohit", startsAt: STARTS_AT, isChanged: false };
     const safety: (() => void)[] = [];
     let drawn = { isTold: false, stopped: false, waits: false };
     for (let step = 0; step < STEPS; step += 1) {

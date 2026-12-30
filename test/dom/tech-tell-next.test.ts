@@ -52,7 +52,7 @@ const marked: string[] = [];
 /** The sheet, with what the queue holds of the visit, and whether there is signal. */
 function open(events: readonly Queued[], offline = false): void {
   const props = {
-    telling: { job: JOB, who: "Rohit", startsAt: STARTS_AT },
+    telling: { job: JOB, who: "Rohit", startsAt: STARTS_AT, isChanged: false },
     isChanged: false,
     events,
     sent: {},
