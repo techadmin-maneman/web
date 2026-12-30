@@ -160,10 +160,10 @@ it("closes any other task at once", async () => {
 
 it("asks before a partner's payout is recorded, once every box is filled", async () => {
   const { form } = partnerCommission;
-  const statement = { channel_id: ID, name: "Example Salon One", due: 450_000 } as unknown as PartnerStatement;
+  const statement = { channel_id: ID, name: "Looks Salon", due: 450_000 } as unknown as PartnerStatement;
   await show(
     createElement(Drawer, {
-      title: "Example Salon One",
+      title: "Looks Salon",
       onClose: nothing,
       children: createElement(PayoutForm, {
         ...{ statement, month: "2026-08", monthName: "August 2026", today: "2026-09-21" },
@@ -176,7 +176,7 @@ it("asks before a partner's payout is recorded, once every box is filled", async
   expect(control(form.reference).getAttribute("aria-invalid")).toBe("true");
   type(form.reference, "UTIB0004411");
   await press(form.add);
-  const question = askRecorded(rupees(450_000), "to", "Example Salon One");
+  const question = askRecorded(rupees(450_000), "to", "Looks Salon");
   expect(asked()).toBe(question.title);
   expect(sent).toEqual([]);
   answers = [Response.json({ error: { code: "taken", request_id: "r" } }, { status: 409 })];
