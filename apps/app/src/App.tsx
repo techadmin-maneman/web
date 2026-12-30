@@ -145,13 +145,13 @@ function useSessionEnd(signedIn: boolean, setSession: Dispatch<SetStateAction<Se
 
 /** Offline, the session says so; back online, Home is asked for again. */
 function useConnection(
-  isOut: boolean,
+  signedIn: boolean,
   setSession: Dispatch<SetStateAction<Session>>,
   refreshSoon: () => Promise<void>,
 ) {
   useEffect(() => {
-    // On the login nobody's Home is read, or kept for the next person to be shown.
-    if (isOut) return undefined;
+    // On the login, or while a log out still owed is sent, nobody's Home is read, or kept for the next person to be shown.
+    if (!signedIn) return undefined;
     const lost = () => {
       setSession((now) => (now.kind === "in" ? { ...now, offline: true } : now));
     };
@@ -162,7 +162,7 @@ function useConnection(
       window.removeEventListener("offline", lost);
       window.removeEventListener("online", back);
     };
-  }, [isOut, setSession, refreshSoon]);
+  }, [signedIn, setSession, refreshSoon]);
 }
 
 /** A connection is often not usable the moment it returns, so Home is tried a few times, each so long after the last. */
@@ -296,7 +296,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
 
   const signedIn = session.kind === "in";
   useSessionEnd(signedIn, setSession);
-  useConnection(session.kind === "out", setSession, refreshSoon);
+  useConnection(signedIn, setSession, refreshSoon);
   useKeptPush(signedIn);
   useUsage(usageSessionOf(session));
   // A Home kept offline asks nothing of the API.

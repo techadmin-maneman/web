@@ -106,6 +106,26 @@ describe.each([{ was: "lost" }, { was: "failed" }, { was: "unsent" }] as const)(
   },
 );
 
+it.each([{ then: "taken" }, { then: "unsent" }] as const)(
+  "neither reads nor keeps a Home as the signal returns while a log out still owed is on its way, then $then",
+  async ({ then }) => {
+    await open();
+    [net.write, net.readsTake] = ["unsent", [null]];
+    void session().logOut();
+    await pass(500);
+    close();
+    [net.readsTake, net.write, net.writeTakes] = [[null, 100], then, 5_000];
+    await open();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    // Its first try finds no network, and those after it would come once the login is shown.
+    await pass(20_000);
+    expect([net.readsTake.length, net.homesKept.size]).toEqual([2, 0]);
+    expect(document.querySelector("#sign-in")).not.toBeNull();
+  },
+);
+
 it("empties whatever the phone holds as the next person signs in", async () => {
   await open();
   void session().logOut();
@@ -661,8 +681,12 @@ async function live(seed: number): Promise<void> {
       // Opened with a signal, it ends the session if it stands still, and then the client signs in again.
       close();
       [net.readsTake, net.write] = [[100], "taken"];
-      await open(3_500);
-      expect([seen.drawn, net.isIn], `${at()}: still in`).toEqual([[], false]);
+      await open(0);
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      await pass(3_500);
+      expect([seen.drawn, net.isIn, net.homesKept.size], `${at()}: still in`).toEqual([[], false, 0]);
       signIn();
       await pass(3_500);
       expect(seen.session, `${at()}: does not open`).not.toBeNull();

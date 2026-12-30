@@ -10705,6 +10705,19 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-drawn.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M881",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "what must not run for a signed-out person is allowed only while the session is in, never refused only while it is out: the states between, as the app opens, are neither",
+   "source": "#1250-R2",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
   }
  ]
 }
