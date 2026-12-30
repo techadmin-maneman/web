@@ -8,7 +8,7 @@ import { Spinner } from "@maneman/ui/Spinner";
 import { shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
-import type { Address, Hold, MoveTerms } from "../../api.ts";
+import { keepHomeAnew, type Address, type Hold, type MoveTerms } from "../../api.ts";
 import { arrivalHours, booking, home, messages, ONE_VISIT, VISIT_TYPES } from "../../content.ts";
 import { AddToCalendar } from "../../visits/index.ts";
 import { useStillDrawn } from "../../lib/still-drawn.ts";
@@ -182,8 +182,9 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
           message={message}
           onSaved={(kept) => {
             setNote(kept);
-            // Home is read again as the booking closes; read before, it would take this screen away.
-            if (!stillDrawn.current) refresh();
+            // Home is drawn again as the booking closes; drawn before, it would take this screen away. The phone keeps it now.
+            if (stillDrawn.current) void keepHomeAnew();
+            else refresh();
           }}
           onClose={() => {
             setOpen(false);
