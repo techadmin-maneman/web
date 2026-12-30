@@ -22,13 +22,14 @@ settings. How he has it speak is the brand's voice, which is kept out of this re
    temperature but 1. The provider moves agents to Gemma 4 by a tool of its own, and names no model for its API.
 3. **What the provider's API does not document is not sent.** The runbook lists those settings, to be read back from the first agent.
 4. **A file whose role is brand tone goes to every kind of call**, picked or not, so how we speak is one text in one place. It counts in what
-   a kind's files may be together. It can be retired while kinds have it, unless one picked it, and then leaves every agent.
+   a kind's files may be together. It can be retired while kinds have it, and then leaves every agent, unless the newest version of a
+   kind picked it: unticked and saved, that pick holds it no longer, though calls still go by a version with it.
 5. **Lines for booking a demo are a file of their own**, script suggestions, picked by the kinds that are for booking one.
 6. **A kind begins with his voice, and every kind kept takes it.** No voice in a row stands for it, so a release that does not know the voice
    can still read every kind.
 7. **An agent with no booking tool says so.** It never says a visit is booked, held or will be confirmed: it notes the day and time, and
-   offers a call back from our team. On a call we place a yes to that is "asked for a person", so it is Customer Care's task, whatever time
-   they gave for it. A call they asked to have at another time is still `call_later`.
+   offers a call back from our team. A yes to that is "asked for a person", on a call we place and on one to us, so it is Customer Care's
+   task, whatever time they gave for it. A call they asked to have at another time is still `call_later`.
 
 ## Consequences
 

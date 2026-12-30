@@ -218,6 +218,20 @@ describe("the brand tone", () => {
     for (const id of [DEMO, VISIT]) expect(await given(id)).toEqual([]);
   });
 
+  it("is retired once a draft lets its pick go, with nothing left to wait for", async () => {
+    const [tone, lines] = [await added("How we speak", "Short turns.", "tone"), await added("Lines")];
+    await live([tone, lines]);
+    expect([await retire(tone), await retire(lines)]).toEqual(["in_use", "in_use"]);
+    await change({ library: [] });
+    expect([await using(tone), await using(lines)]).toEqual([[], [DEMO]]);
+    expect([await retire(tone), await retire(lines)]).toEqual(["done", "in_use"]);
+    // The version on calls still names it, and stops neither the kind's return nor its approval.
+    expect((await retireCallKind(env.DB, await seen(DEMO), NEHA)).outcome).toBe("done");
+    expect((await restoreCallKind(env.DB, await seen(DEMO), NEHA)).outcome).toBe("done");
+    expect(await given(DEMO)).toEqual([]);
+    expect(await approve()).toBe("done");
+  });
+
   it("counts in what a kind's files are together while it is in the library", async () => {
     const [one, two] = [await added("One", "a".repeat(TEXT_AT_MOST)), await added("Two", "b".repeat(TEXT_AT_MOST))];
     const tone = await added("How we speak", "Short turns.", "tone");

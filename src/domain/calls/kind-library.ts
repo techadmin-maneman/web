@@ -10,12 +10,18 @@ interface Named {
   readonly name: string;
 }
 
-/** Each file a kind has picked, in the version calls go by or in its draft; one retired uses none. */
+/** Every kind has the brand tone, so a pick of it gives an agent nothing. */
+const isTone = (item: string): string => `${item} IN (SELECT id FROM library_items WHERE role = 'tone')`;
+/**
+ * Each file a kind has picked, in the version calls go by or in its draft; one retired uses none. The brand tone counts
+ * in its newest version alone, which is where a pick can be let go.
+ */
 const PICKED = `call_kinds k JOIN call_kind_versions v ON v.kind_id = k.id
   JOIN json_each(v.shape, '$.library') p
   WHERE k.retired_at IS NULL
     AND v.version >= COALESCE((SELECT max(a.version) FROM call_kind_versions a
-                                WHERE a.kind_id = k.id AND a.approved_at IS NOT NULL), 0)`;
+                                WHERE a.kind_id = k.id AND a.approved_at IS NOT NULL), 0)
+    AND NOT (${isTone("p.value")} AND v.version < (SELECT max(n.version) FROM call_kind_versions n WHERE n.kind_id = k.id))`;
 
 /** The kinds that use a file, its ID bound at `item`. */
 export const kindsUsingSql = (item: number): string => `SELECT k.id FROM ${PICKED} AND p.value = ?${String(item)}`;
@@ -31,11 +37,11 @@ export const picksStand = async (db: D1Database, picks: readonly string[]): Prom
     .bind(JSON.stringify(picks))
     .first()) !== null;
 
-/** Holds while the version a kind's calls go by uses no retired file, the kind's ID bound at `kind`. */
+/** Holds while the version a kind's calls go by uses no retired file but a brand tone, the kind's ID bound at `kind`. */
 export const liveFilesStandSql = (kind: number): string =>
   `NOT EXISTS (SELECT 1 FROM call_kind_versions v JOIN json_each(v.shape, '$.library') p
      JOIN library_items i ON i.id = p.value
-     WHERE i.retired_at IS NOT NULL AND v.kind_id = ?${String(kind)}
+     WHERE i.retired_at IS NOT NULL AND i.role <> 'tone' AND v.kind_id = ?${String(kind)}
        AND v.version = (SELECT max(a.version) FROM call_kind_versions a
                          WHERE a.kind_id = ?${String(kind)} AND a.approved_at IS NOT NULL))`;
 
