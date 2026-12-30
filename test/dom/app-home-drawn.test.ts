@@ -97,7 +97,15 @@ async function readHome(): Promise<Response> {
       sent.close();
     },
   });
-  return new Response(stream, { headers: { "Content-Type": "application/json" } });
+  // Of no type yet, so the contract's check hands it to the worker as it comes, its body still on its way.
+  return new Response(stream);
+}
+
+/** The worker's answer as the page is given it, its body held to the contract. */
+function forPage(answer: Response): Response {
+  const headers = new Headers(answer.headers);
+  headers.set("Content-Type", "application/json");
+  return new Response(answer.body, { status: answer.status, headers });
 }
 
 /** A write is done as it is sent, and answered later. */
@@ -199,20 +207,22 @@ beforeEach(async () => {
     const url = `${ORIGIN}${path}`;
     return Object.assign(new Request(url, headers === undefined ? {} : { headers }), { toString: () => url });
   };
-  const fromPage = contractChecked("client", (asked: unknown, init) => {
-    if (typeof asked !== "string") throw new Error("the page asks by an address");
-    if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
-    return new Promise<Response>((resolve, reject) => {
-      worker({
-        request: requestOf(asked, init),
-        respondWith: (answer) => void answer.then(resolve, reject),
-        waitUntil: () => undefined,
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("client", (asked: unknown, init) => {
+      if (typeof asked !== "string") return readHome();
+      if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
+      return new Promise<Response>((resolve, reject) => {
+        worker({
+          request: requestOf(asked, init),
+          respondWith: (answer) =>
+            void answer.then((given) => {
+              resolve(forPage(given));
+            }, reject),
+          waitUntil: () => undefined,
+        });
       });
-    });
-  });
-  // The worker's own read is answered as it comes: the check would hold it until its body is whole.
-  vi.stubGlobal("fetch", (asked: string | Request, init: RequestInit = {}) =>
-    typeof asked === "string" ? fromPage(asked, init) : readHome(),
+    }),
   );
   root = createRoot(document.body.appendChild(document.createElement("div")));
 });
