@@ -175,7 +175,7 @@ describe("the visits on a call", () => {
     // "no_times" names no visit where they have one too, so it can't say that none is seen.
     expect(rule?.match(/"[a-z_]+"/g)).toEqual(['"times"', '"not_free"', '"need_pincode"', '"not_served"', '"visit"']);
     expect(rule).toMatch(
-      /^If they asked to move a visit and free_times gives .* say first that you cannot see one to come, and ask if they want a demo\. Go on with that answer only if they do\. Else, offer/,
+      /^If they asked to move a visit and the answer is .* from free_times with no "visit", say first that you cannot see one to come, and ask if they want a demo\. Go on with that answer only if they do\. Else, offer/,
     );
     expect(each).toMatch(
       /"no_visit": you cannot see[^\n]*ask if they want a demo\. Use free_times only if they do\. Else, offer/,
@@ -199,7 +199,7 @@ describe("the visits on a call", () => {
   it("never have it say that what was not answered has failed", () => {
     for (const books of ["demo", "move", "both"] as const)
       expect(wordsFor(books)).toMatch(
-        /No answer, or an error, from [a-z_ ]+: it may have been done\. Never say it failed\./,
+        /no answer or an error from [a-z_ ]+: it may have been done\. Never say it failed\./,
       );
   });
 });
