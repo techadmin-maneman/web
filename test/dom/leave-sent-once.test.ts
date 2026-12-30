@@ -2,7 +2,7 @@
 // (apps/ops/src/technicians/TechnicianLeave.tsx) while the answer is on its way: two taps ask once, the days sent are the
 // ones the box said as it was pressed, and a refusal keeps the days that stand there. Every name and day is made up.
 
-import { act, createElement } from "react";
+import { act, cloneElement, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TechnicianSummary } from "../../apps/ops/src/api.ts";
@@ -50,6 +50,8 @@ const SESSION = { offline: false, noNetwork: false } as Session;
 const REFUSED = { ok: false, code: "internal_error", status: 500, requestId: null };
 
 const UNANSWERED = { ...REFUSED, code: "unconfirmed", status: 0 };
+/** Each way nothing says what became of an ask: no answer, a fault after the write, and Cloudflare giving up on one. */
+const UNSAID = [UNANSWERED, REFUSED, { ...REFUSED, code: "unknown", status: 524 }];
 
 /** The list with these asks on it, each for the days the page chooses, of its first kind and with no reason. */
 const listOf = (...asks: readonly object[]) => ({
@@ -205,25 +207,45 @@ it("sends part of a day just past as that day, and one soon to come as next year
 it.each([
   { list: "holds it", lists: [listOf(), listOf({})], arrived: true },
   { list: "holds nothing", lists: [listOf()], arrived: false },
-  { list: "held one like it before the press", lists: [listOf({})], arrived: false },
+  { list: "held one like it before the press, still with ops", lists: [listOf({})], arrived: true },
+  {
+    list: "holds one like it, declined since",
+    lists: [listOf(), listOf({ state: "declined", requested_at: "2027-10-01T05:51:00.000Z" })],
+    arrived: true,
+  },
+  {
+    list: "holds one like it, declined long before",
+    lists: [listOf({ state: "declined", requested_at: "2027-10-01T05:49:00.000Z" })],
+    arrived: false,
+  },
   { list: "holds one for other days", lists: [listOf(), listOf({ to: "2027-10-15" })], arrived: false },
   { list: "holds one of another kind", lists: [listOf(), listOf({ leave_type: "sick" })], arrived: false },
   { list: "holds one with another reason", lists: [listOf(), listOf({ note: "A wedding" })], arrived: false },
   { list: "cannot be read either", lists: [listOf(), UNANSWERED], arrived: false },
   { list: "was not known, and holds it", lists: [UNANSWERED, listOf({})], arrived: true },
-  {
-    list: "was not known, and holds one asked for before",
-    lists: [UNANSWERED, listOf({ requested_at: "2027-10-01T05:59:00.000Z" })],
-    arrived: false,
-  },
 ])("says an unanswered ask was sent only where the list has it: it $list", async ({ lists: read, arrived }) => {
-  lists.splice(0, lists.length, ...read);
+  for (const unsaid of UNSAID) {
+    sent.length = 0;
+    lists.splice(0, lists.length, ...read);
+    await drawn({ ...TECH_APP, draw: cloneElement(TECH_APP.draw, { key: String(unsaid.status) }) });
+    await act(async () => {
+      button(techCopy.ask)?.click();
+      await answered();
+    });
+    await answer(0, unsaid);
+    await act(answered);
+    expect(page.textContent.includes(techCopy.notDone), String(unsaid.status)).toBe(!arrived);
+  }
+});
+
+it("asks the list nothing where the API said the days are wrong", async () => {
   await drawn(TECH_APP);
+  lists.splice(0, lists.length, listOf({}));
   await act(async () => {
     button(techCopy.ask)?.click();
     await answered();
   });
-  await answer(0, UNANSWERED);
+  await answer(0, { ...REFUSED, code: "invalid_request", status: 400 });
   await act(answered);
-  expect(page.textContent.includes(techCopy.notDone)).toBe(!arrived);
+  expect(page.textContent).toContain(techCopy.badDates);
 });

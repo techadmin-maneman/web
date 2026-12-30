@@ -70,18 +70,17 @@ function Kinds(props: {
 
 type Requests = LeaveRequests["requests"];
 
+/** How long the API takes an ask pressed again as the one already made (src/domain/dispatch/leave-requests.ts). */
+const SAME_ASK_MS = 10 * 60_000;
+
 /**
- * Whether an ask that had no answer is on the list all the same: one with its days, kind and reason, which was not there
- * as it was pressed or, where the list was not known then, asked for no earlier than the press.
+ * Whether an ask that had no answer is on the list all the same: one with its days, kind and reason, still with ops or
+ * made just before the press, which is what the API would answer the same ask with.
  */
-function arrived(asked: Omit<Requests[number], "id" | "state">, before: Requests | null, now: Requests): boolean {
-  const isNew = (each: Requests[number]) =>
-    before === null
-      ? Date.parse(each.requested_at) >= Date.parse(asked.requested_at)
-      : !before.some(({ id }) => id === each.id);
-  return now.some(
+function arrived(asked: Omit<Requests[number], "id" | "state" | "requested_at">, pressed: number, list: Requests) {
+  return list.some(
     (each) =>
-      isNew(each) &&
+      (each.state === "asked" || Date.parse(each.requested_at) >= pressed - SAME_ASK_MS) &&
       each.from === asked.from &&
       each.to === asked.to &&
       each.leave_type === asked.leave_type &&
@@ -103,7 +102,7 @@ function Ask(props: { readonly asks: LeaveRequests | null; readonly onAsked: (as
       setProblem(null);
       const why = note.trim();
       const asked = { ...range, leave_type: kind };
-      const requested_at = new Date(apiNow()).toISOString();
+      const pressed = apiNow();
       const answer = await api.askLeave(why === "" ? asked : { ...asked, note: why });
       const sent = () => {
         setProblem(null);
@@ -116,13 +115,12 @@ function Ask(props: { readonly asks: LeaveRequests | null; readonly onAsked: (as
         return;
       }
       setProblem({ words: answer.status === 400 ? copy.badDates : copy.notDone, requestId: answer.requestId });
-      if (answer.status !== 0) return;
-      // Nothing answered, so the ask may have arrived: the list says.
+      if (answer.status !== 0 && answer.status < 500) return;
+      // Nothing said what became of the ask, so it may have arrived: the list says.
       const list = await api.leave();
       if (!list.ok) return;
       onAsked(list.body);
-      const one = { ...asked, note: why === "" ? null : why, requested_at };
-      if (arrived(one, asks?.requests ?? null, list.body.requests)) sent();
+      if (arrived({ ...asked, note: why === "" ? null : why }, pressed, list.body.requests)) sent();
     });
   return (
     <div className={styles.form}>
