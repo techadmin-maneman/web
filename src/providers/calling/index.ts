@@ -12,7 +12,6 @@ import type { AgentKeeper } from "./agents.ts";
 import { createBolnaAgents } from "./bolna-agents.ts";
 import type { AsksUs } from "./bolna-line.ts";
 import { createBolnaCalling } from "./bolna.ts";
-import { isItsAddress, ITS_NAME } from "./bolna-heard.ts";
 import { createStubCalling } from "./stub.ts";
 
 /** The version of an agent a call is to go by, as the provider names both. */
@@ -232,9 +231,6 @@ export interface AgentInUse extends AgentVersion {
   readonly kindVersion: number;
 }
 export type AgentsInUse = () => Promise<readonly AgentInUse[]>;
-
-/** Whoever the one test call goes by (src/routes/hooks/call-bookings.tests.ts), while CALLING_PROVIDER is still "none". */
-export const TEST_CALL_BY = { name: ITS_NAME, isItsAddress } as const;
 
 /** Whoever CALLING_PROVIDER names; null for "none", where no call is placed. */
 export function createCallingProvider(

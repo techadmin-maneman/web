@@ -275,6 +275,7 @@ export interface Rows {
     readonly approved_by: string | null;
     readonly approved_at: string | null;
     readonly worked: string | null;
+    readonly moves_too: number;
   };
   readonly call_kinds: {
     readonly id: string;
@@ -349,6 +350,7 @@ export interface Rows {
     readonly transcript: string | null;
     readonly note: string | null;
     readonly cost_cents: number | null;
+    readonly moves_too: number;
   };
   readonly call_wordings: {
     readonly id: string;

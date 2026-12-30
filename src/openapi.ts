@@ -53,7 +53,6 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     razorpay: null,
     frappe: null,
     calling: null,
-    callTestToken: null,
     geocode: { apiKey: null, dailyCeiling: 0 },
     routes: { apiKey: null },
     analytics: { clientKeySecret: null },

@@ -89,7 +89,7 @@ async function added(page: Page): Promise<string> {
   return name;
 }
 
-/** Writes what a kind cannot be approved without: its three texts; and picks another voice. */
+/** Writes what a kind cannot be approved without: its three texts; and picks another voice, and all it may book. */
 async function written(page: Page): Promise<void> {
   await write(page, copy.texts.opening_en, "Hi {first name}, this is Asha from Mane Man.");
   await write(page, copy.texts.opening_hi, "Hi {first name}, मैं Asha बोल रही हूँ, Mane Man से।");
@@ -98,6 +98,7 @@ async function written(page: Page): Promise<void> {
   await button(page, copy.setUpRows.voice).click();
   const setUp = drawerOf(page, copy.setUp.title);
   await setUp.getByLabel(copy.setUpRows.voice).selectOption(copy.voices.asha);
+  await setUp.getByLabel(copy.setUpRows.books).selectOption(copy.books.both);
   await button(setUp, copy.save).click();
   await expect(setUp).toBeHidden();
 }
@@ -133,6 +134,7 @@ test("adds a kind with two answers and three details, approves it, and keeps an 
 
   await write(page, copy.texts.brief, "Tell them of the offer, then ask what day suits.");
   await page.reload();
+  await expect(page.getByText(`${copy.voices.asha}, ${copy.models.model_1}, books and moves`)).toBeVisible();
   await expect(page.getByText(copy.draft(1), { exact: true })).toBeVisible();
   await page.getByText(copy.versions.now, { exact: true }).click();
   await expect(page.getByText("Tell them of the offer.", { exact: true })).toBeVisible();

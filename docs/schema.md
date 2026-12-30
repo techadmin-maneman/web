@@ -804,7 +804,7 @@ Indexes:
 
 Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 
-Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`.
+Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`, `0348_a_kind_that_books_and_moves.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -818,6 +818,7 @@ Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`.
 | `approved_by` | TEXT | yes |  |  | NULL until someone approves it. |
 | `approved_at` | TEXT | yes |  |  |  |
 | `worked` | TEXT | yes |  |  | The answer that says a call of this version worked, as JSON: { key, is }, `is` being true or false in words for a yes or a no; NULL while none is chosen. Beside the shape, which the release before this one reads whole and would refuse. |
+| `moves_too` | INTEGER | no | `0` |  | Whether a kind of call that books a demo moves visits too (src/policy/call-kinds.ts). It is beside the shape, which a release from before it reads whole, as one that books a demo. It says something only where the shape books a demo. |
 
 Indexes:
 
@@ -929,7 +930,7 @@ Indexes:
 
 Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 
-Made by `0336_call_tries.sql`.
+Made by `0336_call_tries.sql`; changed by `0348_a_kind_that_books_and_moves.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -956,6 +957,7 @@ Made by `0336_call_tries.sql`.
 | `transcript` | TEXT | yes |  |  |  |
 | `note` | TEXT | yes |  |  |  |
 | `cost_cents` | REAL | yes |  |  | In US cents, as the provider reports it. |
+| `moves_too` | INTEGER | no | `0` |  | The same of the version a test call was rung by. |
 
 Indexes:
 

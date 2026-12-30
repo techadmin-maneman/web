@@ -6,6 +6,7 @@ import { HOLD_SECONDS } from "../../config/scheduling.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaInstant, indiaTime } from "../../lib/india-time.ts";
+import { movesVisits } from "../../policy/call-kinds.ts";
 import { planStartsIn } from "../../policy/one-visit.ts";
 import { windowAt } from "../../policy/slot-times.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
@@ -39,7 +40,7 @@ export type MoveAnswer =
   | { readonly answer: "times" | "not_free"; readonly times: TimeSaid[]; readonly visit?: TimeSaid }
   | Exclude<TimesAnswer, { readonly answer: "times" | "not_free" }>
   | { readonly answer: "moved"; readonly visit: TimeSaid; readonly messages: Messages }
-  | { readonly answer: "late"; readonly visit: TimeSaid }
+  | { readonly answer: "late" | "no_times"; readonly visit: TimeSaid }
   | { readonly answer: "no_visit" };
 
 const NO_VISIT = { answer: "no_visit" } as const;
@@ -187,8 +188,7 @@ export async function timesToMove(asked: MovingAsked, day: string | null): Promi
   if ("has" in stands) return stands.has;
   const { offer, terms } = stands.toMove;
   const visit = timeOf(terms.visit.start, now);
-  const answer = offered(await freeTimes(asked, offer, day), day, now);
-  return answer.answer === "no_times" ? answer : { ...answer, visit };
+  return { ...offered(await freeTimes(asked, offer, day), day, now), visit };
 }
 
 /** Holds the time for the visit and moves it, where the time is one we would offer; whatever comes of it is looked at after. */
@@ -222,7 +222,7 @@ async function held(asked: Moving, to: ToMove, at: { day: string; time: string }
 /** Moves their one visit to the time asked for, or says what stands in the way. */
 export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsked): Promise<MoveAnswer> {
   const { db, call, now, messagesKnown } = asked;
-  if (call.books !== "move") return CARE;
+  if (!movesVisits(call.books)) return CARE;
   await keepNo(asked, messages);
   const { personId } = call;
   if (personId === null) return NO_VISIT;
@@ -240,5 +240,6 @@ export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsk
   const { terms, offer } = after.toMove;
   if (terms.visit.start.getTime() !== before.toMove.terms.visit.start.getTime())
     return { answer: "has_visit", visit: timeOf(terms.visit.start, now) };
-  return notThen(asked, offer, { ...(day && { day }), ...(time && { time }) });
+  const others = await notThen(asked, offer, { ...(day && { day }), ...(time && { time }) });
+  return { ...others, visit: timeOf(terms.visit.start, now) };
 }

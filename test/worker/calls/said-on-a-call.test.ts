@@ -20,7 +20,7 @@ import { merge } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { asksWith, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { lineToUs, over } from "./line-to-us.ts";
-import { heldAt } from "./slow-database.ts";
+import { heldAt, heldFor } from "./slow-database.ts";
 import { aCallTo, MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 
 const OTHER = "00000000-0000-4000-8000-0000000000aa";
@@ -123,13 +123,14 @@ describe("answers that land out of turn", () => {
       prepare: (sql: string) => (sql.includes(NAMED) ? before.db : booking.db).prepare(sql),
       batch: env.DB.batch.bind(env.DB),
     } as D1Database;
-    const yes = says(true, 1, { db });
-    await says(false, 2, { asked: { time: "11:07" } });
-    before.letGo(undefined);
-    setTimeout(() => {
-      booking.letGo(undefined);
-    }, 2200);
-    expect(await yes).toEqual({ answer: "not_yet", messages: "no" });
+    const yes = async () => {
+      const asked = says(true, 1, { db });
+      await before.reached;
+      await says(false, 2, { asked: { time: "11:07" } });
+      before.letGo(undefined);
+      return asked;
+    };
+    expect(await heldFor(booking, yes)).toEqual({ answer: "not_yet", messages: "no" });
     expect(await confirmation()).toBe("skipped");
   });
 

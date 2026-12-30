@@ -25,11 +25,12 @@ import { cappedBody } from "../../lib/capped-body.ts";
 import type { Messages } from "../../domain/messages/said-on-a-call.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
 import { PINCODE } from "../../policy/booking-form.ts";
+import { booksDemos, movesVisits } from "../../policy/call-kinds.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 
 const TimeSaid = z.object({ day: z.iso.date(), time: z.string(), said: z.string() }).openapi("TimeSaidOnCall");
 
-const ANSWERS = [
+export const ANSWERS = [
   "times",
   "not_free",
   "no_times",
@@ -45,7 +46,7 @@ const ANSWERS = [
   "no_visit",
 ] as const;
 
-export const Answer = z
+const Answer = z
   .object({
     answer: z.enum(ANSWERS),
     times: z.array(TimeSaid).optional(),
@@ -107,7 +108,7 @@ const moveRoute = createRoute({
     200: {
       description:
         "moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing " +
-        "is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved " +
+        "is moved, and Care do it. no_visit: none we can see to come. has_visit: it is at that time already, or was moved " +
         "since. not_yet: under way, so never say it is moved. The others are as for the free times",
       ...json(Answer),
     },
@@ -116,10 +117,10 @@ const moveRoute = createRoute({
   },
 });
 
-export const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 16 * 1024;
 
 /** A field as it was said; null for one missing or empty, and for one the assistant left unfilled or filled with "None". */
-export const given = (shape: z.ZodType<string, string>) =>
+const given = (shape: z.ZodType<string, string>) =>
   z
     .union([z.string(), z.number()])
     .transform((value) => String(value).trim())
@@ -128,7 +129,7 @@ export const given = (shape: z.ZodType<string, string>) =>
     .catch(null)
     .transform((value) => value ?? null);
 
-export const TimesAsked = z.object({
+const TimesAsked = z.object({
   reference: z.string().min(1),
   pincode: given(
     z
@@ -158,7 +159,7 @@ const DemoAsked = TimesAsked.extend({
 });
 const MoveAsked = DemoAsked.omit({ name: true, pincode: true });
 
-export function read<Shape extends z.ZodType>(shape: Shape, bytes: Uint8Array | null): z.infer<Shape> | null {
+function read<Shape extends z.ZodType>(shape: Shape, bytes: Uint8Array | null): z.infer<Shape> | null {
   try {
     return bytes === null ? null : (shape.safeParse(JSON.parse(new TextDecoder().decode(bytes))).data ?? null);
   } catch {
@@ -193,9 +194,9 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
   as: { readonly log: string; readonly shape: Shape; readonly notYet: () => AnswerOnCall; readonly yes?: SaysYes },
   work: (on: OnCall<z.infer<Shape>>) => Promise<AnswerOnCall>,
 ): Promise<AnswerOnCall | "not_found" | "unauthorized"> {
-  const asks = await askedByProvider(c);
+  const asks = await askedByProvider(c, "tool");
   if (typeof asks === "string") return asks;
-  const { log: named, shape, notYet } = as;
+  const { log: named, shape } = as;
   const { calling, now, late, isWithin, taken } = asks;
   const { log } = c.var;
   const asked = read(shape, await cappedBody(c.req.raw, MAX_BODY_BYTES));
@@ -203,6 +204,8 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
     log.warn(`${named}_unreadable`);
     return CARE;
   }
+  const ours = callNamed(asked.reference);
+  if (ours !== null && !(await isWithin("call_booking:call", ours.id))) return CARE;
   if (!(await isWithin("call_booking"))) return CARE;
   const doIt = async (): Promise<AnswerOnCall> => {
     const call = await liveCall(c.env.DB, { reference: asked.reference, provider: calling.name, now });
@@ -214,6 +217,8 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
     return CARE;
   };
   const [db, yes] = [c.env.DB, yesOf(asked, now, as.yes)];
+  /** With no time that could be read nothing is kept to be confirmed, so no message is spoken of. */
+  const notYet = (): AnswerOnCall => (as.yes && yes === null ? { ...as.notYet(), messages: "no" } : as.notYet());
   let isLate = false;
   let isInTime = false;
   let kept: Promise<unknown> = Promise.resolve();
@@ -228,7 +233,7 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
       if (as.yes && (answer.answer === "not_free" || answer.answer === "no_times")) as.yes.known.isTaken = true;
       return answer;
     });
-  const answer = await Promise.race([
+  const answering = Promise.race([
     found,
     late.then(() => {
       // The time runs out all the same once they are answered.
@@ -239,12 +244,16 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
       return notYet();
     }),
   ]);
-  if (yes && !["not_yet", "booked", "moved"].includes(answer.answer))
-    kept = answeredInTime(db, yes).catch((error: unknown) => {
-      log.warn("call_yes_not_taken_out", { error });
-    });
-  await afterResponse(c, Promise.all([found, taken(), kept]));
-  return answer;
+  const settled = answering.then((answer) => {
+    if (yes && !["not_yet", "booked", "moved"].includes(answer.answer))
+      kept = answeredInTime(db, yes).catch((error: unknown) => {
+        log.warn("call_yes_not_taken_out", { error });
+      });
+    return Promise.all([kept, taken()]);
+  });
+  // Given over as it begins: whoever hangs up may end the request before it is answered, and leaves nothing half booked.
+  await afterResponse(c, Promise.all([found, settled]));
+  return answering;
 }
 
 /** What a booking and a move on a call both work with: how a hold is booked, what it clears, and what is known of messages. */
@@ -262,10 +271,11 @@ export function registerCallBookingsHook(app: App): void {
 
   app.openapi(timesRoute, async (c) => {
     const as = { log: "call_times", shape: TimesAsked, notYet: () => ({ answer: "not_yet" }) as const };
-    const answer = await answered(c, as, ({ asked, ...on }): Promise<AnswerOnCall> => {
+    const answer = await answered(c, as, async ({ asked, ...on }): Promise<AnswerOnCall> => {
       const at = { db: c.env.DB, ...on };
-      if (on.call.books !== "move") return timesOnCall(at, asked);
-      return timesToMove({ ...at, servesItself: serving(c) }, asked.day);
+      if (!movesVisits(on.call.books)) return timesOnCall(at, asked);
+      const toMove = await timesToMove({ ...at, servesItself: serving(c) }, asked.day);
+      return toMove.answer === "no_visit" && booksDemos(on.call.books) ? timesOnCall(at, asked) : toMove;
     });
     if (typeof answer === "string") return refuse(c, answer);
     return c.json(answer, 200);

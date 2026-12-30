@@ -332,17 +332,12 @@ describe("validateStaticConfig: the calls of a flow", () => {
     ]);
   });
 
-  it("reads the test call's token on staging alone, whoever places calls there, and one long enough", () => {
-    const CALL_TEST_TOKEN = "t".repeat(32);
-    expect(validateStaticConfig({ ...stagingBase, CALL_TEST_TOKEN }).settings).toMatchObject({
-      calling: null,
-      callTestToken: CALL_TEST_TOKEN,
-    });
-    expect(validateStaticConfig(stagingBase).settings.callTestToken).toBeNull();
-    expect(validateStaticConfig({ ...production, CALL_TEST_TOKEN }).settings.callTestToken).toBeNull();
-    expect(problemsOf({ ...stagingBase, CALL_TEST_TOKEN: "short" })).toEqual([
-      "CALL_TEST_TOKEN must be at least 32 characters",
-    ]);
+  it("needs the token our agents ask us with, whether or not anybody is called", () => {
+    const unset = "CALLING_WEBHOOK_TOKEN is not set: our agents ask us with it during a call";
+    for (const places of ["bolna", "none"])
+      expect(problemsOf({ ...stagingBase, ...CALLING, CALLING_PROVIDER: places, CALLING_WEBHOOK_TOKEN: "" })).toEqual([
+        unset,
+      ]);
   });
 
   it("holds nothing where nobody is called", () => {

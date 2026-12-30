@@ -53,10 +53,13 @@ export async function addCallKind(
       .bind(id, name, given.team, by, at),
     db
       .prepare(
-        `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_by, set_at, worked)
-         SELECT ?1, id, 1, ?3, ?4, ?5, ?6, ?7 FROM call_kinds WHERE id = ?2`,
+        `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_by, set_at, worked, moves_too)
+         SELECT ?1, id, 1, ?3, ?4, ?5, ?6, ?7, ?8 FROM call_kinds WHERE id = ?2`,
       )
-      .bind(crypto.randomUUID(), id, versioned.shape, crypto.randomUUID(), by, at, versioned.worked),
+      .bind(
+        ...[crypto.randomUUID(), id, versioned.shape, crypto.randomUUID(), by, at],
+        ...[versioned.worked, versioned.moves_too],
+      ),
     auditStatementWhen(
       db,
       opsEntry(written, "call_kind.add", subjectOf(id), { team: given.team }),

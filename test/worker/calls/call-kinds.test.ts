@@ -591,3 +591,31 @@ describe("the answer that says a call worked", () => {
     expect((await stands()).draft?.shape.worked).toBeNull();
   });
 });
+
+describe("a kind that books a demo and moves a visit", () => {
+  const kept = () =>
+    env.DB.prepare(
+      "SELECT shape ->> '$.books' AS books, moves_too FROM call_kind_versions WHERE kind_id = ?1 ORDER BY version DESC",
+    )
+      .bind(DEMO)
+      .first();
+
+  it("is kept as one that books a demo, with a mark beside it, in a draft and in a version made of one", async () => {
+    expect((await change({ books: "both" })).outcome).toBe("done");
+    expect((await stands()).draft?.shape.books).toBe("both");
+    expect(await kept()).toEqual({ books: "demo", moves_too: 1 });
+    await live();
+    await change({ brief: "Ask when suits them." });
+    expect(newestOf(await stands()).shape.books).toBe("both");
+    await change({ books: "move" });
+    expect(await kept()).toEqual({ books: "move", moves_too: 0 });
+  });
+
+  it.each(["none", "move"])("is one no more once a release that does not know of it says %s", async (books) => {
+    await change({ books: "both" });
+    await env.DB.prepare("UPDATE call_kind_versions SET shape = json_set(shape, '$.books', ?2) WHERE kind_id = ?1")
+      .bind(DEMO, books)
+      .run();
+    expect((await stands()).draft?.shape.books).toBe(books);
+  });
+});

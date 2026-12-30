@@ -20,9 +20,18 @@ const AT_ONCE = 20;
 
 type OpenTry = Pick<
   Rows["call_tries"],
-  "id" | "shape" | "worked" | "staff" | "provider" | "agent_id" | "provider_call_id" | "state" | "placed_at"
+  | "id"
+  | "shape"
+  | "worked"
+  | "moves_too"
+  | "staff"
+  | "provider"
+  | "agent_id"
+  | "provider_call_id"
+  | "state"
+  | "placed_at"
 >;
-const OPEN_TRY = "id, shape, worked, staff, provider, agent_id, provider_call_id, state, placed_at";
+const OPEN_TRY = "id, shape, worked, moves_too, staff, provider, agent_id, provider_call_id, state, placed_at";
 
 /** One of a kind's that rings, to be read while somebody waits for it; null where it does not. */
 export const openTry = (db: D1Database, kind: string, id: string): Promise<OpenTry | null> =>

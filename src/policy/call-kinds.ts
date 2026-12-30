@@ -47,8 +47,15 @@ export const DETAIL_GROUPS = {
 export type Detail = (typeof DETAIL_GROUPS)[keyof typeof DETAIL_GROUPS][number];
 export const DETAILS: readonly Detail[] = Object.values(DETAIL_GROUPS).flat();
 
-/** Whether its calls may book a demo or move a visit. */
-export const BOOKS = ["none", "demo", "move"] as const;
+/** Whether its calls may book a demo, move a visit, or both. */
+export const BOOKS = ["none", "demo", "move", "both"] as const;
+type Books = (typeof BOOKS)[number];
+export const booksDemos = (books: Books): boolean => books === "demo" || books === "both";
+export const movesVisits = (books: Books): boolean => books === "move" || books === "both";
+/** Both is kept as a demo and a mark beside it, so that a release that does not have it can read the kind. */
+export const booksKept = (books: Books) =>
+  ({ books: books === "both" ? "demo" : books, moves_too: books === "both" ? 1 : 0 }) as const;
+export const booksRead = (kept: Books, movesToo: number): Books => (kept === "demo" && movesToo === 1 ? "both" : kept);
 /** The voices and models to choose from, each by our own name for it; a new kind begins with the first of each. */
 export const VOICES = ["sia", "asha", "meera"] as const;
 export const MODELS = ["model_1", "model_2"] as const;

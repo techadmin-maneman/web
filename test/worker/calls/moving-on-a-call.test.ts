@@ -19,7 +19,7 @@ import {
   TUESDAY,
 } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
-import { heldAt } from "./slow-database.ts";
+import { heldAt, heldFor } from "./slow-database.ts";
 import { NOW, PERSON, run } from "./someone-to-call.ts";
 
 const FRIDAY_AT = "2026-10-09T06:00:00.000Z";
@@ -186,8 +186,17 @@ describe("a time it cannot be moved to", () => {
     await service();
     await visit(null, "service", "scheduled", SATURDAY_AT, IMRAN);
     const answer = await moves(await rings());
-    expect(answer.answer).toBe("not_free");
+    expect(answer).toMatchObject({ answer: "not_free", visit: ON_FRIDAY });
     expect(answer.times).not.toContainEqual(ON_SATURDAY);
+  });
+
+  it("has their visit named with it, though there is no other time at all", async () => {
+    await service();
+    const reference = await rings();
+    await run("UPDATE technicians SET active = 0");
+    for (const answer of [await times(reference), await moves(reference)])
+      expect(answer).toEqual({ answer: "no_times", visit: ON_FRIDAY });
+    expect(await nothingMoved()).toEqual([0, 0]);
   });
 });
 
@@ -246,10 +255,7 @@ it("says not yet, and moves it all the same", async () => {
   await service();
   const reference = await rings();
   const slow = heldAt("FROM serviceable_pincodes p");
-  const asked = moves(reference, {}, { db: slow.db });
-  setTimeout(() => {
-    slow.letGo(undefined);
-  }, 2200);
-  expect(await asked).toEqual({ answer: "not_yet", messages: "yes" });
-  await expect.poll(starts, { timeout: 5000 }).toEqual([SATURDAY_AT]);
+  const asked = () => moves(reference, {}, { db: slow.db });
+  expect(await heldFor(slow, asked)).toEqual({ answer: "not_yet", messages: "yes" });
+  expect(await starts()).toEqual([SATURDAY_AT]);
 });
