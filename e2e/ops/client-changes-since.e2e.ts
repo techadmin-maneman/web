@@ -16,6 +16,7 @@ import {
   RECORD,
   signedInLocally,
   TASKS_READ_ON,
+  type Answers,
   type OpsReply,
 } from "./fixtures.ts";
 import { yesTo } from "./question.ts";
@@ -24,8 +25,54 @@ import { PLAIN } from "./tasks-fixtures.ts";
 const strip = (page: Page, title: string) => page.getByRole("region", { name: title });
 /** The drawer a note is changed in. */
 const noteDrawer = (page: Page) => page.getByRole("dialog", { name: staffNotes.label, exact: true });
-/** Back on the console's tab, which reads the page again behind an open drawer too. */
-const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+type Note = OpsReply<"/api/clients/{id}/notes">["notes"][number];
+const noteOf = (nth: number, body: string): Note => ({
+  id: `5a000000-0000-4000-8000-00000000000${String(nth)}`,
+  body,
+  written_by: "priya@maneman.in",
+  written_at: "2027-09-20T05:00:00.000Z",
+});
+const OURS = noteOf(1, "Prefers mornings.");
+const ALERT = {
+  id: "5b000000-0000-4000-8000-000000000001",
+  body: "Dog at the gate.",
+  written_at: "2027-09-18T05:00:00.000Z",
+  raised_by: { kind: "technician" as const, name: "Imran" },
+};
+
+/**
+ * Their note being changed to "Prefers evenings now.", its drawer opened while the page, an alert just taken off, is
+ * still being read again: `come` lets that read be answered, as `then` does.
+ */
+async function changingOverARead(page: Page, then: (route: Route) => Promise<void>, over: Answers = {}) {
+  let isTaken = false;
+  let come: () => void = () => undefined;
+  const late = new Promise<void>((resolve) => {
+    come = resolve;
+  });
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": async (route: Route) => {
+      if (!isTaken) return json({ notes: [OURS] })(route);
+      await late;
+      return then(route);
+    },
+    "GET /api/clients/{id}/alerts": (route: Route) => json({ alerts: isTaken ? [] : [ALERT] })(route),
+    "POST /api/clients/{id}/alerts/{alert_id}/take-off": (route: Route) => {
+      isTaken = true;
+      return json({ alerts: [] })(route);
+    },
+    ...over,
+  });
+  const { label, change, title } = staffNotes;
+  const listed = strip(page, title);
+  const readAgain = page.waitForRequest((sent) => isTaken && sent.method() === "GET" && sent.url().endsWith("/notes"));
+  await strip(page, clientAlerts.title).getByRole("button", { name: clientAlerts.takeOff }).click();
+  await readAgain;
+  await listed.getByRole("button", { name: change }).click();
+  const box = noteDrawer(page).getByLabel(label, { exact: true });
+  await box.fill("Prefers evenings now.");
+  return { listed, box, come };
+}
 
 test("shows the free visits as next read, after credits were put right here", async ({ page }) => {
   const ours = { visits: 1, earliest_expiry: null, from: [] };
@@ -84,56 +131,37 @@ test("shows the notes as next read, after one was taken off here", async ({ page
 
 // Read again while a note was being written over, the list lost the note and the box what was typed in it.
 test("keeps a note's drawer, as typed, once a colleague has changed the note", async ({ page }) => {
-  const note = (nth: number, body: string) => ({
-    id: `5a000000-0000-4000-8000-00000000000${String(nth)}`,
-    body,
-    written_by: "priya@maneman.in",
-    written_at: "2027-09-20T05:00:00.000Z",
-  });
-  let notes = [note(1, "Prefers mornings.")];
-  const { label, change, save, errors, title } = staffNotes;
-  await openClient(page, `/clients/${CLIENT.id}`, {
-    "GET /api/clients/{id}/notes": (route: Route) => json({ notes })(route),
+  const theirs = noteOf(3, "Prefers mornings, after ten.");
+  const { listed, box, come } = await changingOverARead(page, json({ notes: [theirs] }), {
     "POST /api/clients/{id}/notes": fails(409, "superseded"),
   });
-  const listed = strip(page, title);
-  await listed.getByRole("button", { name: change }).click();
-  const box = noteDrawer(page).getByLabel(label, { exact: true });
-  await box.fill("Prefers evenings now.");
-  notes = [note(3, "Prefers mornings, after ten.")];
-  await comeBack(page);
-  await expect(listed.getByText("Prefers mornings, after ten.")).toBeVisible();
+  come();
+  await expect(listed.getByText(theirs.body)).toBeVisible();
   await expect(box).toHaveValue("Prefers evenings now.");
   // Saved, it says why it did not go, and shows the note as it stands.
-  await noteDrawer(page).getByRole("button", { name: save }).click();
-  await expect(page.getByText(errors.superseded)).toBeVisible();
+  await noteDrawer(page).getByRole("button", { name: staffNotes.save }).click();
+  await expect(page.getByText(staffNotes.errors.superseded)).toBeVisible();
   await expect(noteDrawer(page)).toHaveCount(0);
+  await expect(listed.getByText(theirs.body)).toBeVisible();
 });
 
 test("keeps a note's drawer, as typed, where the notes could not be read again", async ({ page }) => {
-  const note = {
-    id: "5a000000-0000-4000-8000-000000000001",
-    body: "Prefers mornings.",
-    written_by: "priya@maneman.in",
-    written_at: "2027-09-20T05:00:00.000Z",
-  };
-  const { label, change, save, title } = staffNotes;
-  const evenings = { notes: [{ ...note, body: "Prefers evenings now." }] };
-  let down = false;
-  await openClient(page, `/clients/${CLIENT.id}`, {
-    "GET /api/clients/{id}/notes": (route) => (down ? fails(503, "unavailable") : json({ notes: [note] }))(route),
-    "POST /api/clients/{id}/notes": json(evenings, 201),
-  });
-  const listed = strip(page, title);
-  await listed.getByRole("button", { name: change }).click();
-  const box = noteDrawer(page).getByLabel(label, { exact: true });
-  await box.fill("Prefers evenings now.");
-  down = true;
-  const read = page.waitForResponse((answer) => answer.url().endsWith("/notes") && answer.status() === 503);
-  await comeBack(page);
-  await read;
+  const evenings = { notes: [{ ...OURS, body: "Prefers evenings now." }] };
+  let isDown = true;
+  const { listed, box, come } = await changingOverARead(
+    page,
+    (route) => (isDown ? fails(503, "unavailable") : json(evenings))(route),
+    {
+      "POST /api/clients/{id}/notes": (route: Route) => {
+        isDown = false;
+        return json(evenings, 201)(route);
+      },
+    },
+  );
+  come();
+  await expect(listed.getByText(states.failed)).toBeVisible();
   await expect(box).toHaveValue("Prefers evenings now.");
-  await noteDrawer(page).getByRole("button", { name: save }).click();
+  await noteDrawer(page).getByRole("button", { name: staffNotes.save }).click();
   await expect(noteDrawer(page)).toHaveCount(0);
   await expect(listed.getByRole("listitem")).toHaveText([/^Prefers evenings now\./]);
 });
@@ -148,24 +176,11 @@ for (const { by, refusal, boxes } of [
   test(`${boxes === 0 ? "lets a note being changed go with the rest" : "keeps a note being changed"}, the notes refused by ${by}`, async ({
     page,
   }) => {
-    const note = {
-      id: "5a000000-0000-4000-8000-000000000001",
-      body: "Prefers mornings.",
-      written_by: "priya@maneman.in",
-      written_at: "2027-09-20T05:00:00.000Z",
-    };
-    let refused = false;
-    await openClient(page, `/clients/${CLIENT.id}`, {
-      "GET /api/clients/{id}/notes": (route) => (refused ? refusal : json({ notes: [note] }))(route),
-    });
-    const listed = strip(page, staffNotes.title);
-    await listed.getByRole("button", { name: staffNotes.change }).click();
-    await noteDrawer(page).getByLabel(staffNotes.label, { exact: true }).fill("Prefers evenings now.");
-    refused = true;
-    await comeBack(page);
+    const { listed, come } = await changingOverARead(page, refusal);
+    come();
     await expect(listed.getByText(states.failed)).toBeVisible();
     await expect(noteDrawer(page)).toHaveCount(boxes);
-    await expect(listed.getByText(note.body)).toHaveCount(0);
+    await expect(listed.getByText(OURS.body)).toHaveCount(0);
   });
 }
 
