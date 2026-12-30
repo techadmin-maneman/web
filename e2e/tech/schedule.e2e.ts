@@ -5,6 +5,7 @@
 import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { expectHoursInStep } from "./day-column.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { dayAfter, JOB_ID, jobsTomorrow, todayInIndia, TOMORROW_JOB_ID } from "./fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -117,6 +118,10 @@ test("a drive with too little room has its whole line, and takes no tap from the
     { across: [0.1, 0.3, 0.5, 0.9].map((part) => x + width * part), foot: y + height - 2 },
   );
   expect(opens).toEqual(Array(4).fill(`/jobs/${JOB_ID}`));
+});
+
+test("keeps the hours in step with the jobs and with now", async ({ page }) => {
+  await expectHoursInStep(page);
 });
 
 test("opens tomorrow's job, its card open since 6:00 pm, from Schedule, and goes back to that day", async ({

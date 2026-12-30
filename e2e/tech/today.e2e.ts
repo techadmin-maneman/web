@@ -13,10 +13,11 @@ import {
   NOTHING_DONE,
   ROHITS_PIECE,
   SECOND_JOB_ID,
+  secondCard,
   todayInIndia,
 } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
-import { keptOnPhone, leftOnPhone, queuedOnPhone } from "./on-phone.ts";
+import { keptOnPhone, leftOnPhone, queuedOnPhone, silence } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 /** The rest of the day, under Later today. */
@@ -593,4 +594,60 @@ test("a photo set the API stopped is said on Today, whose Retry opens Pending up
   await expect(page.getByText(whose)).toBeVisible();
   await page.getByRole("button", { name: techCopy.queue.retry, exact: true }).click();
   await expect(page).toHaveURL(/\/waiting$/);
+});
+
+test("a photo set stuck at our end goes again from its Retry, which is not there on a phone that saves nothing", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "3 jobs today" })).toBeVisible();
+  const id = "01000000-0000-7000-8000-000000000032";
+  const refused = { note: "stuck", fields: [] };
+  await queuedOnPhone(page, [{ id, kind: "before_photos", route: "photos", body: { phase: "before" }, refused }]);
+  await page.reload();
+  const retry = page.getByRole("button", { name: techCopy.queue.retry, exact: true });
+  await expect(retry).toBeVisible();
+
+  await page.evaluate(silence);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  // The store's own time runs out first: three seconds, then two.
+  await expect(retry).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(techCopy.today.setFailed)).toBeVisible();
+  expect(fake.writes.filter((write) => write.eventId === id)).toEqual([]);
+
+  await page.reload();
+  await retry.click();
+  await expect(page).toHaveURL(/\/waiting$/);
+  await expect.poll(() => fake.writes.filter((write) => write.eventId === id)).toHaveLength(1);
+});
+
+test("Call is never the last client's number, not for a moment, as the next job changes", async ({ page }) => {
+  const fake = await fakeTech(page);
+  const second = secondCard(todayInIndia());
+  await page.route(`**/api/tech/jobs/${SECOND_JOB_ID}`, (route) => route.fulfill({ status: 200, json: second }));
+  await page.goto("/");
+  await expect(nextJob(page).getByRole("link", { name: techCopy.today.call("Rohit") })).toBeVisible();
+  // Each name and number drawn together, from the first change on.
+  await page.evaluate(() => {
+    const drawn = new Set<string>();
+    Object.assign(globalThis, { drawn });
+    new MutationObserver(() => {
+      for (const call of document.querySelectorAll('main a[href^="tel:"]')) {
+        drawn.add(`${call.getAttribute("aria-label") ?? ""} ${call.getAttribute("href") ?? ""}`);
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const call = nextJob(page).getByRole("link", { name: techCopy.today.call("Vikram") });
+  await expect(call).toHaveAttribute("href", "tel:+919810000002");
+  const drawn = await page.evaluate(() => [...(globalThis as unknown as { drawn: Set<string> }).drawn]);
+  expect(drawn.filter((each) => each.startsWith(techCopy.today.call("Vikram")))).toEqual([
+    `${techCopy.today.call("Vikram")} tel:+919810000002`,
+  ]);
 });

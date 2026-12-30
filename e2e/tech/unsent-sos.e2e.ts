@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID, todayInIndia } from "./fixtures.ts";
+import { JOB_ID, SECOND_JOB_ID, secondCard, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough } from "./steps-fixtures.ts";
@@ -173,6 +173,71 @@ test("is said over a sheet that is open, which stays as it was", async ({ page }
   await page.goBack();
   await expect(beneath).toHaveCount(0);
   await expect(page).toHaveURL(/\/me$/);
+});
+
+/** The day read again, as the app does when it comes back to the front, until its answer has been drawn. */
+async function readAgain(page: Page): Promise<void> {
+  // A second read is begun only once the first has been taken in, so the first is on the page if it is to be.
+  for (let nth = 0; nth < 2; nth += 1) {
+    const read = page.waitForResponse((one) => one.url().includes(`/api/tech/jobs?date=${todayInIndia()}`));
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await read;
+  }
+}
+
+test("Today stands still beneath it, whatever the day read again says, and is the newest as it closes", async ({
+  page,
+}) => {
+  const { fake, answer } = await raisedAndLeft(page);
+  await toToday(page);
+  answer("lost");
+  await expect(failed(page)).toBeVisible();
+  const today = page.locator("main");
+  const before = await today.innerText();
+  const stood = await sheet(page).boundingBox();
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await readAgain(page);
+  expect(await today.innerText()).toBe(before);
+  expect(await sheet(page).boundingBox()).toEqual(stood);
+  expect(await sheet(page).evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+  await closeUnsent(page);
+  await expect(page.getByRole("heading", { level: 1, name: "2 jobs left" })).toBeVisible();
+});
+
+test("comes over Today's sheet of words to send, which keeps its client and is there as it closes", async ({
+  page,
+}) => {
+  const { tell, changed } = techCopy.job;
+  const { fake, answer } = await raisedAndLeft(page);
+  const second = secondCard(todayInIndia());
+  await page.route(`**/api/tech/jobs/${SECOND_JOB_ID}`, (route) => route.fulfill({ status: 200, json: second }));
+  await toToday(page);
+  // Rohit's visit closed, Vikram's is next, and their client may be told.
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const words = page.getByRole("dialog", { name: tell.title("Vikram") });
+  await expect(async () => {
+    if (await sheet(page).isVisible()) await closeSheet(page);
+    if (!(await words.isVisible()))
+      await page.getByRole("button", { name: techCopy.today.message("Vikram") }).click({ timeout: 500 });
+    await expect(words).toBeVisible({ timeout: 500 });
+  }).toPass();
+  answer("lost");
+  await expect(failed(page)).toBeVisible();
+  await expect(async () => {
+    if (await sheet(page).isVisible()) await closeSheet(page);
+    await expect(sheet(page)).toHaveCount(0, { timeout: 300 });
+  }).toPass();
+  await expect(words.getByRole("button", { name: tell.onTheWay(20) })).toBeEnabled();
+  await expect(words.getByText(changed.title)).toHaveCount(0);
+  // The phone's Back closes that sheet alone, then.
+  await page.goBack();
+  await expect(words).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "2 jobs left" })).toBeVisible();
 });
 
 test("slow to go, its sheet closed, says on Today that it is on its way still, with both calls", async ({ page }) => {
