@@ -251,6 +251,54 @@ test("reads their week from its Sunday, each day with their hours and today mark
   await expect(week.locator("dt[aria-current='date']")).toContainText(", today");
 });
 
+test("says On leave on each day the whole of which they are away, with the visits still booked on it", async ({
+  page,
+}) => {
+  const hours = [0, 1, 2, 3, 4, 5].map((weekday) => ({ weekday, starts: "09:00", ends: "20:00" }));
+  const dates = ["2027-09-19", "2027-09-20", "2027-09-21", "2027-09-22", "2027-09-23", "2027-09-24", "2027-09-25"];
+  const [first] = BOARD.technicians;
+  const visit = first?.days.flatMap((day) => day.blocks).find((block) => block.client !== null);
+  if (first === undefined || visit === undefined) throw new Error("the board has no visit to put on the day");
+  const away = (from: string, to: string, times: readonly [string, string] | null, technician_id: string = IMRAN) => ({
+    technician_id,
+    from,
+    to,
+    from_time: times?.[0] ?? null,
+    to_time: times?.[1] ?? null,
+    note: null,
+  });
+  const board = {
+    ...BOARD,
+    dates,
+    technicians: [
+      {
+        ...first,
+        technician_id: IMRAN,
+        days: dates.map((date) => ({
+          date,
+          blocks: date === "2027-09-24" ? [{ ...visit, starts_at: `${date}T04:30:00.000Z` }] : [],
+        })),
+      },
+    ],
+    leave: [
+      // Begun the week before and over by today, the whole of Friday, a day off, and part of Thursday.
+      away("2027-09-15", "2027-09-20", null),
+      away("2027-09-24", "2027-09-25", null),
+      away("2027-09-23", "2027-09-23", ["14:00", "17:00"]),
+      away("2027-09-21", "2027-09-21", null, SANDEEP),
+    ],
+  } satisfies OpsReply<"/api/dispatch">;
+  const roster = { ...TECHNICIANS, technicians: [{ ...imran, hours }, sandeep, faizan] };
+  await openAll(page, { [READ_ROSTER]: json(roster), "GET /api/dispatch": json(board) });
+  await pageOf(page, "Imran Qureshi");
+  const week = page.getByRole("main").getByRole("region", { name: copy.tabs.week });
+  const worked = copy.week.hours("09:00", "20:00");
+  const said = [copy.week.onLeave, copy.week.onLeave, worked, worked, worked, copy.week.onLeave, copy.week.onLeave];
+  await expect(week.getByRole("term")).toHaveText(said.map((words) => new RegExp(`${words}$`)));
+  await expect(week.getByRole("link")).toHaveText(new RegExp(`^10:00 am · ${visit.client ?? ""}`));
+  await expect(week.getByRole("link")).toHaveAttribute("href", new RegExp(visit.appointment_id));
+});
+
 test("says what the kit is short of against what it holds now, and asks for a count from the row", async ({ page }) => {
   const system = { ...SHORT.kits_short[0], consumable_code: "hs-1", expected: 1 };
   await openAll(page, {
