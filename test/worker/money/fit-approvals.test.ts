@@ -266,19 +266,28 @@ describe("the fit waits for the client to pay", () => {
     await make({ code: "ALLOFF", value: 100, covers: ["first_fit"], oncePerClient: false });
     await job.workTo("piece");
     await ask(job, NATURAL.tier);
+    // Before any code: the same whatever the code takes, so the client reads what it came off.
+    const listed = {
+      list_price: { amount: NATURAL.amount },
+      list_parts: { hair_system: { amount: NATURAL.amount - 200_000 }, service_visit: { amount: 200_000 } },
+    };
     const visits = await (await client("/api/visits", "GET")).json<{ upcoming: { fit_approval: unknown }[] }>();
     expect(visits.upcoming[0]?.fit_approval).toMatchObject({
+      ...listed,
       price: { amount: NATURAL.amount },
-      parts: { hair_system: { amount: NATURAL.amount - 200_000 }, service_visit: { amount: 200_000 } },
+      parts: listed.list_parts,
+      advance: null,
+      advance_paid_on: null,
     });
     const tenOff = await client(`/api/visits/${JOB}/fit-approval/discount-code`, "POST", { code: "TENOFF" });
     expect(await tenOff.json()).toMatchObject({
+      ...listed,
       price: { amount: 4_050_000 },
       parts: { hair_system: { amount: 3_850_000 }, service_visit: { amount: 200_000 } },
     });
     expect((await client(`/api/visits/${JOB}/fit-approval/discount-code`, "DELETE")).status).toBe(204);
     const allOff = await client(`/api/visits/${JOB}/fit-approval/discount-code`, "POST", { code: "ALLOFF" });
-    expect(await allOff.json()).toMatchObject({ price: { amount: 0 }, parts: null });
+    expect(await allOff.json()).toMatchObject({ ...listed, price: { amount: 0 }, parts: null });
   });
 
   it("makes a new order once the client's code changes the price, and one on the old order is for ops", async () => {
@@ -594,11 +603,16 @@ describe("a client who paid an advance", () => {
 
   it("pays the fit less the advance, which is then the visit's, and freed once they decide against the fit", async () => {
     const { job, client } = await visit();
-    const { advance } = await anAdvance({ person_id: PERSON });
+    // Paid at half past midnight on the 21st in India, the 20th in UTC.
+    const { advance } = await anAdvance({ person_id: PERSON, paid_at: "2026-09-20T19:00:00.000Z" });
     await job.workTo("piece");
     await ask(job, NATURAL.tier);
     const visits = await (await client("/api/visits", "GET")).json<{ upcoming: { fit_approval: unknown }[] }>();
-    expect(visits.upcoming[0]?.fit_approval).toMatchObject({ price: { amount: NATURAL.amount }, advance: 600_000 });
+    expect(visits.upcoming[0]?.fit_approval).toMatchObject({
+      price: { amount: NATURAL.amount },
+      advance: 600_000,
+      advance_paid_on: "2026-09-21",
+    });
     const first = await payNow(client);
     expect(first.amount).toBe(NATURAL.amount - 600_000);
     expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: JOB });
