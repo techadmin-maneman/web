@@ -118,7 +118,6 @@ export const choices: readonly Sample[] = [
       pressed(segments, 1),
       reached(segments),
       [STATES.off, () => <Segmented disabled label={DAYS.views} options={views} value="day" onChange={nothing} />],
-      [STATES.busy, () => <Segmented busy label={DAYS.views} options={views} value="day" onChange={nothing} />],
     ],
     ["page", "card"],
   ),

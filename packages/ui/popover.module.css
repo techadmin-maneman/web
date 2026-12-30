@@ -160,6 +160,12 @@
     white-space: nowrap;
   }
 
+  /* A sheet is no wider than the phone: an address longer than it takes a second line. */
+  .inSheet .note {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   .group {
     --segmented-display: grid; /* the choice in it fills the panel */
 

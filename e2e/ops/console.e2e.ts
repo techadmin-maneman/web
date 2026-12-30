@@ -184,6 +184,18 @@ test("titles each page by what it is, and says where it sits", async ({ page }) 
   await expect(page).toHaveTitle("Services and fees · Settings · Mane Man Ops");
 });
 
+test("names the page and the one above it whole in the bar, at the narrowest desk", async ({ page }) => {
+  await answer(page, { "GET /api/tasks": json(TASKS) });
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/settings/booking");
+  await expect(page.getByRole("banner").getByRole("button", { name: opsCopy.shell.mine.label(0) })).toBeVisible();
+  const crumbs = page.getByRole("banner").getByRole("navigation", { name: opsCopy.shell.crumbs });
+  const last = crumbs.getByRole("listitem").last();
+  await expect(last).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await last.evaluate((name) => name.scrollWidth - name.clientWidth)).toBe(0);
+});
+
 test("says who is signed in, at the navigation's foot and in the account's panel", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: opsCopy.shell.account.named("") }).click();
@@ -202,6 +214,25 @@ test("signs out through Access, where Access stands in front", async ({ page }) 
     "href",
     "/cdn-cgi/access/logout",
   );
+});
+
+test("keeps a long address inside the account's sheet, at twice the text on the narrowest phone", async ({ page }) => {
+  const who = "venkatanarasimha.raghunathan@maneman.in";
+  await answer(page, { "GET /api/whoami": signedIn(who, true, ONLY_SIGNED_IN) });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: opsCopy.shell.account.label("VR") }).click();
+  const sheet = page.getByRole("dialog", { name: "Venkatanarasimha Raghunathan" });
+  await expect(sheet.getByText(who)).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const past = await sheet.evaluate((dialog: HTMLElement) =>
+    [dialog, ...dialog.querySelectorAll<HTMLElement>("*")]
+      .filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).overflowX !== "visible")
+      .map((part) => part.textContent),
+  );
+  expect(past).toEqual([]);
 });
 
 test("keeps the theme chosen, and draws the console dark", async ({ page }) => {
