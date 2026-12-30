@@ -10806,6 +10806,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-sign-in-given-up.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M890",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "listeners changed with the state: what comes while the last state is being left (a wait before the next is drawn) is heard by nobody, so each state looks once as its listeners go on",
+   "source": "#1253 round 2, security",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-sign-in-given-up.test.ts",
+   "automate": "test"
   }
  ]
 }
