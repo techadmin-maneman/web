@@ -129,13 +129,22 @@ const CARD_FRESH_MS = 60_000;
 /** When each card was last fetched, by job. */
 const cardFetchedAt = new Map<string, number>();
 
+/** The jobs the API last answered are not theirs: no copy the phone kept is drawn of one until the API gives it again. */
+const notTheirs = new Set<string>();
+
+const keptCard = (id: string): Promise<Job | null> =>
+  notTheirs.has(id) ? Promise.resolve(null) : keptJob(id).catch(() => null);
+
 /** A card from the API. Today's fetch and the job's own screen's, out together, are one call (../api.ts). */
 async function fetchCard(id: string): ReturnType<typeof api.job> {
   const answer = await sinceLandings(
     () => api.job(id),
     (card) => (card.ok ? [id] : []),
   );
-  if (answer.ok) cardFetchedAt.set(id, Date.now());
+  if (answer.ok) {
+    cardFetchedAt.set(id, Date.now());
+    notTheirs.delete(id);
+  } else if (answer.code === "not_found") notTheirs.add(id);
   return answer;
 }
 
@@ -169,8 +178,10 @@ export async function loadJob(id: string): Promise<KeptLoad<Job>> {
     return { state: "loaded", value: card, fromPhone: false };
   }
   if (!unreachable(answer)) return failed(answer.requestId, answer.code === "not_found");
-  const kept = await keptJob(id).catch(() => null);
-  return kept === null ? failed(answer.requestId) : { state: "loaded", value: kept, fromPhone: true };
+  const kept = await keptCard(id);
+  return kept === null
+    ? failed(answer.requestId, notTheirs.has(id))
+    : { state: "loaded", value: kept, fromPhone: true };
 }
 
 /** A load that throws, as a store that would not open can, fails as one nothing answered. */
@@ -237,7 +248,7 @@ async function keepCard(id: string): Promise<void> {
  */
 export function useJob(id: string, watch: unknown = null): readonly [KeptLoad<Job>, () => void] {
   const load = useCallback(() => loadJob(id), [id]);
-  const readKept = useCallback(() => keptJob(id).catch(() => null), [id]);
+  const readKept = useCallback(() => keptCard(id), [id]);
   return useKeptFirst(readKept, load, watch);
 }
 

@@ -125,7 +125,25 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     hook.rerender(2);
     await turns();
     expect(hook.current().job).toMatchObject({ state: "failed", gone: true });
+
+    // Nor from the phone's copy, on this page or one opened since, until the API gives it again.
+    api("no signal");
+    hook.rerender(3);
+    await turns();
+    expect(await keptJob(JOB_ID)).not.toBeNull();
+    expect(hook.current().job).toMatchObject({ state: "failed", gone: true });
     hook.unmount();
+    const opened = renderHook(useAll, 1);
+    await turns();
+    expect(opened.current().job).toMatchObject({ state: "failed", gone: true });
+    api("both");
+    opened.rerender(2);
+    await turns();
+    api("no signal");
+    opened.rerender(3);
+    await turns();
+    expect(opened.current().job).toMatchObject({ state: "loaded", fromPhone: true });
+    opened.unmount();
   });
 });
 
