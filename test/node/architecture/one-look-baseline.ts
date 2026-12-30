@@ -68,7 +68,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/steps": 131,
   "apps/tech/src/today": 35,
   "apps/tech/src/visit": 6,
-  "apps/tech/src/waiting": 18,
+  "apps/tech/src/waiting": 10,
   "site/src/components": 197,
   "site/src/islands": 221,
   "site/src/layouts": 6,

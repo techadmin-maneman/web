@@ -3,19 +3,25 @@
 
 /* The last thing waiting to send clear of the home indicator below it. */
 .list {
-  margin: 0 var(--screen-gutter);
-  padding: 0 0 env(safe-area-inset-bottom);
+  margin: 0;
+  padding-bottom: env(safe-area-inset-bottom);
   list-style: none;
 }
 
-/* A job's rows, as the prototype draws each set: 12 px above and below, ruled beneath, inside the gutter. */
+/* A job's sets and writes, what stopped it, and the way to send it now. */
 .job {
-  padding-bottom: var(--sp-12);
-  border-bottom: var(--hairline) solid var(--ui-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+  justify-items: start;
 }
 
-.row {
-  padding-top: var(--sp-12);
+.job > * {
+  max-width: 100%;
+}
+
+.job > :not(button) {
+  width: 100%;
 }
 
 .rowTop {
@@ -47,41 +53,11 @@
   color: var(--ui-text-soft);
 }
 
-.stopped {
-  margin-top: var(--sp-16);
-  padding: var(--sp-16);
-  border: var(--rule-strong) solid var(--ui-error);
-  border-radius: var(--radius-card);
-}
-
-.stoppedLine {
-  margin: 0 0 var(--sp-16);
-  color: var(--ui-text);
-}
-
-.reference {
-  margin-bottom: var(--sp-16);
-  color: var(--ui-text-soft);
-}
-
-.button {
-  display: inline-flex;
-  margin-top: var(--sp-12);
-}
-
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-12);
-}
-
-.stopped .button {
-  margin-top: 0;
-}
-
-/* With nothing to press beneath, the box's own room is enough. */
-.stopped > :last-child {
-  margin-bottom: 0;
+  gap: var(--sp-8);
+  margin-top: var(--sp-12);
 }
 
 /* Nothing waiting, as the prototype says it: 16 px in the ink, 24 px under the head. */
