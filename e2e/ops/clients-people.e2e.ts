@@ -82,7 +82,7 @@ test("names the client's Care person in the head, and reads no chats for someone
 test("draws a name with a long word smaller on a phone, for the word to stand on one line", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const sizes: number[] = [];
-  for (const name of ["Rohit Mehta", "Ramachandran Iyer", "Ramakrishnaiah Iyer"]) {
+  for (const name of ["Rohit Mehta", "Ramachandran Iyer", "Ramakrishnaiah Iyer", "Venkatanarasimha Iyer"]) {
     await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json({ ...RECORD, name }) });
     const title = page.getByRole("heading", { level: 1, name });
     await expect(title).toBeVisible();
@@ -97,10 +97,11 @@ test("draws a name with a long word smaller on a phone, for the word to stand on
     expect(drawn.lines, `${name}: a word is broken`).toBeLessThanOrEqual(2);
     sizes.push(drawn.size);
   }
-  const [short = 0, long = 0, longest = 0] = sizes;
+  const [short = 0, long = 0, longer = 0, longest = 0] = sizes;
   expect(short).toBe(24);
   expect(long).toBeLessThan(short);
-  expect(long).toBeGreaterThanOrEqual(18);
+  expect(longer).toBeLessThan(long);
+  expect(longer).toBeGreaterThanOrEqual(18);
   // A word no size stands whole beside the search takes the line beneath it, at the full size.
   expect(longest).toBe(short);
 });
