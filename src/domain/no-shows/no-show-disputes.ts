@@ -16,6 +16,7 @@ import { caseMessage, messageStateOf, type MessageColumns, type MessageState } f
 import { CHARGE_TAKEN } from "../visits/no-show-notes.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { creditBack, refundOwed, rulingMessage, type RulingClaim } from "./ruling-claims.ts";
+import { whyNotTold, whyNotToldColumns, type WhyNotTold, type WhyNotToldRow } from "../../lib/asked-not.ts";
 
 interface ChargedCase {
   id: string;
@@ -87,7 +88,7 @@ export async function raiseDispute(
 }
 
 /** A dispute ops have still to rule on, with the evidence of its case. */
-interface OpenDispute {
+interface OpenDispute extends WhyNotTold {
   readonly id: string;
   readonly case_id: string;
   readonly appointment_id: string;
@@ -112,7 +113,7 @@ interface OpenDispute {
   readonly closed_at: string | null;
 }
 
-interface OpenDisputeRow extends MessageColumns {
+interface OpenDisputeRow extends MessageColumns, WhyNotToldRow {
   id: string;
   case_id: string;
   appointment_id: string;
@@ -140,7 +141,8 @@ export async function openDisputes(db: D1Database, limit: number, reached: Place
          d.reason, d.created_at AS raised_at, ${CHARGE_TAKEN}, a.window_start, c.at AS checked_in_at,
          c.claimed_at, c.created_at AS received_at, c.distance_m, c.radius_m,
          n.message_id, o.state AS message_status, o.last_error AS message_error,
-         COALESCE(n.message_delivered_at, o.delivered_at) AS message_delivered_at, n.closed_at
+         COALESCE(n.message_delivered_at, o.delivered_at) AS message_delivered_at, n.closed_at,
+         ${whyNotToldColumns("pe.id")}
        FROM no_show_disputes d
        JOIN no_show_cases n ON n.id = d.case_id
        JOIN checkins c ON c.id = n.checkin_id
@@ -172,6 +174,7 @@ export async function openDisputes(db: D1Database, limit: number, reached: Place
     distance_m: row.distance_m,
     radius_m: row.radius_m,
     message_state: messageStateOf(caseMessage(row)),
+    ...whyNotTold(row),
     message_delivered_at: row.message_delivered_at,
     closed_at: row.closed_at,
   }));

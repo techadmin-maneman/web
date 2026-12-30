@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Block, Board, BoardRow } from "../../../../../apps/ops/src/api.ts";
 import { answersTo, foundBy, weekOf } from "../../../../../apps/ops/src/dispatch/board-view.ts";
 import type { BlockJob, Target } from "../../../../../apps/ops/src/dispatch/job.ts";
-import { doneNotice, moveRefusal, staleWords } from "../../../../../apps/ops/src/dispatch/landing.ts";
+import { askedNotice, doneNotice, moveRefusal, staleWords } from "../../../../../apps/ops/src/dispatch/landing.ts";
 import { dispatch } from "../../../../../apps/ops/src/content.ts";
 
 // A day says its year where it is not this one: the year these are in.
@@ -84,6 +84,15 @@ describe("what a move says once it is sent", () => {
     expect(moveRefusal(JOB, TO_SALIM, "does_not_fit")).toContain(dispatch.typeNames.service);
     expect(moveRefusal(JOB, TO_SALIM, "in_training")).toBe(dispatch.landing.inTraining("Salim Khan"));
     expect(moveRefusal(JOB, TO_SALIM, "no_such_code")).toBe(dispatch.landing.errors.unknown);
+  });
+
+  it("asks for no call to a number that is somebody else's, and still lets the move be marked told", () => {
+    const wrong = { ...JOB, block: block({ person: { ...ROHIT, number_wrong: true } }) };
+    const moved = doneNotice(wrong, TO_SALIM, { move_id: "m1", client_notice: "call" });
+    expect(moved).toMatchObject({ text: dispatch.landing.moved.numberWrong, call: { moveId: "m1" } });
+    const asked = askedNotice(wrong, TO_SALIM, { client_notice: "call" } as Parameters<typeof askedNotice>[2]);
+    expect(asked.text).toContain("Wrong number.");
+    expect(asked.text).not.toContain("98100");
   });
 
   it("asks ops to call a client WhatsApp may not message, and carries the move to record the call", () => {

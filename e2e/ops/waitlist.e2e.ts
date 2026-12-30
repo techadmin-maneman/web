@@ -228,7 +228,7 @@ test.describe("by city", () => {
     await expect(rows.nth(0)).toContainText(people.added(true, "3 May 2027"));
     await expect(rows.nth(0)).toContainText(people.optedIn);
     await expect(rows.nth(1)).toContainText(people.added(false, "9 May 2027"));
-    await expect(rows.nth(1)).toContainText(people.noConsent);
+    await expect(rows.nth(1)).toContainText(people.notTold);
     // One who has given no name goes by their number.
     await expect(rows.nth(2)).toContainText("98100");
     expect(await axeViolations(page)).toEqual([]);

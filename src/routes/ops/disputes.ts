@@ -22,6 +22,7 @@ import { needsReason, REASON_MAX_CHARS } from "../../policy/decision-reasons.ts"
 import { DISPUTE_RULINGS } from "../../policy/no-show.ts";
 import { dueAt } from "../../policy/tasks.ts";
 import { decidingTasks } from "../../http/task-board.ts";
+import { WHY_NOT_TOLD } from "../schemas/why-not-told.ts";
 
 /** As many as the board can usefully hold. */
 const LIMIT = 50;
@@ -55,6 +56,7 @@ const DisputeSchema = z
       description:
         "What became of the day-before or arrival WhatsApp, as the no-show case reads it. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered.",
     }),
+    ...WHY_NOT_TOLD,
     message_delivered_at: z.union([z.iso.datetime(), z.null()]),
     closed_at: z.union([z.iso.datetime(), z.null()]),
   })

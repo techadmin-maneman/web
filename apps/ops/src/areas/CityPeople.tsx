@@ -42,7 +42,7 @@ export function CityPeople(props: {
               key={person.id}
               title={calledOf(person.name, person.mobile)}
               meta={copy.added(person.is_lead, listDate(indiaDate(person.added_at), thisYear))}
-              end={person.hears ? copy.optedIn : <Badge tone={STATE_TONES.client.no_consent}>{copy.noConsent}</Badge>}
+              end={person.hears ? copy.optedIn : <Badge tone={STATE_TONES.client.no_consent}>{copy.notTold}</Badge>}
               to={personPath(person.id)}
             />
           ))}

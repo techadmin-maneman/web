@@ -35,7 +35,7 @@ export function doneNotice(job: Job, to: Target, moved: Moved): Notice {
   if (person !== null) {
     return {
       tone: "done",
-      text: copy.call(person.name, phoneWords(person.mobile)),
+      text: person.number_wrong === true ? copy.numberWrong : copy.call(person.name, phoneWords(person.mobile)),
       call: { moveId: moved.move_id, name: person.name },
     };
   }
@@ -48,7 +48,9 @@ export function askedNotice(job: Job, to: Target, proposed: Proposed): Notice {
   const person = personOf(job);
   const when = `${plainDay(to.date)}, ${atOf(to)}`;
   if (proposed.client_notice === "call" && person !== null) {
-    return { tone: "done", text: copy.call(person.name, phoneWords(person.mobile), when), call: null, toCall: true };
+    const toCall = copy.call(person.name, phoneWords(person.mobile), when);
+    const text = person.number_wrong === true ? copy.numberWrong(when) : toCall;
+    return { tone: "done", text, call: null, toCall: true };
   }
   return { tone: "done", text: copy.messaged(fullNameOf(job), when), call: null };
 }

@@ -139,7 +139,7 @@ test("says before and after that one who has not agreed will not be messaged", a
   await expect(dialog(page)).toContainText(copy.joins("Mumbai", false));
   await save(page).click();
   await expect(panel(page)).toContainText(copy.waits);
-  const badge = panel(page).getByText(copy.noConsent, { exact: true });
+  const badge = panel(page).getByText(copy.notTold, { exact: true });
   await expect(badge).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: EDITING.saved })).toBeVisible();
   // The badge stands clear of Change's pencil.

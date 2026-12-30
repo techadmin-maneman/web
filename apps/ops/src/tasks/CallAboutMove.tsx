@@ -36,6 +36,7 @@ export function CallAboutMove({
   const [failed, setFailed] = useState(false);
   const mobile = task.person?.mobile;
   if (group !== "untold_move" || mobile === undefined) return null;
+  const isWrong = task.facts.group === "untold_move" && task.facts.number_wrong === true;
 
   const record = () =>
     once(async () => {
@@ -52,10 +53,12 @@ export function CallAboutMove({
 
   return (
     <span className={styles.acts}>
-      <TextLink href={`tel:${mobile}`}>
-        {copy.call(phoneWords(mobile))}
-        <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-      </TextLink>
+      {!isWrong && (
+        <TextLink href={`tel:${mobile}`}>
+          {copy.call(phoneWords(mobile))}
+          <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
+        </TextLink>
+      )}
       {mayTell && (
         <IconButton
           size="small"

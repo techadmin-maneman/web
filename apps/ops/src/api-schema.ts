@@ -51652,6 +51652,10 @@ export interface components {
             mobile: string;
             /** @description They have not said no to WhatsApp about their visits, so a move's new window reaches them there. */
             whatsapp_visits: boolean;
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
             /** @description Who invited them, by name; null when they came on their own. */
             referred_by: string | null;
         };
@@ -51888,6 +51892,10 @@ export interface components {
              * @enum {string}
              */
             message_state: "delivered" | "sent" | "not_delivered" | "not_sent" | "no_consent" | "none";
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
             /** @description When WhatsApp reported it delivered; null if it never did. */
             message_delivered_at: string | null;
             /** Format: date-time */
@@ -52185,6 +52193,10 @@ export interface components {
              * @enum {string}
              */
             message_state: "delivered" | "sent" | "not_delivered" | "not_sent" | "no_consent" | "none";
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
             message_delivered_at: string | null;
             closed_at: string | null;
         };
@@ -52331,6 +52343,10 @@ export interface components {
             starts_at: string;
             /** @enum {string} */
             reason: "no_consent" | "not_sent";
+            /** @description Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits. */
+            said_no?: boolean;
+            /** @description Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since. */
+            number_wrong?: boolean;
         } | {
             /** @enum {string} */
             group: "move_unanswered";

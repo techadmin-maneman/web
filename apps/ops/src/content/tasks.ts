@@ -354,6 +354,8 @@ export const tasks = {
     untold_move: {
       no_consent: (when: string) => keptWhole(`Moved to ${when} · doesn’t take WhatsApp updates`),
       not_sent: (when: string) => keptWhole(`Moved to ${when} · WhatsApp failed`),
+      not_told: (when: string) => keptWhole(`Moved to ${when} · not told`),
+      number_wrong: (when: string) => keptWhole(`Moved to ${when} · wrong number`),
     },
     /**
      * "Asked to move to Wed 23 Sep, morning": call the client. One that ran out says so; withdraw it on the board, or

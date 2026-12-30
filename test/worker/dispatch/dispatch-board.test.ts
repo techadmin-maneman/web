@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { recordUtilisation } from "../../../src/domain/dispatch/dispatch-utilisation.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { keepUpVisits } from "../fixtures/index.ts";
 import {
   ROHIT,
@@ -286,6 +287,30 @@ describe("what the board carries of each visit", () => {
 
     const block = (await board("from=2026-09-22")).technicians[1]?.days[1]?.blocks[0];
     expect(block?.untold).toEqual({ move_id: moveId, starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" });
+  });
+
+  it("tells a no of theirs from a number found to be somebody else's, on the board and as a task, until it changes", async () => {
+    await aCallTo(ROHIT, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
+    expect((await move(askedForWednesdayMorning(A))).status).toBe(200);
+    const why = async () => {
+      const { groups } = await (
+        await request(ops, "/api/tasks")
+      ).json<{
+        groups: { group: string; tasks: { facts: Record<string, unknown> }[] }[];
+      }>();
+      const facts = groups.find((each) => each.group === "untold_move")?.tasks[0]?.facts;
+      const person = (await board("from=2026-09-22")).technicians[1]?.days[1]?.blocks[0]?.person;
+      return [facts, person].map((each) => {
+        const { said_no, number_wrong } = (each ?? {}) as Record<string, unknown>;
+        return { said_no, number_wrong };
+      });
+    };
+    expect(await why()).toEqual(Array(2).fill({ said_no: false, number_wrong: true }));
+    await env.DB.prepare("UPDATE calls SET number_left_at = ?1").bind(NOW.toISOString()).run();
+    expect(await why()).toEqual(Array(2).fill({ said_no: false, number_wrong: false }));
+    await agreeToVisitMessages(false);
+    expect(await why()).toEqual(Array(2).fill({ said_no: true, number_wrong: false }));
   });
 
   // Activity showed a move only as the call the console made.

@@ -43,6 +43,7 @@ import { refundOf, termsInForce, termsOfVisit, visitPayment } from "../visits/vi
 import { NO_VISITS_CONSENT } from "../messages/visit-message-text.ts";
 import { minutesBetween } from "../../lib/durations.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
+import { whyNotTold, whyNotToldColumns, type WhyNotTold, type WhyNotToldRow } from "../../lib/asked-not.ts";
 
 /**
  * What became of the WhatsApp ops read the receipt of. A reminder that was never
@@ -54,7 +55,7 @@ export const MESSAGE_STATES = ["delivered", "sent", "not_delivered", "not_sent",
 export type MessageState = (typeof MESSAGE_STATES)[number];
 
 /** The three facts, with what ops need to read the first one by. */
-interface NoShowCase {
+interface NoShowCase extends WhyNotTold {
   readonly id: string;
   readonly appointment_id: string;
   /** Whose visit it was; null once they have been erased. */
@@ -94,7 +95,7 @@ interface NoShowCase {
   readonly door_photo: boolean;
 }
 
-interface CaseRow {
+interface CaseRow extends WhyNotToldRow {
   id: string;
   appointment_id: string;
   person_id: string | null;
@@ -248,7 +249,7 @@ export async function listNoShowCases(
          n.message_id, o.state AS message_status, o.last_error AS message_error,
          COALESCE(n.message_delivered_at, o.delivered_at) AS message_delivered_at,
          n.wait_ends_at, n.closed_at, n.created_at, n.decision, n.decided_at,
-         a.window_start, a.window_end, t.name AS technician, n.door_note, n.door_photo_key IS NOT NULL AS door_photo
+         ${whyNotToldColumns("pe.id")}, a.window_start, a.window_end, t.name AS technician, n.door_note, n.door_photo_key IS NOT NULL AS door_photo
        FROM no_show_cases n
        JOIN checkins c ON c.id = n.checkin_id
        JOIN appointments a ON a.id = n.appointment_id
@@ -277,6 +278,7 @@ export async function listNoShowCases(
     let_in: row.waived_by === null ? null : { by: row.waived_by, reason: row.waived_reason },
     radius_m: row.radius_m,
     message_state: messageStateOf(caseMessage(row)),
+    ...whyNotTold(row),
     message_delivered_at: row.message_delivered_at,
     wait_ends_at: row.wait_ends_at,
     closed_early: closedBeforeTheClientsWait(row),

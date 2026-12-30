@@ -31,6 +31,7 @@ import { SAID } from "@maneman/ui/words";
 import { useMissing } from "@maneman/ui/useMissing";
 import { usePressed } from "@maneman/ui/usePressed";
 import { paymentsApi } from "./payments-api.ts";
+import { notDeliveredOf } from "./not-sent.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 
@@ -63,10 +64,8 @@ function waitedOf(each: NoShowDispute): string {
 
 /** Whether the reminder reached the client, was sent and never delivered, or never went at all. */
 function messageOf(each: NoShowDispute): string {
-  const lines = noShows.queue.message;
-  if (each.message_delivered_at !== null) return lines.delivered(clockOf(each.message_delivered_at));
-  if (each.message_state === "delivered") return lines.sent;
-  return lines[each.message_state];
+  if (each.message_delivered_at !== null) return noShows.queue.message.delivered(clockOf(each.message_delivered_at));
+  return notDeliveredOf(each);
 }
 
 /** The check-in's time, and the phone's own where the bounds moved it (src/policy/phone-clock.ts). */

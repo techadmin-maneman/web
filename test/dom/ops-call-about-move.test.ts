@@ -106,6 +106,14 @@ describe("a move the client has not heard of, on its task", () => {
     expect(plain(call?.textContent)).toBe("Call +91 98100 00001 · Rohit Malhotra");
   });
 
+  it("offers no call to a number that is somebody else's, and still closes once they are told", async () => {
+    const facts = { group: "untold_move", starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" } as const;
+    await show({ ...UNTOLD, facts: { ...facts, said_no: false, number_wrong: true } });
+    expect(page.querySelector("a")).toBeNull();
+    await pressTold();
+    expect(closed).toBe(1);
+  });
+
   it("records the call and closes the task", async () => {
     await show(UNTOLD);
     await pressTold();

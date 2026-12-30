@@ -98113,6 +98113,14 @@ Request body:
       "type": "boolean",
       "description": "They have not said no to WhatsApp about their visits, so a move's new window reaches them there."
     },
+    "said_no": {
+      "type": "boolean",
+      "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+    },
+    "number_wrong": {
+      "type": "boolean",
+      "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
+    },
     "referred_by": {
       "anyOf": [
         {
@@ -98958,6 +98966,14 @@ Request body:
         "none"
       ],
       "description": "Fact three: what became of the day-before or arrival WhatsApp. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
+    },
+    "said_no": {
+      "type": "boolean",
+      "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+    },
+    "number_wrong": {
+      "type": "boolean",
+      "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
     },
     "message_delivered_at": {
       "anyOf": [
@@ -100272,6 +100288,14 @@ Request body:
       ],
       "description": "What became of the day-before or arrival WhatsApp, as the no-show case reads it. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
     },
+    "said_no": {
+      "type": "boolean",
+      "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+    },
+    "number_wrong": {
+      "type": "boolean",
+      "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
+    },
     "message_delivered_at": {
       "anyOf": [
         {
@@ -100924,6 +100948,14 @@ Request body:
             "no_consent",
             "not_sent"
           ]
+        },
+        "said_no": {
+          "type": "boolean",
+          "description": "Whether a no, a stop or an ask not to be contacted of their own stands against messages about their visits."
+        },
+        "number_wrong": {
+          "type": "boolean",
+          "description": "Whether their number was found to be somebody else's, on a call of ours or by staff, and has not changed since."
         }
       },
       "required": [
