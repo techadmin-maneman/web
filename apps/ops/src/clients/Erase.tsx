@@ -1,19 +1,22 @@
 // Erasing a client who asks outside the app, on WhatsApp or the phone; a request made in the app is decided in Deletion
-// requests. It takes two steps, the second saying what is destroyed and what is kept once ops confirm the request came
-// from the client's own number. Where the API refuses for a booked visit or money held, ops may erase anyway and settle
-// it by hand today.
+// requests. Its button opens the step they share (../deletion-requests/EraseStep.tsx). Where the API refuses for a booked
+// visit or money held, the next step is to erase anyway and settle it by hand today.
 
 import { typeLook } from "@maneman/ui/type";
 import { errorText } from "@maneman/web-kit/refusal";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { longDate } from "@maneman/web-kit/dates";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type ErasedClientRecord } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
-import { EraseQuestion } from "../deletion-requests/index.ts";
+import { EraseStep } from "../deletion-requests/index.ts";
 import { useAccess } from "../lib/access.ts";
+import { useAsk } from "../lib/ask.ts";
+import { heardOfAdd } from "../lib/may-be-in.ts";
 import shared from "./clients.module.css";
 import styles from "./erase.module.css";
 import { MoneyRecords } from "./MoneyRecords.tsx";
@@ -23,12 +26,23 @@ import { clientsApi } from "./clients-api.ts";
 import { erasure as copy } from "../content/erasure.ts";
 
 type Owed = keyof typeof copy.owed;
-
-/** Where the erasure is: not begun, asked about, or refused for what is owed and asked about again. */
-type Erasing =
-  { readonly step: "closed" } | { readonly step: "confirming" } | { readonly step: "owed"; readonly code: Owed };
-
 const isOwed = (code: string): code is Owed => code in copy.owed;
+
+/** Null once erased, or why not. */
+type Erases = (settledByHand: boolean) => Promise<string | null>;
+
+/** The step after a refusal for what is owed: why nothing was erased, and to erase today all the same. */
+const Anyway = ({ owed, erase, onBack }: { owed: Owed; erase: Erases; onBack: () => void }) => (
+  <EraseStep
+    yes={copy.anyway}
+    body={<span role="alert">{copy.owed[owed]}</span>}
+    lists={false}
+    checks={[copy.settle[owed]]}
+    sending={copy.erasing}
+    onErase={() => erase(true)}
+    onCancel={onBack}
+  />
+);
 
 interface EraseProps {
   readonly clientId: string;
@@ -40,47 +54,39 @@ interface EraseProps {
 
 export function Erase({ clientId, name, requested, onErased }: EraseProps) {
   const mayErase = useAccess().mayCall("POST /api/clients/{id}/erasure");
-  const [erasing, setErasing] = useState<Erasing>({ step: "closed" });
+  const { asking, ask, close } = useAsk();
+  const [owed, setOwed] = useState<Owed | null>(null);
   if (!mayErase || requested) return null;
 
-  const owed = erasing.step === "owed" ? erasing.code : null;
-  const erase = async () => {
-    const answer = await clientsApi.eraseClient(clientId, owed !== null);
+  const erase: Erases = async (settledByHand) => {
+    const answer = heardOfAdd(await clientsApi.eraseClient(clientId, settledByHand));
     if (answer.ok) onErased();
-    else if (isOwed(answer.code)) setErasing({ step: "owed", code: answer.code });
-    else return errorText(copy.errors, { code: answer.code });
+    else if (isOwed(answer.code)) setOwed(answer.code);
+    else return errorText(copy.errors, answer);
     return null;
+  };
+  const toFirst = () => {
+    setOwed(null);
   };
 
   return (
     <section className={styles.erase} aria-label={copy.title}>
       <h3 className={typeLook("card", styles.eraseTitle)}>{copy.title}</h3>
       <div className={styles.eraseOpen}>
-        <Button
-          words
-          variant="secondary"
-          tone="danger"
-          size="small"
-          aria-label={copy.openLabel(name)}
-          onClick={() => {
-            setErasing({ step: "confirming" });
-          }}
-        >
+        <Button words variant="secondary" tone="danger" size="small" aria-label={copy.openLabel(name)} onClick={ask}>
           {copy.open}
         </Button>
       </div>
-      {erasing.step !== "closed" && (
-        <EraseQuestion
-          yes={owed === null ? copy.confirm(name) : copy.anyway}
-          // Said as it takes the first question's place: it is why nothing was erased.
-          body={owed === null ? copy.warning : <span role="alert">{copy.owed[owed]}</span>}
-          lists={owed === null}
-          checks={owed === null ? [copy.checked, copy.chatDeleted] : [copy.settle[owed]]}
+      {asking && (
+        <EraseStep
+          yes={copy.confirm(name)}
+          body={copy.warning}
+          lists
+          checks={[copy.checked, copy.chatDeleted]}
           sending={copy.erasing}
-          onErase={erase}
-          onCancel={() => {
-            setErasing({ step: "closed" });
-          }}
+          onErase={() => erase(false)}
+          onCancel={close}
+          next={owed !== null && <Anyway owed={owed} erase={erase} onBack={toFirst} />}
         />
       )}
     </section>
@@ -88,26 +94,27 @@ export function Erase({ clientId, name, requested, onErased }: EraseProps) {
 }
 
 /** What stands in for the page of a link that names no client: one mistyped, or cut short. */
-export function NoClient() {
-  return (
-    <section className={styles.erased} aria-label={clients.missing}>
-      <h2 className={typeLook("page", shared.name)}>{clients.missing}</h2>
-      <OpsLink className={typeLook("body", styles.erasedBack)} to="/clients">
-        {copy.done.back}
-      </OpsLink>
-    </section>
-  );
-}
+export const NoClient = () => (
+  <EmptyState look="next" line={clients.missing} action={<OpsLink to="/clients">{copy.done.back}</OpsLink>} />
+);
 
-/** What stands in place of the client's page the moment they are erased, with what to do next. */
+/**
+ * What stands in place of the client's page the moment they are erased, with what to do next. It takes the keyboard, as
+ * what had it went with the page.
+ */
 export function Erased() {
+  const here = useRef<HTMLElement>(null);
+  useEffect(() => {
+    focusIfLost(here.current, { preventScroll: true });
+  }, []);
   return (
-    <section className={styles.erased} aria-label={copy.done.title}>
-      <h2 className={typeLook("page", shared.name)}>{copy.done.title}</h2>
-      <p className={typeLook("body", shared.note)}>{copy.done.body}</p>
-      <OpsLink className={typeLook("body", styles.erasedBack)} to="/clients">
-        {copy.done.back}
-      </OpsLink>
+    <section ref={here} aria-label={copy.done.title}>
+      <EmptyState
+        look="next"
+        line={copy.done.title}
+        detail={copy.done.body}
+        action={<OpsLink to="/clients">{copy.done.back}</OpsLink>}
+      />
     </section>
   );
 }

@@ -1,11 +1,13 @@
 // Where the console asks its one question (./ConfirmSheet.tsx), named in its QuestionPlace (./question-place.ts). In a drawer already open
 // the question stands at the end of its body, and its two answers take the foot's place until it is answered; with none
-// open it opens one, titled by the question.
+// open it opens one, titled by the question. One that is a `step` stands in place of what the open drawer shows, drawn as
+// the drawer it would open, with Back.
 
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Drawer } from "./Drawer.tsx";
 import { DrawerFoot, StepPlace } from "./drawer-inside.tsx";
+import { DrawerStep } from "./DrawerStep.tsx";
 import { partOf } from "./drawer-part.ts";
 import { CHANGED, DrawerChanged } from "./hold-open.ts";
 import { useIsPhone } from "./media.ts";
@@ -248,23 +250,29 @@ function InOwnDrawer(asked: PlacedQuestion) {
   useLayoutEffect(() => {
     safe.current?.focus();
   }, [safe]);
-  return (
-    <Drawer
-      title={asked.title}
-      titleId={titleId}
-      busy={asked.held}
-      onClose={asked.onNo}
-      foot={<Answers asked={asked} titleId={titleId} wordsId={wordsId} />}
-    >
-      <WantsAnswer />
-      {asked.words !== null && <div id={wordsId}>{asked.words}</div>}
-    </Drawer>
-  );
+  const drawn = {
+    title: asked.title,
+    titleId,
+    busy: asked.held,
+    foot: <Answers asked={asked} titleId={titleId} wordsId={wordsId} />,
+    children: (
+      <>
+        <WantsAnswer />
+        {asked.words !== null && <div id={wordsId}>{asked.words}</div>}
+      </>
+    ),
+  };
+  return asked.step ? <DrawerStep {...drawn} onBack={asked.onNo} /> : <Drawer {...drawn} onClose={asked.onNo} />;
 }
 
 export function QuestionDrawer(asked: PlacedQuestion) {
   const foot = useContext(DrawerFoot);
   if (foot === null) return <InOwnDrawer {...asked} />;
   // The foot of a drawer that opens asking is drawn first.
-  return foot.element !== null && <InOpenDrawer {...asked} element={foot.element} stand={foot.stand} />;
+  if (foot.element === null) return null;
+  return asked.step ? (
+    <InOwnDrawer {...asked} />
+  ) : (
+    <InOpenDrawer {...asked} element={foot.element} stand={foot.stand} />
+  );
 }

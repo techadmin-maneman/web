@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, CONSENTS, ERASURE_REQUESTED, fails, json, type Call, type OpsReply } from "./fixtures.ts";
@@ -5,7 +6,7 @@ import { NOBODY_LISTED, RECORD_PATH, READ_CONSENTS, NAME, openClient } from "./c
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { erasure } from "../../apps/ops/src/content/erasure.ts";
 import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 
 const ERASE: Call = `POST ${RECORD_PATH}/erasure`;
 
@@ -114,7 +115,7 @@ test("erases a client from their page, once ops confirm the request came from th
   const sent = page.waitForRequest((request) => request.url().endsWith("/erasure") && request.method() === "POST");
   await now.click();
   expect((await sent).postDataJSON()).toEqual({});
-  await expect(page.getByRole("heading", { name: erasure.done.title })).toBeVisible();
+  await expect(page.getByRole("region", { name: erasure.done.title })).toBeFocused();
   await expect(page.getByRole("heading", NAME)).toHaveCount(0);
   await expect(page.getByRole("link", { name: erasure.done.back })).toBeVisible();
 });
@@ -193,5 +194,60 @@ test("erases anyway when a visit is booked, once ops say to cancel it and refund
   const sent = page.waitForRequest((request) => request.url().endsWith("/erasure") && request.method() === "POST");
   await anyway.click();
   expect((await sent).postDataJSON()).toEqual({ override_open_bookings: true });
-  await expect(page.getByRole("heading", { name: erasure.done.title })).toBeVisible();
+  await expect(page.getByRole("region", { name: erasure.done.title })).toBeFocused();
+});
+
+/** Opens the step from the page and makes both ticks. */
+async function ready(page: Page) {
+  const opener = page
+    .getByRole("region", { name: erasure.title })
+    .getByRole("button", { name: `Erase ${CLIENT.name}` });
+  const asked = page.getByRole("dialog");
+  await opener.click();
+  await asked.getByRole("checkbox", { name: erasure.checked }).check();
+  await asked.getByRole("checkbox", { name: erasure.chatDeleted }).check();
+  return { opener, asked, send: asked.getByRole("button", { name: erasure.confirm(CLIENT.name) }) };
+}
+
+test("opens the erasure in the drawer, and Escape gives the keyboard back to its button", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/consents`);
+  const { opener, asked } = await ready(page);
+  await page.keyboard.press("Escape");
+  await expect(asked).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test("goes back from what is owed to the first step, its ticks as they were", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/consents`, { [ERASE]: json(VISIT_BOOKED, 409) });
+  const { opener, asked, send } = await ready(page);
+  await send.click();
+  await expect(asked.getByRole("alert")).toContainText(erasure.owed.visit_booked);
+  await expect(asked.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
+  await asked.getByRole("button", { name: DISMISS.back }).click();
+  await expect(asked.getByRole("checkbox", { name: erasure.checked })).toBeChecked();
+  await expect(asked.getByRole("checkbox", { name: erasure.chatDeleted })).toBeChecked();
+  await expect(send).toBeFocused();
+  // Asked again, the server says again what is owed; the cross leaves both.
+  await send.click();
+  await expect(asked.getByRole("alert")).toBeVisible();
+  await asked.getByRole("button", { name: CLOSE }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+// Erasing anyway cancels visits and refunds bookings before it erases, so one that broke may have done part of it.
+test("never says an erasure failed that may have been made, and reads the page again once left", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/consents`, { [ERASE]: json(VISIT_BOOKED, 409) });
+  const { asked, send } = await ready(page);
+  await send.click();
+  await asked.getByRole("checkbox", { name: erasure.settle.visit_booked }).check();
+  await answer(page, { [ERASE]: fails(500, "internal_error") });
+  await asked.getByRole("button", { name: erasure.anyway }).click();
+  await expect(asked.getByRole("alert").filter({ hasText: erasure.errors.unconfirmed })).toBeVisible();
+  await expect(asked).not.toContainText(erasure.errors.unknown);
+
+  const reread = page.waitForRequest((request) => request.url().endsWith(RECORD_PATH) && request.method() === "GET");
+  await asked.getByRole("button", { name: CLOSE }).click();
+  await reread;
+  await expect(page.getByRole("heading", NAME)).toBeVisible();
 });

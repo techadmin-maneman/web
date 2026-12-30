@@ -1,4 +1,4 @@
-/* A person's initials (./Initials.tsx): a circle on the shade, or the app's own look (./base.css). */
+/* A person's initials (./Initials.tsx): a circle on the shade, or the app's own look (its --initials-* roles). */
 
 @layer base, ui;
 

@@ -15,6 +15,8 @@ export interface PlacedQuestion {
   readonly safe: RefObject<HTMLButtonElement | null>;
   /** On its way: it stays until that is done. */
   readonly held: boolean;
+  /** A step of the drawer already open, in place of what it shows, rather than the end of it. */
+  readonly step: boolean;
   readonly onNo: () => void;
 }
 
