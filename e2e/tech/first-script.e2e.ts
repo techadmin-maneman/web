@@ -1,6 +1,6 @@
-// What the technician app's first script holds (docs/decisions/0462-one-sheet-one-drawer-one-menu.md): the sign-in, and the
-// SOS with its sheet, which is said and can be held again whatever else of the app does not load. The rest comes behind
-// the sign-in, so whoever signs in waits for nothing more.
+// What the technician app's first script holds (docs/decisions/0462-one-sheet-one-drawer-one-menu.md): the SOS with its
+// sheet, which is said and can be held again whatever else of the app does not load, the sign-in too. The rest comes
+// behind the sign-in, so whoever signs in waits for nothing more.
 
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";

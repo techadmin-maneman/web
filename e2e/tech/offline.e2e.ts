@@ -6,7 +6,7 @@
 // API on the browser context instead, because a worker's own calls reach
 // browserContext.route() and not page.route().
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, ME } from "./fixtures.ts";
@@ -81,6 +81,85 @@ test("opens on a signal that never answers, from the shell and what the phone ho
 
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(techCopy.noSignal.line)).toBeVisible();
+});
+
+// What shows nothing without signal is not the phone's to keep (docs/decisions/0284-the-first-screen-and-the-precache.md).
+test("keeps no sign-in and no kit: each says there is no signal, and comes once there is", async ({
+  page,
+  context,
+}) => {
+  const fake = await fakeTech(page, false, context);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+  await installed(page);
+  const shell = Object.values(await cachedPaths(page)).flat();
+  expect(shell.filter((path) => /\/(SignIn|KitPart)-/.test(path))).toEqual([]);
+
+  // The browser's own copy of either is as good as the network, so it is refused here with the signal.
+  const refuse = (route: Route) => route.abort("internetdisconnected");
+  const parts = /\/assets\/(SignIn|KitPart)-/;
+  await context.route(parts, refuse);
+  fake.online = false;
+  await context.setOffline(true);
+  await page.goto("/kit");
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.kit.title })).toBeVisible();
+  await expect(page.getByRole("alert")).toBeVisible();
+
+  fake.online = true;
+  await context.unroute(parts, refuse);
+  await context.setOffline(false);
+  await page.goto("/kit");
+  await expect(page.getByRole("heading", { name: techCopy.kit.held.title })).toBeVisible();
+
+  // Signed out, and the app opened again with no signal: at the sign-in, which comes by itself once there is some.
+  fake.signedIn = false;
+  await page.goto("/");
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
+  await context.route(parts, refuse);
+  fake.online = false;
+  await context.setOffline(true);
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(techCopy.noSignal.line);
+  fake.online = true;
+  await context.unroute(parts, refuse);
+  await context.setOffline(false);
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
+});
+
+// A release takes the last build's files off the network, and the app's page answers for them.
+test("a phone on the last build goes on to the new one for a sign-in the release took away", async ({
+  page,
+  context,
+}) => {
+  const fake = await fakeTech(page, false, context);
+  fake.signedIn = false;
+  await page.goto("/");
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
+  await installed(page);
+  // The next release: a worker at another address for the same scope, which installs and waits as a new build does.
+  await page.evaluate(async () => {
+    const next = await navigator.serviceWorker.register("/sw.js?next-build");
+    await new Promise<void>((resolve) => {
+      const waits = setInterval(() => {
+        if (next.waiting === null) return;
+        clearInterval(waits);
+        resolve();
+      }, 50);
+    });
+  });
+  // The last build's file is gone until the page has loaded again, on the new one.
+  let opened = 0;
+  page.on("framenavigated", () => {
+    opened += 1;
+  });
+  await context.route("**/assets/SignIn-*.js", (route) =>
+    opened > 1 ? route.fallback() : route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible({ timeout: 15_000 });
+  expect(opened).toBe(2);
+  // Not merely loaded again, which would open the last build from the phone (packages/web-kit/load-or-reload.ts).
+  expect(await page.evaluate(() => sessionStorage.getItem("mm-reloaded-for-code"))).toBeNull();
 });
 
 test("caches no API answer: no day, no card, nobody signed in, no photograph", async ({ page, context }) => {
