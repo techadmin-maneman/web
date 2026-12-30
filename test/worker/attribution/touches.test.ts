@@ -177,7 +177,7 @@ describe("whether a landing's page was ever on screen", () => {
     const later = { ...AD, gclid: "Cj0_two", landing_key: "2026-09-21T07:00:00.000Z" };
     await visit({ ...AD, on_screen: false });
     await visit({ ...later, on_screen: false });
-    await visit({ ...AD, on_screen: false }, OTHER_VISITOR);
+    await visit({ ...later, on_screen: false }, OTHER_VISITOR);
     await visit({ ...later, on_screen: true });
 
     expect(await seen()).toEqual([0, 1, 0]);
