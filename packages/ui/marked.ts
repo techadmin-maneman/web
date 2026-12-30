@@ -32,5 +32,6 @@ export function goToMarked(from: Element): void {
   const control = box?.matches(TAKES_FOCUS) === true ? box : box?.querySelector(TAKES_FOCUS);
   if (!(control instanceof HTMLElement)) return;
   control.focus({ preventScroll: true });
-  box?.scrollIntoView({ block: "nearest" });
+  // A group can stand taller than the screen, with the line that says what is missing beneath it.
+  (box?.querySelector('[role="alert"]') ?? box)?.scrollIntoView({ block: "nearest" });
 }

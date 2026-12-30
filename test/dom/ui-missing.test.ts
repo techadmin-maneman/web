@@ -5,6 +5,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Field, TextInput } from "../../packages/ui/Field.tsx";
+import { goToMarked } from "../../packages/ui/marked.ts";
 import { useMissing } from "../../packages/ui/useMissing.ts";
 
 let page: HTMLDivElement;
@@ -98,6 +99,17 @@ describe("a form with a box still empty", () => {
     expect(input(1).getAttribute("aria-invalid")).toBe("true");
     expect(input(1).getAttribute("aria-describedby")).toBeNull();
     expect(page.querySelectorAll("p")).toHaveLength(1);
+  });
+
+  it("shows the line beneath a group of choices, which can stand taller than the screen", () => {
+    const seen: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      seen.push(this);
+    });
+    page.innerHTML = '<div data-missing><input type="radio"><p role="alert">Pick a time</p></div>';
+    goToMarked(page);
+    expect(document.activeElement).toBe(page.querySelector("input"));
+    expect(seen).toEqual([page.querySelector("p")]);
   });
 
   it("clears a box as it is filled, and the next press goes to the one left", () => {

@@ -15,8 +15,7 @@ import { OPS_APP } from "./pwa.ts";
 // below, and the ones Today, the landing page, reads besides; the rest stay with the page that loads them. With them is the few lines a mobile is shown
 // by and a name is known by, which are needed from the start and most pages share: a file of their own would cost more
 // than they do.
-// Neither the frame nor Today reads a word of these. What they need of a section, its tabs' names or a figure's
-// label, is in shell.ts or common.ts, and the section's file takes it from there.
+// The frame and Today read none of these: the few words of a section they need are in shell.ts and common.ts.
 const sectionWords = ["clients", "no-shows", "referrals", "technicians"];
 const firstLoad = [
   "today",
@@ -73,14 +72,10 @@ const output = {
   },
 };
 
-// The word files only declare words. Said here, a page that reads one name from src/content.ts loads the file that has
-// it, and none of the others src/content.ts passes on.
+// The word files only declare words: said here, so a page that reads one name from src/content.ts loads its file alone.
 const wordsOnly: Plugin = {
   name: "words-only",
-  transform: {
-    filter: { id: /[\\/]ops[\\/]src[\\/]content(?:[\\/][a-z-]+)?\.ts$/ },
-    handler: () => ({ moduleSideEffects: false }),
-  },
+  transform: { filter: { id: /[\\/]ops[\\/]src[\\/]content\b.*\.ts$/ }, handler: () => ({ moduleSideEffects: false }) },
 };
 
 export default defineConfig(
