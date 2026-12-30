@@ -22,6 +22,7 @@ import { Shell } from "../frame/Shell.tsx";
 import { visitName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { theirsOf, wornOf } from "../lib/counts.ts";
+import { HoldsPlace } from "./HoldsPlace.tsx";
 import { monthsWorn } from "./month-worn.ts";
 import { theirName, theirSpan } from "./their-patch.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -118,15 +119,21 @@ const theirs = (patches: readonly TheirPatch[] | undefined, today: string): Time
     tone: patch.came_off === null ? "ours" : "theirs",
   }));
 
-function WornBefore({ today }: { today: string }) {
+/** `isComing`: they wear one, so there is something to list. */
+function WornBefore({ today, isComing }: { today: string; isComing: boolean }) {
   const [loaded] = useLoad(api.visits);
-  if (loaded.state !== "loaded") return null;
   // Theirs came before ours: once we fit someone, they wear ours.
-  const items = [...fittings(loaded.value.past, today), ...theirs(loaded.value.their_patches, today)];
-  if (items.length === 0) return null;
+  const items =
+    loaded.state === "loaded"
+      ? [...fittings(loaded.value.past, today), ...theirs(loaded.value.their_patches, today)]
+      : [];
+  const head = (
+    <SectionHead size="group" stands="plain" id="worn-before" title={hairSystems.worn} className={styles.section} />
+  );
+  if (items.length === 0) return isComing ? <HoldsPlace title={head} empty={loaded.state !== "loading"} /> : null;
   return (
     <section aria-labelledby="worn-before">
-      <SectionHead size="group" stands="plain" id="worn-before" title={hairSystems.worn} className={styles.section} />
+      {head}
       <Timeline items={items} />
     </section>
   );
@@ -166,7 +173,7 @@ export function HairSystemScreen() {
             <NumberedSteps className={styles.steps} steps={replacement.lines} />
           </section>
         )}
-        <WornBefore today={todayInIndia(apiNow())} />
+        <WornBefore today={todayInIndia(apiNow())} isComing={own !== null || worn !== null} />
         <ListRows>
           <ListRow
             icon={CLIENT_ICONS.layers}

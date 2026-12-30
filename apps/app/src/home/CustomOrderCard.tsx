@@ -8,6 +8,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type CustomOrder } from "../api.ts";
 import { home } from "../content.ts";
+import { HoldsPlace } from "./HoldsPlace.tsx";
 import { PayLink } from "./PayLink.tsx";
 import { ReadFailed } from "./ReadFailed.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -63,10 +64,12 @@ export function CustomOrderCard({
   readonly offline: boolean;
 }) {
   const { loaded, failed, pay } = usePayableRead(api.customOrders);
-  if (loaded.state !== "loaded") {
-    return failed === null || !toPay ? null : <ReadFailed line={copy.failed} offline={offline} {...failed} />;
+  const orders = loaded.state === "loaded" ? loaded.value.orders : [];
+  if (orders.length === 0) {
+    if (!toPay) return null;
+    if (failed === null) return <HoldsPlace className={styles.prompt} empty={loaded.state === "loaded"} />;
+    return <ReadFailed line={copy.failed} offline={offline} {...failed} />;
   }
-  const { orders } = loaded.value;
   const firstToPay = orders.find((order) => order.pay_url !== null);
   return (
     <>
