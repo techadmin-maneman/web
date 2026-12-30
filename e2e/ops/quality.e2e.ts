@@ -107,20 +107,17 @@ test("says why a recall was refused in its drawer, and waits, saying why, with n
   const raising = page.getByRole("dialog", { name: copy.raise });
   await raising.getByLabel(copy.reason).fill("Supplier warned of shedding");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
-  // Asked at the foot of the same drawer, the keyboard on No.
-  const answers = raising.getByRole("group", { name: copy.askRaise(LOT) });
-  await expect(answers.getByRole("button", { name: DISMISS.cancel, exact: true })).toBeFocused();
-  await answers.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
-  await expect(raising.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
-  // No keeps what was typed, and leaves the refusal behind.
-  await answers.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
-  await expect(raising.getByRole("button", { name: copy.confirmRaise })).toBeFocused();
+  const asking = page.getByRole("dialog", { name: copy.askRaise(LOT) });
+  // A step in the same drawer: its title takes the focus, so it is read out.
+  await expect(asking.getByRole("heading", { level: 2 })).toBeFocused();
+  await asking.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
+  await expect(asking.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  // Back keeps what was typed, and leaves the refusal behind.
+  await asking.getByRole("button", { name: DISMISS.back, exact: true }).click();
+  await expect(raising.getByRole("heading", { level: 2 })).toBeFocused();
   await expect(raising.getByLabel(copy.reason)).toHaveValue("Supplier warned of shedding");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
-  await expect(raising.getByRole("alert")).toHaveCount(0);
-  // Escape is No to the question, then closes the drawer.
-  await page.keyboard.press("Escape");
-  await expect(answers).toHaveCount(0);
+  await expect(asking.getByRole("alert")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: copy.raise })).toBeFocused();
 
@@ -149,9 +146,11 @@ test("recalls a lot with why, and shows where it is and who wears it", async ({ 
   const raising = page.getByRole("dialog", { name: copy.raise });
   await raising.getByLabel(copy.reason).fill("Supplier warned of shedding");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
-  await expect(raising).toContainText(copy.raiseMeans);
+  const asking = page.getByRole("dialog", { name: copy.askRaise(LOT) });
+  await expect(asking).toContainText(copy.raiseMeans);
+  await expect(asking).toContainText("Supplier warned of shedding");
   const request = page.waitForRequest((sent) => sent.url().endsWith("/api/recalls") && sent.method() === "POST");
-  await raising.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
+  await asking.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ lot_id: "lot-1", reason: "Supplier warned of shedding" });
   const detail = page.getByRole("dialog", { name: TITLE });
   // Said over the recall it opens, which would cover the page's own message.
@@ -242,8 +241,6 @@ test("says why a recall could not be closed above its button, and once it is, in
   await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
   const opened = page.getByRole("dialog", { name: TITLE });
   await opened.getByRole("button", { name: copy.close }).click();
-  const answers = opened.getByRole("group", { name: copy.askClose });
-  await answers.getByRole("button", { name: copy.close }).click();
   await expect(opened.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
   await opened.getByRole("button", { name: copy.close }).click();
   await expect(page.getByText(copy.closedSaid, { exact: true })).toBeVisible();
@@ -265,7 +262,6 @@ test("stays on the recalls where the one to close was closed already", async ({ 
   await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
   const read = page.waitForResponse("**/api/recalls");
   await page.getByRole("dialog", { name: TITLE }).getByRole("button", { name: copy.close }).click();
-  await page.getByRole("group", { name: copy.askClose }).getByRole("button", { name: copy.close }).click();
   await read;
   await expect(page.getByRole("region", { name: copy.recalls })).toBeVisible();
   await expect(page).toHaveURL(/\/quality\?show=recalls$/);

@@ -19,8 +19,8 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   "apps/ops/src/dispatch/SendBack.tsx": "a visit's line of the story: ticket 28",
   "apps/ops/src/items/Retirement.tsx": "an item's row, inside its record: ticket 26",
   "apps/ops/src/number-changes/NumberChangesScreen.tsx": "a decision's row: ticket 24",
-  "apps/ops/src/purchasing/ClaimSteps.tsx": "a drafted claim's bar, first in it while Withdraw asks why",
   "apps/ops/src/referrals/ReferralsScreen.tsx": "a decision's row: ticket 24",
+  "apps/ops/src/technicians/TechnicianSwitch.tsx": "a technician's row: ticket 29",
   "packages/ui/ChosenActions.tsx": "a question in a pop-up",
 };
 

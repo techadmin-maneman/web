@@ -285,9 +285,8 @@ test("switches a technician off only once asked, and lists the visits they no lo
   await main.getByRole("button", { name: "Switch off Imran Qureshi" }).click();
   // Said before it is confirmed: the visits it leaves with nobody.
   await expect(main.getByText(opsCopy.technicians.switchOff.warning(2))).toBeVisible();
-  const answers = main.getByRole("group", { name: "Switch off Imran Qureshi?" });
-  const no = answers.getByRole("button", { name: DISMISS.cancel });
-  await standLevel(no, answers.getByRole("button", { name: opsCopy.technicians.switchOff.confirm }));
+  const no = main.getByRole("button", { name: DISMISS.cancel });
+  await standLevel(no, main.getByRole("button", { name: opsCopy.technicians.switchOff.open }));
   await no.click();
   await main.getByRole("button", { name: "Switch off Imran Qureshi" }).click();
 
@@ -309,7 +308,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
     ],
   };
   // The last press of the question says its words, on one line.
-  const switchOff = answers.getByRole("button", { name: opsCopy.technicians.switchOff.confirm });
+  const switchOff = main.getByRole("button", { name: opsCopy.technicians.switchOff.open });
   const offBox = await switchOff.boundingBox();
   expect(offBox?.height).toBe(40);
   await switchOff.click();
@@ -419,7 +418,7 @@ test("says plainly when the person’s access does not reach a switch", async ({
   await openWith(page, { [SWITCH_OFF]: fails(403, "not_permitted") });
   const main = await detailsOf(page, "Imran Qureshi");
   await main.getByRole("button", { name: "Switch off Imran Qureshi" }).click();
-  await main.getByRole("button", { name: opsCopy.technicians.switchOff.confirm, exact: true }).click();
+  await main.getByRole("button", { name: opsCopy.technicians.switchOff.open }).click();
 
   await expect(main.getByRole("alert")).toHaveText(opsCopy.technicians.errors.not_permitted);
 });

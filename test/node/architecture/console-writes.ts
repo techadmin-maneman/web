@@ -238,12 +238,9 @@ export const TICKED: readonly string[] = [
   "tasks/BulkActions.tsx",
 ];
 
-/** Where an act is still sent with no question, each until it is built. */
+/** Acts of stock, a message or what is for good, each still sent with no question of the one part until it is built. */
 export const LATER: readonly string[] = [
   "care/CareTeam.tsx: care.move-all",
-  "care/Remedies.tsx: free-visits.approve",
-  "care/Remedies.tsx: free-visits.decline",
-  "care/Remedies.tsx: free-visits.give",
   "counts/CountTask.tsx: stock.count",
   "deletion-requests/DeletionsScreen.tsx: deletion.keep",
   "dispatch/useMove.ts: visit.move",
@@ -251,7 +248,10 @@ export const LATER: readonly string[] = [
   "kit-templates/IssueKit.tsx: kit.send",
   "kit-templates/SendItems.tsx: kit.send",
   "number-changes/NumberChangesScreen.tsx: number-change.approve",
-  "partner-commission/PayoutForm.tsx: partner.record-payout",
+  "purchasing/ReturnedPieces.tsx: returned-patch.claim",
+  "purchasing/ReturnedPieces.tsx: returned-patch.write-off",
+  "quality/Recall.tsx: recall.close",
+  "quality/Recall.tsx: recall.raise",
   "referrals/ReferralsScreen.tsx: referral.refuse",
   "stock/ReceivingDrawer.tsx: stock.lost",
   "stock/ToSend.tsx: stock.back",
@@ -259,12 +259,9 @@ export const LATER: readonly string[] = [
   "stock/send-run.ts: stock.send",
   "supply-plan/LineDrawer.tsx: supply-plan.approve",
   "tasks/AskDecision.tsx: call.allow",
-  "tasks/CloseTask.tsx: refund.leave",
-  "tasks/RemedyDecision.tsx: free-visits.approve",
-  "tasks/RemedyDecision.tsx: free-visits.decline",
-  "tasks/UpiPaymentAction.tsx: visit.record-upi",
   "technicians/KitPanels.tsx: stock.back",
   "technicians/KitPanels.tsx: stock.lost",
+  "technicians/TechnicianSwitch.tsx: technician.switch-off",
   "tools/ToolDrawer.tsx: tool.write-off",
   "tools/ToolForms.tsx: tool.move",
 ];

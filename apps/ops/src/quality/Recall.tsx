@@ -7,7 +7,6 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { sumOf } from "@maneman/web-kit/figures";
 import { codeWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Button } from "@maneman/ui/Button";
@@ -18,12 +17,15 @@ import { ACTIONS, columnWidth, RowHead, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
-import { useCallback, useState } from "react";
-import { errorText } from "@maneman/web-kit/refusal";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { Refusal } from "@maneman/ui/Refusal";
 import type { paths } from "../api-schema.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
@@ -31,6 +33,7 @@ import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
 import { type Access, useAccess } from "../lib/access.ts";
+import { AskFoot } from "../lib/AskFirst.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { qualityApi } from "./quality-api.ts";
@@ -194,40 +197,24 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   );
 }
 
-/** A recall closed once it is dealt with, asked first: it cannot be opened again. */
+/** A recall closed once it is dealt with; a refusal said above its button. */
 function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
-  const [asking, setAsking] = useState(false);
+  const [busy, once] = useOneAtATime();
+  const [failure, setFailure] = useState<Failure | null>(null);
   const close = async () => {
+    setFailure(null);
     const answer = await qualityApi.closeRecall(id);
-    if (!answer.ok) return errorText(copy.errors, answer);
-    setAsking(false);
-    onClosed(answer.body, copy.closedSaid);
-    return null;
+    if (answer.ok) onClosed(answer.body, copy.closedSaid);
+    else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
     <>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <ActionBar>
-        <Button
-          words
-          variant="secondary"
-          onClick={() => {
-            setAsking(true);
-          }}
-        >
+        <Button words variant="secondary" busy={busy} onClick={() => void once(close)}>
           {copy.close}
         </Button>
       </ActionBar>
-      {asking && (
-        <ConfirmSheet
-          act="recall.close"
-          title={copy.askClose}
-          yes={copy.close}
-          onYes={close}
-          onNo={() => {
-            setAsking(false);
-          }}
-        />
-      )}
     </>
   );
 }
@@ -362,7 +349,10 @@ function LotAndReason(props: {
   );
 }
 
-/** Raising a recall on a lot, in the page's drawer: the lot and why, then the question beneath them. */
+/**
+ * Raising a recall on a lot, in the page's drawer: the lot and why, then the question, whose Back keeps both. A refusal
+ * is said by the question, the drawer left open.
+ */
 export function RaiseRecall(props: {
   readonly quality: Quality;
   readonly onRaised: OnRecall;
@@ -372,38 +362,59 @@ export function RaiseRecall(props: {
   const [lot, setLot] = useState(lots[0]?.id ?? "");
   const [reason, setReason] = useState("");
   const [asking, setAsking] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const here = useRef<HTMLDivElement>(null);
+  // The button pressed goes with its step: the drawer takes the keyboard, and its new title is read.
+  useEffect(() => {
+    focusIfLost(here.current?.closest("dialog") ?? null);
+  }, [asking]);
   const picked = asking ? lots.find((each) => each.id === lot) : undefined;
   const raise = async () => {
+    setFailure(null);
     const answer = await qualityApi.raiseRecall({ lot_id: lot, reason: reason.trim() });
-    if (!answer.ok) return errorText(copy.errors, answer);
-    props.onRaised(answer.body, copy.raisedSaid);
-    return null;
+    if (answer.ok) props.onRaised(answer.body, copy.raisedSaid);
+    else setFailure({ code: answer.code, fields: answer.fields });
   };
+  const foot = picked !== undefined && (
+    <AskFoot
+      act={copy.raiseLot(picked.lot_code)}
+      destructive
+      busy={busy}
+      refusal={failure === null ? null : errorText(copy.errors, failure)}
+      onAct={() => void once(raise)}
+      onBack={() => {
+        setFailure(null);
+        setAsking(false);
+      }}
+    />
+  );
   return (
-    <Drawer title={copy.raise} onClose={props.onClose}>
-      <LotAndReason
-        lots={lots}
-        lot={lot}
-        onLot={setLot}
-        reason={reason}
-        onReason={setReason}
-        onNext={() => {
-          setAsking(true);
-        }}
-      />
-      {picked !== undefined && (
-        <ConfirmSheet
-          act="recall.raise"
-          tone="danger"
-          title={copy.askRaise(copy.lotLabel(picked.name, picked.lot_code))}
-          body={copy.raiseMeans}
-          yes={copy.raiseLot(picked.lot_code)}
-          onYes={raise}
-          onNo={() => {
-            setAsking(false);
-          }}
-        />
-      )}
+    <Drawer
+      title={picked === undefined ? copy.raise : copy.askRaise(copy.lotLabel(picked.name, picked.lot_code))}
+      busy={busy}
+      foot={foot === false ? undefined : foot}
+      onClose={props.onClose}
+    >
+      <div ref={here}>
+        {picked === undefined ? (
+          <LotAndReason
+            lots={lots}
+            lot={lot}
+            onLot={setLot}
+            reason={reason}
+            onReason={setReason}
+            onNext={() => {
+              setAsking(true);
+            }}
+          />
+        ) : (
+          <>
+            <Note>{copy.raiseMeans}</Note>
+            <Note>{reason.trim()}</Note>
+          </>
+        )}
+      </div>
     </Drawer>
   );
 }
