@@ -253,7 +253,7 @@ export function WhenAndWho({
               takenWord={copy.taken}
               onChoose={(start) => {
                 // Their own time stands in place of the window asked for, which would choose another once it goes.
-                onPick({ start, window: undefined });
+                onPick({ date: day.date, start, window: undefined });
               }}
             />
             <Choose

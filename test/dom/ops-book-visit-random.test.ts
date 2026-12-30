@@ -2,7 +2,7 @@
 // client's address meanwhile: a kind or a time picked, the days moved on and back, Book pressed, an address saved in the
 // drawer, one changed in another tab; half of them from a task that hands on a window. A booking is sent only for a time
 // the person picked since the days were last theirs to pick from, or the first in the window handed on while they have
-// picked none and changed neither the kind, the days nor a whole address; never the first free one in its place. Nothing
+// picked none and changed neither the kind, the days nor a whole address; never the first free one in its place; and Book is ready while there is such a time. Nothing
 // of a booking is drawn while the address stops it, and an address saved ends what was said of a time refused before it.
 
 import { act, createElement } from "react";
@@ -92,6 +92,8 @@ function offered(kind: VisitAvailability["kind"], from: string | undefined): Vis
 
 const refused = (code: string) => ({ ok: false as const, status: 409, code, fields: [], moved: null, requestId: null });
 const all = (query: string) => [...document.querySelectorAll<HTMLElement>(query)];
+const waits = (each: HTMLButtonElement | undefined) =>
+  each?.disabled === true || each?.getAttribute("aria-disabled") === "true";
 const submit = () => all('button[type="submit"]')[0] as HTMLButtonElement | undefined;
 
 /** mulberry32: the same numbers for a seed each time. */
@@ -110,8 +112,7 @@ beforeEach(() => {
     Promise.resolve({ ok: true, body: offered(kind, from) } as never),
   );
   vi.spyOn(clientsApi, "bookVisit").mockImplementation((visit: VisitToBook) => {
-    const inWindow = (drawn[0] ?? "") < "13:00" ? startsAt(drawn[0] ?? "") : null;
-    const theirs = handed ? inWindow : mine;
+    const theirs = ready();
     if (visit.starts_at !== theirs) wrong.push(`sent ${String(visit.starts_at)}, picked ${String(theirs)}`);
     [mine, handed, saved] = [null, false, false];
     const code = refusalOf(visit.kind) ?? "taken";
@@ -158,6 +159,13 @@ const STEPS_OF: Record<string, () => void> = {
   },
 };
 const stillSaidTaken = () => saved && document.body.textContent.includes(copy.errors.taken);
+/** The time Book may send: the first in the window handed on, else the one picked while it is drawn; null for none. */
+function ready(): string | null {
+  const [earliest = "23:59"] = drawn;
+  if (handed) return earliest < "13:00" ? startsAt(earliest) : null;
+  return drawn.some((time) => startsAt(time) === mine) ? mine : null;
+}
+
 /** The times drawn, as the last read gave them. */
 let drawn: readonly string[] = [];
 
@@ -178,6 +186,10 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))("books only a time
       const [, hour, minute = "", half] = /(\d+):(\d+) (am|pm)/.exec(each.closest("label")?.textContent ?? "") ?? [];
       return `${String((Number(hour) % 12) + (half === "pm" ? 12 : 0)).padStart(2, "0")}:${minute}`;
     });
+    const isReady = submit() !== undefined && !waits(submit());
+    if (submit() !== undefined && isReady !== (ready() !== null)) {
+      wrong.push(`Book ${isReady ? "is ready" : "waits"}, the time theirs being ${String(ready())}`);
+    }
     await act(async () => {
       STEPS_OF[oneOf(Object.keys(STEPS_OF)) ?? "time"]?.();
       await vi.dynamicImportSettled();

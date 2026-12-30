@@ -10297,18 +10297,21 @@
    "automate": "test"
   },
   {
-   "id": "M852",
+   "id": "M853",
    "class": "state",
    "triggers": [
     "write",
     "form"
    ],
    "check": "automated",
-   "text": "a default handed on (a window, a date) that outlives the person's own pick and stands again once that pick is let go; a refusal's line that outlives what it was about",
-   "source": "#1239 R1 logic",
+   "text": "a default handed on (a window, a date) that outlives the person's own pick or stands on a day nobody asked for: each half of the rule has a fixed case that fails with that half taken out, and a random model checks both ways, what is sent and that a standing pick can be",
+   "source": "#1239 R1 and R2 logic",
    "added": "2026-12-30",
-   "ref": "test/dom/ops-book-visit-random.test.ts",
-   "automate": "test"
+   "ref": "test/dom/ops-book-visit-address.test.ts",
+   "automate": "test",
+   "merged": [
+    "M852"
+   ]
   }
  ]
 }
