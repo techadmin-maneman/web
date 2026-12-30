@@ -1,6 +1,6 @@
 // The search on Clients (apps/ops/src/clients/FindClientScreen.tsx): what stands in the list's place as it is asked,
-// answered late or out of order, refused, shortened and cleared. Nothing it finds here is anyone: each answer says no
-// one matches the words it was for.
+// answered late or out of order, refused, shortened and cleared, case by case and in seeded runs against a plain telling of
+// it. Nothing it finds here is anyone: each answer says no one matches the words it was for. A failure names its seed.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FindClientScreen } from "../../apps/ops/src/clients/FindClientScreen.tsx";
 import { clients } from "../../apps/ops/src/content.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
-import { states } from "../../packages/ui/words.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
@@ -17,7 +17,12 @@ const copy = clients.find;
 let page: HTMLElement;
 let root: Root;
 /** Each search as it was asked, answered when the test says. */
-let asked: { text: string; none: () => Promise<void>; fail: (code?: string, status?: number) => Promise<void> }[];
+let asked: {
+  text: string;
+  reply: (as: "found" | "failed" | "refused") => void;
+  none: () => Promise<void>;
+  fail: (code?: string, status?: number) => Promise<void>;
+}[];
 
 const acted = (what: () => void) =>
   act(async () => {
@@ -30,15 +35,23 @@ function answer(url: string, init?: RequestInit): Response | Promise<Response> {
   if (pathname !== "/api/clients/find")
     return Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
   return new Promise((resolve) => {
+    const none = () => {
+      resolve(Response.json({ clients: [], more: false }));
+    };
+    const fail = (code = "unavailable", status = 503) => {
+      resolve(Response.json({ error: { code, request_id: "r-2" } }, { status }));
+    };
     asked.push({
       text: (JSON.parse(init?.body as string) as { text: string }).text,
-      none: () =>
+      reply: (as) => {
+        if (as === "found") none();
+        else if (as === "failed") fail();
+        else fail("not_permitted", 403);
+      },
+      none: () => acted(none),
+      fail: (code, status) =>
         acted(() => {
-          resolve(Response.json({ clients: [], more: false }));
-        }),
-      fail: (code = "unavailable", status = 503) =>
-        acted(() => {
-          resolve(Response.json({ error: { code, request_id: "r-2" } }, { status }));
+          fail(code, status);
         }),
     });
   });
@@ -186,4 +199,159 @@ it("asks the words that failed again by Try again, and offers none where the sea
   await again();
   await sent();
   expect(texts()).toHaveLength(2);
+});
+
+/** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
+function numbers(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Stands = "list" | "waiting" | "found" | "failed" | "refused" | "short";
+const reached = new Set<Stands>();
+
+/** The search as a person would tell it: what is typed, what was asked last, and what stands in the list's place. */
+function told() {
+  let typed = "";
+  let words = "";
+  let stands: Stands = "list";
+  /** What the answer was for. */
+  let of = "";
+  let due = false;
+  /** The call whose answer is waited for, and every call out, by its words: the same words share one. */
+  let awaits = -1;
+  const out = new Map<string, number>();
+  const texts: string[] = [];
+  const canAsk = (each: string) => each.length > 1;
+  const ask = (each: string) => {
+    words = each;
+    if (stands !== "list") stands = "waiting";
+    awaits = out.get(each) ?? texts.push(each) - 1;
+    out.set(each, awaits);
+  };
+  return {
+    texts,
+    out,
+    stands: () => stands,
+    of: () => of,
+    type(each: string) {
+      if (each === typed) return;
+      typed = each;
+      const asks = each.trim();
+      due = canAsk(asks) && asks !== words;
+      if (canAsk(asks)) return;
+      words = "";
+      awaits = -1;
+      if (asks === "" || stands !== "found") stands = "list";
+    },
+    enter() {
+      if (canAsk(typed.trim())) ask(typed.trim());
+      else if (typed.trim() !== "") stands = "short";
+    },
+    rest() {
+      if (due && typed.trim() !== words) ask(typed.trim());
+      due = false;
+    },
+    again() {
+      if (stands === "failed") ask(of);
+    },
+    answer(each: string, as: "found" | "failed" | "refused") {
+      const call = out.get(each);
+      out.delete(each);
+      if (call !== awaits) return;
+      awaits = -1;
+      stands = as;
+      of = each;
+    },
+  };
+}
+
+const SAID: Readonly<Record<Exclude<Stands, "list" | "waiting">, (words: string) => string>> = {
+  found: (words) => copy.none(words),
+  failed: () => withoutRetry(copy.errors.unknown, states.retry),
+  refused: () => copy.errors.not_permitted,
+  short: () => copy.errors.invalid_request,
+};
+const TYPED = ["", " ", "s", "suri", "suri ", "anand", "98100"];
+
+it.each(Array.from({ length: 120 }, (_, nth) => nth + 1))("shows only what was asked last, seed %i", async (seed) => {
+  const next = numbers(seed);
+  const one = <T>(of: readonly T[]) => of[Math.floor(next() * of.length)] as T;
+  const did: string[] = [];
+  const model = told();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  /** What was done reaches the page, and `ms` go by. */
+  const settle = (what: () => void, ms = 0) =>
+    act(async () => {
+      what();
+      for (let turn = 0; turn < 4; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+      await vi.advanceTimersByTimeAsync(ms);
+      for (let turn = 0; turn < 4; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+    });
+  const steps: Readonly<Record<string, () => Promise<void>>> = {
+    type: async () => {
+      const words = one(TYPED);
+      did.push(`type "${words}"`);
+      model.type(words);
+      await settle(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box(), words);
+        box().dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    },
+    enter: async () => {
+      model.enter();
+      await settle(() => box().form?.requestSubmit());
+    },
+    rest: async () => {
+      model.rest();
+      await settle(() => undefined, 300);
+    },
+    again: async () => {
+      if (model.stands() !== "failed") return;
+      model.again();
+      await settle(() => {
+        [...page.querySelectorAll("button")].find(({ textContent }) => textContent === states.retry)?.click();
+      });
+    },
+    answer: async () => {
+      if (model.out.size === 0) return;
+      const [words, call] = one([...model.out]);
+      const as = one(["found", "failed", "refused"] as const);
+      did.push(`"${words}" ${as}`);
+      model.answer(words, as);
+      const { reply } = asked[call] ?? {};
+      await settle(() => reply?.(as));
+    },
+  };
+  try {
+    for (let step = 0; step < 24; step += 1) {
+      const name = one(["type", "type", "enter", "rest", "rest", "again", "answer", "answer"]);
+      did.push(name);
+      await steps[name]?.();
+      const stands = model.stands();
+      reached.add(stands);
+      const why = did.join("; ");
+      expect(texts(), why).toEqual(model.texts);
+      expect(listed(), why).toBe(stands === "list");
+      if (stands === "list") continue;
+      const said = Object.entries(SAID).filter(([, words]) => says(words(model.of())));
+      expect(
+        said.map(([each]) => each),
+        why,
+      ).toEqual(stands === "waiting" ? [] : [stands]);
+      const canAskAgain = [...page.querySelectorAll("button")].some(({ textContent }) => textContent === states.retry);
+      expect(canAskAgain, why).toBe(stands === "failed");
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("came to every state in those runs", () => {
+  expect([...reached].sort()).toEqual(["failed", "found", "list", "refused", "short", "waiting"]);
 });
