@@ -1,12 +1,17 @@
 // At the door opened with everything a no-show needs already done (apps/tech/src/job/DoorScreen.tsx): the phone's own
 // notes of the call and the photograph are read a moment after the screen is drawn, and their ticks stand whole, as
-// nothing was done just now. A call made from there draws its tick in.
+// nothing was done just now. A call made from there draws its tick in. The door stands still beneath its own question and
+// a Safety sheet, whatever its visit becomes meanwhile.
 
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
-import { notHome as copy } from "../../apps/tech/src/content.ts";
+import { job as jobCopy, notHome as copy } from "../../apps/tech/src/content.ts";
+import { sheetDrawn } from "../../apps/tech/src/lib/sos.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+
+openDialogsAsJsdomCan();
 
 const JOB = {
   id: "22222222-2222-4222-8222-222222222222",
@@ -19,14 +24,18 @@ const JOB = {
 } as unknown as Job;
 
 const QUEUED: never[] = [];
-const phone: { calledAt: number | null } = { calledAt: null };
+const phone = {
+  calledAt: null as number | null,
+  loaded: { state: "loaded", value: JOB } as object,
+  endsAt: null as number | null,
+};
 
 vi.mock("../../apps/tech/src/lib/useOutbox.ts", () => ({
   useOutbox: () => ({ events: QUEUED, frames: QUEUED, read: true, lost: false, landed: 0 }),
   signatureOf: () => "",
 }));
 vi.mock("../../apps/tech/src/lib/useDay.ts", () => ({
-  useJob: () => [{ state: "loaded", value: JOB }, () => undefined],
+  useJob: () => [phone.loaded, () => undefined],
 }));
 vi.mock("../../apps/tech/src/session.ts", () => ({ useSession: () => ({ offline: false }) }));
 vi.mock("../../apps/tech/src/lib/progress.ts", () => ({
@@ -34,7 +43,7 @@ vi.mock("../../apps/tech/src/lib/progress.ts", () => ({
   done: () => new Set(),
   outcomeOf: () => null,
   stageOf: () => "door",
-  theWait: () => ({ confirmed: true, endsAt: null }),
+  theWait: () => ({ confirmed: true, endsAt: phone.endsAt }),
 }));
 vi.mock("../../apps/tech/src/job/CheckIn.tsx", () => ({
   takeArrived: () => null,
@@ -125,6 +134,43 @@ describe("the door's marks", () => {
     });
     await vi.waitFor(() => {
       expect(ticks()).toEqual({ all: 3, drawnIn: 1 });
+    });
+  });
+});
+
+describe("the door beneath a sheet, as its visit is given to another", () => {
+  const button = (words: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.textContent.trim() === words);
+  const title = () => document.querySelector("dialog")?.textContent;
+
+  beforeEach(() => {
+    phone.calledAt = Date.parse("2026-01-05T04:40:00.000Z");
+    phone.endsAt = Date.parse("2026-01-05T04:50:00.000Z");
+    phone.loaded = { state: "loaded", value: JOB };
+  });
+
+  it("keeps its question until that is answered, and a Safety sheet over it is closed", async () => {
+    await open();
+    await vi.waitFor(() => {
+      expect(ticks().all).toBe(3);
+    });
+    act(() => button(copy.door.close)?.click());
+    expect(title()).toContain(copy.confirm.title);
+
+    phone.loaded = { state: "failed", requestId: null, gone: true };
+    const closes: (() => void)[] = [];
+    act(() => void closes.push(sheetDrawn()));
+    await open();
+    expect(title()).toContain(copy.confirm.title);
+    expect(page.textContent).toContain(copy.door.needed);
+
+    act(() => closes[0]?.());
+    expect(title()).toContain(copy.confirm.title);
+    // A press on the question counts once it could be read (@maneman/ui/useRead).
+    await act(() => new Promise((read) => setTimeout(read, 700)));
+    act(() => button(copy.confirm.no)?.click());
+    await vi.waitFor(() => {
+      expect(page.textContent).toContain(jobCopy.gone);
     });
   });
 });
