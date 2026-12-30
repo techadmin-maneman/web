@@ -41,7 +41,8 @@ const add = (days: readonly Counts[]): Counts => ({
   clicks: days.reduce((n, d) => n + d.clicks, 0),
   sessions: known(days.map((d) => d.sessions)),
   visitors: days.reduce((n, d) => n + d.visitors, 0),
-  seen: known(days.map((d) => d.seen)),
+  // A part of the visitors beside it, so no total where a day of theirs is not known.
+  seen: days.every((d) => typeof d.seen === "number") ? known(days.map((d) => d.seen)) : null,
 });
 
 /** Whether GA4 has been read at all: until then its column is a dash. */
