@@ -1,9 +1,25 @@
 /*
- * A side navigation on the ink (./SideNav.tsx), as wide as the app says (--nav-width, ./base.css). At a desk it folds
+ * A side navigation on the ink (./SideNav.tsx), as wide as the app says (--nav-width). At a desk it folds
  * to its icons; short of a desk it waits off the page's left edge until opened over it.
  */
 
 @layer base, ui;
+
+/* Unless the app's look sets its own: an app that does not draw this loads none. */
+@layer base {
+  :root {
+    /* A side navigation's width, open and folded to its icons, which the app that draws one sets (./SideNav.tsx). */
+    --nav-width: auto;
+    --nav-folded-width: auto;
+    /* Its colours: the ink, which the console's dark theme takes to the night's. */
+    --nav-ground: var(--ink);
+    --nav-label: var(--ink-muted);
+    /* Folded, a count with some overdue is a dot straight on the ink: 3:1 on it, and on the current entry (WCAG 1.4.11). */
+    --nav-dot: var(--error-on-ink);
+    --nav-count-ground: var(--nav-ground);
+    --nav-count-text: var(--nav-label);
+  }
+}
 
 @layer ui {
   .nav {
