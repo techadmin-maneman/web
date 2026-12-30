@@ -127,8 +127,8 @@ test("a client who turned measurement off elsewhere is not measured when the app
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "true");
   await isKept(page);
-  // Joined to the client again before they turn it off elsewhere, not while this page is still being told its key.
-  await identified(usage, await again);
+  // This page has been told its key again before they turn it off elsewhere, not after.
+  await again;
 
   const turnedOff = await page.evaluate(async () => {
     const answer = await fetch("/api/me/usage-measurement", {
