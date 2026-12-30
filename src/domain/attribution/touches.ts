@@ -136,6 +136,8 @@ export interface NewTouch {
   readonly adNotice?: string | null;
   /** A page's own mark for its landing: one sent again records nothing more. */
   readonly landingKey?: string | null;
+  /** Whether a page's landing was on screen before its report. */
+  readonly onScreen?: boolean | null;
   /** A page opened again with a click its visitor already landed by records nothing (docs/decisions/0399). */
   readonly unlessLanded?: boolean;
   /** When the visitor landed from the Meta click the touch carries, where an earlier touch of theirs carried it. */
@@ -233,10 +235,10 @@ export function touchStatement(
       `INSERT INTO touches (id, at, via, visitor_id, person_id, mobile_e164, utm_source, utm_medium, utm_campaign,
          utm_content, utm_term, gclid, gbraid, wbraid, fbclid, fbc, fbp, ctwa_clid, ad_source_id, ad_source_url,
          referrer, landing_path, invite_code, code_kind, link_id, declared_channel, declared_by, channel,
-         campaign_signal, ad_consent, user_agent, client_ip, ad_notice, landing_key)
+         campaign_signal, ad_consent, user_agent, client_ip, ad_notice, landing_key, on_screen)
        SELECT ?1, ?2, ?3, (SELECT id FROM visitors WHERE id = ?4), ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
          ${UNLESS_DECLINED("?16")}, ${UNLESS_DECLINED("?17")}, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29,
-         CASE WHEN ${DECLINED} THEN 'denied' ELSE ?30 END, ${UNLESS_DECLINED("?31")}, ${UNLESS_DECLINED("?32")}, ?33, ?34
+         CASE WHEN ${DECLINED} THEN 'denied' ELSE ?30 END, ${UNLESS_DECLINED("?31")}, ${UNLESS_DECLINED("?32")}, ?33, ?34, ?36
        WHERE NOT (?35 AND ${LANDED})
        ON CONFLICT (visitor_id, landing_key) WHERE landing_key IS NOT NULL DO NOTHING`,
     )
@@ -276,6 +278,7 @@ export function touchStatement(
       touch.adNotice ?? null,
       touch.landingKey ?? null,
       touch.unlessLanded === true ? 1 : 0,
+      touch.onScreen === undefined || touch.onScreen === null ? null : Number(touch.onScreen),
     );
   return { statement, recorded };
 }
@@ -286,6 +289,14 @@ export async function recordTouch(db: D1Database, touch: NewTouch): Promise<Reco
   if (touch.personId === null) await statement.run();
   else await withAttribution(db, touch.personId, [statement], touch.at);
   return recorded;
+}
+
+/** A landing told as off screen has since been seen. One nothing was told of stays so. */
+export async function seenOnScreen(db: D1Database, visitorId: string, landingKey: string): Promise<void> {
+  await db
+    .prepare("UPDATE touches SET on_screen = 1 WHERE visitor_id = ?1 AND landing_key = ?2 AND on_screen = 0")
+    .bind(visitorId, landingKey)
+    .run();
 }
 
 /** The writes that make a visitor's touches a person's, for a caller's batch. */

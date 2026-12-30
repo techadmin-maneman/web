@@ -48944,6 +48944,8 @@ export interface components {
                 /** @description Null while GA4 is not read. */
                 sessions: number | null;
                 visitors: number;
+                /** @description Our visitors whose page was on screen; null on days before pages said so. */
+                seen: number | null;
             }[];
             search_shares: {
                 campaign_id: string;

@@ -28,7 +28,10 @@ cookies; a WhatsApp chat or a call carried nothing; and nothing was sent to eith
    again for any landing a campaign put something in, a second after the page has loaded or at the visitor's first tap
    (so it never counts against the page's first paint), and as it goes, outliving it; the first landing and the latest
    campaign landing go again from later pages until the API has answered them; a landing sent again, under the page's
-   own key for it, records nothing more; crawlers, which run no script, write nothing. Each is a **touch**:
+   own key for it, records nothing more; crawlers, which run no script, write nothing. A report says whether its page
+   was ever on screen (`on_screen`, since 2026-12-30), and a landing told as not goes again, as seen, a second after its
+   page is first shown. That turns the touch's false to true and changes nothing else: no channel, touch or credit reads
+   it, and it is not sent to Google or Meta. It is null where not known, as on every touch from before. Each is a **touch**:
    the campaign tags, Google's three click IDs, Meta's click ID and cookies (its click cookie built from the click ID
    where the browser had none of that click, dated by the visitor's landing from it), the page before, the landing
    page, any code of ours, and the visitor's answer to the cookie bar. A WhatsApp chat that opens with the visitor's

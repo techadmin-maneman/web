@@ -51,11 +51,13 @@ export interface SourcesDay {
   readonly clicks: number;
   readonly sessions: number | null;
   readonly visitors: number;
+  /** Those of our visitors whose page was on screen; null before any landing said. */
+  readonly seen: number | null;
 }
 
-/** Per paid channel and day, the three counts of people who came. */
+/** Per paid channel and day, the three counts of people who came, and our own whose page was on screen. */
 export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean): Promise<readonly SourcesDay[]> {
-  const [clicks, sessions, visitors, ga4First] = await Promise.all([
+  const [clicks, sessions, visitors, ga4First, toldFirst] = await Promise.all([
     db
       .prepare(
         `SELECT spent_date AS day, channel, SUM(COALESCE(link_clicks, clicks)) AS n FROM ad_days
@@ -72,31 +74,48 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
       .all<{ day: string; source: string; medium: string; campaign: string; n: number }>(),
     db
       .prepare(
-        `SELECT ${indiaDateSql("at")} AS day, channel, COUNT(DISTINCT COALESCE(visitor_id, id)) AS n FROM touches
+        `SELECT ${indiaDateSql("at")} AS day, channel, COUNT(DISTINCT COALESCE(visitor_id, id)) AS n,
+           COUNT(DISTINCT CASE WHEN on_screen = 1 THEN COALESCE(visitor_id, id) END) AS seen FROM touches
          WHERE via = 'site' AND at >= ?1 AND at < ?2 AND channel IN ('google_ads', 'meta_ads') GROUP BY 1, 2`,
       )
       .bind(days.since, days.until)
-      .all<{ day: string; channel: string; n: number }>(),
+      .all<{ day: string; channel: string; n: number; seen: number }>(),
     db.prepare("SELECT MIN(session_date) AS day FROM site_session_days").first<{ day: string | null }>(),
+    db
+      .prepare(`SELECT ${indiaDateSql("MIN(at)")} AS day FROM touches WHERE on_screen IS NOT NULL`)
+      .first<{ day: string | null }>(),
   ]);
   // Before GA4's first day kept, there is no count to give, not a count of none.
   const first = ga4First?.day ?? null;
   const counted = (day: string) => ga4Read && first !== null && day >= first;
-  const found = new Map<string, { clicks: number; sessions: number; visitors: number }>();
-  const add = (day: string, channel: MarketingChannel, field: "clicks" | "sessions" | "visitors", n: number) => {
+  // Nor of the pages on screen, before the first day a landing said whether its page was.
+  const firstTold = toldFirst?.day ?? null;
+  const told = (day: string) => firstTold !== null && day >= firstTold;
+  const none = { clicks: 0, sessions: 0, visitors: 0, seen: 0 };
+  const found = new Map<string, typeof none>();
+  const add = (day: string, channel: MarketingChannel, field: keyof typeof none, n: number) => {
     if (!PAID.includes(channel)) return;
     const key = `${day}|${channel}`;
-    const each = found.get(key) ?? { clicks: 0, sessions: 0, visitors: 0 };
+    const each = found.get(key) ?? { ...none };
     each[field] += n;
     found.set(key, each);
   };
   for (const row of clicks.results) add(row.day, channelOf(row.channel), "clicks", row.n);
-  for (const row of visitors.results) add(row.day, channelOf(row.channel), "visitors", row.n);
+  for (const row of visitors.results) {
+    add(row.day, channelOf(row.channel), "visitors", row.n);
+    add(row.day, channelOf(row.channel), "seen", row.seen);
+  }
   for (const row of sessions.results) add(row.day, channelOf(gaChannel(row)), "sessions", row.n);
   return [...found.entries()]
     .map(([key, each]) => {
       const [day = "", channel = "direct"] = key.split("|");
-      return { day, channel: channelOf(channel), ...each, sessions: counted(day) ? each.sessions : null };
+      return {
+        day,
+        channel: channelOf(channel),
+        ...each,
+        sessions: counted(day) ? each.sessions : null,
+        seen: told(day) ? each.seen : null,
+      };
     })
     .sort((a, b) => b.day.localeCompare(a.day) || PAID.indexOf(a.channel) - PAID.indexOf(b.channel));
 }

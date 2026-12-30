@@ -10453,6 +10453,34 @@
    "added": "2026-12-30",
    "ref": "test/worker/calls/books-and-moves.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M863",
+   "class": "async",
+   "triggers": [
+    "async",
+    "nav"
+   ],
+   "check": "automated",
+   "text": "an answer that clears a mark kept in the browser is checked against what the browser keeps now, set by any tab or view, not against the page's own copy",
+   "source": "#1245 R1 logic",
+   "added": "2026-12-30",
+   "ref": "test/dom/site-visit-on-screen.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M864",
+   "class": "data",
+   "triggers": [
+    "data",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a total of a part (seen, answered) beside the whole's total is given only where every day in it is known: tried over a span from both sides of the release",
+   "source": "#1245 R1 ui",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
   }
  ]
 }

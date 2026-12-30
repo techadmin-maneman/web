@@ -131,7 +131,7 @@ export const marketing = {
   agree: {
     title: "Tracking check",
     channel: "Channel",
-    heads: ["Ad clicks", "GA4 sessions", "Our site visitors"],
+    heads: ["Ad clicks", "GA4 sessions", "Our site visitors", "Seen on screen"],
     state: "GA4 and ours",
     agree: "Agree",
     daysApart: (n: number) => count(n, "day apart", "days apart"),

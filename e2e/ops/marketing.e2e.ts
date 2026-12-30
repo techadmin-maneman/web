@@ -546,10 +546,18 @@ test("sets the ad platforms' clicks, GA4's sessions and our visitors side by sid
   await expect(heads(agree.getByRole("table"))).toHaveText([copy.agree.channel, ...copy.agree.heads, copy.agree.state]);
   // Google: 1,150 clicks, 720 sessions and 740 visitors over the week, one day apart.
   await expect(rowOf(agree, channelNamed("google_ads"))).toContainText(
-    ["1,150", "720", "740", copy.agree.daysApart(1)].join(""),
+    ["1,150", "720", "740", "—", states.none, copy.agree.daysApart(1)].join(""),
   );
   await expect(rowOf(agree, channelNamed("meta_ads"))).toContainText(copy.agree.agree);
+  // Opened by day, newest first: the days before any page said so have a dash, and so has the total they are in.
+  await agree.getByRole("button", { name: channelNamed("meta_ads") }).click();
+  const seen = agree.locator("tbody td:nth-of-type(4)");
+  await expect(seen).toHaveText([/^—/, /^—/, "52", "52", "52", "52", /^—/, /^—/, /^—/]);
   await expect(agree.getByText(copy.agree.notRead)).toHaveCount(0);
+
+  // Every day known: the total is theirs.
+  await open(page, { ...READ, sources: READ.sources.map((day) => ({ ...day, seen: day.seen ?? 60 })) });
+  await expect(seen).toHaveText(["584", "388"]);
 
   await open(page, NO_GA4);
   await expect(page.getByRole("region", { name: copy.agree.title }).getByText(copy.agree.notRead)).toBeVisible();
