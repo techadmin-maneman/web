@@ -10623,20 +10623,6 @@
    "automate": "test"
   },
   {
-   "id": "M875",
-   "class": "async",
-   "triggers": [
-    "async",
-    "write"
-   ],
-   "check": "automated",
-   "text": "a mark set at a press whose answer may be lost (signed out here): only an answer asked for after the mark takes it back, never one from before it, and a second press begins the doubt anew",
-   "source": "78c design read",
-   "added": "2026-12-30",
-   "ref": "test/dom/app-home-drawn.test.ts",
-   "automate": "test"
-  },
-  {
    "id": "M876",
    "class": "async",
    "triggers": [
@@ -10746,20 +10732,6 @@
    "automate": "test"
   },
   {
-   "id": "M884",
-   "class": "async",
-   "triggers": [
-    "async",
-    "write"
-   ],
-   "check": "automated",
-   "text": "a mark one act leaves and may take back stands beside any other's, each by its own name, never over it: two windows, and a second press, each taking back its own alone",
-   "source": "78e design read",
-   "added": "2026-12-30",
-   "ref": "test/dom/app-home-states.test.ts",
-   "automate": "test"
-  },
-  {
    "id": "M885",
    "class": "async",
    "triggers": [
@@ -10772,6 +10744,40 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-states.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M886",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a press that signs out leaves a mark that nothing but a sign in takes back: a mark an answer can take back, or a log out in doubt, came back as a fault four times; what is owed to the API is sent apart from what the person sees",
+   "source": "78E-SIMPLE",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test",
+   "merged": [
+    "M875"
+   ]
+  },
+  {
+   "id": "M887",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a lock shared by an app's windows is waited for with a limit of the waiter's own, as the window that holds it may be asleep; what it guards is looked at again inside it, and it is held for one try, never across a wait",
+   "source": "78e design read",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test",
+   "merged": [
+    "M884"
+   ]
   }
  ]
 }
