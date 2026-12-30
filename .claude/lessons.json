@@ -10370,6 +10370,20 @@
    "added": "2026-12-30",
    "ref": "e2e/ops/sos-banner.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M857",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a phone head's kept room, title size or gaps changed: every page's button and title measured beside main's console at each phone width, and none takes more lines than it did",
+   "source": "#1241 before round 2",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/heads.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
