@@ -616,7 +616,6 @@ export const clients = {
     /** What is wrong with the amount typed: more than is left, or nothing. */
     refundAmountOver: (left: string) => keptWhole(`No more than ${left}.`),
     refundAmountNone: "Enter an amount.",
-    refundConfirm: (amount: string) => keptWhole(`Refund ${amount}`),
     refundAsked: (amount: string) => keptWhole(`Refund of ${amount} on its way.`),
     refundErrors: {
       refund_not_due: changed("Already refunded, or a refund is on its way."),
@@ -731,7 +730,6 @@ export const clients = {
     adjusts: (visits: number) => keptWhole(`${visits > 0 ? "Add" : "Take off"} ${freeVisits(Math.abs(visits))}`),
     /** The change refused, with what they hold: no more can be taken away. */
     tooMany: (most: number, held: number) => keptWhole(`Add up to ${String(most)}, or remove up to ${String(held)}.`),
-    saving: "Saving…",
     saved: (count: number) => keptWhole(`They now have ${String(count)} free ${count === 1 ? "visit" : "visits"}.`),
     errors: {
       not_permitted: NOT_PERMITTED,

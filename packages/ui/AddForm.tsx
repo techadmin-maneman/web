@@ -9,7 +9,7 @@ import { CancelButton } from "./CancelButton.tsx";
 import { Fieldset, RefusedBoxes } from "./Field.tsx";
 import { goToUnread } from "./marked.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import { InDrawer } from "./Drawer.tsx";
 import { DrawerChanged } from "./hold-open.ts";
@@ -63,6 +63,8 @@ export function AddForm<Body>(props: {
   readonly onCancel: (() => void) | null;
   /** What is lost where it is left half filled: what it adds, or a change; false where its drawer asks for it. */
   readonly asks?: "adding" | "changing" | false;
+  /** Its question (./ConfirmSheet.tsx), for what cannot be taken back: what its act and its No do. */
+  readonly question?: (onYes: () => Promise<string | null>, onNo: () => void) => ReactNode;
   readonly children: ReactNode;
 }) {
   const { asks = "adding", onCancel } = props;
@@ -77,24 +79,31 @@ export function AddForm<Body>(props: {
     () => (incomplete && missing !== "" ? { code: "invalid_request", fields: missing.split(" ") } : refused),
     [incomplete, missing, refused],
   );
+  const [asking, setAsking] = useState(false);
+  /** Null once added, or why not. */
+  const send = async (): Promise<Failure | null> => {
+    const answer = await props.send();
+    if (!answer.ok) {
+      // Until something is added: a second try refused does not say the first was.
+      if (answer.code === "unconfirmed") setIsUnsure(true);
+      return answer;
+    }
+    setIsUnsure(false);
+    first.untouch();
+    // Its entry in the history is on its way out before a move to what was added, which waits for it.
+    await Promise.resolve();
+    await props.onAdded(answer.body);
+    return null;
+  };
   const add = () =>
     once(async () => {
       setFailed(null);
       setIncomplete(missing !== "");
       if (missing !== "") return;
-      const answer = await props.send();
-      if (!answer.ok) {
-        // Until something is added: a second try refused does not say the first was.
-        if (answer.code === "unconfirmed") setIsUnsure(true);
-        setFailed(answer);
-        return;
-      }
-      setIsUnsure(false);
-      first.untouch();
-      // Its entry in the history is on its way out before a move to what was added, which waits for it.
-      await Promise.resolve();
-      await props.onAdded(answer.body);
+      if (props.question === undefined) setFailed(await send());
+      else setAsking(true);
     });
+  const answered = () => send().then((failure) => (failure === null ? null : errorText(props.errors, failure)));
   return (
     <>
       <form
@@ -118,6 +127,10 @@ export function AddForm<Body>(props: {
         </Fieldset>
       </form>
       {first.question}
+      {asking &&
+        props.question?.(answered, () => {
+          setAsking(false);
+        })}
     </>
   );
 }

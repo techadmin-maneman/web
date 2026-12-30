@@ -73,6 +73,16 @@ export const askLink = (sum: string | null) => ({
 export const freeVisits = (count: number): string =>
   keptWhole(`${String(count)} free ${count === 1 ? "visit" : "visits"}`);
 
+/** Free visits past Care's limit, on the question's own button. */
+export const decidesVisits = (approve: boolean, visits: number): string =>
+  keptWhole(`${approve ? "Approve" : "Decline"} ${freeVisits(visits)}`);
+
+/** The question of money written down as paid: in from a client, or out to a partner. */
+export const askRecorded = (sum: string, way: "from" | "to", name: string) => ({
+  title: keptWhole(`Record ${sum} ${way} ${name}?`),
+  yes: keptWhole(`Record ${sum}`),
+});
+
 /** Razorpay not answering, wherever a payment, refund or link waits on it. */
 export const RAZORPAY_DOWN = "Razorpay isn’t responding. Try again in a minute.";
 

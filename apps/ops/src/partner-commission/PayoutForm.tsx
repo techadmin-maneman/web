@@ -3,6 +3,8 @@
 // boxes before it is recorded.
 
 import { CheckWarning } from "@maneman/ui/CheckPanel";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { askRecorded } from "../content/common.ts";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
@@ -94,6 +96,18 @@ export function PayoutForm(props: {
       words={formWords}
       errors={{ ...errors, amount: partnerCommission.amountUpTo(rupees(props.maxAmount)) }}
       boxes={["amount", "paid_on", "reference"]}
+      missing={[
+        ...(amount > 0 ? [] : ["amount"]),
+        ...(draft.paidOn === "" ? ["paid_on"] : []),
+        ...(draft.reference.trim() === "" ? ["reference"] : []),
+      ]}
+      question={(onYes, onNo) => (
+        <ConfirmSheet
+          act="partner.record-payout"
+          {...askRecorded(rupees(amount), "to", statement.name)}
+          {...{ onYes, onNo }}
+        />
+      )}
       send={() =>
         partnerCommissionApi.recordPartnerPayout(statement.channel_id, {
           month,

@@ -2,7 +2,7 @@
 // they stay out of the console's first load.
 
 import { careFirst } from "./care-first.ts";
-import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
+import { changed, FAILED, freeVisits, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { daysFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -212,8 +212,8 @@ export const care = {
     decline: "Decline",
     approveLabel: (name: string) => keptWhole(`Approve the remedy for ${name}`),
     declineLabel: (name: string) => keptWhole(`Decline the remedy for ${name}`),
-    /** Above the table, why one could not be approved or declined. */
-    refused: (name: string, why: string) => `${name}: ${why}`,
+    /** The question's own button: "Give 2 free visits". */
+    gives: (visits: number) => keptWhole(`Give ${freeVisits(visits)}`),
     errors: {
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,

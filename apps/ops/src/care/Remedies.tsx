@@ -30,23 +30,21 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { ActionBar } from "@maneman/ui/ActionBar";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed } from "@maneman/ui/usePressed";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { care } from "../content/care.ts";
+import { AskRemedy } from "../lib/AskRemedy.tsx";
+import { refusalOf, useAsk, useUnsure } from "../lib/ask.ts";
 import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useDaysAsked } from "../lib/days-asked.ts";
-import { Refusal, Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import { api } from "../api.ts";
 import { careApi, type RemedyReason } from "./care-api.ts";
 import styles from "./care.module.css";
 import { STATE_TONES } from "../lib/state-tones.ts";
@@ -63,15 +61,16 @@ function Choices(props: {
   reason: RemedyReason;
   onVisits: (visits: number) => void;
   onReason: (reason: RemedyReason) => void;
-  failure: Failure | null;
+  disabled: boolean;
 }) {
   return (
     <>
-      <Field label={copy.visits} className={form.field} error={boxError(copy.errors, props.failure, "visits")}>
+      <Field label={copy.visits} className={form.field}>
         {(control) => (
           <Select
             {...control}
             width="choice"
+            disabled={props.disabled}
             value={String(props.visits)}
             onChange={(event) => {
               props.onVisits(Number(event.target.value));
@@ -85,11 +84,12 @@ function Choices(props: {
           </Select>
         )}
       </Field>
-      <Field label={copy.reason} className={form.field} error={boxError(copy.errors, props.failure, "reason")}>
+      <Field label={copy.reason} className={form.field}>
         {(control) => (
           <Select
             {...control}
             width="choice"
+            disabled={props.disabled}
             value={props.reason}
             onChange={(event) => {
               if (isReason(event.target.value)) props.onReason(event.target.value);
@@ -112,29 +112,26 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
   const [visits, setVisits] = useState(1);
   const [reason, setReason] = useState<RemedyReason>("fit_problem");
   const [note, setNote] = useState("");
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null }, (box) =>
-    boxError(copy.errors, failure, box),
-  );
+  const { asking, ask, close } = useAsk();
+  const { unsure, heard } = useUnsure();
+  const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null });
   const give = () =>
-    once(async () => {
-      setFailure(null);
-      const answer = await careApi.giveRemedy(props.personId, { visits, reason, note: note.trim() });
-      if (!answer.ok) {
-        setFailure({ code: answer.code, fields: answer.fields });
-        return;
-      }
-      props.onGiven(answer.body.state === "given" ? copy.given(visits) : copy.awaiting);
-    });
+    refusalOf(
+      copy.errors,
+      heard(careApi.giveRemedy(props.personId, { visits, reason, note: note.trim() })),
+      ({ body }) => {
+        props.onGiven(body.state === "given" ? copy.given(visits) : copy.awaiting);
+      },
+    );
   return (
-    <form onSubmit={missing.press(give)}>
+    <form onSubmit={missing.press(ask)}>
       <div className={form.fields}>
-        <Choices visits={visits} reason={reason} onVisits={setVisits} onReason={setReason} failure={failure} />
+        <Choices visits={visits} reason={reason} onVisits={setVisits} onReason={setReason} disabled={unsure} />
         <Field label={copy.note} className={form.field} error={missing.at("note")}>
           {(control) => (
             <TextArea
               {...control}
+              disabled={unsure}
               maxLength={REASON_MAX_CHARS}
               value={note}
               onChange={(event) => {
@@ -144,12 +141,12 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
           )}
         </Field>
       </div>
-      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
-        <Button type="submit" variant="primary" busy={busy}>
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
+        <Button type="submit" variant="primary">
           {copy.give}
         </Button>
       </ActionBar>
+      {asking && <ConfirmSheet act="free-visits.give" yes={copy.gives(visits)} onYes={give} onNo={close} />}
     </form>
   );
 }
@@ -212,48 +209,35 @@ const COLUMNS: readonly Column<Remedy>[] = [
   { label: note, sort: (remedy) => remedy.note ?? "", givesWay: NOTE },
 ];
 
-type Decide = (remedy: Remedy, approve: boolean) => Promise<void>;
-
-/** Why any could not be decided, brought into view, as the row pressed may be far down the list. */
-function NotDecided({ said }: { said: readonly string[] }) {
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    line.current?.scrollIntoView({ block: "nearest" });
-  }, [said]);
-  return (
-    <div ref={line} className={styles.refused}>
-      {said.map((why) => (
-        <Refusal key={why} said={why} />
-      ))}
-    </div>
-  );
-}
-
-/** Approve or decline, one press at a time. */
-function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
-  const [busy, once] = useOneAtATime();
-  const pressed = usePressed(busy);
+function DecideButtons({ remedy, onDecided }: { remedy: Remedy; onDecided: () => void }) {
+  const [approve, setApprove] = useState<boolean | null>(null);
+  const press = (choice: boolean | null) => () => {
+    setApprove(choice);
+  };
   return (
     <RowActions>
-      <RowButton
-        icon={VERBS.approve}
-        aria-label={copy.approveLabel(whom(remedy))}
-        {...pressed("approve", () => once(() => decide(remedy, true)))}
-      >
+      <RowButton icon={VERBS.approve} aria-label={copy.approveLabel(whom(remedy))} onClick={press(true)}>
         {copy.approve}
       </RowButton>
-      <RowButton
-        icon={VERBS.decline}
-        aria-label={copy.declineLabel(whom(remedy))}
-        {...pressed("decline", () => once(() => decide(remedy, false)))}
-      >
+      <RowButton icon={VERBS.decline} aria-label={copy.declineLabel(whom(remedy))} onClick={press(false)}>
         {copy.decline}
       </RowButton>
+      {approve !== null && (
+        <AskRemedy
+          {...{ id: remedy.id, visits: remedy.visits, approve, errors: copy.errors }}
+          onDone={() => {
+            setApprove(null);
+            say({ words: approve ? copy.given(remedy.visits) : SAID.saved });
+            onDecided();
+          }}
+          onNo={press(null)}
+        />
+      )}
     </RowActions>
   );
 }
 
-function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Decide | null }) {
+function RemediesTable({ view, onDecided }: { view: TableView<Remedy>; onDecided: (() => void) | null }) {
   return (
     <TableScroll labelledBy="remedies">
       <Table>
@@ -288,7 +272,7 @@ function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Deci
               </td>
               <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>
               <td className={ACTIONS}>
-                {decide !== null && remedy.state === "awaiting" && <DecideButtons remedy={remedy} decide={decide} />}
+                {onDecided !== null && remedy.state === "awaiting" && <DecideButtons {...{ remedy, onDecided }} />}
               </td>
             </tr>
           ))}
@@ -302,36 +286,19 @@ function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Deci
 export function RemediesPanel() {
   const [period, setPeriod] = useState(ANY_DAY);
   const [loaded, retry] = useDaysAsked(period, careApi.remedies);
-  // Held here, as the table is taken down while the list is read again.
-  const [refused, setRefused] = useState<readonly string[]>([]);
-  /** How many are being decided: of two at once, one refused does not take the other's reason away. */
-  const deciding = useRef(0);
   const mayDecide = useAccess().mayCall("POST /api/remedies/{id}/approve");
   const read = loaded.state === "loaded" ? loaded.value : null;
   const view = useTableView(read?.remedies ?? [], COLUMNS, {
     search: (remedy) => foundBy(whom(remedy), remedy.person.mobile ?? null),
     period: { chosen: period, choose: setPeriod },
   });
-  const decide: Decide = async (remedy, approve) => {
-    if (deciding.current === 0) setRefused([]);
-    deciding.current += 1;
-    const answer = await api.decideRemedy(remedy.id, approve);
-    deciding.current -= 1;
-    if (!answer.ok) {
-      const why = copy.refused(whom(remedy), errorText(copy.errors, answer));
-      setRefused((others) => [...others.filter((each) => each !== why), why]);
-    }
-    if (answer.ok) say({ words: approve ? copy.given(remedy.visits) : SAID.saved });
-    if (answer.ok || answer.code === "not_found") retry();
-  };
   return (
     <>
       <Narrowing view={view} label={copy.narrow} search={copy.find} />
-      {refused.length > 0 && <NotDecided said={refused} />}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {read !== null && (view.asked || view.total > 0) && (
-        <RemediesTable view={view} decide={mayDecide ? decide : null} />
+        <RemediesTable view={view} onDecided={mayDecide ? retry : null} />
       )}
       {read !== null && <TableEnd view={view} empty={copy.none} />}
       {read?.more === true && <Note>{firstShown(read.remedies.length)}</Note>}

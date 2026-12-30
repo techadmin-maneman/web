@@ -606,11 +606,11 @@ export const tasks = {
   remedy: {
     approve: "Approve",
     decline: "Decline",
-    sending: "Saving…",
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already decided."),
       offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
       unknown: FAILED,
     },
   },
@@ -685,6 +685,7 @@ export const tasks = {
     madeToOrder: { open: "Mark ordered", label: "What was ordered and booked" },
     /** What a failed refund still has to send closes for less, or for a reason in Finance's own words. */
     refundLeft: {
+      yes: "Close without the refund",
       open: "Close",
       label: "Why",
       choose: "Choose",
@@ -720,7 +721,6 @@ export const tasks = {
     sub: (visit: string, amount: string) => keptWhole(`${visit} · ${amount}`),
     utr: "UPI reference (UTR)",
     record: "Record",
-    recording: "Recording…",
     errors: {
       invalid_request: "Enter the UTR as the bank shows it: letters and digits.",
       not_due: "This visit isn’t paid by UPI at the visit.",
@@ -728,6 +728,7 @@ export const tasks = {
       reference_used: "That UTR is on another payment.",
       not_permitted: NOT_PERMITTED,
       offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
       unknown: FAILED,
     },
   },
@@ -739,7 +740,6 @@ export const tasks = {
     copy: "Copy link",
     copied: "Link copied",
     resend: "Send again",
-    sending: "Sending…",
     outcomes: {
       resent: "Sent again.",
       sent: "Link created and sent.",
