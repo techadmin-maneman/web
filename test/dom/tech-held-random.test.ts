@@ -54,7 +54,6 @@ vi.mock("@maneman/web-kit/load-or-reload", () => ({ loadOrReload: (load: () => P
 const { TellNext, heard } = await import("../../apps/tech/src/job/TellNext.tsx");
 const { TodayScreen } = await import("../../apps/tech/src/today/TodayScreen.tsx");
 const { wipe } = await import("../../apps/tech/src/store/db.ts");
-const { forgetTold } = await import("../../apps/tech/src/store/told.ts");
 const { onlinePart } = await import("../../apps/tech/src/lib/parts.ts");
 
 const SEEDS = Array.from({ length: 40 }, (_, seed) => seed + 1);
@@ -116,8 +115,6 @@ describe("what Today and Schedule remember, in any order", () => {
     const safety: (() => void)[] = [];
     let drawn = { isTold: false, stopped: false, waits: false, offline: false };
     for (let step = 0; step < STEPS; step += 1) {
-      // What was sent before is another test's (tech-tell-next.test.ts): here every word may be pressed again.
-      forgetTold();
       const list = oneOf(next, LISTS);
       const [state, fromPhone] = oneOf(next, [
         ["loaded", false],

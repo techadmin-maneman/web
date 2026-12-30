@@ -121,6 +121,17 @@ describe("a job's page as its visit is read again", () => {
     page.leave();
   });
 
+  it("offers no word once their own check-in is made, landed or waiting, and not before as one lands beneath", () => {
+    const waiting = { ...STOPPED, state: "waiting" } as unknown as Queued;
+    const page = open();
+    page.sheet(true);
+    page.hear(as({}), [waiting]);
+    expect(page.now().sheets).toMatchObject({ isBegun: false, change: "begun" });
+    page.sheet(false);
+    expect(page.now().sheets).toMatchObject({ isBegun: true, change: null });
+    page.leave();
+  });
+
   it("says a visit already called off is not as it was, as a sheet opens on it", () => {
     phone.loaded = as({ status: "cancelled" });
     const page = open();

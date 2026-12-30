@@ -10,7 +10,6 @@ import type { RowState } from "../lib/progress.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import type { useDay } from "../lib/useDay.ts";
 import { events as queuedNow, type Queued, replay, wordSent } from "../store/outbox.ts";
-import { keepTold, neverWent, pressedLately, toldOf } from "../store/told.ts";
 import { MessageSheet, type OnSent, type Sent } from "./MessageSheet.tsx";
 
 /** The visit whose client is being told, and when it was to start as Message was pressed. */
@@ -56,21 +55,8 @@ function whyNot(jobId: string, events: readonly Queued[], isOffline: boolean): s
 /** How long what became of a word is waited for: the line names no client, so it is not said later. */
 const SAID_WITHIN_MS = 15_000;
 
-/** When a word was pressed, whether the same may have gone just before, and whether the phone had no signal then. */
-interface Press {
-  readonly pressed: number;
-  readonly isAgain: boolean;
-  readonly isOffline: boolean;
-}
-
-/**
- * What became of the word in the queue's next round; null for one still to go, or stopped, which other lines say. Its
- * first try alone: one sent again after its answer was lost is answered as not sent, though the client was told.
- */
-async function roundOf(
-  word: Queued,
-  { pressed, isAgain, isOffline }: Press,
-): Promise<"sent" | "not-sent" | "no-signal" | null> {
+/** What became of the word in the queue's next round; null for one still to go, or stopped, which other lines say. */
+async function roundOf(word: Queued, isOffline: boolean): Promise<"sent" | "not-sent" | "no-signal" | null> {
   const { stopped, notUp } = await replay();
   const left = await queuedNow();
   if (left.some((event) => event.id === word.id)) {
@@ -80,9 +66,7 @@ async function roundOf(
   }
   const went = wordSent(word.id);
   if (went === undefined) return null;
-  if (went) return "sent";
-  // One another window had queued may have told the client on that window's try, as may one pressed here just before.
-  return isAgain || word.queued_at < pressed ? null : "not-sent";
+  return went ? "sent" : "not-sent";
 }
 
 /** The words of what the queue holds: another window's, where one was waiting there as this one was pressed. */
@@ -90,16 +74,6 @@ function wordsOf(word: Queued): string | null {
   const { preset, minutes } = word.body as EventBody<"update">;
   if (minutes === null) return null;
   return preset === "on_the_way" ? jobCopy.tell.onTheWay(minutes) : jobCopy.tell.late(minutes);
-}
-
-async function sayWhatBecame(word: Queued, words: string, press: Press, onWent: () => void): Promise<void> {
-  const became = await roundOf(word, press).catch(() => null);
-  if (became === "sent") onWent();
-  if (became === "not-sent") neverWent(word.job_id, words);
-  if (became === null || Date.now() - press.pressed > SAID_WITHIN_MS) return;
-  if (became === "sent") say({ words: jobCopy.tell.sent(words) });
-  else if (became === "no-signal") say({ words: copy.offline.bar });
-  else say({ words: jobCopy.tell.notSent, tone: "failed" });
 }
 
 export function TellNext(props: {
@@ -120,17 +94,20 @@ export function TellNext(props: {
       say({ words: jobCopy.tell.unsent, tone: "failed" });
       return;
     }
-    const isAgain = pressedLately(telling.job.id, words);
-    void sayWhatBecame(word, words, { pressed, isAgain, isOffline: offline }, () => {
-      keepTold(telling.job.id, preset, words);
-      onWent(preset, words);
-    });
+    const hear = (became: Awaited<ReturnType<typeof roundOf>>) => {
+      if (became === "sent") onWent(preset, words);
+      if (became === null || Date.now() - pressed > SAID_WITHIN_MS) return;
+      if (became === "sent") say({ words: jobCopy.tell.sent(words) });
+      else if (became === "no-signal") say({ words: copy.offline.bar });
+      else say({ words: jobCopy.tell.notSent, tone: "failed" });
+    };
+    roundOf(word, offline).then(hear, () => undefined);
   };
   return (
     <MessageSheet
       job={telling.job}
       who={telling.who}
-      sent={{ ...toldOf(telling.job.id), ...props.sent }}
+      sent={props.sent}
       whyNot={props.isChanged ? jobCopy.changed.title : whyNot(telling.job.id, props.events, offline)}
       onSent={kept}
       onClose={onClose}

@@ -19,7 +19,6 @@ import { connectionTo, GivenUp, isNoRoom, StoreSilent, within, type Asked, type 
 import { answered, failed, forgetFailures } from "./failing.ts";
 import type { DeviceRecord, Records } from "./records.ts";
 import { RECORD_VERSION, STEP_INDEX, UPGRADES } from "./upgrades.ts";
-import { forgetTold } from "./told.ts";
 
 export { RECORD_VERSION, STEP_INDEX };
 
@@ -370,7 +369,6 @@ const WIPE_WAIT_MS = 3_000;
  */
 export async function wipe(patience: number = WIPE_WAIT_MS): Promise<boolean> {
   clearing();
-  forgetTold();
   const connection = await opening?.catch(() => null);
   connection?.db.close();
   opening = null;

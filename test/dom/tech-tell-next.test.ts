@@ -45,7 +45,6 @@ vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
 }));
 
 const { TellNext } = await import("../../apps/tech/src/job/TellNext.tsx");
-const { forgetTold } = await import("../../apps/tech/src/store/told.ts");
 
 const JOB = {
   id: JOB_ID,
@@ -84,7 +83,6 @@ async function press(label = copy.tell.onTheWay(20)): Promise<void> {
 }
 
 beforeEach(() => {
-  forgetTold();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   left = [];
   went = undefined;
@@ -104,54 +102,6 @@ afterEach(() => {
   });
   page.remove();
   vi.restoreAllMocks();
-});
-
-describe("a word the client already has, its page left and opened again", () => {
-  const again = () => {
-    act(() => {
-      root.unmount();
-    });
-    root = createRoot(page);
-    forgetSaid();
-    hearSaid();
-    open([]);
-  };
-
-  it("is still marked, and cannot be pressed, for the ten minutes the API would send no other", async () => {
-    went = true;
-    open([]);
-    await press();
-    again();
-    expect(word(copy.tell.onTheWay(20))).toBeUndefined();
-    expect(word(copy.tell.late(20))?.disabled).toBe(false);
-
-    const now = Date.now();
-    vi.spyOn(Date, "now").mockReturnValue(now + 10 * 60_000);
-    again();
-    expect(word(copy.tell.onTheWay(20))?.disabled).toBe(false);
-  });
-
-  it("is not said not to have gone where the first answer was lost, and is where the first did not go", async () => {
-    // Its answer lost, it waits in the queue and lands in a later round.
-    left = [WORD];
-    round = () => Promise.resolve({ stopped: "offline" });
-    open([]);
-    await press();
-    left = [];
-    round = () => Promise.resolve({ stopped: null });
-    went = false;
-    again();
-    await press();
-    expect(saidNow()).toBeNull();
-
-    forgetTold();
-    again();
-    await press();
-    expect(saidNow()?.words).toBe(copy.tell.notSent);
-    again();
-    await press();
-    expect(saidNow()?.words).toBe(copy.tell.notSent);
-  });
 });
 
 describe("a word sent to a client", () => {
@@ -193,16 +143,11 @@ describe("a word sent to a client", () => {
     expect(marked).toEqual([]);
   });
 
-  it("is said not to have gone only where no try before this press may have told the client", async () => {
+  it("is said not to have gone, and marked as nothing, where the API answers that the client does not have it", async () => {
     went = false;
     open([]);
     await press();
     expect(saidNow()).toMatchObject({ words: copy.tell.notSent, tone: "failed" });
-
-    forgetSaid();
-    kept = { ...WORD, queued_at: 0 };
-    await press();
-    expect(saidNow()).toBeNull();
     expect(marked).toEqual([]);
   });
 

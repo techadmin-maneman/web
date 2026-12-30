@@ -32,7 +32,6 @@ vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
 }));
 
 const { TellClient } = await import("../../apps/tech/src/job/TellClient.tsx");
-const { forgetTold } = await import("../../apps/tech/src/store/told.ts");
 
 const JOB = {
   id: "22222222-2222-4222-8222-222222222221",
@@ -45,7 +44,6 @@ let page: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  forgetTold();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   queued.length = 0;
   kept = Promise.resolve({});
@@ -62,7 +60,7 @@ afterEach(() => {
   page.remove();
 });
 
-const NOTHING_NEW: SheetNews = { change: null, events: [], offline: false, onSheet: () => undefined };
+const NOTHING_NEW: SheetNews = { change: null, isBegun: false, events: [], offline: false, onSheet: () => undefined };
 
 const draw = (job: Job, news: Partial<SheetNews> = {}) => {
   act(() => {
@@ -151,6 +149,9 @@ describe("telling the client from the card", () => {
 
   it("goes once they have checked in: the client hears of the arrival on their own", () => {
     draw({ ...JOB, progress: { ...JOB.progress, checked_in_at: "2030-07-01T05:00:00.000Z" } });
+    expect(page.querySelectorAll("button")).toHaveLength(0);
+    // Their own check-in, still waiting for signal.
+    draw(JOB, { isBegun: true });
     expect(page.querySelectorAll("button")).toHaveLength(0);
   });
 

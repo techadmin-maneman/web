@@ -27,6 +27,8 @@ type Change = "changed" | "begun";
 /** What a sheet of the page's is told, held beneath a Safety sheet and not beneath its own. */
 export interface SheetNews {
   readonly change: Change | null;
+  /** Whether the visit as drawn is begun or checked in, on its way from the phone included: no word is offered. */
+  readonly isBegun: boolean;
   readonly events: readonly Queued[];
   readonly offline: boolean;
   readonly onSheet: OnSheet;
@@ -79,7 +81,8 @@ export function useJobPage(id: string) {
   if (change !== heard) setHeard(change);
   const news = useStill({ change, events: waiting.events, offline }, { change: null, events: [], offline });
 
-  return { drawn, newest, retry, isCovered, sheets: { ...news, onSheet } satisfies SheetNews };
+  const sheets: SheetNews = { ...news, isBegun: changeOf(drawn, drawn) === "begun", onSheet };
+  return { drawn, newest, retry, isCovered, sheets };
 }
 
 export type JobPage = ReturnType<typeof useJobPage>;
