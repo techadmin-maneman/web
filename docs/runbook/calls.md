@@ -73,6 +73,8 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 1. In Settings, Calls, Library, add how we speak, with the role **Brand tone**. Every kind of call has it from then on. Retired, it leaves every agent at its next run, until it is brought back.
 2. Add the lines for booking a demo, with the role **Script suggestions**, and tick them on **Demo booking**. Both texts are private, and never in this repository: the owner has them.
 3. Read each kind's opening lines again: one written for another voice may still say that voice's name.
+4. Read each scorecard again. An agent that can't book offers no day and time, so a line that wants one offered, as Demo booking's does, marks a good call down.
+5. See that the agreement on keeping and erasing, and the privacy policy, cover every company that hears or reads a call: Bolna, ElevenLabs and Sarvam for the voices and the listening, OpenAI for the words, and Plivo for the line.
 
 **From the first agent made**, by `GET https://api.bolna.ai/v2/agent/<id>`:
 
@@ -80,7 +82,7 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 - What these are, which its API does not document and we do not send: `optimize_latency` should be on; `use_fillers`, `hinglish_mode`, `expressive_tags`, `user_online_message_in_llm_history` and `discard_pre_welcome_utterance` off; `interruption_backoff_period` 0. Where one is not, tell whoever keeps the code: set in the dashboard, it would be gone with the next version we save.
 - The voice's `temperature` comes back as 0.3. If it comes back as another number the daily check takes it for somebody's change each morning.
 
-**On the first test call**, say yes to a call back and add "tomorrow at 5": its `result` is `asked_for_person`, and never `call_later`.
+**On the first test call**, say yes to a call back and add "tomorrow at 5": its `result` is `asked_for_person`, and never `call_later`. Then call our line and say the same, for the same answer. Call it once more, ask for a person, and stay on past five minutes: an agent's call ends at five, and the provider does not say whether one passed on to Care does too.
 
 Each approved kind of call has one agent, named `maneman/<environment>/<kind>` ([ADR 0457](../decisions/0457-an-agent-for-each-kind-of-call.md)). Any other agent on the account is left alone. A job brings one a run in step with its kind and the library, every five minutes, and a daily one, before six in the morning, looks for what was changed there. How each stands:
 
