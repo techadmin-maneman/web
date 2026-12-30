@@ -148,6 +148,9 @@ Build it in two groups of commits: steps 1 to 5 (Kit), then steps 6 to 8 (camera
 
 ## Open
 
+- Built with ticket 37 in pull request 83a: Kit's screen, its buttons, what it asks and its buttons with no network (steps
+  1, 2, 3 and 5). Left for 83b, by size: Request items (step 4, and step 5 there), the one camera, Retake with Undo and the
+  one scanner (steps 6 to 8), with the lines "Pick an item", "Check what's left" and "Needs signal".
 - The two new questions build their words from the row (the act, the count, the item), in both languages. One that needs a new
   sentence or a new Hindi word: set `Status: question` and ask for it.
 - Anything a person would notice that no approved change covers: do not build it. Set `Status: question` with today's and the new pictures side by side, and stop.
