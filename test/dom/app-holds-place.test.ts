@@ -1,7 +1,7 @@
 // The parts of the client's Home that Home says are coming (apps/app/src/home/HoldsPlace.tsx): each holds its place
 // while it is read, gives it to what comes, and closes up in 160 ms where nothing does. One not foretold draws nothing.
 
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement, Fragment, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { forgetKept } from "@maneman/ui/useLoad";
@@ -63,6 +63,18 @@ it.each([
   expect(page.textContent).toBe(states.loading);
   act(() => closing.onfinish?.());
   expect(page.innerHTML).toBe("");
+});
+
+it("closes as far as what is beneath will move, though its going brings two lists together", async () => {
+  // Beneath it ends at 300, and at 219 once the place, 32 high, no longer stands between.
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(32);
+  const list = vi.spyOn(HTMLUListElement.prototype, "getBoundingClientRect");
+  list.mockImplementation(() => new DOMRect(0, 0, 0, page.children.length === 1 ? 219 : 300));
+  draw(createElement(Fragment, null, held(true), createElement("ul")), { held: [] });
+  await answered();
+  expect(animate.mock.calls[0]?.[0]).toMatchObject([{ height: "32px" }, { height: "0px", marginBottom: "-49px" }]);
+  expect(page.lastElementChild?.tagName).toBe("UL");
+  vi.restoreAllMocks();
 });
 
 it("gives the place to what came, with nothing closing", async () => {

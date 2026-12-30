@@ -8,6 +8,17 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 /** As long as every fade (--duration-quick). */
 const CLOSES_MS = 160;
 
+/** How far what is beneath moves up once `place` is gone, its gap and the rows it kept apart included. */
+function movesUp(place: HTMLElement): number {
+  const beneath = place.nextElementSibling;
+  if (beneath === null) return place.offsetHeight;
+  const before = beneath.getBoundingClientRect().bottom;
+  place.remove();
+  const after = beneath.getBoundingClientRect().bottom;
+  beneath.before(place);
+  return before - after;
+}
+
 /** `empty`: the read is over, and gave nothing. `title` stands over the line where the part has one of its own. */
 export function HoldsPlace({ empty, className, title }: { empty: boolean; className?: string; title?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -19,13 +30,14 @@ export function HoldsPlace({ empty, className, title }: { empty: boolean; classN
       setGone(true);
       return;
     }
-    // The gap beneath goes with it, so nothing is left to close once it is taken away.
-    const gap = Number.parseFloat(getComputedStyle(place.parentElement ?? place).rowGap) || 0;
+    const height = place.offsetHeight;
+    const shut = { height: "0px", paddingTop: "0px", borderTopWidth: "0px", opacity: 0 };
+    const marginBottom = `${String(height - movesUp(place))}px`;
     place.style.overflow = "hidden";
     const closing = place.animate(
       [
-        { height: `${String(place.offsetHeight)}px`, opacity: 1 },
-        { height: "0px", paddingTop: "0px", marginBottom: `${String(-gap)}px`, opacity: 0 },
+        { height: `${String(height)}px`, opacity: 1 },
+        { ...shut, marginBottom },
       ],
       { duration: CLOSES_MS, easing: "ease-out", fill: "forwards" },
     );
