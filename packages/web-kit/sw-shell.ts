@@ -9,12 +9,24 @@ export const TAKE_OVER = "mm-take-over";
 /** Marks an answer served from a kept copy, so the app knows it is working offline (each app's api.ts reads it). */
 const SERVED_FROM = "Mm-Served-From";
 
-/** `kept`, marked as served from the cache. */
-export function marked(kept: Response): Response {
-  const headers = new Headers(kept.headers);
-  headers.set(SERVED_FROM, "cache");
-  return new Response(kept.body, { status: kept.status, headers });
+/** When a kept copy was asked for, by the phone's clock, so the app never draws it over a newer one. */
+const ASKED_AT = "Mm-Asked-At";
+
+function withHeader(response: Response, name: string, value: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set(name, value);
+  return new Response(response.body, { status: response.status, headers });
 }
+
+/** `kept`, marked as served from the cache. */
+export const marked = (kept: Response): Response => withHeader(kept, SERVED_FROM, "cache");
+
+/** `response` as it is kept, with when it was asked for. */
+export const stamped = (response: Response, askedAt: number): Response =>
+  withHeader(response, ASKED_AT, String(askedAt));
+
+/** When a kept copy was asked for: 0 where it does not say. */
+export const askedAtOf = (kept: Response): number => Number(kept.headers.get(ASKED_AT) ?? 0);
 
 /**
  * Installs the build's `files` as the shell named `prefix` and `version`, drops older shells once it is active, and

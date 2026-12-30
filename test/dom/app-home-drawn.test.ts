@@ -1,0 +1,332 @@
+// Which Home the client app draws (apps/app/src/App.tsx, lib/home-reads.ts), through its real service worker
+// (apps/app/sw/sw.ts), on networks that answer late, out of order or not at all: never one from before what the client
+// last did, and never none for long.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Me } from "../../apps/app/src/api.ts";
+import { useSession } from "../../apps/app/src/session.ts";
+
+const seen = vi.hoisted(() => ({
+  session: null as ReturnType<typeof useSession> | null,
+  drawn: [] as string[],
+  keys: [] as (string | null)[],
+}));
+vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
+  HomeScreen: () => {
+    seen.session = useSession();
+    return createElement("h1", null, seen.session.me.name);
+  },
+}));
+vi.mock("../../apps/app/src/login/Login.tsx", () => ({
+  Login: ({ onSignedIn }: { onSignedIn: () => void }) => createElement("button", { onClick: onSignedIn }, "Sign in"),
+}));
+vi.mock("../../apps/app/src/lib/usage.ts", () => ({
+  usage: vi.fn(),
+  useUsage: (now: { kind: string; key?: string | null } | null) => {
+    if (now?.kind === "in" && seen.keys.at(-1) !== now.key) seen.keys.push(now.key ?? null);
+  },
+}));
+const { App } = await import("../../apps/app/src/App.tsx");
+const { api } = await import("../../apps/app/src/api.ts");
+
+/** The page's own, which the worker reads as each request comes. */
+const ORIGIN = window.location.origin;
+const VISIT = "11111111-1111-4111-8111-111111111111";
+
+/** What the API holds: a word that says which Home is which, and whether use is measured. */
+let held: { word: string; measured: boolean };
+/** How long each read of Home from now on takes, the last one for all after it; null never answers. */
+let readsTake: (number | null)[];
+let writeTakes: number;
+/** What a write answers: taken, refused, or taken with its answer lost. */
+let write: "taken" | "refused" | "lost";
+let workers = 0;
+let homesKept: Map<string, Response>;
+let root: Root;
+
+const after = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+const me = () =>
+  ({ name: held.word, initials: "MK", person_key: held.measured ? "key" : null, look_to_show: null }) as unknown as Me;
+
+/** A read as the API answers it: what stood when it was asked, however late it comes. */
+async function readHome(): Promise<Response> {
+  const body = me();
+  const takes = readsTake.length > 1 ? readsTake.shift() : readsTake[0];
+  if (takes === null || takes === undefined) throw new TypeError("no network");
+  await after(takes);
+  return Response.json(body);
+}
+
+/** A write is done as it is sent, and answered later. */
+async function answerWrite(url: string, init: RequestInit): Promise<Response> {
+  const isKept = write !== "refused";
+  const now = write;
+  if (isKept && url.endsWith("usage-measurement")) {
+    held.measured = (JSON.parse(String(init.body)) as { measured: boolean }).measured;
+  }
+  if (isKept) held.word = `${held.word}+`;
+  await after(writeTakes);
+  if (now === "lost") throw new TypeError("no network");
+  if (now === "refused") return Response.json({ error: { code: "invalid_request" } }, { status: 400 });
+  return Response.json({ measured: held.measured, since: "2026-12-01T06:00:00.000Z" });
+}
+
+type Listener = (event: {
+  request: Request;
+  respondWith: (answer: Promise<Response>) => void;
+  waitUntil: () => void;
+}) => void;
+
+/** The worker, in charge of the page, over a cache of its own. */
+async function startWorker(): Promise<Listener> {
+  let answers: Listener | undefined;
+  homesKept = new Map();
+  const cache = {
+    match: (path: string) => Promise.resolve(homesKept.get(path)?.clone()),
+    put: (path: string, kept: Response) => Promise.resolve(void homesKept.set(path, kept)),
+  };
+  vi.stubGlobal("caches", {
+    open: () => Promise.resolve(cache),
+    match: cache.match,
+    delete: () => Promise.resolve(homesKept.delete("/api/me")),
+  });
+  vi.stubGlobal("MM_PRECACHE", []);
+  vi.stubGlobal("MM_VERSION", "test");
+  const real = window.self;
+  const worker = {
+    location: { origin: ORIGIN },
+    addEventListener: (name: string, listener: Listener) => {
+      if (name === "fetch") answers = listener;
+    },
+  };
+  vi.stubGlobal("self", worker);
+  // Named in a variable, as the worker is typed as a worker's code and the page's is not; and each time anew.
+  workers += 1;
+  const at = `../../apps/app/sw/sw.ts?${String(workers)}`;
+  await import(/* @vite-ignore */ at);
+  vi.stubGlobal("self", real);
+  if (answers === undefined) throw new Error("the worker answers nothing");
+  return answers;
+}
+
+/** Lets `ms` go by, a tenth of a second at a time, with a turn of the real loop after each for the answers to be read. */
+const pass = (ms: number) =>
+  act(async () => {
+    for (let gone = 0; gone <= ms; gone += 100) {
+      await vi.advanceTimersByTimeAsync(gone === 0 ? 0 : 100);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  });
+const shown = () => document.querySelector("h1")?.textContent ?? null;
+function session() {
+  if (seen.session === null) throw new Error("not signed in");
+  return seen.session;
+}
+/** A press: sent, answered, and Home read again after it. */
+const press = async () => {
+  await api.removeFitCode(VISIT);
+  session().refresh();
+};
+/** The choice in "Help improve the app". */
+const choose = async (on: boolean) => {
+  const answered = session().choosing();
+  await api.measureUsage(on);
+  answered();
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers({
+    now: new Date("2026-12-10T06:00:00Z"),
+    toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  held = { word: "Home", measured: true };
+  readsTake = [100];
+  writeTakes = 100;
+  write = "taken";
+  Object.assign(seen, { session: null, keys: [] });
+  const worker = await startWorker();
+  vi.stubGlobal("fetch", (asked: string | Request, init: RequestInit = {}) => {
+    if (typeof asked !== "string") return readHome();
+    if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
+    return new Promise<Response>((resolve, reject) => {
+      worker({
+        request: new Request(`${ORIGIN}${asked}`),
+        respondWith: (answer) => void answer.then(resolve, reject),
+        waitUntil: () => undefined,
+      });
+    });
+  });
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+});
+afterEach(async () => {
+  act(() => {
+    root.unmount();
+  });
+  document.body.replaceChildren();
+  // The app's tries at a slow network end first: a read still out would be shared with the next test's.
+  await pass(60_000);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function open(): Promise<void> {
+  act(() => {
+    root.render(createElement(App, { linked: null as never }));
+  });
+  await pass(500);
+  expect(shown()).toBe("Home");
+}
+
+it("draws no answer asked for before a press, though it comes after the press’s own", async () => {
+  await open();
+  readsTake = [2_500, 100];
+  session().follow();
+  void press();
+  await pass(300);
+  expect(shown()).toBe("Home+");
+  await pass(5_000);
+  expect(shown()).toBe("Home+");
+});
+
+it("draws no kept copy from before a press, says there is no connection, and draws the press once it is read", async () => {
+  await open();
+  readsTake = [5_000];
+  void press();
+  await pass(3_200);
+  expect([shown(), session().offline]).toEqual(["Home", true]);
+  // The press’s own read has reached the phone by now, and the next try is given it.
+  await pass(3_500);
+  expect(shown()).toBe("Home+");
+});
+
+it("shows each of two presses on a slow network, with no timer to read Home again", async () => {
+  await open();
+  readsTake = [5_000];
+  void press();
+  await pass(1_000);
+  void press();
+  await pass(12_000);
+  expect(shown()).toBe("Home++");
+});
+
+it("draws a newer kept copy, and never an older answer over it", async () => {
+  await open();
+  readsTake = [9_000, 5_000, 4_000];
+  held.word = "First";
+  session().follow();
+  await pass(3_100);
+  held.word = "Second";
+  session().follow();
+  await pass(3_100);
+  held.word = "Third";
+  session().follow();
+  await pass(3_100);
+  // The second read’s answer is kept by now, and the first’s has not taken its place.
+  expect(shown()).toBe("Second");
+  await pass(3_100);
+  session().follow();
+  await pass(3_100);
+  expect(shown()).toBe("Third");
+});
+
+it("draws two timers’ reads in the order asked for, whichever answers first", async () => {
+  await open();
+  readsTake = [2_500, 100];
+  session().follow();
+  // A write lands between them, so the second read is not given the first one’s answer.
+  void api.removeFitCode(VISIT);
+  await pass(200);
+  session().follow();
+  await pass(300);
+  expect(shown()).toBe("Home+");
+  await pass(3_000);
+  expect(shown()).toBe("Home+");
+});
+
+it("says nothing of the connection for a copy that a later read has overtaken", async () => {
+  await open();
+  readsTake = [5_000, 100];
+  session().follow();
+  await pass(2_000);
+  void press();
+  await pass(500);
+  expect([shown(), session().offline]).toEqual(["Home+", false]);
+  await pass(1_000);
+  expect([shown(), session().offline]).toEqual(["Home+", false]);
+});
+
+it("comes back on a connection where every answer takes five seconds", async () => {
+  await open();
+  readsTake = [5_000];
+  held.word = "Since";
+  act(() => {
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+  });
+  await pass(12_000);
+  expect(shown()).toBe("Since");
+});
+
+it("draws whatever comes first once signed in again, however old, and nothing the last session asked for", async () => {
+  await open();
+  void press();
+  await pass(300);
+  readsTake = [4_000, 5_000];
+  session().follow();
+  void session().logOut();
+  await pass(200);
+  expect(shown()).toBeNull();
+  held.word = "Next";
+  homesKept.set("/api/me", Response.json({ ...me(), name: "Kept" }));
+  act(() => {
+    document.querySelector("button")?.click();
+  });
+  await pass(3_200);
+  expect([shown(), session().offline]).toEqual(["Kept", true]);
+  await pass(8_000);
+  expect(shown()).toBe("Next");
+});
+
+it("never measures again from a Home read before the choice, nor draws one while it is sent", async () => {
+  await open();
+  readsTake = [1_000, 5_000];
+  writeTakes = 2_000;
+  session().follow();
+  void choose(false);
+  await pass(1_500);
+  expect(shown()).toBe("Home");
+  await pass(12_000);
+  expect([shown(), session().me.person_key]).toEqual(["Home+", null]);
+  expect(seen.keys).toEqual(["key", null]);
+});
+
+it("holds Home through a second choice whose answer is lost, then reads what was kept", async () => {
+  await open();
+  readsTake = [1_000, 100];
+  void choose(false);
+  await pass(150);
+  writeTakes = 3_000;
+  write = "lost";
+  void choose(true);
+  await pass(2_000);
+  // The first choice’s own read came while the second was out.
+  expect(shown()).toBe("Home");
+  await pass(2_000);
+  expect([shown(), session().me.person_key]).toEqual(["Home++", "key"]);
+  expect(seen.keys).toEqual(["key"]);
+});
+
+it("reads Home again after a choice that was refused", async () => {
+  await open();
+  held.word = "Since";
+  write = "refused";
+  void choose(false);
+  await pass(300);
+  expect(shown()).toBe("Since");
+});

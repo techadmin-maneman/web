@@ -85,7 +85,7 @@ function Consents({ consents }: { consents: readonly Consent[] }) {
     <ConsentList
       consents={consents.map((each) => switched.find((one) => one.purpose === each.purpose) ?? each)}
       onSwitched={onSwitched}
-      after={<UsageLine measured={session.me.usage_measured} onSwitched={session.refresh} />}
+      after={<UsageLine measured={session.me.usage_measured} onChoosing={session.choosing} />}
     />
   );
 }

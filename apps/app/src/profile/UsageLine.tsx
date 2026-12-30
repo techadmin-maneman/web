@@ -29,7 +29,8 @@ function followChoice(on: boolean): void {
   usage({ name: "privacy_choice_changed", purpose: "usage_measurement", on });
 }
 
-export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitched: () => void }) {
+/** `onChoosing` holds Home still while a choice is sent; what it gives back is called once it is answered, or lost. */
+export function UsageLine({ measured, onChoosing }: { measured: boolean; onChoosing: () => () => void }) {
   const copy = profile.usage;
   // The change the API kept, shown until the session's next read holds it.
   const [kept, setKept] = useState<boolean | null>(null);
@@ -44,7 +45,7 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
   const now = kept ?? measured;
 
   /** Sends the choice, and measures by what the API kept: whether it did. */
-  const choose = async (next: boolean): Promise<boolean> => {
+  const send = async (next: boolean): Promise<boolean> => {
     // The switch shows off from the press, so nothing they do while it is sent is measured.
     if (!next) stopUsage();
     const answer = await api.measureUsage(next);
@@ -52,15 +53,21 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
       // With no answer, or a failure of the API's, it may have been kept: nothing is measured, and the session tells.
       if (answer.status === 0 || answer.status >= 500) {
         unsure.current = true;
-        onSwitched();
       } else if (!next && !unsure.current) resumeUsage();
       return false;
     }
     unsure.current = false;
     setKept(answer.body.measured);
     followChoice(answer.body.measured);
-    onSwitched();
     return true;
+  };
+  const choose = async (next: boolean): Promise<boolean> => {
+    const answered = onChoosing();
+    try {
+      return await send(next);
+    } finally {
+      answered();
+    }
   };
   const putBack =
     (to: boolean): Undo =>

@@ -21,9 +21,9 @@ const READS = 20;
 
 /** Home read every 3 seconds, for a minute, while a payment Checkout took waits for Razorpay's word. */
 function useReadWhilePaying(paying: boolean): void {
-  const { refresh } = useSession();
-  const readAgain = useRef(refresh);
-  readAgain.current = refresh;
+  const { follow } = useSession();
+  const readAgain = useRef(follow);
+  readAgain.current = follow;
   useEffect(() => {
     if (!paying) return;
     let reads = 0;

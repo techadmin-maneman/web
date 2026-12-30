@@ -20,7 +20,15 @@ async function sends(form: FunctionComponent, label: string, came: unknown, leav
   const page = document.createElement("div");
   document.body.append(page);
   const root = createRoot(page);
-  const session = { me, offline: false, refresh: vi.fn(), reread: vi.fn(), logOut: vi.fn() };
+  const session = {
+    me,
+    offline: false,
+    refresh: vi.fn(),
+    follow: vi.fn(),
+    reread: vi.fn(),
+    choosing: vi.fn(),
+    logOut: vi.fn(),
+  };
   await act(async () => {
     root.render(createElement(SessionContext, { value: session }, createElement(form)));
     await Promise.resolve();

@@ -22,7 +22,15 @@ let page: HTMLElement;
 let root: Root;
 const onSaved = vi.fn();
 const onClose = vi.fn();
-const session = { me: {} as Me, offline: false, refresh: vi.fn(), reread: vi.fn(), logOut: vi.fn() };
+const session = {
+  me: {} as Me,
+  offline: false,
+  refresh: vi.fn(),
+  follow: vi.fn(),
+  reread: vi.fn(),
+  choosing: vi.fn(),
+  logOut: vi.fn(),
+};
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
 
@@ -214,7 +222,7 @@ it("turns the usage switch back with Undo, and offers an Undo that failed again"
   const sent = vi
     .spyOn(api, "measureUsage")
     .mockImplementation((measured) => Promise.resolve({ ok: true, body: { measured } } as never));
-  await show(createElement(UsageLine, { measured: true, onSwitched: vi.fn() }));
+  await show(createElement(UsageLine, { measured: true, onChoosing: () => vi.fn() }));
   const turns = page.querySelector<HTMLElement>("[role=switch]");
   act(() => {
     turns?.click();

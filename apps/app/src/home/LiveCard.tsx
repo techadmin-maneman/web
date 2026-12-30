@@ -99,9 +99,9 @@ function headOf(visit: VisitSummary, state: LiveState, technician: string): { ti
 
 /** Home read again while the visit is live, so the card follows it. */
 function useReadAgain(live: boolean): void {
-  const { refresh } = useSession();
-  const readAgain = useRef(refresh);
-  readAgain.current = refresh;
+  const { follow } = useSession();
+  const readAgain = useRef(follow);
+  readAgain.current = follow;
   useEffect(() => {
     if (!live) return;
     const timer = window.setInterval(() => {

@@ -9,7 +9,7 @@
 // Home kept, a phone that signed out opens on the login; any other client
 // sees the error state, since their visit may still be booked.
 
-import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { api, forgetHome, keptHome, onSessionEnded, putBack, type Me } from "./api.ts";
 import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -18,6 +18,7 @@ import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { lazyScreen, sayPartsIn } from "@maneman/ui/lazyScreen";
 import { oneUndo } from "@maneman/ui/one-undo";
 import { titled } from "./lib/arrival.ts";
+import { homeReads } from "./lib/home-reads.ts";
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
 import { forgetSignedOut, rememberSignedOut, signedOutHere } from "./lib/signed-out.ts";
 import { Login } from "./login/Login.tsx";
@@ -176,30 +177,65 @@ export function App({ linked }: { linked: LinkedLogin }) {
   const [session, setSession] = useState<Session>({ kind: "checking" });
   const path = useAppPath();
 
+  // A new one for each session, so what the last one asked for is never drawn in the next.
+  const reads = useRef(homeReads());
+  const runs = useRef(0);
+
   /**
-   * Home fetched again without the blank wait: after the profile changes it, or when the connection is
-   * back. True if the answer came fresh from the API.
+   * Home fetched again without the blank wait, and drawn where it is the newest: whether it came fresh from the API,
+   * and whether it was a copy too old to draw. `pressed` where it follows something the client did.
    */
-  const refresh = useCallback(async () => {
+  const read = useCallback(async (pressed: boolean) => {
+    const from = reads.current;
+    const asked = from.ask();
+    if (pressed) from.pressed(asked);
     const answer = await api.me();
-    if (answer.ok) {
-      setSession((now) => (now.kind === "in" ? { kind: "in", me: answer.body, offline: answer.cached } : now));
-    }
-    return answer.ok && !answer.cached;
+    if (!answer.ok || from !== reads.current) return { isFresh: answer.ok && !answer.cached, isTooOld: false };
+    // A copy says there is no connection, unless a read asked for later has come fresh since.
+    const isCutOff = answer.cached && from.isSince(asked);
+    const isDrawn = from.draws(answer.cached ? (answer.askedAt ?? 0) : asked);
+    const isBack = isDrawn && !answer.cached;
+    setSession((now) =>
+      now.kind === "in"
+        ? { kind: "in", me: isDrawn ? answer.body : now.me, offline: isCutOff || (now.offline && !isBack) }
+        : now,
+    );
+    return { isFresh: !answer.cached, isTooOld: answer.cached && !isDrawn };
   }, []);
 
   /** A connection is often not usable the moment it returns, so Home is tried a few times. */
   const refreshSoon = useCallback(async () => {
+    runs.current += 1;
+    const run = runs.current;
     for (const wait of [0, 1_000, 3_000, 10_000]) {
       await pause(wait);
-      if (await refresh()) return;
+      if (run !== runs.current || (await read(false)).isFresh) return;
     }
+  }, [read]);
+
+  /** Home read after a press. A copy from before the press is not drawn, so Home is asked for until it holds the press. */
+  const refresh = useCallback(async () => {
+    const { isFresh, isTooOld } = await read(true);
+    if (isTooOld) void refreshSoon();
+    return isFresh;
+  }, [read, refreshSoon]);
+
+  const choosing = useCallback(() => {
+    const letGo = reads.current.hold();
+    return () => {
+      letGo();
+      void refresh();
+    };
   }, [refresh]);
 
   const check = useCallback(async () => {
     setSession({ kind: "checking" });
+    const from = homeReads();
+    reads.current = from;
+    const asked = from.ask();
     const answer = await api.me();
     if (answer.ok) {
+      from.first(answer.cached ? (answer.askedAt ?? 0) : asked);
       if (!answer.cached) forgetSignedOut();
       setSession({ kind: "in", me: answer.body, offline: answer.cached });
       // The kept Home on a phone that says it is online: a signal too weak to answer in time, so try again.
@@ -257,7 +293,10 @@ export function App({ linked }: { linked: LinkedLogin }) {
     case "in":
       return (
         <SessionContext
-          value={{ me: session.me, offline: session.offline, refresh: () => void refresh(), reread: refresh, logOut }}
+          value={{
+            ...{ me: session.me, offline: session.offline, choosing, logOut },
+            ...{ refresh: () => void refresh(), reread: refresh, follow: () => void read(false) },
+          }}
         >
           <UpdateReady copy={update} resting={routeOf(path).page === "home"} />
           {/* Keyed by the path, so each page opens at its top with its own data, and one that failed stays behind. */}

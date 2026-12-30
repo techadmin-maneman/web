@@ -6,7 +6,7 @@
 // (./requests.ts). The build writes in MM_PRECACHE and MM_VERSION
 // (packages/web-kit/pwa.ts).
 
-import { marked, serveTheShell } from "../../../packages/web-kit/sw-shell.ts";
+import { askedAtOf, marked, serveTheShell, stamped } from "../../../packages/web-kit/sw-shell.ts";
 import { listenForAlerts } from "./alerts.ts";
 import { answerFor, HOME_PATH } from "./requests.ts";
 
@@ -23,6 +23,8 @@ const HOME = "mm-app-home";
  */
 const HOME_PATIENCE_MS = 3_000;
 
+const noop = () => undefined;
+
 serveTheShell(
   self,
   { prefix: "mm-app-shell-", version: MM_VERSION, files: MM_PRECACHE },
@@ -38,12 +40,25 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete(HOME));
 });
 
+/** Keeps `response` with when it was asked for, unless the copy kept was asked for later. */
+async function keep(response: Response, askedAt: number): Promise<void> {
+  const cache = await caches.open(HOME);
+  const kept = await cache.match(HOME_PATH);
+  if (kept === undefined || askedAtOf(kept) <= askedAt) await cache.put(HOME_PATH, stamped(response, askedAt));
+}
+
+/** The copies being kept, one after the other, so two answers at once end on the one asked for later. */
+let keeping: Promise<void> = Promise.resolve();
+
 /** Home from the network, and kept whenever it comes, even after the kept copy has been shown in its place. */
 async function fetchHome(request: Request): Promise<Response> {
+  const askedAt = Date.now();
   const response = await fetch(request);
   if (response.status === 200) {
-    const cache = await caches.open(HOME);
-    await cache.put(HOME_PATH, response.clone());
+    const copy = response.clone();
+    const kept = keeping.then(() => keep(copy, askedAt));
+    keeping = kept.catch(noop);
+    await kept;
   }
   return response;
 }
@@ -52,8 +67,6 @@ async function keptHome(): Promise<Response | null> {
   const kept = await caches.match(HOME_PATH, { cacheName: HOME });
   return kept === undefined ? null : marked(kept);
 }
-
-const noop = () => undefined;
 
 const patience = () =>
   new Promise<null>((resolve) => {

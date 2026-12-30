@@ -117,14 +117,21 @@ export interface Moved {
 
 /**
  * A call's answer. `cached` is true when the service worker answered from its
- * copy (the header both apps' service workers set); `fields` names what an
+ * copy (the header both apps' service workers set), and `askedAt` when that copy was asked for, by the phone's clock,
+ * where the worker kept it; `fields` names what an
  * invalid request got wrong, or what changed under a superseded one; `moved`,
  * on a superseded write of a job given to another technician, says to whom;
  * `requestId` is the API's ID for the call, which every line it logged of the
  * call carries, and null when the API never answered.
  */
 export type Answer<T, Code extends string = string> =
-  | { readonly ok: true; readonly status: number; readonly body: T; readonly cached: boolean }
+  | {
+      readonly ok: true;
+      readonly status: number;
+      readonly body: T;
+      readonly cached: boolean;
+      readonly askedAt?: number;
+    }
   | {
       readonly ok: false;
       readonly status: number;
@@ -185,6 +192,9 @@ export interface ClientOptions {
 
 /** The header the apps' service workers set on an answer from their copy. */
 const SERVED_FROM = "Mm-Served-From";
+
+/** The header the client app's service worker sets on the copy it keeps: when it was asked for. */
+const ASKED_AT = "Mm-Asked-At";
 
 /** The header mm-api sets on every answer, refusals included. */
 const REQUEST_ID = "X-Request-Id";
@@ -483,11 +493,13 @@ export function createClient<Paths, Code extends string = string>(options: Clien
         return OFFLINE;
       }
       answered(response);
+      const askedAt = response.headers.get(ASKED_AT);
       return {
         ok: true,
         status: response.status,
         body: body as T,
         cached: response.headers.get(SERVED_FROM) === "cache",
+        ...(askedAt === null ? {} : { askedAt: Number(askedAt) }),
       };
     }
     answered(response);

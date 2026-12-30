@@ -52,7 +52,7 @@ afterEach(() => {
 
 const draw = (measured: boolean) => {
   act(() => {
-    root.render(createElement(UsageLine, { measured, onSwitched: () => (reread += 1) }));
+    root.render(createElement(UsageLine, { measured, onChoosing: () => () => (reread += 1) }));
   });
 };
 function theSwitch(): HTMLElement {

@@ -109,6 +109,8 @@ describe("signing off a fit", () => {
         me: { guarantee_days: 14 } as unknown as Me,
         offline: false,
         refresh: () => undefined,
+        follow: () => undefined,
+        choosing: () => () => undefined,
         reread: () => Promise.resolve(true),
         logOut: () => Promise.resolve(true),
       },
