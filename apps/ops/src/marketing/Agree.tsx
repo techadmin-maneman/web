@@ -1,6 +1,6 @@
 // Whether the sources agree, on the Marketing page (./MarketingScreen.tsx): for Google's and Meta's ads, the ad
-// platform's clicks, GA4's sessions and our own site visitors over the days chosen, and opened, day by day. A day where
-// GA4's and ours are more than a tenth apart is marked.
+// platform's clicks, GA4's sessions, our own site visitors and those of them whose page was on screen, over the days
+// chosen, and opened, day by day. A day where GA4's and ours are more than a tenth apart is marked.
 
 import { Badge } from "@maneman/ui/Badge";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -25,15 +25,24 @@ interface Counts {
   readonly clicks: number;
   readonly sessions: number | null;
   readonly visitors: number;
+  /** Left out by an API from before pages said so. */
+  readonly seen?: number | null;
 }
 const gapOf = (c: Counts) => {
   const most = Math.max(c.sessions ?? 0, c.visitors);
   return c.sessions === null || most === 0 ? 0 : Math.abs(c.sessions - c.visitors) / most;
 };
+/** The days known, added up; null where none is. */
+const known = (counts: readonly (number | null | undefined)[]): number | null => {
+  const those = counts.filter((n) => typeof n === "number");
+  return those.length === 0 ? null : those.reduce((sum, n) => sum + n, 0);
+};
 const add = (days: readonly Counts[]): Counts => ({
   clicks: days.reduce((n, d) => n + d.clicks, 0),
-  sessions: days.some((d) => d.sessions !== null) ? days.reduce((n, d) => n + (d.sessions ?? 0), 0) : null,
+  sessions: known(days.map((d) => d.sessions)),
   visitors: days.reduce((n, d) => n + d.visitors, 0),
+  // A part of the visitors beside it, so no total where a day of theirs is not known.
+  seen: days.every((d) => typeof d.seen === "number") ? known(days.map((d) => d.seen)) : null,
 });
 
 /** Whether GA4 has been read at all: until then its column is a dash. */
@@ -48,6 +57,7 @@ function Cells({ c, none, state }: { c: Counts; none: boolean; state: ReactNode 
       <td className={FIGURE}>{quantity(c.clicks)}</td>
       <td className={FIGURE}>{none || c.sessions === null ? <NoValue /> : quantity(c.sessions)}</td>
       <td className={FIGURE}>{quantity(c.visitors)}</td>
+      <td className={FIGURE}>{typeof c.seen === "number" ? quantity(c.seen) : <NoValue />}</td>
       <td className={classes(s.state, s.after)}>{none ? <NoValue /> : state}</td>
     </>
   );

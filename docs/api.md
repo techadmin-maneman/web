@@ -8008,6 +8008,10 @@ The calling provider asks for their visit to be moved, during a call
       "minLength": 10,
       "maxLength": 40,
       "description": "The moment the page kept this landing, the same each time it is sent."
+    },
+    "on_screen": {
+      "type": "boolean",
+      "description": "Whether the landing's page has been visible at any time; none where it is not known."
     }
   },
   "required": [],

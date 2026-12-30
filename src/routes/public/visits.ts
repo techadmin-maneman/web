@@ -84,8 +84,9 @@ export function registerVisits(app: App): void {
     if (!(await takeOne(db, "visit:ip", ipHash, { now, settings: c.var.config.settings }))) {
       return c.json({ ref: null }, 200);
     }
-    const { landing_key: landingKey, ...page } = c.req.valid("json");
-    const { ref } = await recordVisit(db, { visitorId, page, landingKey: landingKey ?? null, now });
+    const { landing_key: landingKey, on_screen: onScreen, ...page } = c.req.valid("json");
+    const landing = { landingKey: landingKey ?? null, onScreen: onScreen ?? null };
+    const { ref } = await recordVisit(db, { visitorId, page, ...landing, now });
     return c.json({ ref }, 200);
   });
 

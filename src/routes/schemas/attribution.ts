@@ -44,4 +44,8 @@ export const LandingSchema = TouchSchema.extend({
     .max(40)
     .optional()
     .openapi({ description: "The moment the page kept this landing, the same each time it is sent." }),
+  on_screen: z
+    .boolean()
+    .optional()
+    .openapi({ description: "Whether the landing's page has been visible at any time; none where it is not known." }),
 }).openapi("Landing");
