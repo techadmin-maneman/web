@@ -10342,6 +10342,34 @@
    "added": "2026-12-30",
    "ref": "e2e/ops/console.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M855",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a frame built from an approved drawing: every rule of it measured beside the built one, and each value that differs mended or named with its reason, before the review",
+   "source": "#1241 round 1 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/console.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M856",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "words set in the middle beside an icon: on two lines the icon stays by the first of them, and a button that wraps beneath starts where the words do",
+   "source": "#1241 round 1 (ui)",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/sos-banner.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
