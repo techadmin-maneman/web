@@ -48,6 +48,7 @@
   --scrim: var(--console-dark-scrim);
   --shadow-float: var(--console-dark-float);
   --nav-ground: var(--console-dark-nav);
+  --banner-navy: var(--navy-700);
   --kind-new-ground: var(--console-dark-blue-wash);
   --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
@@ -116,6 +117,7 @@
     --scrim: var(--console-dark-scrim);
     --shadow-float: var(--console-dark-float);
     --nav-ground: var(--console-dark-nav);
+    --banner-navy: var(--navy-700);
     --kind-new-ground: var(--console-dark-blue-wash);
     --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 

@@ -565,12 +565,8 @@ export const settings = {
     withdrawing: {
       open: "Withdraw",
       label: (from: string) => keptWhole(`Withdraw the change from ${from}`),
-      warning: (from: string) => keptWhole(`Withdraw the change from ${from}?`),
-      confirm: "Withdraw",
-      sending: "Withdrawing…",
-      keep: true,
     },
-    withdrawn: "Withdrawn.",
+    withdrawn: "Withdrawn",
     errors: {
       not_permitted: NOT_PERMITTED,
       slot_times_too_soon: "Too soon. Pick a later day.",
@@ -611,9 +607,6 @@ export const settings = {
       open: "Reopen",
       /** The button's whole name, since the list holds many and each button says the same. */
       label: (period: string) => keptWhole(`Reopen ${period}`),
-      warning: (period: string) => keptWhole(`Reopen ${period}?`),
-      confirm: "Reopen",
-      sending: "Reopening…",
     },
     /** A run of days as its box names it: "20 to 22 Oct, Gurgaon". */
     named: (period: string, city: string) => keptWhole(`${period}, ${city}`),

@@ -457,6 +457,7 @@ export const activity = {
     advance: "Advance",
     alert: "Alert",
     blackout: "Closed day",
+    slot_times: "Day times",
     call_words: "Call’s words",
     call_kind: "Kind of call",
     city: "City",

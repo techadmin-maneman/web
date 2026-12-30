@@ -84,6 +84,24 @@ export function auditStatementWhen(
 }
 
 /**
+ * The entry for a change of several rows, its detail worked out of the rows themselves: `rows` selects them, its
+ * placeholders from ?10 taking `binds`, and `detail` is what json_set adds. Written only where there are any.
+ */
+export function auditStatementOver(
+  db: D1Database,
+  entry: AuditEntry,
+  now: Date,
+  over: { readonly rows: string; readonly detail: string; readonly binds: readonly (string | null)[] },
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO audit_log (${COLUMNS})
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, json_set(?9, ${over.detail}) FROM (${over.rows}) HAVING COUNT(*) > 0`,
+    )
+    .bind(...valuesOf(entry, now), ...over.binds);
+}
+
+/**
  * The entry for an insert earlier in the same batch that may write nothing, as
  * one that skips a duplicate, or a stock count whose place moved since it was
  * read, does: it is written only if that insert's row, `id` in `table`, is there.

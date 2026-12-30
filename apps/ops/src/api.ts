@@ -97,6 +97,7 @@ export type BlackoutAdd = Sent<paths["/api/blackouts"]["post"]>;
 export type SlotTimes = Body<paths["/api/slot-times"]["get"]>;
 export type SlotTimesChange = Sent<paths["/api/slot-times"]["post"]>;
 export type BlackoutRemove = Sent<paths["/api/blackouts/remove"]["post"]>;
+export type BlackoutsTaken = Sent<paths["/api/blackouts/restore"]["post"]>["undo"];
 /** Partners who send us clients on their own code (docs/decisions/0123-partner-referral-channels.md). */
 export type Partners = Body<paths["/api/referral-channels"]["get"]>;
 export type Partner = Partners["channels"][number];

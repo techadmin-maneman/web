@@ -2,6 +2,7 @@
 // last week and the remedies to approve; beside Needs you, the chats waiting on us, the longest waiting first, each
 // with how long it has waited. Its sentence is how many clients wait on a reply.
 
+import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, minutesBetween } from "@maneman/web-kit/dates";
 import { useCallback, type ReactNode } from "react";
@@ -14,7 +15,7 @@ import { useHeading } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
 import { nameIn } from "../lib/chat-called.ts";
 import { sectionOf } from "../route.ts";
-import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
+import { AsideList, boardFigure, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { countOf } from "./homes.ts";
 import { useReadState, type Read } from "./reads.ts";
 import { todayApi } from "./today-api.ts";
@@ -76,32 +77,30 @@ function oldestNote(oldest: number | undefined, pending: boolean): string | unde
   return pending ? "" : undefined;
 }
 
-export function CareHome({ board, needs }: { readonly board: Tasks; readonly needs: ReactNode }) {
+export function CareHome({ board, needs }: { readonly board: Loaded<Tasks>; readonly needs: ReactNode }) {
   const { city } = useCity();
   const readNumbers = useCallback(() => todayApi.care(city), [city]);
   const readChats = useCallback(() => todayApi.waiting(city), [city]);
   const [overdue, median] = numberFigures(useReadState(readNumbers, "GET /api/care-numbers"));
   const chatsRead = useReadState(readChats, "GET /api/conversations");
   const chats = chatsRead.value;
-  const toAnswer = countOf(board, "unanswered_chat");
   const oldest = chats === null ? undefined : longestWait(chats.conversations);
-  useHeading(copy.greeting.care(toAnswer));
+  const toAnswer = (tasks: Tasks) => countOf(tasks, "unanswered_chat");
+  useHeading(board.state === "loaded" ? copy.greeting.care(toAnswer(board.value)) : undefined);
   const figures: Shown[] = [
-    {
+    boardFigure(board, toAnswer, {
       label: copy.tiles.chats,
-      value: toAnswer,
       tone: STATE_TONES.chat.waits_reply,
       note: oldestNote(oldest, chatsRead.pending),
       page: "messages",
-    },
+    }),
     overdue,
     median,
-    {
+    boardFigure(board, (tasks) => countOf(tasks, "remedy_approval"), {
       label: taskWords.groups.remedy_approval,
-      value: countOf(board, "remedy_approval"),
       tone: STATE_TONES.remedy.awaiting,
       page: "tasks",
-    },
+    }),
   ];
   return (
     <HomeLayout

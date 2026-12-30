@@ -1,7 +1,7 @@
 // Blackout days: the days no visit is offered (docs/decisions/0088-every-policy-in-the-console.md). The API keeps a row
 // a day; the list runs together the days one press added, each run naming who added it. Closing a day moves nothing
 // booked on it, so the visits it would strand are counted beneath the boxes as the days are typed, before anything is
-// sent, and each run links to the board to move them. A run is reopened from its line, asked once.
+// sent, and each run links to the board to move them. A run is reopened from its line, with Undo; several, asked once.
 
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { VERBS } from "@maneman/brand/action-icons";
@@ -23,13 +23,15 @@ import { OpsButtonLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { useTakeOff } from "../lib/take-off.tsx";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { AddForm } from "@maneman/ui/AddForm";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { Button } from "@maneman/ui/Button";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { settingsApi } from "./settings-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -232,14 +234,13 @@ function useReopening(onReopened: (periods: readonly Period[]) => void): readonl
 interface PeriodRowProps {
   readonly period: Period;
   readonly choosing: Choosing<Period>;
-  /** Whether the person's access lets them offer the days again. */
-  readonly mayRemove: boolean;
+  /** The press that offers the days again; null where the person's access does not let them. */
+  readonly reopening: Pressed | null;
   /** Whether it lets them open the dispatch board, where the visits still booked on the days are moved. */
   readonly mayShow: boolean;
-  readonly onRemoved: (days: readonly Blackout[]) => void;
 }
 
-function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRowProps) {
+function PeriodRow({ period, choosing, reopening, mayShow }: PeriodRowProps) {
   const words = periodWords(period);
   const shows = period.booked > 0 && mayShow;
   const closedBy = setLine(period);
@@ -251,7 +252,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
         </p>
         {closedBy !== null && <p className={typeLook("secondary", form.set)}>{closedBy}</p>}
         {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
-        {(shows || mayRemove) && (
+        {(shows || reopening !== null) && (
           <div className={form.actions}>
             {shows && (
               <OpsButtonLink
@@ -264,20 +265,17 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
                 {copy.show}
               </OpsButtonLink>
             )}
-            {mayRemove && (
-              <DeleteAction
-                beside
-                icon={VERBS.restore}
-                name={words}
+            {reopening !== null && (
+              <Button
+                variant="secondary"
                 tone="danger"
-                words={copy.reopening}
-                send={() => settingsApi.removeBlackouts(periodOf(period))}
-                refusal={(code) => errorText(copy.errors, { code })}
-                onDeleted={(body) => {
-                  onRemoved(body.blackouts);
-                  say({ words: SAID.removed });
-                }}
-              />
+                size="small"
+                icon={VERBS.restore}
+                aria-label={copy.reopening.label(words)}
+                {...reopening}
+              >
+                {copy.reopening.open}
+              </Button>
             )}
           </div>
         )}
@@ -298,8 +296,24 @@ function Periods(props: {
 }) {
   const periods = periodsOf(props.days);
   const choosing = useChoosing(periods, keyOf, useReopening(props.onReopened));
+  const { busy, take, refusal } = useTakeOff(copy.errors);
+  const pressed = usePressed(busy);
+  const reopen = (period: Period) => {
+    take({
+      name: copy.named(periodWords(period), period.city ?? copy.everyCity),
+      send: () => settingsApi.removeBlackouts(periodOf(period)),
+      took: ({ undo }) => undo,
+      putBack: settingsApi.restoreBlackouts,
+      read: settingsApi.blackouts,
+      isOn: ({ blackouts }) => blackouts.some((day) => within(day, period) && day.reason === period.reason),
+      shows: ({ blackouts }) => {
+        props.onChanged(blackouts);
+      },
+    });
+  };
   return (
     <>
+      {refusal}
       <ChosenActions choosing={choosing} />
       {periods.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
@@ -310,9 +324,14 @@ function Periods(props: {
               key={keyOf(period)}
               period={period}
               choosing={choosing}
-              mayRemove={props.mayRemove}
+              reopening={
+                props.mayRemove
+                  ? pressed(keyOf(period), () => {
+                      reopen(period);
+                    })
+                  : null
+              }
               mayShow={props.mayShow}
-              onRemoved={props.onChanged}
             />
           ))}
         </ul>

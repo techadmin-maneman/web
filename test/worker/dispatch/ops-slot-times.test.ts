@@ -107,7 +107,14 @@ describe("DELETE /api/slot-times/{applies_from}", () => {
       "SELECT actor, detail FROM audit_log WHERE action = 'slot_times.withdraw'",
     ).all();
     expect(audited.results).toEqual([
-      { actor: "ops@localhost", detail: JSON.stringify({ applies_from: "2026-11-06" }) },
+      {
+        actor: "ops@localhost",
+        detail: JSON.stringify({
+          applies_from: "2026-11-06",
+          unit_starts: JSON.stringify(LATER.unit_starts),
+          day_end: LATER.day_end,
+        }),
+      },
     ]);
   });
 

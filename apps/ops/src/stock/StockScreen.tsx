@@ -3,18 +3,25 @@
 // and, for national managers, the places. A place holds the sum of its movements; a job's use comes out of its
 // technician's kit. Low raises one alert (src/domain/inventory/stock.ts), so Tasks has no group for it.
 
+import { VERBS } from "@maneman/brand/action-icons";
+import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ComponentProps } from "react";
 import { go } from "@maneman/ui/router";
 import type { Stock } from "../api.ts";
 import { STOCK_VIEWS, stockPath, type StockView as StockTab } from "../route.ts";
-import { useAccess } from "../lib/access.ts";
+import { STOCK_VIEW_NAMES } from "../content/shell.ts";
+import { stock as copy } from "../content/stock.ts";
+import { stockToSend } from "../content/stock-to-send.ts";
+import { useAccess, useAccessSettled } from "../lib/access.ts";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelLoading } from "@maneman/ui/States";
 import { withoutTools } from "./holdings.ts";
 import { Movements } from "./Movements.tsx";
-import { RecordMovement } from "./RecordMovement.tsx";
+import { KINDS } from "./movement-draft.ts";
+import { RECORDING, RecordMovement } from "./RecordMovement.tsx";
 import { UploadMovements } from "./UploadMovements.tsx";
 import type { LabelsFor } from "./Labels.tsx";
 import { OnHandView } from "./OnHandView.tsx";
@@ -60,6 +67,39 @@ function RecordFromHead(props: { stock: Stock; onRecorded: (after: Stock, labels
   );
 }
 
+/** Each view's panel by its own title. */
+const TITLES: Readonly<Record<StockTab, string>> = {
+  ...STOCK_VIEW_NAMES,
+  "to-send": stockToSend.title,
+  movements: copy.movements.title,
+};
+
+/**
+ * The page before the stock comes: the view's panel, and the head's two buttons. What not everybody may have, a button or
+ * the name of a view, waits for who is signed in, as access is everything until whoami answers.
+ */
+function StockWaits({ view, ...read }: ComponentProps<typeof PanelWaits> & { readonly view: StockTab }) {
+  const { mayCall } = useAccess();
+  const settled = useAccessSettled();
+  const shown = mayOpenView(view, mayCall) ? view : STOCK_VIEWS[0];
+  const isNamed = settled || mayOpenView(view, () => false);
+  const mayRecord = settled && KINDS.some((kind) => mayCall(RECORDING[kind]));
+  return (
+    <div className={styles.screen}>
+      <WaitingAction
+        loaded={read.loaded}
+        label={copy.upload.title}
+        icon={VERBS.upload}
+        may={settled && mayCall("POST /api/stock/movements")}
+      />
+      <WaitingAction loaded={read.loaded} label={copy.record.title} may={mayRecord} />
+      <Panel titleId="stock-waits" title={isNamed ? TITLES[shown] : copy.title} titleHidden={!isNamed}>
+        <PanelWaits {...read} />
+      </Panel>
+    </div>
+  );
+}
+
 /**
  * Stock, at the view its address names (a tab of Inventory's own, ../frame/SectionGroups.tsx); To send for one the
  * person may not open.
@@ -71,7 +111,7 @@ export function StockScreen({ view }: { view: StockTab }) {
   const access = useAccess();
   const [said, say] = useSaid();
   if (current === null) {
-    return loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />;
+    return loaded.state === "loaded" ? null : <StockWaits view={view} loaded={loaded} onRetry={retry} />;
   }
   const shown = mayOpenView(view, access.mayCall) ? view : STOCK_VIEWS[0];
   return (

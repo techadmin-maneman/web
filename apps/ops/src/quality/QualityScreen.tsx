@@ -26,7 +26,8 @@ import { failedRequestId, unread, useLoad, valueOfLoad, type Loaded } from "@man
 import { useRowPanel, type RowOpener as Opener } from "@maneman/ui/useRowPanel";
 import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
-import { useAccess } from "../lib/access.ts";
+import { useAccess, useAccessSettled } from "../lib/access.ts";
+import { WaitingAction } from "../lib/PanelWaits.tsx";
 import { useSaid } from "../lib/said.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -144,7 +145,7 @@ function Figure<T>(props: {
   readonly loaded: Loaded<T>;
   readonly figure: (value: T) => Pick<Parameters<typeof StatTile>[0], "value" | "tone" | "note">;
   /** Opens the list it counts. */
-  readonly onOpen?: () => void;
+  readonly onOpen?: (() => void) | undefined;
 }) {
   const { label, loaded } = props;
   const opens = props.onOpen === undefined ? {} : { onOpen: props.onOpen };
@@ -156,7 +157,15 @@ function Figure<T>(props: {
 }
 
 /** The page's three answers at a glance: what will expire unused, how often fits fail, and the recalls still open. */
-function Figures({ risk, rates, recalls, onRecalls }: Reads & { readonly onRecalls: () => void }) {
+function Figures({
+  risk,
+  rates,
+  recalls,
+  onRecalls,
+}: Reads & {
+  /** Opens the recalls; none until the page may be used. */
+  readonly onRecalls: (() => void) | undefined;
+}) {
   const words = copy.figures;
   return (
     <StatTiles>
@@ -200,7 +209,13 @@ function Figures({ risk, rates, recalls, onRecalls }: Reads & { readonly onRecal
 }
 
 /** The switch between the three, those that list what waits with how many. */
-function Views(props: { readonly reads: Reads; readonly view: View; readonly onView: (view: View) => void }) {
+function Views(props: {
+  readonly reads: Reads;
+  readonly view: View;
+  readonly onView: (view: View) => void;
+  /** Drawn, and not usable yet: its counts would move it. */
+  readonly waits: boolean;
+}) {
   const { risk, recalls } = props.reads;
   const phone = useIsPhone();
   const names = phone ? copy.short : { risk: copy.risk, failures: copy.failures };
@@ -214,6 +229,7 @@ function Views(props: { readonly reads: Reads; readonly view: View; readonly onV
           ["recalls", copy.recalls, valueOfLoad(recalls.loaded)?.recalls.filter(isOpen).length ?? 0],
         ]}
         value={props.view}
+        disabled={props.waits}
         onChange={props.onView}
       />
     </Toolbar>
@@ -283,12 +299,24 @@ type SetQuality = (change: (now: Quality) => Quality) => void;
 const VIEWS_WITHOUT_RISK: readonly View[] = ["failures", "recalls"];
 const VIEWS: readonly View[] = ["risk", ...VIEWS_WITHOUT_RISK];
 
-function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly onQuality: SetQuality }) {
+/** A read not shown until the others have answered too. */
+const READING = { state: "loading" } as const;
+
+function QualityViews({
+  waits,
+  reads,
+  onQuality,
+}: {
+  /** Until all three have answered. */
+  readonly waits: boolean;
+  readonly reads: Reads;
+  readonly onQuality: SetQuality;
+}) {
   const { risk, rates, recalls } = reads;
   const [view, setView] = useViewAsked<View>(risk.may ? VIEWS : VIEWS_WITHOUT_RISK, risk.may ? "risk" : "failures");
   const { open, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
-  const access = useAccess();
+  const mayRaise = useAccess().mayCall("POST /api/recalls");
   const recallsTitle = useRef<HTMLHeadingElement>(null);
   const openRecalls = () => {
     // Drawn before its title takes the keyboard.
@@ -301,7 +329,8 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
   const opened = quality?.recalls.find((recall) => recall.id === open);
   return (
     <div className={form.screen}>
-      {quality !== null && access.mayCall("POST /api/recalls") && (
+      <WaitingAction loaded={recalls.loaded} label={copy.raise} may={mayRaise} />
+      {quality !== null && mayRaise && (
         <StartRecall
           quality={quality}
           onRaised={(raised, words) => {
@@ -312,8 +341,8 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
           }}
         />
       )}
-      <Figures {...reads} onRecalls={openRecalls} />
-      <Views reads={reads} view={view} onView={setView} />
+      <Figures {...reads} onRecalls={waits ? undefined : openRecalls} />
+      <Views reads={reads} view={view} onView={setView} waits={waits} />
       {view === "risk" && <ExpiryRiskPanel loaded={risk.loaded} onRetry={risk.retry} />}
       {view === "failures" && <FailuresPanel loaded={rates.loaded} onRetry={rates.retry} />}
       {view === "recalls" && <RecallsPanel recalls={recalls} heading={recallsTitle} opener={opener} onOpen={setOpen} />}
@@ -342,6 +371,7 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
 
 export function QualityScreen() {
   const { mayCall } = useAccess();
+  const settled = useAccessSettled();
   const mayRisk = mayCall("GET /api/stock/expiry-risk");
   const [risk, retryRisk] = useLoad<Risk>(mayRisk ? qualityApi.expiryRisk : unread);
   const [rates, retryRates] = useLoad(qualityApi.failures);
@@ -352,8 +382,10 @@ export function QualityScreen() {
   if (!drawn && all.every((each) => each.state !== "loading") && all.some((each) => each.state === "loaded")) {
     setDrawn(true);
   }
-  if (!drawn) {
-    if (all.some((each) => each.state === "loading")) return <PanelLoading shape="figures" />;
+  // Access is everything until whoami answers: the risk, its figure and the view the page opens on would be taken away.
+  if (!settled) return <PanelLoading shape="figures" />;
+  const waits = !drawn && all.some((each) => each.state === "loading");
+  if (!drawn && !waits) {
     return (
       <PanelFailed
         requestId={failedRequestId(rates)}
@@ -366,11 +398,12 @@ export function QualityScreen() {
     );
   }
   return (
-    <QualityLoaded
+    <QualityViews
+      waits={waits}
       reads={{
-        risk: { may: mayRisk, loaded: risk, retry: retryRisk },
-        rates: { may: true, loaded: rates, retry: retryRates },
-        recalls: { may: true, loaded: recalls, retry: retryRecalls },
+        risk: { may: mayRisk, loaded: waits ? READING : risk, retry: retryRisk },
+        rates: { may: true, loaded: waits ? READING : rates, retry: retryRates },
+        recalls: { may: true, loaded: waits ? READING : recalls, retry: retryRecalls },
       }}
       onQuality={setQuality}
     />

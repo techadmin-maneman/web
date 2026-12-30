@@ -6,48 +6,115 @@
   .banner {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-4) var(--sp-12);
+    gap: var(--sp-8) var(--sp-16);
     align-items: center;
-    justify-content: center;
     min-height: var(--sp-40);
-    padding: var(--sp-4) var(--sp-16);
+    padding: var(--sp-4) calc(var(--sp-4) + var(--sp-2)) var(--sp-4) calc(var(--sp-12) + var(--sp-2));
     border-radius: var(--radius-control);
     font-size: var(--fs-14);
-    font-weight: var(--weight-medium);
+    line-height: calc(20 / 14);
   }
 
+  /* A tone: its ground, its words, and its buttons' white, words and pressed fill. */
   .navy {
-    background: var(--ink);
+    --press-ground: var(--white);
+    --press-words: var(--ink);
+    --press-held: var(--cool-200);
+
+    background: var(--banner-navy);
     color: var(--on-ink);
   }
 
   .amber {
+    --press-ground: var(--ui-raised);
+    --press-words: var(--status-warning);
+    --press-held: var(--ui-tint);
+
     background: var(--status-warning-wash);
     color: var(--status-warning);
   }
 
   .red {
+    --press-ground: var(--white);
+    --press-words: var(--red-700);
+    --press-held: var(--red-wash);
+
     background: var(--red-700);
     color: var(--white);
   }
 
+  /* The words keep a line's worth of room before what stands at the end goes beneath them. */
   .said {
+    --local-words: 9rem; /* the least they take before the buttons go beneath them */
+
     display: flex;
-    gap: var(--sp-8);
+    flex: 1 1 var(--local-words);
+    flex-wrap: wrap;
+    gap: 0 var(--sp-8);
     align-items: center;
+    justify-content: center;
     min-width: 0;
   }
 
-  .icon {
-    flex: none;
-  }
-
-  .words {
-    min-width: 0;
+  .said > p {
+    max-width: 100%;
+    margin: 0;
     overflow-wrap: anywhere;
   }
 
-  .action {
+  /* In the room the first of the words keep before them, so it never stands apart from them, on however many lines. */
+  .icon {
     flex: none;
+    margin-right: calc(-1 * var(--icon-sm) - var(--sp-8));
+  }
+
+  .icon + p {
+    padding-left: calc(var(--icon-sm) + var(--sp-8));
+  }
+
+  .alone {
+    font-weight: var(--weight-medium); /* words with no title before them */
+  }
+
+  .action {
+    --ui-strong: var(--press-ground);
+    --ui-on-strong: var(--press-words);
+    --ui-strong-pressed: var(--press-held);
+    --ui-quiet: var(--press-ground);
+    --ui-quiet-line: transparent;
+    --ui-text: var(--press-words);
+    --ui-pressed: var(--press-held);
+
+    display: flex;
+    flex: none;
+    gap: var(--sp-8);
+  }
+
+  /* On a phone the icon has a column of its own, and all else, a button beneath the words too, begins where they do. */
+  @media (max-width: 600px) {
+    .banner {
+      padding: var(--sp-8) var(--sp-8) var(--sp-8) calc(var(--sp-12) + var(--icon-sm) + var(--sp-8));
+    }
+
+    .said {
+      --local-words: 7.5rem;
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .icon,
+    .icon + p {
+      grid-area: 1 / 1;
+      padding: 0;
+    }
+
+    .icon {
+      margin: 0 0 0 calc(-1 * var(--icon-sm) - var(--sp-8));
+    }
+
+    .action:has(> :nth-child(2)) {
+      flex-basis: 100%; /* two buttons take a line of their own */
+    }
   }
 }

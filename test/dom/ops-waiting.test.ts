@@ -4,6 +4,8 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CallRules } from "../../apps/ops/src/call-rules/CallRules.tsx";
+import { ToolsScreen } from "../../apps/ops/src/tools/ToolsScreen.tsx";
 import { GrievancesScreen } from "../../apps/ops/src/grievances/GrievancesScreen.tsx";
 import { Roles } from "../../apps/ops/src/roles/Roles.tsx";
 import { PageHead, SUB_WAITS } from "../../apps/ops/src/frame/PageHead.tsx";
@@ -69,6 +71,7 @@ describe("a page whose list is being read", () => {
       SpendScreen,
       Suppliers,
       TechniciansScreen,
+      ToolsScreen,
     ]) {
       act(() => {
         root.render(createElement(screen));
@@ -86,7 +89,7 @@ describe("a page whose list is being read", () => {
       "fetch",
       contractChecked("ops", () => new Promise(() => undefined)),
     );
-    for (const screen of [KindsScreen, LibraryScreen, WindowTimes]) {
+    for (const screen of [CallRules, KindsScreen, LibraryScreen, WindowTimes]) {
       act(() => {
         root.render(createElement(screen));
       });

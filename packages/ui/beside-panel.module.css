@@ -12,7 +12,7 @@
     position: fixed;
     inset: var(--beside-y) auto auto var(--beside-x);
     z-index: var(--z-header);
-    width: max-content;
+    width: var(--panel-width, max-content);
     max-width: calc(100% - var(--sp-16));
     height: auto;
     max-height: var(--beside-room);

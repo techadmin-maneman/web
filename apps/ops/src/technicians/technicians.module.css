@@ -276,11 +276,6 @@ td:has(.base) {
   }
 }
 
-/* The four figures beneath the head (./TechnicianHead.tsx), and the Kit tab's count of what is below zero. */
-.tabCount {
-  margin-left: var(--sp-8);
-}
-
 /* A tab's panel, its title not shown again: what it holds starts a step in from the panel's top, as from its sides. */
 .tabBody {
   /* Its notes, its loading shape and its failure sit at its edge, which is in from the panel's already. */

@@ -458,7 +458,7 @@ test("draws a flow's name at its full size on a phone, over two lines", async ({
   await page.setViewportSize({ width: 375, height: 844 });
   await open(page, { "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
   const title = page.getByRole("heading", { level: 1, name: AFTER_THE_DEMO.name });
-  await expect(title.locator("> span")).toHaveCSS("font-size", "28px");
+  await expect(title.locator("> span")).toHaveCSS("font-size", "24px");
 });
 
 test("lists the flows on a phone, each opening its page", async ({ page }) => {

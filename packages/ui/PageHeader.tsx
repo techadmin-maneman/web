@@ -1,4 +1,4 @@
-// The head of a console page: where it sits (Breadcrumbs), its title, a line of figures beneath the
+// The head of a console page: where it sits (Breadcrumbs), its title, a line of figures beside the
 // title or the day and place above it, a record's initials, badges and facts where the page is one, the page's actions at the right, and its tabs beneath. Every page has it, so
 // every page reads alike.
 //
@@ -16,11 +16,13 @@ const isNumber = (title: ReactNode): boolean => typeof title === "string" && !/\
 /** A word that may not fit a phone's line at the title's own size beside an action: "Technicians", "Purchasing". */
 const hasLongWord = (title: ReactNode): boolean => typeof title !== "string" || /\S{9}/.test(title);
 
-/** How many letters wide the title's longest word is, an "m" or a "w" being two; a number, which is never broken, is one. */
+/** How many letters wide the title's longest word is, as its font draws wide and thin ones; a number, never broken, is one. */
 function lettersOf(title: ReactNode): number {
   if (typeof title !== "string") return 11;
   const words = isNumber(title) ? [title] : title.split(/\s+/);
-  return Math.max(1, ...words.map((word) => Array.from(word).length + (word.match(/[mw]/gi) ?? []).length));
+  const of = (word: string, letters: RegExp) => (word.match(letters) ?? []).length;
+  const wide = (word: string) => 0.6 * of(word, /[mw]/gi) + 0.15 * of(word, /[A-Z]/g) - 0.3 * of(word, /[fijlrt]/g);
+  return Math.max(1, ...words.map((word) => Array.from(word).length + wide(word)));
 }
 
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
@@ -46,7 +48,7 @@ export function PageHeader({
   readonly mark?: ReactNode;
   /** Beside the title, before its figures: a record's badges. */
   readonly beside?: ReactNode;
-  /** Figures on a line beneath the title, a count or a week; never a sentence. */
+  /** Figures beside the title, or beneath it where there is no room: a count or a week; never a sentence. */
   readonly meta?: ReactNode;
   /** A line beneath the title: a record's facts, side by side. */
   readonly under?: ReactNode;
@@ -84,7 +86,7 @@ export function PageHeader({
               <span className={styles.words}>{typeof title === "string" ? <WholeWords text={title} /> : title}</span>
             </h1>
             {beside !== undefined && beside !== null && <span className={styles.beside}>{beside}</span>}
-            {meta !== undefined && meta !== null && <span className={typeLook("body", styles.meta)}>{meta}</span>}
+            {meta !== undefined && meta !== null && <span className={typeLook("secondary", styles.meta)}>{meta}</span>}
             {under !== undefined && under !== null && <span className={typeLook("body", styles.under)}>{under}</span>}
           </div>
         </div>

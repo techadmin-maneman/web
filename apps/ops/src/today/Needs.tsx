@@ -6,6 +6,8 @@ import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
@@ -68,30 +70,41 @@ function KindRow({ kind, now }: { readonly kind: Kind; readonly now: Date }) {
   );
 }
 
-export function Needs({ board }: { readonly board: Tasks }) {
+function Kinds({ board }: { readonly board: Tasks }) {
   const now = new Date(apiNow());
   const kinds = kindsOf(board);
-  const count = board.groups.reduce((sum, group) => sum + group.count, 0);
+  if (kinds.length === 0) return <EmptyState look="panel" done line={copy.none} />;
+  return (
+    <ListRows inPanel>
+      {kinds.map((kind) => (
+        <KindRow key={kind.group} kind={kind} now={now} />
+      ))}
+    </ListRows>
+  );
+}
+
+const openIn = (board: Tasks) => board.groups.reduce((sum, group) => sum + group.count, 0);
+
+export function Needs({ board, onRetry }: { readonly board: Loaded<Tasks>; readonly onRetry: () => void }) {
   return (
     <Panel
       titleId="needs"
       title={copy.needs}
-      count={<span className={typeLook("secondary")}>{taskWords.openCount(count)}</span>}
+      count={
+        board.state === "loaded" ? (
+          <span className={typeLook("secondary")}>{taskWords.openCount(openIn(board.value))}</span>
+        ) : undefined
+      }
       actions={
         <OpsButtonLink to={sectionOf("tasks").path} variant="secondary" size="small" icon={VERBS.goTo}>
           {copy.allTasks}
         </OpsButtonLink>
       }
     >
-      {kinds.length === 0 ? (
-        <EmptyState look="panel" done line={copy.none} />
-      ) : (
-        <ListRows inPanel>
-          {kinds.map((kind) => (
-            <KindRow key={kind.group} kind={kind} now={now} />
-          ))}
-        </ListRows>
-      )}
+      {/* Not ../lib/PanelWaits.tsx: with it the console's first load carries every table's tools. */}
+      {board.state === "loading" && <PanelLoading />}
+      {board.state === "failed" && <PanelFailed onRetry={onRetry} requestId={board.requestId} />}
+      {board.state === "loaded" && <Kinds board={board.value} />}
     </Panel>
   );
 }

@@ -3,9 +3,11 @@
 
 import { useLoad } from "@maneman/ui/useLoad";
 import { api } from "../api.ts";
+import { useOnceSettled } from "../lib/access.ts";
 
 export function useStock() {
-  const [loaded, retry, setStock] = useLoad(api.stock);
+  const [read, retry, setStock] = useLoad(api.stock);
+  const loaded = useOnceSettled(read);
   /** The latest answer: a write's, or the page's own read; null until the read is in. */
   const current = loaded.state === "loaded" ? loaded.value : null;
   return { loaded, retry, current, setStock };
