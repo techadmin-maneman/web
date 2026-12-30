@@ -41,10 +41,13 @@ it("says a pincode is six digits, where five are typed", () => {
   expect(pincode?.value).toBe("12200");
   expect(page.querySelectorAll("[aria-invalid]")).toHaveLength(1);
   expect(page.textContent).toContain(givenAddress.invalid);
-  expect(givenAddress.invalid).toContain("6-digit");
+  expect(document.getElementById(pincode?.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    givenAddress.missing.pincode,
+  );
+  expect(givenAddress.missing.pincode).toContain("6-digit");
 });
 
-it("says once what every box left out shows", () => {
+it("says once above the buttons what is left out, and beneath each box what goes in it", () => {
   const stay = () => undefined;
   act(() => {
     root.render(
@@ -56,4 +59,5 @@ it("says once what every box left out shows", () => {
   });
   expect(page.querySelectorAll("[aria-invalid]").length).toBeGreaterThan(1);
   expect([...page.querySelectorAll('[role="alert"]')].map((each) => each.textContent)).toEqual([givenAddress.invalid]);
+  for (const said of Object.values(givenAddress.missing)) expect(page.textContent.split(said), said).toHaveLength(2);
 });

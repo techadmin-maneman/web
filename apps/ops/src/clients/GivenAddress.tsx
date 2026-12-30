@@ -19,6 +19,7 @@ import {
   missingParts,
   type AddressField,
   type AddressPart,
+  type RequiredPart,
 } from "@maneman/web-kit/address";
 import { type AddressGiven, type ClientRecord } from "../api.ts";
 import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "../content.ts";
@@ -174,7 +175,7 @@ const ERRORS = { not_permitted: NOT_PERMITTED, offline: OFFLINE, unconfirmed: UN
 
 export function GivenAddressForm({ titled = false, clientId, address, onSaved, onCancel }: GivenAddressProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(address));
-  const [invalid, setInvalid] = useState<readonly AddressPart[]>([]);
+  const [invalid, setInvalid] = useState<readonly RequiredPart[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   // One token for the whole search, made when the form opens.
   const [sessionToken] = useState(() => crypto.randomUUID());
@@ -204,8 +205,13 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
       onSaved(answer.body);
     });
 
+  const saidUnder = (part: AddressPart) => {
+    const left = invalid.find((each) => each === part);
+    return left === undefined ? null : copy.missing[left];
+  };
+
   const field = ({ part, maxLength, required, inputMode }: AddressField) => (
-    <Field key={part} label={LABELS[part]} error={invalid.includes(part) ? copy.invalid : null}>
+    <Field key={part} label={LABELS[part]} error={saidUnder(part)}>
       {(control) => (
         <TextInput
           {...control}
@@ -251,7 +257,7 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
           onChoose={(chosen) => {
             setDraft((was) => withPicked(was, chosen));
           }}
-          error={invalid.includes("line1") ? copy.invalid : null}
+          error={saidUnder("line1")}
         />
         {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
       </SaidByForm>

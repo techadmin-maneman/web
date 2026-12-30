@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { VisitAvailability } from "../../apps/ops/src/api.ts";
 import { copy } from "../../apps/ops/src/clients/book-slot.ts";
-import type { Prefill } from "../../apps/ops/src/clients/BookingBody.tsx";
+import { type Prefill, TITLE_ID } from "../../apps/ops/src/clients/BookingBody.tsx";
 import { BookVisit } from "../../apps/ops/src/clients/BookVisit.tsx";
 import { clientsApi } from "../../apps/ops/src/clients/clients-api.ts";
 import { clients } from "../../apps/ops/src/content.ts";
@@ -20,14 +20,20 @@ openDialogsAsJsdomCan();
 
 vi.mock("../../apps/ops/src/lib/access.ts", async (original) => ({
   ...(await original<object>()),
-  useAccess: () => ({ mayCall: () => true, reaches: () => true }),
+  useAccess: () => ({ mayCall: () => maySave, reaches: () => true }),
 }));
+
+let maySave = true;
 
 const PINCODE = "400050";
 const FREE = { amount_ex_gst: 0, amount: 0, gst_percent: 0 };
 const THURSDAY = "2027-09-23";
 const FRIDAY = "2027-09-24";
 const FAR = givenAddress.notServed(PINCODE);
+const THEIRS = {
+  ...{ line1: "Rose Villa", line2: null, building: "Rose Villa", flat: "12", floor: null, tower: null, landmark: null },
+  ...{ locality: "Bandra West", city: "Mumbai", pincode: PINCODE, access_notes: null },
+} as NonNullable<VisitAvailability["address"]>;
 type Refusal = VisitAvailability["address_refusal"];
 
 /** What the address stops of each kind, for a test to change; and the reads held back until let through. */
@@ -35,6 +41,9 @@ let refusalOf: (kind: string) => Refusal;
 let held: (() => void)[] | null;
 /** The times free of each day, for a kind. */
 let freeOn: (kind: string) => Record<string, readonly string[]>;
+/** Their address as the drawer is given it: null too where it is withheld, though its pincode is not. */
+let theirs: VisitAvailability["address"];
+let pincodeOf: (refusal: Refusal) => string | null;
 let root: Root;
 
 function offered(kind: VisitAvailability["kind"]): VisitAvailability {
@@ -57,7 +66,7 @@ function offered(kind: VisitAvailability["kind"]): VisitAvailability {
       add_ons: [],
       owed: [],
     },
-    ...{ address: null, address_pincode: refusal === "address_required" ? null : PINCODE, address_refusal: refusal },
+    ...{ address: theirs, address_pincode: pincodeOf(refusal), address_refusal: refusal },
     days: refusal === null ? days : [],
   } as VisitAvailability;
 }
@@ -86,6 +95,9 @@ async function open(name = "Rohit Malhotra", more: Partial<Prefill> = {}) {
 beforeEach(() => {
   hearSaid();
   held = null;
+  maySave = true;
+  theirs = THEIRS;
+  pincodeOf = (refusal) => (refusal === "address_required" ? null : PINCODE);
   freeOn = () => ({ [THURSDAY]: ["10:00"] });
   root = createRoot(document.body.appendChild(document.createElement("div")));
   vi.spyOn(clientsApi, "visitAvailability").mockImplementation(({ kind }) => {
@@ -145,7 +157,11 @@ it("asks for a name with the days, and not where the address stops the visit", a
   expect(names()).toBe(0);
 });
 
-it("says over the form why Book was refused, where the address went meanwhile", async () => {
+it.each([
+  { who: "someone who may save one", may: true, forms: 1 },
+  { who: "someone who may not", may: false, forms: 0 },
+])("says to $who why Book was refused, where the address went meanwhile", async ({ may, forms }) => {
+  maySave = may;
   refusalOf = () => null;
   await open();
   vi.spyOn(clientsApi, "bookVisit").mockImplementation(() => {
@@ -158,8 +174,70 @@ it("says over the form why Book was refused, where the address went meanwhile", 
     await vi.dynamicImportSettled();
   });
   expect(all('[role="alert"]').map((each) => each.textContent)).toEqual([clients.visits.noAddress]);
-  expect(all("form")).toHaveLength(1);
+  expect(document.body.textContent.split(clients.visits.noAddress)).toHaveLength(2);
+  expect(all("form")).toHaveLength(forms);
 });
+
+/** The address form filled, but for the pincode another, and saved. */
+async function giveAddress() {
+  vi.spyOn(clientsApi, "saveGivenAddress").mockResolvedValue({ ok: true, body: THEIRS } as never);
+  act(() => {
+    for (const box of all("form input") as HTMLInputElement[]) {
+      if (box.type === "radio") continue;
+      const value = box.inputMode === "numeric" ? PINCODE : "Rose Villa";
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, value);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  await act(async () => {
+    all('button[type="submit"]')
+      .find((each) => each.textContent === givenAddress.save)
+      ?.click();
+    await vi.dynamicImportSettled();
+  });
+}
+
+it("reads out a pincode we do not come to, where the address just given is at one", async () => {
+  refusalOf = () => "address_required";
+  theirs = null;
+  await open();
+  refusalOf = () => "not_served";
+  theirs = THEIRS;
+  await giveAddress();
+  expect(all('[role="alert"]').map((each) => each.textContent)).toEqual([FAR]);
+  expect(said()).toEqual([]);
+});
+
+it("finds the times in the pincode line's own place, and gives the keyboard to the title, once replaced", async () => {
+  refusalOf = () => "not_served";
+  await open();
+  const place = () => all('[role="status"] > div > p')[0]?.className;
+  const line = place();
+  replace()?.focus();
+  act(() => replace()?.click());
+  held = [];
+  refusalOf = () => null;
+  await giveAddress();
+  expect(said()).toEqual([copy.loading]);
+  expect(line).toBeTruthy();
+  expect(place()).toBe(line);
+  await vi.waitFor(() => {
+    expect(document.activeElement?.id).toBe(TITLE_ID);
+  });
+});
+
+it.each(["address_required", "not_served"] as const)(
+  "offers no form over an address there and withheld: %s",
+  async (refusal) => {
+    refusalOf = () => refusal;
+    theirs = null;
+    pincodeOf = () => PINCODE;
+    await open();
+    expect(document.body.textContent).toContain(refusal === "not_served" ? FAR : givenAddress.incomplete);
+    expect(replace()).toBeUndefined();
+    expect(all("input").filter((each) => (each as HTMLInputElement).type !== "radio")).toEqual([]);
+  },
+);
 
 it.each([
   { how: "saved", answer: { ok: true, body: { pincode: "110001" } }, words: givenAddress.saved },

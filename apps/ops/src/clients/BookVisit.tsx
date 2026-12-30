@@ -188,6 +188,7 @@ function BookingDrawer(props: BookingDrawerProps) {
   const { choice, picked, setPicked, from, addOns: ticked } = asked;
   const [failed, setFailed] = useState<string | null>(null);
   const [turnedAway, setTurnedAway] = useState(false);
+  const [given, setGiven] = useState(false);
   const [busy, once] = useOneAtATime();
   const named = useNameAsked(name, busy);
   const read = useAvailability(clientId, choice, { tier: picked.tier, from, addOns: ticked });
@@ -209,13 +210,15 @@ function BookingDrawer(props: BookingDrawerProps) {
     props.onAddress?.(saved);
     say({ words: givenAddress.saved });
     setFailed(null);
+    setGiven(stopped === "address_required");
     // A window asked for was at the address before, where it was a whole one.
     if (stopped === "not_served") setPicked(unpicked);
     readAgain();
   };
   // Put right elsewhere meanwhile, the address is no longer why.
   if (turnedAway && !reading.finding && stopped !== "address_required") setTurnedAway(false);
-  const addressing = { clientId, address, pincode: offered.address_pincode, finding: reading.finding, onSaved };
+  const pincode = offered.address_pincode;
+  const addressing = { clientId, address, pincode, finding: reading.finding, given, onSaved };
   if (stopped === "address_required")
     return (
       <Drawer {...frame}>

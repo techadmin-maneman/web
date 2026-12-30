@@ -16,6 +16,11 @@
   gap: var(--sp-8);
 }
 
+/* A day holds three lines, which its square alone leaves no room above or beneath. */
+.week > * {
+  padding-block: var(--sp-4);
+}
+
 .quiet {
   padding: 0 var(--sp-16);
 }
