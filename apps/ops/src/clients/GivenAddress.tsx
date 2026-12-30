@@ -21,7 +21,7 @@ import {
   type AddressPart,
 } from "@maneman/web-kit/address";
 import { type AddressGiven, type ClientRecord } from "../api.ts";
-import { NOT_PERMITTED, OFFLINE } from "../content.ts";
+import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "../content.ts";
 import { givenAddress } from "../content/given-address.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./address.module.css";
@@ -170,6 +170,8 @@ const cleaned = (sent: Draft) => ({
   landmark: orNull(sent.landmark),
 });
 
+const ERRORS = { not_permitted: NOT_PERMITTED, offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: copy.failed };
+
 export function GivenAddressForm({ titled = false, clientId, address, onSaved, onCancel }: GivenAddressProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(address));
   const [invalid, setInvalid] = useState<readonly AddressPart[]>([]);
@@ -196,7 +198,7 @@ export function GivenAddressForm({ titled = false, clientId, address, onSaved, o
       setProblem(null);
       const answer = await clientsApi.saveGivenAddress(clientId, { ...cleaned(sent), session_token: sessionToken });
       if (!answer.ok) {
-        setProblem(errorText({ not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: copy.failed }, answer));
+        setProblem(errorText(ERRORS, answer));
         return;
       }
       onSaved(answer.body);

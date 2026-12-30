@@ -19,6 +19,8 @@ import styles from "./book-visit.module.css";
 import { HeldLinkActions } from "./HeldBooking.tsx";
 import { payLines } from "./book-pays.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { givenAddress } from "../content/given-address.ts";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
 import { copy, type Choice, kindOf } from "./book-slot.ts";
@@ -205,6 +207,7 @@ function BookingDrawer(props: BookingDrawerProps) {
   if (stopped !== null && picked.start !== undefined) setPicked(unpicked);
   const onSaved = (saved: SavedAddress) => {
     props.onAddress?.(saved);
+    say({ words: givenAddress.saved });
     setFailed(null);
     // A window asked for was at the address before, where it was a whole one.
     if (stopped === "not_served") setPicked(unpicked);

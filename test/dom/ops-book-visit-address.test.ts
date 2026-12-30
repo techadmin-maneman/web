@@ -12,6 +12,8 @@ import { BookVisit } from "../../apps/ops/src/clients/BookVisit.tsx";
 import { clientsApi } from "../../apps/ops/src/clients/clients-api.ts";
 import { clients } from "../../apps/ops/src/content.ts";
 import { givenAddress } from "../../apps/ops/src/content/given-address.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -82,6 +84,7 @@ async function open(name = "Rohit Malhotra", more: Partial<Prefill> = {}) {
 }
 
 beforeEach(() => {
+  hearSaid();
   held = null;
   freeOn = () => ({ [THURSDAY]: ["10:00"] });
   root = createRoot(document.body.appendChild(document.createElement("div")));
@@ -100,6 +103,7 @@ afterEach(() => {
     root.unmount();
   });
   document.body.replaceChildren();
+  forgetSaid();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -155,6 +159,29 @@ it("says over the form why Book was refused, where the address went meanwhile", 
   });
   expect(all('[role="alert"]').map((each) => each.textContent)).toEqual([clients.visits.noAddress]);
   expect(all("form")).toHaveLength(1);
+});
+
+it.each([
+  { how: "saved", answer: { ok: true, body: { pincode: "110001" } }, words: givenAddress.saved },
+  { how: "never answered", answer: { ok: false, status: 0, code: "unconfirmed", fields: [] }, words: UNCONFIRMED },
+])("says what became of an address given in the drawer, $how", async ({ how, answer, words }) => {
+  refusalOf = () => "address_required";
+  await open();
+  vi.spyOn(clientsApi, "saveGivenAddress").mockResolvedValue(answer as never);
+  act(() => {
+    for (const box of all("form input") as HTMLInputElement[]) {
+      const value = box.inputMode === "numeric" ? "110001" : "Rose Villa";
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, value);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  await act(async () => {
+    all('button[type="submit"]')[0]?.click();
+    await vi.dynamicImportSettled();
+  });
+  expect(clientsApi.saveGivenAddress).toHaveBeenCalledTimes(1);
+  if (how === "saved") expect(saidNow()?.words).toBe(words);
+  else expect(document.body.textContent).toContain(words);
 });
 
 it("says nothing over the form where none has been pressed", async () => {
