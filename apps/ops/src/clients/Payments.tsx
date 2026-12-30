@@ -30,7 +30,7 @@ import styles from "./clients.module.css";
 import { LINKS_TITLE_ID, MoneyRecords } from "./MoneyRecords.tsx";
 import { SendAdvance } from "./SendAdvance.tsx";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { refusalOf, useAsk, useUnsure } from "../lib/ask.ts";
+import { whyRefused, useAsk, useUnsure } from "../lib/ask.ts";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 
@@ -194,7 +194,7 @@ function CreditForm({
           act="free-visits.adjust"
           yes={creditCopy.adjusts(visits)}
           onYes={() =>
-            refusalOf(errors, heard(clientsApi.adjustCredits(clientId, { visits, reason })), ({ body }) => {
+            whyRefused(errors, heard(clientsApi.adjustCredits(clientId, { visits, reason })), ({ body }) => {
               onDone(body);
             })
           }

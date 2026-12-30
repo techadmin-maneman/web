@@ -17,7 +17,7 @@ import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { DISMISS } from "@maneman/ui/words";
 import { useAccess, whoami } from "../lib/access.ts";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import { AskWhy } from "../lib/AskWhy.tsx";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { lineName, totalWords } from "./order-words.ts";
@@ -91,7 +91,7 @@ function Steps({
           no={DISMISS.keep}
           tone="danger"
           onYes={(why) =>
-            refusalOf(copy.errors, purchasingApi.cancelOrder(order.id, why), (answer) => {
+            whyRefused(copy.errors, purchasingApi.cancelOrder(order.id, why), (answer) => {
               cancelling.close();
               onAnswer(answer, copy.order.cancelled);
             })

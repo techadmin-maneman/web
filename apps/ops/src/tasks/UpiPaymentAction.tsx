@@ -18,7 +18,7 @@ import { type Task, type VisitType } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import { askRecorded } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import shared from "./tasks.module.css";
 import { tasksApi } from "./tasks-api.ts";
 
@@ -46,7 +46,7 @@ function UpiStep(props: { due: Due; subject: string; onRecorded: () => void; onC
   const missing = useMissing({ utr: utr.trim() === "" ? "" : null });
   const sum = rupees(due.amount);
   const record = () =>
-    refusalOf(copy.errors, tasksApi.recordUpiPayment(due.visitId, utr.trim()), () => {
+    whyRefused(copy.errors, tasksApi.recordUpiPayment(due.visitId, utr.trim()), () => {
       onClose();
       props.onRecorded();
       say({ words: SAID.saved });

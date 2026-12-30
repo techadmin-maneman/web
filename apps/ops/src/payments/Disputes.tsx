@@ -31,7 +31,7 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { askRefund } from "../content/common.ts";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import { paymentsApi } from "./payments-api.ts";
 import { notDeliveredOf } from "./not-sent.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -133,7 +133,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
 
   const rule = (ruling: DisputeRuling) =>
-    refusalOf(copy.errors, paymentsApi.ruleOnDispute(each.id, ruling, reason.trim()), () => {
+    whyRefused(copy.errors, paymentsApi.ruleOnDispute(each.id, ruling, reason.trim()), () => {
       close();
       onRuled();
     });

@@ -19,7 +19,7 @@ import { isClosedInWords } from "@rules/policy/tasks.ts";
 import { Suspense, useState } from "react";
 import type { ClosableGroup, Task } from "../api.ts";
 import { tasks } from "../content.ts";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import styles from "./task-actions.module.css";
 import { closeWords } from "./task-closing.ts";
 import { formSubOf } from "./task-subs.ts";
@@ -130,7 +130,7 @@ export function CloseTask({
   // What a refund still owed is closed without is never sent, so that asks first.
   const isRefund = as === "payment_to_refund";
   const send = () =>
-    refusalOf(
+    whyRefused(
       isRefund ? copy.refundLeft.errors : copy.errors,
       tasksApi.closeTask(as, task.id, { reason: reason.trim(), ...besides(task, fault) }),
       () => {

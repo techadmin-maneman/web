@@ -38,7 +38,7 @@ import { indiaDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { care } from "../content/care.ts";
 import { AskRemedy } from "../lib/AskRemedy.tsx";
-import { refusalOf, useAsk, useUnsure } from "../lib/ask.ts";
+import { whyRefused, useAsk, useUnsure } from "../lib/ask.ts";
 import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
@@ -116,7 +116,7 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
   const { unsure, heard } = useUnsure();
   const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null });
   const give = () =>
-    refusalOf(
+    whyRefused(
       copy.errors,
       heard(careApi.giveRemedy(props.personId, { visits, reason, note: note.trim() })),
       ({ body }) => {

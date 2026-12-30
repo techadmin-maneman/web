@@ -116,7 +116,7 @@ function CancelForm({
         )}
       </Field>
       <ActionBar cancel={<CancelButton keep />}>
-        <Button type="submit" variant="destructive">
+        <Button type="submit" words variant="secondary" tone="danger">
           {copy.confirm}
         </Button>
       </ActionBar>

@@ -36,7 +36,7 @@ export function useAsk() {
 }
 
 /** Null once the act is done, which `onDone` is told, or why it was refused, for the question to say. */
-export async function refusalOf<Body>(
+export async function whyRefused<Body>(
   errors: Readonly<Record<string, string | undefined>>,
   sent: Promise<Answer<Body>>,
   onDone: (answer: Answer<Body> & { readonly ok: true }) => void,

@@ -28,7 +28,7 @@ import form from "@maneman/ui/forms.module.css";
 import { askLink, askRefund } from "../content/common.ts";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { useAccess } from "../lib/access.ts";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ClientName } from "./client-name.ts";
@@ -98,7 +98,7 @@ function Refund(props: { order: Order; supplier: string; onAnswer: (answer: Answ
   );
 }
 
-/** Why the order is refunded, and the refund itself, one press. */
+/** Why the order is refunded, and the refund, asked first. */
 function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: string) => void; onCancel: () => void }) {
   const { order, onAnswer } = props;
   const [reason, setReason] = useState<(typeof REFUND_REASONS)[number]>(
@@ -126,7 +126,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
         )}
       </Field>
       <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
-        <Button variant="destructive" onClick={ask}>
+        <Button words variant="secondary" tone="danger" onClick={ask}>
           {copy.refund}
         </Button>
       </ActionBar>
@@ -136,7 +136,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           {...askRefund(rupees(order.amount), name)}
           tone="danger"
           onYes={() =>
-            refusalOf(copy.errors, clientsApi.refundCustomOrder(order.id, reason), (answer) => {
+            whyRefused(copy.errors, clientsApi.refundCustomOrder(order.id, reason), (answer) => {
               onAnswer(answer, copy.refunded);
             })
           }

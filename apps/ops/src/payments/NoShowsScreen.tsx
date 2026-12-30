@@ -10,7 +10,7 @@ import { typeLook } from "@maneman/ui/type";
 import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
-import { refusalOf } from "../lib/ask.ts";
+import { whyRefused } from "../lib/ask.ts";
 import { askedIn, DISMISS, SAID } from "@maneman/ui/words";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, TextArea } from "@maneman/ui/Field";
@@ -300,7 +300,7 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   };
   /** Null once decided, or why not, in words. */
   const decide = (choice: Choice) =>
-    refusalOf(copy.errors, paymentsApi.decideNoShow(each.id, choice, reason.trim()), () => {
+    whyRefused(copy.errors, paymentsApi.decideNoShow(each.id, choice, reason.trim()), () => {
       // The question goes before its case, so the keyboard it hands back is the queue's to pass on.
       close();
       onDecided();

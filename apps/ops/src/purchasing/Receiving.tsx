@@ -16,7 +16,7 @@ import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import { BooksBadge } from "../lib/BooksBadge.tsx";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import { lineName } from "./order-words.ts";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
@@ -89,7 +89,7 @@ export function ReceiveButtons({
               title={copy.receive.askClose(copy.number(order.number))}
               yes={copy.receive.close}
               onYes={() =>
-                refusalOf(copy.errors, purchasingApi.closeOrder(order.id), ({ body }) => {
+                whyRefused(copy.errors, purchasingApi.closeOrder(order.id), ({ body }) => {
                   close();
                   onClosed(body, copy.receive.closed);
                 })

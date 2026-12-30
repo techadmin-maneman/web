@@ -17,7 +17,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
-import { refusalOf, useAsk } from "../lib/ask.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
 import { AskWhy } from "../lib/AskWhy.tsx";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { Claim } from "./types.ts";
@@ -71,7 +71,7 @@ function Withdraw({ claim, onDone, held }: Pick<StepProps, "claim" | "onDone"> &
           no={DISMISS.keep}
           tone="danger"
           onYes={(why) =>
-            refusalOf(copy.errors, purchasingApi.withdrawClaim(claim.id, why), (answer) => {
+            whyRefused(copy.errors, purchasingApi.withdrawClaim(claim.id, why), (answer) => {
               onDone(answer, copy.claims.withdrawnSaid);
             })
           }
@@ -128,7 +128,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
           yes={copy.claims.send}
           onYes={() => {
             const sent = { note: said === "" ? null : said, photo_id: photoId };
-            return refusalOf(copy.errors, purchasingApi.sendClaim(claim.id, sent), (answer) => {
+            return whyRefused(copy.errors, purchasingApi.sendClaim(claim.id, sent), (answer) => {
               onDone(answer, copy.claims.sentSaid);
             });
           }}

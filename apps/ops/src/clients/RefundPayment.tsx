@@ -195,7 +195,7 @@ function RefundForm(props: {
         />
       </div>
       <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
-        <Button type="submit" variant="destructive">
+        <Button type="submit" words variant="secondary" tone="danger">
           {question.yes}
         </Button>
       </ActionBar>
