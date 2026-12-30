@@ -161,20 +161,6 @@
     --toggle-radius: initial;
     /* A figure's tile (./StatTile.tsx): the narrowest a tile in a strip goes. */
     --stat-min: calc(var(--sp-8) * 17);
-    /* A visit's edge and fill by its kind, on the dispatch board's day and week (./VisitBlock.tsx): a consultation
-       raised on a line, a service visit set back on the control's line, a replacement shaded on the accent. */
-    --visit-fit-edge: var(--ink-line-strong);
-    --visit-fit-ground: var(--ui-strong);
-    --visit-fit-text: var(--ui-on-strong);
-    --visit-fit-soft: var(--ui-on-strong-soft);
-    --visit-consultation-edge: var(--ui-line);
-    --visit-consultation-ground: var(--ui-raised);
-    --visit-service-edge: var(--ui-line-control);
-    --visit-service-ground: var(--ui-box-off);
-    --visit-replacement-edge: var(--ui-accent);
-    --visit-replacement-ground: var(--ui-shade);
-    /* Over the wash of a state's badge on a kind's fill: a dark theme lays the card's own ground there. */
-    --visit-state-ground: transparent;
     /* What a look sets (./visit-block.module.css), and how far a block's words clear the line at now, in its cell alone. */
     --visit-bar: var(--ui-line);
     --visit-halo: 0;
@@ -229,26 +215,19 @@
     --split-side: auto;
     /* A search box's width (./SearchInput.tsx): its room, unless the app sets its own. */
     --search-width: 100%;
-    /* A side navigation's width, open and folded to its icons, which the app that draws one sets (./SideNav.tsx). */
-    --nav-width: auto;
-    --nav-folded-width: auto;
-    /* A side navigation's colours: the ink, which the console's dark theme takes to the night's. */
-    --nav-ground: var(--ink);
+    /* What a side navigation (./side-nav.module.css) shares with other parts, on its ink: the entry one is on, which a
+       tooltip is drawn as; its mark, its words and its rules, which the console's own head reads; and a count with some
+       overdue, which a tab bar's is too. */
     --nav-current: var(--ink-deep);
-    --nav-text: var(--ink-soft);
     --nav-text-current: var(--white);
-    --nav-label: var(--ink-muted);
-    --nav-rule: var(--ink-rule);
     --nav-mark: var(--gilt);
-    /* The product named beside the mark, and the rule between them; a group's name; a count with some overdue. */
+    --nav-text: var(--ink-soft);
+    --nav-rule: var(--ink-rule);
+    /* The product named beside it, and the rule between them. */
     --nav-product: var(--nav-text);
     --nav-divider: var(--nav-rule);
     --nav-urgent-ground: var(--error-on-ink);
     --nav-urgent-text: var(--ink);
-    /* Folded, that count is a dot straight on the ink: 3:1 on it, and on the current entry (WCAG 1.4.11). */
-    --nav-dot: var(--error-on-ink);
-    --nav-count-ground: var(--nav-ground);
-    --nav-count-text: var(--nav-label);
     /* The bar at a phone's foot (./TabBar.tsx): how tall it is above the home indicator, its hairline within it, which
        what stands clear of it reads; and how wide its tabs may be. */
     --tab-bar-height: calc(var(--sp-40) * 2);
