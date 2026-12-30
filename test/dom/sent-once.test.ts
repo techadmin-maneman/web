@@ -115,7 +115,7 @@ describe("signing off a fit", () => {
         offline: false,
         refresh: () => undefined,
         reread: () => Promise.resolve(true),
-        logOut: () => Promise.resolve(true),
+        logOut: () => undefined,
       },
     },
     createElement(SignOffPanel, { visit, technician: "Imran" }),

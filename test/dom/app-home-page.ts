@@ -3,13 +3,14 @@
 
 // Loaded before any test's clock starts: the first load can outlast a test's limit, and a test cut off runs on under the next.
 import "../../apps/app/src/App.tsx";
-import { act, createElement, useState } from "react";
+import { act, createContext, createElement, useContext } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { useSession } from "../../apps/app/src/session.ts";
 import {
   answerWrite,
   begin,
+  locksOfTheBrowser,
   marksOfThePhone,
   net,
   pass,
@@ -33,10 +34,21 @@ export const seen = {
 export let api: typeof import("../../apps/app/src/api.ts");
 let sessions: typeof import("../../apps/app/src/session.ts");
 let switches: typeof import("../../apps/app/src/profile/UsageLine.tsx");
+/** A window's own code, though another has opened since. */
+interface Code {
+  readonly api: typeof import("../../apps/app/src/api.ts");
+  readonly sessions: typeof import("../../apps/app/src/session.ts");
+  readonly switches: typeof import("../../apps/app/src/profile/UsageLine.tsx");
+}
+const ItsCode = createContext<Code | null>(null);
+function useItsCode(): Code {
+  const own = useContext(ItsCode);
+  if (own === null) throw new Error("in no window");
+  return own;
+}
 vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
   HomeScreen: () => {
-    // Its own window's code, though another window has opened since.
-    const [own] = useState(() => ({ sessions, switches }));
+    const own = useItsCode();
     const session = own.sessions.useSession();
     seen.session = session;
     if (seen.drawn.at(-1) !== session.me.name) seen.drawn.push(session.me.name);
@@ -50,19 +62,25 @@ vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
   },
 }));
 vi.mock("../../apps/app/src/login/Login.tsx", () => ({
-  Login: ({ onSignedIn }: { onSignedIn: () => void }) =>
-    createElement(
-      "button",
-      {
-        id: "sign-in",
-        onClick: () => {
-          net.isIn = true;
-          onSignedIn();
-        },
-      },
-      "Sign in",
-    ),
+  Login: ({ onSignedIn }: { onSignedIn: () => void }) => {
+    const own = useItsCode();
+    const verify = async () => {
+      const answer = await own.api.api.verify(VISIT, "246810");
+      if (answer.ok && answer.body.verified) onSignedIn();
+    };
+    return createElement("button", { id: "sign-in", onClick: () => void verify() }, "Sign in");
+  },
 }));
+/** How many times a window has forgotten the lists its screens kept. */
+export let listsForgotten = 0;
+vi.mock("@maneman/ui/useLoad", async (actual) => {
+  const real = await actual<typeof import("@maneman/ui/useLoad")>();
+  const dataChanged = () => {
+    listsForgotten += 1;
+    real.dataChanged();
+  };
+  return { ...real, dataChanged };
+});
 vi.mock("@maneman/web-kit/usage", async (actual) => {
   const turned = (to: boolean) => () => {
     seen.isMeasured = to;
@@ -74,6 +92,7 @@ vi.mock("@maneman/web-kit/usage", async (actual) => {
   };
 });
 export const VISIT = "11111111-1111-4111-8111-111111111111";
+export let locks: ReturnType<typeof locksOfTheBrowser>;
 let root: Root;
 /** A second window's, open beside the first. */
 let beside: Root | null = null;
@@ -109,6 +128,8 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("localStorage", marksOfThePhone());
   begin();
+  locks = locksOfTheBrowser();
+  Reflect.defineProperty(navigator, "locks", { configurable: true, value: locks });
   Object.assign(seen, { session: null, drawn: [], cutOff: false, isMeasured: false });
   net.worker = await startWorker();
   vi.stubGlobal(
@@ -136,7 +157,7 @@ async function loaded() {
     import("../../apps/app/src/profile/UsageLine.tsx"),
   ]);
   const { App } = await import("../../apps/app/src/App.tsx");
-  return createElement(App, { linked: null as never });
+  return createElement(ItsCode, { value: { api, sessions, switches } }, createElement(App, { linked: null as never }));
 }
 export async function open(within = 500): Promise<void> {
   const app = await loaded();
@@ -157,6 +178,7 @@ export async function openBeside(within = 500): Promise<void> {
 }
 export function close(): void {
   net.page += 1;
+  locks.closed();
   act(() => {
     root.unmount();
     beside?.unmount();

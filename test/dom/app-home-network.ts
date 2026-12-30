@@ -30,6 +30,12 @@ interface Net {
 
   writesOut: number;
 
+  /** Whether the answer to the next person's code reaches them. */
+  code: "right" | "lost";
+
+  /** How many log outs were sent, heard or not. */
+  logOutsSent: number;
+
   /** How many times the API was asked for Home. */
   homesAsked: number;
 
@@ -124,10 +130,21 @@ export function forPage(answer: Response): Response {
 export const refusal = (status: number, code: string) =>
   Response.json({ error: { code, request_id: "r-1" } }, { status });
 
+/** The right code: the next person's session, from half way through, whatever other writes answer. */
+async function answerCode(): Promise<Response> {
+  await after(50);
+  if (net.write !== "unsent") net.isIn = true;
+  await after(50);
+  if (net.code === "lost") throw new TypeError("no network");
+  return Response.json({ verified: true, first_name: "Kabir" });
+}
+
 /** A write is done half way through its time, and answered at its end. */
 export async function answerWrite(url: string, init: RequestInit): Promise<Response> {
   const [now, takes] = [net.write, net.writeTakes];
   const isLogout = url.endsWith("/logout");
+  if (isLogout) net.logOutsSent += 1;
+  if (url.endsWith("/verify")) return answerCode();
   const isUsage = url.endsWith("usage-measurement");
   net.writesOut += 1;
   await after(takes / 2);
@@ -275,13 +292,51 @@ export const randomOf = (seed: number) => () => {
 export function marksOfThePhone() {
   const marks = new Map<string, string>();
   return {
-    get length() {
-      return marks.size;
-    },
-    key: (at: number) => [...marks.keys()][at] ?? null,
     getItem: (key: string) => marks.get(key) ?? null,
     setItem: (key: string, value: string) => marks.set(key, value),
     removeItem: (key: string) => marks.delete(key),
+  };
+}
+
+/** The browser's locks, one at a time over its windows. A closed page lets go of its own; one asleep never does. */
+export function locksOfTheBrowser() {
+  let holder: object | null = null;
+  const waiting: (() => void)[] = [];
+  const letGo = (of: object) => {
+    if (holder !== of) return;
+    holder = null;
+    waiting.shift()?.();
+  };
+  type Work = (lock: object | null) => Promise<unknown>;
+  const request = async (_name: string, asked: { ifAvailable?: boolean; signal?: AbortSignal }, work: Work) => {
+    if (holder !== null && asked.ifAvailable === true) return work(null);
+    if (holder !== null)
+      await new Promise<void>((resolve, reject) => {
+        waiting.push(resolve);
+        asked.signal?.addEventListener("abort", () => {
+          waiting.splice(waiting.indexOf(resolve), 1);
+          reject(new DOMException("too long", "AbortError"));
+        });
+      });
+    const mine = {};
+    holder = mine;
+    try {
+      return await work(mine);
+    } finally {
+      letGo(mine);
+    }
+  };
+  return {
+    request,
+    /** Every page closed: what they held is free. */
+    closed: () => {
+      waiting.length = 0;
+      holder = null;
+    },
+    /** Another window takes it, and falls asleep. */
+    asleep: () => {
+      holder = {};
+    },
   };
 }
 
@@ -302,6 +357,6 @@ export function begin(): void {
   [net.readsTake, net.writeTakes, net.write, net.told] = [[100], 100, "taken", 0];
   [net.says, net.writesOut, net.homesAsked, net.emptying, net.waiting] = [204, 0, 0, 0, 0];
   net.homesKept = new Map();
-  net.isIn = true;
+  [net.isIn, net.code, net.logOutsSent] = [true, "right", 0];
   net.phone = { isFull: false, isShut: false, opens: () => 0, saves: () => 0, empties: () => 0 };
 }

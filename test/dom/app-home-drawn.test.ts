@@ -33,7 +33,7 @@ it.each([
   net.phone.saves = () => saves;
   look();
   await pass(200);
-  void session().logOut();
+  session().logOut();
   await pass(5_000);
   expect(net.homesKept.size).toBe(0);
   await openAgainOffline();
@@ -48,7 +48,7 @@ it.each([
   async ({ isShut }) => {
     await open();
     net.writeTakes = 5_000;
-    void session().logOut();
+    session().logOut();
     await pass(200);
     // A timer's read, before the API has logged them out.
     look();
@@ -70,7 +70,7 @@ describe.each([{ was: "lost" }, { was: "failed" }, { was: "unsent" }] as const)(
     beforeEach(async () => {
       await open();
       [net.write, net.readsTake] = [was, [null]];
-      void session().logOut();
+      session().logOut();
       await pass(500);
     });
 
@@ -111,7 +111,7 @@ it.each([{ then: "taken" }, { then: "unsent" }] as const)(
   async ({ then }) => {
     await open();
     [net.write, net.readsTake] = ["unsent", [null]];
-    void session().logOut();
+    session().logOut();
     await pass(500);
     close();
     [net.readsTake, net.write, net.writeTakes] = [[null, 100], then, 5_000];
@@ -128,73 +128,16 @@ it.each([{ then: "taken" }, { then: "unsent" }] as const)(
 
 it("empties whatever the phone holds as the next person signs in", async () => {
   await open();
-  void session().logOut();
+  session().logOut();
   await pass(500);
   net.homesKept.set("/api/me", Response.json({}));
   signIn();
   expect(net.homesKept.size).toBe(0);
 });
 
-it.each([
-  { signal: "comes back", reads: [5_000, 100], isMarked: false },
-  { signal: "stays weak", reads: [5_000], isMarked: true },
-])(
-  "leaves Log out to be pressed again after its answer was lost, where the signal $signal",
-  async ({ reads, isMarked }) => {
-    await open();
-    [net.write, net.readsTake] = ["unsent", reads];
-    void session().logOut();
-    for (let gone = 0; gone < 30; gone += 1) {
-      await pass(900);
-      expect([shown(), session().offline]).toEqual(["Home", false]);
-    }
-    await openAgainOffline();
-    expect(shown()).toBe(isMarked ? null : "Home");
-  },
-);
-
-it("shows the login once Home says a log out went through whose answer was lost", async () => {
-  await open();
-  net.write = "lost";
-  void session().logOut();
-  await pass(500);
-  expect(shown()).toBeNull();
-});
-
-it("opens on Home for a person whose log out never reached the API, once Home has come since", async () => {
-  await open();
-  [net.write, net.readsTake] = ["unsent", [null]];
-  void session().logOut();
-  await pass(500);
-  net.readsTake = [100];
-  act(() => {
-    window.dispatchEvent(new Event("online"));
-  });
-  await pass(500);
-  await openAgainOffline();
-  expect(shown()).toBe("Home");
-});
-
-it.each([
-  { closed: "after", waits: 1_500 },
-  { closed: "before", waits: 300 },
-])("draws no Home after a second log out, the first’s answer lost, closed $closed its answer", async ({ waits }) => {
-  await open();
-  [net.write, net.readsTake, net.writeTakes] = ["unsent", [600, 100], 100];
-  void session().logOut();
-  await pass(200);
-  [net.write, net.writeTakes] = ["taken", 1_000];
-  void session().logOut();
-  // The Home read for the first comes fresh while the second is out.
-  await pass(waits + 400);
-  await openAgainOffline();
-  expect([seen.drawn, net.homesKept.size]).toEqual([[], 0]);
-  expect(document.querySelector("#sign-in")).not.toBeNull();
-});
-
 it("opens on Home for a person signed in again, the app closed before it was drawn", async () => {
   await open();
-  void session().logOut();
+  session().logOut();
   await pass(500);
   net.readsTake = [1_000];
   signIn();
@@ -230,16 +173,6 @@ it("answers a press at once on a phone slow to empty what it keeps, and keeps th
   expect(shown()).toBe("Home+");
 });
 
-it("keeps Home where the log out was refused", async () => {
-  await open();
-  net.write = "refused";
-  void session().logOut();
-  await pass(500);
-  expect(shown()).toBe("Home");
-  await openAgainOffline();
-  expect(shown()).toBe("Home");
-});
-
 it("keeps no Home of a session ended elsewhere, met while one was on its way", async () => {
   await open();
   net.readsTake = [2_000];
@@ -257,7 +190,7 @@ it("draws nothing the last person’s session asked for in the next one’s", as
   net.readsTake = [8_000, 100];
   look();
   await pass(100);
-  void session().logOut();
+  session().logOut();
   await pass(300);
   expect(shown()).toBeNull();
   net.held.word = "Next";
@@ -458,7 +391,7 @@ it("opens for the next person though a press of the last one’s is answered mea
   void press();
   await pass(100);
   net.writeTakes = 100;
-  void session().logOut();
+  session().logOut();
   await pass(500);
   net.readsTake = [2_800];
   signIn();
@@ -668,7 +601,7 @@ async function live(seed: number): Promise<void> {
       net.readsTake = pick([[null], [2_000], [{ body: 2_000 }]]);
       look();
       net.write = pick(["taken", "taken", "lost", "failed", "unsent"]);
-      void session().logOut();
+      session().logOut();
       // Another read as it is sent, and the app closed before its answer or after it.
       await pass(pick([0, 100]));
       if (net.isIn) look();

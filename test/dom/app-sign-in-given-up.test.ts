@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../../apps/app/src/App.tsx";
 import { login } from "../../apps/app/src/content/login.ts";
-import { rememberSignedOut, signedOutHere } from "../../apps/app/src/lib/signed-out.ts";
+import { rememberOwed, signedOutHere } from "../../apps/app/src/lib/signed-out.ts";
 import { marksOfThePhone } from "./app-home-network.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
@@ -82,7 +82,7 @@ it.each([
   { left: "once the code was sent", isTried: false },
   { left: "after a wrong code", isTried: true },
 ])("still owes the log out where the next sign in is given up $left", async ({ isTried }) => {
-  rememberSignedOut();
+  rememberOwed();
   isHeard = false;
   await open();
   await type("9800000001");

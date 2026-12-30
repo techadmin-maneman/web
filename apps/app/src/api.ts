@@ -11,6 +11,15 @@ import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
 import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { heardFromApi } from "@maneman/web-kit/clock";
+import {
+  isLogOutOwed,
+  phoneEntry,
+  rememberOwed,
+  rememberSignedIn,
+  rememberSignedOut,
+  signedOutHere,
+} from "./lib/signed-out.ts";
+import { pause, TRIES_MS } from "./lib/tries.ts";
 
 type Schemas = components["schemas"];
 export type LoginChallenge = Schemas["LoginChallenge"];
@@ -99,12 +108,15 @@ let oldest = 1;
 let first: Promise<unknown> = Promise.resolve();
 
 /**
- * The session on this page, by number, or null with nobody in. Home is read for somebody in alone, but for the one read
- * that finds out whether they are; and what one session asked for does nothing to the next.
+ * The session on this page, by number, or null with nobody in, and the phone's mark as it stood when they were found in.
+ * Home is read for somebody in alone, but for the one read that finds out whether they are; and what one session asked
+ * for does nothing to the next.
  */
 let session: number | null = null;
 let sessions = 0;
-export const sessionNow = () => session;
+let foundBy: string | null = null;
+/** Null too where another window has signed them out since, or signed somebody else in. */
+export const sessionNow = () => (phoneEntry() === foundBy ? session : null);
 
 function readAfter(work: Promise<unknown>): void {
   first = Promise.all([first, work]).catch(() => undefined);
@@ -123,9 +135,13 @@ export async function forgetHome(): Promise<void> {
   await emptied;
 }
 
-/** Nobody is in: Home is forgotten, and none is read until a read finds that somebody is. */
+/**
+ * Nobody is in: Home is forgotten, with every list the screens kept or still wait for, and none is read until a read
+ * finds that somebody is.
+ */
 export async function leaveHome(): Promise<void> {
   session = null;
+  dataChanged();
   await forgetHome();
 }
 
@@ -142,7 +158,7 @@ const askForHome = () => client.get(HOME_PATH, { headers: { "Cache-Control": "no
 export async function keepHomeAnew(): Promise<void> {
   await forgetHome();
   await first;
-  if (session !== null) void askForHome();
+  if (sessionNow() !== null) void askForHome();
 }
 
 /** A write that changes Home: once the API has taken it, no Home from before it is drawn, and the phone keeps a new one. */
@@ -169,18 +185,37 @@ const NOT_ASKED = { ok: false, status: 0, code: "offline", fields: [], moved: nu
  * Home, and whether the answer is too old to draw: a newer one has come fresh, or Home was forgotten, since it was asked
  * for. With nobody in, nothing is sent.
  */
-async function readHome(finds = false): Promise<HomeRead> {
+async function readHome(): Promise<HomeRead> {
   await first;
-  if (session === null && !finds) return { ...NOT_ASKED, isOld: true };
+  const askedIn = sessionNow();
+  if (askedIn === null) return { ...NOT_ASKED, isOld: true };
+  const answer = await countedHome();
+  return { ...answer, isOld: answer.isOld || sessionNow() !== askedIn };
+}
+
+/** The read that finds out whether somebody is in, as the app opens; null on a phone that is signed out. */
+async function findHome(): Promise<HomeRead | null> {
+  for (;;) {
+    await first;
+    const entry = phoneEntry();
+    if (signedOutHere()) return null;
+    const answer = await countedHome();
+    // Another window signed out, or somebody in, meanwhile: the answer is not theirs who are in now.
+    if (phoneEntry() !== entry) continue;
+    if (answer.ok) {
+      sessions += 1;
+      [session, foundBy] = [sessions, entry];
+    }
+    return answer;
+  }
+}
+
+async function countedHome(): Promise<HomeRead> {
   asked += 1;
   const mine = asked;
   const answer = await askForHome();
   const isOld = mine < oldest;
   if (answer.ok && !answer.cached && !isOld) oldest = mine;
-  if (answer.ok && finds) {
-    sessions += 1;
-    session = sessions;
-  }
   return { ...answer, isOld };
 }
 
@@ -229,17 +264,76 @@ client.onSessionEnded(forgetKept);
  */
 export const onSessionEnded = (listener: () => void) => client.onSessionEnded(listener);
 
+/** How long a sign in waits for a log out on its way: the window that sent it may be asleep, and never let go. */
+const LOCK_PATIENCE_MS = PATIENCE_MS.write;
+
+/**
+ * The log out and the sign in go one at a time, over every window of the app: a log out's answer clears the cookie,
+ * which must not be the next person's by then. Where one is on its way, a log out is left for its next try, and a sign in
+ * waits, though not for ever. A browser that has no locks, or gives none, goes without.
+ */
+async function oneAtATime<T>(work: () => Promise<T>, ifTaken?: T): Promise<T> {
+  const begun: Promise<T>[] = [];
+  const waited = new AbortController();
+  const timer = setTimeout(() => {
+    waited.abort();
+  }, LOCK_PATIENCE_MS);
+  try {
+    await navigator.locks.request(
+      "mm-app-session",
+      ifTaken === undefined ? { signal: waited.signal } : { ifAvailable: true },
+      (lock) => {
+        const mine = lock === null && ifTaken !== undefined ? Promise.resolve(ifTaken) : work();
+        begun.push(mine);
+        return mine;
+      },
+    );
+  } catch {
+    // Not given: it goes without.
+  } finally {
+    clearTimeout(timer);
+  }
+  return begun[0] ?? work();
+}
+
+/**
+ * Proves the code. Owed before it is sent, as its answer may be lost with the session begun; and once it is right,
+ * somebody is in.
+ */
+const signIn = (challengeId: string, code: string) =>
+  oneAtATime(async () => {
+    if (!isLogOutOwed()) rememberOwed();
+    await leaveHome();
+    const answer = await client.post("/api/auth/verify", { body: { challenge_id: challengeId, code } });
+    if (answer.ok && answer.body.verified) rememberSignedIn();
+    return answer;
+  });
+
+/** Sends the log out this phone owes, if any, until the API has heard it or somebody signs in. */
+export async function sendOwedLogOut(): Promise<void> {
+  if (!isLogOutOwed()) return;
+  const owed = phoneEntry();
+  const isDone = async () => {
+    if (phoneEntry() !== owed) return true;
+    const answer = await client.post("/api/auth/logout", { keepalive: true });
+    if (!answer.ok && answer.status !== 401) return false;
+    if (phoneEntry() === owed) rememberSignedOut();
+    return true;
+  };
+  for (const wait of TRIES_MS) {
+    if (wait > 0) await pause(wait);
+    if (await oneAtATime(isDone, false)) return;
+  }
+}
+
 export const api = {
   sendCode: (mobile: string, turnstileToken: string) =>
     client.post("/api/auth/otp", { body: { mobile, turnstile_token: turnstileToken } }),
   resendCode: (challengeId: string) => client.post("/api/auth/otp/resend", { body: { challenge_id: challengeId } }),
   smsCode: (challengeId: string) => client.post("/api/auth/otp/sms", { body: { challenge_id: challengeId } }),
-  verify: (challengeId: string, code: string) =>
-    client.post("/api/auth/verify", { body: { challenge_id: challengeId, code } }),
-  logout: () => client.post("/api/auth/logout"),
+  verify: signIn,
   me: () => readHome(),
-  /** The read that finds out whether somebody is in, as the app opens. */
-  findHome: () => readHome(true),
+  findHome,
   customOrders: () => client.get("/api/me/custom-orders"),
   heldBookings: () => client.get("/api/me/held-bookings"),
   profile: () => client.get("/api/profile"),
