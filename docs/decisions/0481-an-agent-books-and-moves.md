@@ -3,8 +3,8 @@
 - Status: accepted
 - Date: 2026-12-30
 - Topic: Messages and the CRM
-- Amends [0473](0473-free-times-on-a-call.md): point 4, as these answers have longer than two seconds; and
-  [0480](0480-every-call-as-the-owners-agent.md): point 7, which is now of a kind that may book nothing.
+- Amends [0473](0473-free-times-on-a-call.md): point 4, as these answers have longer than two seconds.
+- Amends [0480](0480-every-call-as-the-owners-agent.md): point 7, which is now of a kind that may book nothing.
 
 ## Context
 

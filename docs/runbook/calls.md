@@ -13,12 +13,12 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
 3. **Its webhook.** None is set. Bolna's API has no documented way to give the header our webhook asks for, so each call is read on a timer, minutes after it ends. One set by hand in its dashboard is taken away by the daily check.
 4. **The secrets**, as [provisioning.md](../provisioning.md) sets any other:
 
-   | Name                    | What it is                                                                                       |
-   | ----------------------- | ------------------------------------------------------------------------------------------------ |
-   | `CALLING_API_KEY`       | Bolna's API key                                                                                  |
-   | `CALLING_WEBHOOK_TOKEN` | Ours, 32 characters or more. Without it the webhook answers 404 and each call is read on a timer |
-   | `CALLING_FROM_NUMBER`   | The number calls come from. Optional: without it Bolna's own is used                             |
-   | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it                           |
+   | Name                    | What it is                                                                          |
+   | ----------------------- | ----------------------------------------------------------------------------------- |
+   | `CALLING_API_KEY`       | Bolna's API key                                                                     |
+   | `CALLING_WEBHOOK_TOKEN` | Ours, 32 characters or more: Bolna proves itself with it. Nothing starts without it |
+   | `CALLING_FROM_NUMBER`   | The number calls come from. Optional: without it Bolna's own is used                |
+   | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it              |
 
 5. **The switch.** First give a stop to whoever asked us to stop while a release from before `call_stops` ran, in a deploy or a rollback. It can be run again at any time:
 
@@ -61,7 +61,7 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    - **"rescheduled":** whether Bolna rings again by itself. If it does, turn its retries off: how often we call is the step's own.
    - **The shared number:** that it refuses to call a number not verified in the dashboard, and with which status.
 
-7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the first name where the script says it, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)).
+7. **Before production, agree with Bolna how long it keeps a call.** It holds the number, the first name where the script says it, the transcript and its summary. Its documentation gives no period and no way to delete one call, and says to ask support@bolna.ai. Agree there too that it deletes the calls an erasure names ([erasure.md](erasure.md)). Every company that hears or reads a call is in that agreement, and in the privacy policy: Bolna, ElevenLabs and Sarvam for the voices, Sarvam as what listens, OpenAI for the model, and Plivo for the line.
 
 Bolna's shared number may call only numbers verified by a code in its dashboard. A number of our own lifts that.
 
@@ -72,6 +72,8 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 1. In Settings, Calls, Library, add how we speak, with the role **Brand tone**. Every kind of call has it from then on. Retired, it leaves every agent at its next run, until it is brought back.
 2. Add the lines for booking a demo, with the role **Script suggestions**, and tick them on **Demo booking**. Both texts are private, and never in this repository: the owner has them.
 3. Read each kind's opening lines again: one written for another voice may still say that voice's name.
+4. Choose what each kind **may book**, in its Set up ([ADR 0481](../decisions/0481-an-agent-books-and-moves.md)). "Calls to us" came as **Moves a visit**; with **Books and moves** it books a demo too. Only a kind that may book has the tools for it.
+5. Read each kind's scorecard against that. Demo booking's asks whether a day and a time were offered, which one that may book nothing never does.
 
 **From the first agent made**, by `GET https://api.bolna.ai/v2/agent/<id>`:
 
@@ -79,7 +81,17 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 - What these are, which its API does not document and we do not send: `optimize_latency` should be on; `use_fillers`, `hinglish_mode`, `expressive_tags`, `user_online_message_in_llm_history` and `discard_pre_welcome_utterance` off; `interruption_backoff_period` 0. Where one is not, tell whoever keeps the code: set in the dashboard, it would be gone with the next version we save.
 - The voice's `temperature` comes back as 0.3. If it comes back as another number the daily check takes it for somebody's change each morning.
 
-**On the first test call**, say yes to a call back and add "tomorrow at 5": its `result` is `asked_for_person`, and never `call_later`.
+**On the first test calls:**
+
+- Say yes to a call back and add "tomorrow at 5": its `result` is `asked_for_person`, and never `call_later`. Do the same on a call to our own line.
+- On a kind that may book, ask for a time. A test call is no client's, so each tool answers `call_care`: it books nothing and offers no day or time, and a line of its scorecard that wants one is No.
+- See what the documents do not say of a tool: that its sentence is said in the language of the call, and in Workers Logs that no `call_times_unreadable` or `call_booking_unreadable` comes of a pincode or a name left out.
+- By `GET https://api.bolna.ai/v2/agent/<id>`, `api_tools` has each tool. The next morning's check finds none of them changed.
+
+**On the first calls to our own line,** with a number of the team's that is a client on record:
+
+- Book a demo, move it, and hang up while another is being booked. Each is on Dispatch once, with its WhatsApp, and the last may be a task of Care's too.
+- Have a call passed to Care, and talk past five minutes: an agent ends its own calls at five, and nothing says whether a call passed on ends too.
 
 Each approved kind of call has one agent, named `maneman/<environment>/<kind>` ([ADR 0457](../decisions/0457-an-agent-for-each-kind-of-call.md)). Any other agent on the account is left alone. A job brings one a run in step with its kind and the library, every five minutes, and a daily one, before six in the morning, looks for what was changed there. How each stands:
 
@@ -243,11 +255,11 @@ ORDER BY settled_at;
 - **Bolna allows one number an agent, and refuses the second:** a change of the number links the new one before the old one is let go. Then have the forward ended, empty the number, wait for the next look, set the new one, and have the main line forwarded to it.
 - **`call_from_our_number`:** a call showed a number of ours. Have the phone company look at how the main line is forwarded. It opens again with the next such call, so close it once the forward is right.
 - **Who a caller is passed to** is Care's number, in **Settings, Calls, Call rules**. A change of it, or of what is said while Care are away, is with the agent in five minutes or so, and nobody is passed on until it is.
-- **`call_lookup_address`:** Bolna asks us about each call as it comes in, at `/api/hooks/calls/caller`, and during it for free times and a demo. Somebody asked with our token from an address that is not one of `ITS_ADDRESSES` (`src/providers/calling/bolna-heard.ts`). The address is in Workers Logs, `asked_from` of `callers_hook_other_address`. Hold it against [the ones Bolna lists](https://www.bolna.ai/docs/tool-calling/custom-function-calls.md). Where Bolna has new ones, add them, by a release. Where it has not, somebody else has the token: make a new one.
-- **A new `CALLING_WEBHOOK_TOKEN`** is with the agent by itself, in half an hour at most. Until then each question is refused, callers are answered all the same, nobody is passed to Care, and the alert for refused webhooks may open.
+- **`call_lookup_address`:** Bolna asks us about each call as it comes in, at `/api/hooks/calls/caller`, and during it by the agents' tools. Somebody asked with our token from an address that is not one of `ITS_ADDRESSES` (`src/providers/calling/bolna-heard.ts`). The address is in Workers Logs, `asked_from` of `callers_hook_other_address`. Hold it against [the ones Bolna lists](https://www.bolna.ai/docs/tool-calling/custom-function-calls.md). Where Bolna has new ones, add them, by a release. Where it has not, somebody else has the token: make a new one.
+- **A new `CALLING_WEBHOOK_TOKEN`** is with each agent by itself, in half an hour at most. Until then each question is refused, callers are answered all the same, nobody is passed to Care, nothing is booked or moved on a call, and the alert for refused webhooks may open.
 - **In Workers Logs:** `callers_hook_unauthorized`, `callers_hook_other_address`, `callers_hook_unreadable` and `callers_hook_too_often` are questions that were told nothing, and `caller_not_looked_up` is a read of ours that failed.
-- **Free times asked for during a call** (`POST /api/hooks/calls/times`, [0473](../decisions/0473-free-times-on-a-call.md)) are proved the same way, and open the same alerts. In Workers Logs, `call_times_late` is an answer that took over 1.8 seconds, so the assistant was told "not yet"; `call_times_failed` is a read of ours that failed, `call_times_unreadable` a question with no reference, and `call_times_of_no_call` one whose reference is of no call going on: each was told to pass the person to Care. No agent has the tool to ask with yet, so any of them now is somebody with our token. `callers_hook_too_often` says which `limit` was passed: past `call_booking` the person is passed to Care. If the questions are not Bolna's, make a new token.
-- **A demo booked during a call** (`POST /api/hooks/calls/demo`, [0475](../decisions/0475-a-demo-booked-on-a-call.md)) is proved the same way, and counts to the same limit. In Workers Logs, `call_booking_late` is one answered "not yet", with what it came to in `came_to`: anything but `booked` and `has_visit` is somebody who said yes to a time and has no visit. `call_booking_failed` is a failure of ours, `call_booking_of_no_call` a call that is over or not ours, and `call_booking_unreadable` a request we could not read.
+- **Free times asked for during a call** (`POST /api/hooks/calls/times`, [0473](../decisions/0473-free-times-on-a-call.md)) are proved the same way, and open the same alerts. In Workers Logs, `call_times_late` is an answer that took over six seconds, so the assistant was told "not yet"; `call_times_failed` is a read of ours that failed, `call_times_unreadable` a question with no reference, and `call_times_of_no_call` one whose reference is of no call going on: each was told to pass the person to Care. `callers_hook_too_often` says which `limit` was passed: `call_booking:call` is 20 on one call in an hour, and `call_booking` 300 on all. Past either the person is passed to Care. If the questions are not Bolna's, make a new token.
+- **A demo booked during a call** (`POST /api/hooks/calls/demo`, [0475](../decisions/0475-a-demo-booked-on-a-call.md)) is proved the same way, and counts to the same limits. In Workers Logs, `call_booking_late` is one answered "not yet", with what it came to in `came_to`: anything but `booked` and `has_visit` is somebody who said yes to a time and has no visit. `call_booking_failed` is a failure of ours, `call_booking_of_no_call` a call that is over or not ours, and `call_booking_unreadable` a request we could not read.
 - **A visit moved during a call** (`POST /api/hooks/calls/move`, [0476](../decisions/0476-a-visit-moved-on-a-call.md)) is proved and counted the same way. `late` is one with a charge and `no_visit` somebody with none to come, both left to Care. In Workers Logs, `call_move_late` is one answered "not yet", with what it came to in `came_to`, and `call_move_failed` a failure of ours.
 - **What somebody was told late** is a row of `late_yeses`: the time they said yes to on a call, where our answer was "not yet". One with nothing booked or moved is a task of Care's five minutes on, or an hour on where the call is not settled. One that cannot be kept, or whose call is on nobody's record, raises `call_yes_not_kept`.
 
