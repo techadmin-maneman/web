@@ -10663,6 +10663,48 @@
    "added": "2026-12-30",
    "ref": "e2e/app/home-kept.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M878",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a screen that says signed out while the API may still hold the session: the log out is finished at the next opening, nothing of theirs is read from there, and the next person's sign in empties the phone; tried unsent, lost and answered 5xx, each closed, opened with no signal, then with one",
+   "source": "#1250-R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M879",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a 5xx to a write is no refusal: it may have been done, so nothing is undone on its word; and a read sent to find out says nothing on screen unless it knows, or it greys the button the person was told to press again",
+   "source": "#1250-R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M880",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write that lets go of what is kept: every caller is listed, those inside a sheet still open or closed with nothing done included, and each reads it again",
+   "source": "#1250-R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-sheet-saves.test.ts",
+   "automate": "test"
   }
  ]
 }
