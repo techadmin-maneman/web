@@ -18,6 +18,7 @@ import {
   TASKS_READ_ON,
   type OpsReply,
 } from "./fixtures.ts";
+import { yesTo } from "./question.ts";
 import { PLAIN } from "./tasks-fixtures.ts";
 
 const strip = (page: Page, title: string) => page.getByRole("region", { name: title });
@@ -30,12 +31,13 @@ test("shows the free visits as next read, after credits were put right here", as
     [READ_RECORD]: record.read,
     [`POST ${RECORD_PATH}/credits`]: record.write,
   });
-  const { title, adjust, change, save } = clients.credits;
+  const { title, adjust, adjusts, change, save } = clients.credits;
   await strip(page, title).getByRole("button", { name: adjust }).click();
   const form = page.getByRole("dialog", { name: title });
   await form.getByLabel(change).fill("-1");
   await form.getByRole("radio", { name: "Correction" }).check();
   await form.getByRole("button", { name: save }).click();
+  await yesTo(page, { title: `${adjusts(-1)}?`, yes: adjusts(-1) }).click();
   await expect(glanceFigure(page, clients.glance.freeVisits)).toHaveText("4");
 });
 

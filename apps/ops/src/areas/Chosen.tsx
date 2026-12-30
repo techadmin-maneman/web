@@ -208,9 +208,14 @@ export function AskingCheck({ saves }: { readonly saves: AreaSaves }) {
       />
     );
   }
+  const question = asking.question === null ? {} : { question: asking.question };
+  if (asking.changes.every((each) => !each.served)) {
+    return <CheckPanel act="area.stop" {...question} onBack={saves.cancel} {...sent} />;
+  }
   return (
     <CheckPanel
-      {...(asking.question === null ? {} : { question: asking.question })}
+      act="area.serve"
+      {...question}
       warnings={asking.switching.map(areas.launch.switchesOn)}
       onBack={saves.cancel}
       {...sent}

@@ -234,6 +234,55 @@ describe("a keyed write", () => {
     expect(keyOf(sent[2])).not.toBe(keyOf(sent[0]));
   });
 
+  const page = (status: number) =>
+    new Response("<p>Sign in</p>", { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  const none = (): Response | null => null;
+  const cutOff = () => new Response('{"challenge', { status: 202, headers: { "Content-Type": "application/json" } });
+  /** Each answer: what a write says for it, pressed first and after one that was lost, and whether its key is kept. */
+  const ANSWERS: readonly (readonly [string, () => Response | null, [string, boolean], [string, boolean]])[] = [
+    ["none at all", none, ["unconfirmed", true], ["unconfirmed", true]],
+    ["one of the API's cut off", cutOff, ["unconfirmed", true], ["unconfirmed", true]],
+    ["a Wi-Fi's own page", () => page(200), ["offline", true], ["unconfirmed", true]],
+    ["Access's sign-in", accessRedirect, ["offline", true], ["unconfirmed", true]],
+    ["an edge's failure", () => page(502), ["unconfirmed", true], ["unconfirmed", true]],
+    ["an edge's refusal", () => page(403), ["unknown", false], ["unconfirmed", true]],
+    [
+      "the first still running",
+      () => refusal(409, "idempotency_in_progress"),
+      ["unconfirmed", true],
+      ["unconfirmed", true],
+    ],
+    ["not allowed", () => refusal(403, "not_permitted"), ["not_permitted", false], ["unconfirmed", true]],
+    ["the API's failure", () => refusal(500, "internal_error"), ["internal_error", false], ["unconfirmed", true]],
+    ["a refusal", () => refusal(400, "invalid_request"), ["invalid_request", false], ["invalid_request", false]],
+    ["done", () => json(202, { challenge_id: "c" }), ["done", false], ["done", false]],
+  ];
+
+  it.each(
+    ANSWERS.flatMap(([what, answer, first, afterLost]) => [
+      { what, answer, when: "pressed first", before: [], says: first[0], isKept: first[1] },
+      { what, answer, when: "after a lost one", before: [none], says: afterLost[0], isKept: afterLost[1] },
+      { what, answer, when: "after a Wi-Fi's page", before: [() => page(200)], says: first[0], isKept: first[1] },
+    ]),
+  )("answered with $what, $when, says $says", async ({ answer, before, says, isKept }) => {
+    const answers: (() => Response | null)[] = [...before, answer];
+    const keys: (string | null)[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      keys.push(keyOf({ url, init }));
+      const reply = (answers.shift() ?? (() => json(202, { challenge_id: "c" })))();
+      return reply === null ? Promise.reject(new TypeError("lost")) : Promise.resolve(reply);
+    });
+    const api = createClient<Paths, Code>({ keyWrites: true, onAccessLapsed: () => undefined });
+    const press = () => api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
+    while (answers.length > 1) await press();
+    const answered = await press();
+    expect(answered.ok ? "done" : answered.code).toBe(says);
+    await press();
+    const [last, next] = keys.slice(-2);
+    expect(last).toBe(keys[0]);
+    expect(next === last).toBe(isKept);
+  });
+
   it("whose answer never came goes as a new one once let go, by its own address or one it is under, and no other", async () => {
     const sent: Sent[] = [];
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {

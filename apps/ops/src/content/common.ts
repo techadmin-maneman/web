@@ -57,6 +57,32 @@ export const WAITING_FOR = {
   days: "Choose the days",
 } as const;
 
+/** The question of money given back, and to whom; no name where the client has been erased, or was kept with none. */
+export const askRefund = (sum: string, name: string | null) => ({
+  title: keptWhole((name ?? "").trim() === "" ? `Refund ${sum}?` : `Refund ${sum} to ${name}?`),
+  yes: keptWhole(`Refund ${sum}`),
+});
+
+/** The question of a payment link sent to a client; no sum where the page does not hold it. */
+export const askLink = (sum: string | null) => ({
+  title: keptWhole(sum === null ? "Send the link?" : `Send a ${sum} link?`),
+  yes: "Send the link",
+});
+
+/** "1 free visit", "3 free visits". */
+export const freeVisits = (count: number): string =>
+  keptWhole(`${String(count)} free ${count === 1 ? "visit" : "visits"}`);
+
+/** Free visits past Care's limit, on the question's own button. */
+export const decidesVisits = (approve: boolean, visits: number): string =>
+  keptWhole(`${approve ? "Approve" : "Decline"} ${freeVisits(visits)}`);
+
+/** The question of money written down as paid: in from a client, or out to a partner. */
+export const askRecorded = (sum: string, way: "from" | "to", name: string) => ({
+  title: keptWhole(`Record ${sum} ${way} ${name}?`),
+  yes: keptWhole(`Record ${sum}`),
+});
+
 /** Razorpay not answering, wherever a payment, refund or link waits on it. */
 export const RAZORPAY_DOWN = "Razorpay isn’t responding. Try again in a minute.";
 

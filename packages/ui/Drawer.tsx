@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { Dialog } from "./Dialog.tsx";
 import { classes } from "./classes.ts";
 import { Body, Cross, StepPlace, useKeptScroll } from "./drawer-inside.tsx";
-import { CloseDrawer, DrawerChanged, Held, HoldOpen, useHolds } from "./hold-open.ts";
+import { CHANGED, CloseDrawer, DrawerChanged, Held, HoldOpen, useHolds } from "./hold-open.ts";
 import { useIsPhone } from "./media.ts";
 import { LeaveFirst, touches, useLeaveFirst, type Ways } from "./leave-first.tsx";
 import { PANEL, PanelHead, useStep } from "./PanelHead.tsx";
@@ -131,6 +131,10 @@ function Panel(props: DrawerProps) {
   const [holds, hold] = useHolds();
   const held = holds || props.busy === true;
   const { touch, untouched, listens } = useTouched();
+  const changed = useCallback(() => {
+    touch();
+    dialog.current?.dispatchEvent(new Event(CHANGED));
+  }, [touch]);
   const first = useLeaveFirst({ onBack: onBack ?? onClose, dismiss: onClose });
   const dragged = () => {
     if (untouched()) onClose();
@@ -178,7 +182,7 @@ function Panel(props: DrawerProps) {
             <Held value={held}>
               <CloseDrawer value={first.dismiss}>
                 <LeaveFirst value={first.place}>
-                  <DrawerChanged value={touch}>
+                  <DrawerChanged value={changed}>
                     <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
                       {props.children}
                     </Body>

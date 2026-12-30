@@ -303,6 +303,9 @@ test("keeps a long name clear of the search on a phone, its words whole wherever
 const FITS = [
   { name: "Venkatanarasimha Raghunathan Iyer", width: 375 },
   { name: "Raghunandan Venkataraghavan", width: 360 },
+  { name: "RAGHUNANDAN RAO", width: 375 },
+  { name: "RAGHUNANDAN VENKATESH", width: 360 },
+  { name: "MILLICENT FITZWILLIAM", width: 360 },
 ];
 
 for (const { name, width } of FITS)

@@ -116,6 +116,7 @@ export function PincodeDrawer({
       {pincode.deletable && !pincode.served && mayDelete && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="area.delete"
             name={id}
             send={() => areasApi.deletePincode(id)}
             refusal={(code) => errorText(copy.deleteErrors, { code })}

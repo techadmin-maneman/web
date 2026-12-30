@@ -139,6 +139,7 @@ export function HandRefundForm(props: {
       />
       <Refused errors={copy.errors} failed={failure?.code === "reference_used" ? null : failure} boxes={REFUND_BOXES} />
       <ReviewOrSend
+        act="custom-order.record-refund"
         step={step}
         press={missing.press}
         check={{ lines }}

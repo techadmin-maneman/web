@@ -4,7 +4,9 @@
 import { expect, test } from "../support.ts";
 import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { yesTo } from "./question.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { decidesVisits } from "../../apps/ops/src/content/common.ts";
 
 const copy = care.remedy;
 
@@ -68,7 +70,7 @@ test("names one who has given no name by their number, and finds it however it i
   await expect(rows.getByRole("button", { name: copy.approveLabel("+91 98100 07723") })).toBeVisible();
 });
 
-test("brings why one could not be approved into view, whole, from far down the list", async ({ page }) => {
+test("says why one could not be approved in its question, asked from far down the list", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const many = Array.from({ length: 20 }, (_, at) => ({
     ...WAITING,
@@ -83,5 +85,7 @@ test("brings why one could not be approved into view, whole, from far down the l
     .getByRole("button", { name: copy.approveLabel(WAITING.person.name) })
     .last()
     .click();
+  const yes = decidesVisits(true, WAITING.visits);
+  await yesTo(page, { title: `${yes}?`, yes }).click();
   await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
 });

@@ -25,7 +25,7 @@ import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
-import { BOOK, newOrder, open, ORDER, posted, sends } from "./purchasing-fixtures.ts";
+import { BOOK, closeShort, newOrder, open, ORDER, posted, sends } from "./purchasing-fixtures.ts";
 
 const LETTERHEAD = {
   legal_name: "Mane Man Private Limited",
@@ -168,9 +168,9 @@ test("opens an order its link names past the list's end, and closes it short", a
   const panel = page.getByRole("region", { name: "PO-0003 · Kesh Supplies" });
   await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
   const close = panel.getByRole("button", { name: copy.receive.close });
-  await close.click();
-  await expect(page.getByText(`PO-0003: ${copy.errors.not_permitted}`)).toBeVisible();
-  await close.click();
+  const yes = await closeShort(page, close);
+  await expect(page.getByRole("dialog").getByText(copy.errors.not_permitted)).toBeVisible();
+  await yes.click();
   await expect(page.getByText(copy.receive.closed, { exact: true })).toBeVisible();
   await expect(panel).toContainText(copy.states.closed);
   await expect(close).toHaveCount(0);

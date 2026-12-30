@@ -13,7 +13,9 @@
 //   - a refusal carries the API's code and the fields it refused, and, on a
 //     technician's write for a job given to another technician, whom and when;
 //   - a call that never reached the API, gave up waiting, or was answered by
-//     something that is not the API (a Wi-Fi sign-in page) is "offline";
+//     something that is not the API (a Wi-Fi sign-in page) is "offline"; a
+//     keyed write (`keyWrites`) that may have been done all the same, as its
+//     answer never came or was cut off, is "unconfirmed" and keeps its key;
 //   - a session that has ended is heard in one place, `onSessionEnded`,
 //     whichever call met it.
 //
@@ -22,7 +24,7 @@
 
 import { pageBuild } from "./build.ts";
 import { begin } from "./mid-act.ts";
-import type { Turns } from "./putting-back.ts";
+import type { Keys, Turns } from "./putting-back.ts";
 
 export type Method = "get" | "post" | "put" | "patch" | "delete";
 
@@ -191,7 +193,7 @@ const REQUEST_ID = "X-Request-Id";
 
 const OFFLINE = { ok: false, status: 0, code: "offline", fields: [], moved: null, requestId: null } as const;
 
-/** A keyed write whose answer never came: it may have been done, and sending it again is answered, not done twice. */
+/** A keyed write with no answer that says what became of it: it may have been done, and sent again is not done twice. */
 const UNCONFIRMED = { ok: false, status: 0, code: "unconfirmed", fields: [], moved: null, requestId: null } as const;
 
 /** How long a call waits: a read's patience, or a write's. */
@@ -211,21 +213,46 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
 /** The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one. */
-function keyFor(unanswered: Map<string, string>, sent: string | null, headers: Record<string, string>): string | null {
+function keyFor(unanswered: Keys, sent: string | null, headers: Record<string, string>): string | null {
   if (sent === null) return null;
-  const key = headers["Idempotency-Key"] ?? unanswered.get(sent) ?? crypto.randomUUID();
+  const key = headers["Idempotency-Key"] ?? unanswered.get(sent)?.key ?? crypto.randomUUID();
   headers["Idempotency-Key"] = key;
   return key;
 }
 
-/** A keyed write kept while its answer never came, and let go once one does. */
-function heardOf(unanswered: Map<string, string>, write: { sent: string; key: string; answered: boolean }): void {
-  if (write.answered) unanswered.delete(write.sent);
-  else unanswered.set(write.sent, write.key);
+/** Answers given before a write's key is read (src/app.ts), and those with no code of the API's: a page not its own. */
+const BEFORE_ITS_KEY = new Set<string>(["access_required", "not_permitted", "offline", "signed_out", "unknown"]);
+
+/**
+ * Whether an answer leaves it unknown what became of a keyed write: none, one cut off, the first still running, or an
+ * edge's own failure. After an answer that was lost, so does each that stopped this press before its key was read.
+ */
+function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
+  if (answer.ok) return false;
+  const { status, code } = answer;
+  if (answer === UNCONFIRMED || code === "idempotency_in_progress") return true;
+  if (status >= 500 && code === "unknown") return true;
+  return wasLost && (status >= 500 || status === 401 || BEFORE_ITS_KEY.has(code));
+}
+
+/**
+ * Keeps a write's key until an answer of the API's says what became of it: the same one sent again is then never done
+ * twice. A call that is not keyed has no such doubt: with no answer it is offline.
+ */
+function hearing(keys: Keys, sent: string | null, key: string | null) {
+  const wasLost = sent !== null && keys.get(sent)?.isLost === true;
+  return <A extends Answer<unknown>>(answer: A): A | typeof OFFLINE | typeof UNCONFIRMED => {
+    const given: Answer<unknown> = answer;
+    if (sent === null || key === null) return given === UNCONFIRMED ? OFFLINE : answer;
+    const isLost = saysNothing(given, wasLost);
+    if (isLost || given === OFFLINE) keys.set(sent, { key, isLost });
+    else keys.delete(sent);
+    return isLost ? UNCONFIRMED : answer;
+  };
 }
 
 /** Lets go the keys kept of writes to a URL and to those under it. */
-function letGoOf(unanswered: Map<string, string>, url: string): void {
+function letGoOf(unanswered: Keys, url: string): void {
   for (const sent of unanswered.keys()) {
     const at = sent.split(" ")[1] ?? "";
     if (at === url || at.startsWith(`${url}/`)) unanswered.delete(sent);
@@ -290,6 +317,10 @@ async function bodyOf(response: Response): Promise<unknown> {
     return undefined;
   }
 }
+
+/** Whether a success that could not be read is the API's, cut off, by its type: a Wi-Fi's page is not JSON. */
+const isOurs = (response: Response, { file }: Asking): boolean =>
+  file === true || response.headers.get("Content-Type")?.includes("json") === true;
 
 interface Refusal {
   readonly code?: string;
@@ -463,7 +494,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
   const missingCode = options.missingCode ?? (() => "unknown");
   const patience = options.patience ?? DEFAULT_PATIENCE;
   /** Each keyed write sent and never answered, by what it sent, with the key it went with. */
-  const unanswered = new Map<string, string>();
+  const unanswered: Keys = new Map();
   const ended = listeners<string>();
 
   function answered(response: Response): void {
@@ -480,7 +511,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       const body = init.file === true ? await response.blob().catch(() => undefined) : await bodyOf(response);
       if (body === undefined) {
         unreached(init);
-        return OFFLINE;
+        return isOurs(response, init) ? UNCONFIRMED : OFFLINE;
       }
       answered(response);
       return {
@@ -504,7 +535,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
     const keys = options.turns?.keysFor(unanswered, sent) ?? unanswered;
-    const key = keyFor(keys, sent, headers);
+    const heard = hearing(keys, sent, keyFor(keys, sent, headers));
     const reached = await reach(
       url,
       {
@@ -515,18 +546,17 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       },
       init.patience ?? patienceFor(patience, method),
     );
-    if (sent !== null && key !== null) heardOf(keys, { sent, key, answered: reached !== null });
     if (reached === null) {
       unreached(init);
-      return sent === null ? OFFLINE : UNCONFIRMED;
+      return heard(UNCONFIRMED);
     }
     if (reached.response.type === "opaqueredirect" && options.onAccessLapsed !== undefined) {
       reached.finished();
       options.onAccessLapsed();
       unreached(init);
-      return OFFLINE;
+      return heard(OFFLINE);
     }
-    return read<T>(reached.response, init).finally(reached.finished);
+    return heard(await read<T>(reached.response, init).finally(reached.finished));
   }
 
   const request = sharedCalls(send, options);

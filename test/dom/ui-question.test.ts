@@ -2,7 +2,17 @@
 // goes once and is waited for, a refusal keeps it open, and in the console it stands in the drawer already open, its two
 // answers in the foot's place.
 
-import { act, createElement, Fragment, lazy, Suspense, useState, type ReactNode, type SyntheticEvent } from "react";
+import {
+  act,
+  createElement,
+  Fragment,
+  lazy,
+  Suspense,
+  useContext,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
@@ -10,11 +20,11 @@ import { ConfirmSheet, type QuestionProps } from "../../packages/ui/ConfirmSheet
 import { QuestionPlace, type PlacedQuestion } from "../../packages/ui/question-place.ts";
 import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
+import { DrawerChanged } from "../../packages/ui/hold-open.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
-import { afterSheets } from "../../packages/ui/sheetHistory.ts";
 import { MEDIA } from "@maneman/brand/breakpoints";
 import { askedIn, CLOSE, deleting, DISMISS } from "../../packages/ui/words.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
 
@@ -54,15 +64,6 @@ const escape = () => {
 const frame = () =>
   act(async () => {
     await new Promise((done) => requestAnimationFrame(done));
-  });
-
-/** Once the entry of a question or drawer that has gone is out of the history. */
-const historySettled = () =>
-  act(async () => {
-    await Promise.resolve();
-    await new Promise<void>((done) => {
-      afterSheets(done);
-    });
   });
 
 /** What a write answers, when the test says so. */
@@ -246,7 +247,15 @@ describe("a question in a sheet", () => {
 });
 
 /** A drawer of the console with an act that asks. */
-function Record({ onYes, children }: { readonly onYes?: () => Promise<string | null>; readonly children?: ReactNode }) {
+function Record({
+  onYes,
+  asks,
+  children,
+}: {
+  readonly onYes?: () => Promise<string | null>;
+  readonly asks?: Partial<QuestionProps>;
+  readonly children?: ReactNode;
+}) {
   const [asking, setAsking] = useState(false);
   return createElement(
     Drawer,
@@ -281,6 +290,7 @@ function Record({ onYes, children }: { readonly onYes?: () => Promise<string | n
           setAsking(false);
         },
         ...(onYes === undefined ? {} : { onYes }),
+        ...asks,
       }),
   );
 }
@@ -433,6 +443,70 @@ describe("a question in the console", () => {
     expect(said).toEqual(["no", "row"]);
     expect(asked()).toBeNull();
     expect(button("Save")).toBeDefined();
+  });
+
+  describe("over a form", () => {
+    /** A box, and a day picked, which tells the drawer alone. */
+    function Boxes({ named }: { readonly named: string }) {
+      const changed = useContext(DrawerChanged);
+      return createElement(
+        Fragment,
+        null,
+        createElement("input", { "aria-label": `${named} box` }),
+        createElement("button", { type: "button", onClick: changed }, `${named} day`),
+      );
+    }
+    const box = (named: string) => document.querySelector<HTMLInputElement>(`[aria-label="${named} box"]`);
+    const tell = (named: string, type: string) => {
+      act(() => {
+        box(named)?.dispatchEvent(new Event(type, { bubbles: true }));
+      });
+    };
+    const over = (props: Partial<QuestionProps> = {}) => {
+      const asks = { children: createElement(Boxes, { named: "Asked" }), typed: "Rohan", ...props };
+      draw(inConsole(createElement(Record, { asks }, createElement(Boxes, { named: "Behind" }))));
+      press("Ask");
+    };
+
+    it("is No once a box behind it is typed in, or a day behind it picked", () => {
+      over();
+      tell("Behind", "input");
+      expect(said).toEqual(["no"]);
+      expect(asked()).toBeNull();
+      press("Ask");
+      press("Behind day");
+      expect(said).toEqual(["no", "no"]);
+      expect(asked()).toBeNull();
+    });
+
+    it("stands for what is filled in the question itself, and for a box only left", () => {
+      over();
+      tell("Asked", "input");
+      press("Asked day");
+      act(() => {
+        asked()
+          ?.querySelector("input:not([aria-label])")
+          ?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      tell("Behind", "change");
+      expect(said).toEqual([]);
+      expect(asked()).not.toBeNull();
+    });
+
+    it("stands while its act is on its way, what was filled in it and behind it out of reach until it is answered", async () => {
+      const answer = answered<string | null>();
+      over({ typed: undefined, onYes: () => answer.promise });
+      const out = () => ["Asked", "Behind"].filter((named) => (box(named)?.closest("[inert]") ?? null) !== null);
+      expect(out()).toEqual([]);
+      press(YES);
+      expect(out()).toEqual(["Asked", "Behind"]);
+      tell("Behind", "input");
+      press("Behind day");
+      expect(said).toEqual([]);
+      await answer.give(REFUSED);
+      expect(out()).toEqual([]);
+      expect(asked()?.textContent).toContain(REFUSED);
+    });
   });
 
   it("holds the drawer while its act is on its way", async () => {

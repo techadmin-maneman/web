@@ -3,19 +3,22 @@
 
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { Held } from "@maneman/ui/hold-open";
 import { Refusal } from "@maneman/ui/Refusal";
+import { DISMISS } from "@maneman/ui/words";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useContext, useState, type RefObject } from "react";
+import { useContext, useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
+import { whyRefused, useAsk } from "../lib/ask.ts";
+import { AskWhy } from "../lib/AskWhy.tsx";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { Claim } from "./types.ts";
 import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
@@ -49,78 +52,32 @@ function useStep(onDone: OnDone) {
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   const refusal = failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />;
-  /** Another step asked for: what the last was refused for is not its answer. */
-  const clear = () => {
-    setFailure(null);
-  };
-  return { busy, send, refusal, clear };
+  return { busy, send, refusal };
 }
 
-type Step = ReturnType<typeof useStep>;
-
-/** Whether withdrawing is being asked for: the keyboard goes to the box it opens, and back to its button on Keep it. */
-function useWithdrawing(step: Step) {
-  const [withdrawing, setWithdrawing] = useState(false);
-  const { opener, safe: box } = useAskFocus<HTMLInputElement>(withdrawing);
-  const ask = (asked: boolean) => {
-    step.clear();
-    setWithdrawing(asked);
-  };
-  return { withdrawing, ask, box, opener };
-}
-
-/** Withdrawing a drafted claim: asked first, then sent with why. */
-function Withdraw({
-  claim,
-  note,
-  press,
-  withdrawing,
-  onWithdrawing,
-  opener,
-  step,
-}: {
-  claim: Claim;
-  note: string;
-  /** The press that sends it, once it says why. */
-  press: ReturnType<typeof useMissing>["press"];
-  withdrawing: boolean;
-  onWithdrawing: (withdrawing: boolean) => void;
-  opener: RefObject<HTMLButtonElement | null>;
-  step: Step;
-}) {
-  const held = useContext(Held);
-  if (!withdrawing) {
-    return (
-      <Button
-        ref={opener}
-        words
-        variant="secondary"
-        disabled={held}
-        onClick={() => {
-          onWithdrawing(true);
-        }}
-      >
-        {copy.claims.withdraw}
-      </Button>
-    );
-  }
+/** Withdrawing a drafted claim, asked first with why. */
+function Withdraw({ claim, onDone, held }: Pick<StepProps, "claim" | "onDone"> & { readonly held: boolean }) {
+  const { asking, ask, close } = useAsk();
   return (
     <>
-      <CancelButton
-        keep
-        onClick={() => {
-          onWithdrawing(false);
-        }}
-      />
-      <Button
-        words
-        variant="secondary"
-        tone="danger"
-        busy={step.busy}
-        onClick={press(() => step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid))}
-      >
-        {copy.claims.confirmWithdraw}
+      <Button words variant="secondary" disabled={held} onClick={ask}>
+        {copy.claims.withdraw}
       </Button>
+      {asking && (
+        <AskWhy
+          act="claim.withdraw"
+          yes={copy.claims.confirmWithdraw}
+          label={copy.claims.why}
+          no={DISMISS.keep}
+          tone="danger"
+          onYes={(why) =>
+            whyRefused(copy.errors, purchasingApi.withdrawClaim(claim.id, why), (answer) => {
+              onDone(answer, copy.claims.withdrawnSaid);
+            })
+          }
+          onNo={close}
+        />
+      )}
     </>
   );
 }
@@ -128,74 +85,56 @@ function Withdraw({
 function Drafted({ claim, onDone, onClose }: StepProps) {
   const access = useAccess();
   const [note, setNote] = useState("");
-  const [why, setWhy] = useState("");
   const [photoId, setPhotoId] = useState<string | null>(null);
-  const step = useStep(onDone);
-  const { withdrawing, ask, box, opener } = useWithdrawing(step);
+  const sending = useAsk();
   // The photograph's own upload holds it too, or the claim would be sent without it.
   const held = useContext(Held);
   const said = note.trim();
-  const missing = useMissing({ why: withdrawing && why.trim() === "" ? "" : null });
   return (
     <>
-      <Fieldset
-        className={form.fields}
-        legend={copy.claims.number(claim.number)}
-        legendLook="hidden"
-        disabled={step.busy}
-      >
-        <Field
-          label={withdrawing ? copy.claims.why : copy.claims.note}
-          className={classes(form.field, form.wide)}
-          error={missing.at("why")}
-        >
+      <Fieldset className={form.fields} legend={copy.claims.number(claim.number)} legendLook="hidden">
+        <Field label={copy.claims.note} className={classes(form.field, form.wide)}>
           {(control) => (
             <TextInput
               {...control}
-              ref={box}
               maxLength={200}
-              value={withdrawing ? why : note}
+              value={note}
               onChange={(event) => {
-                (withdrawing ? setWhy : setNote)(event.target.value);
+                setNote(event.target.value);
               }}
             />
           )}
         </Field>
-        {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
+        <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />
       </Fieldset>
-      {step.refusal}
       <ActionBar
-        cancel={!withdrawing && <CancelButton onClick={onClose} />}
+        cancel={<CancelButton onClick={onClose} />}
         danger={
           access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
-            <Withdraw
-              claim={claim}
-              note={why.trim()}
-              press={missing.press}
-              withdrawing={withdrawing}
-              onWithdrawing={ask}
-              opener={opener}
-              step={step}
-            />
+            <Withdraw claim={claim} onDone={onDone} held={held} />
           )
         }
       >
-        {!withdrawing && access.mayCall("POST /api/supplier-claims/{id}/send") && (
-          <Button
-            variant="primary"
-            busy={step.busy}
-            settling={held && !step.busy}
-            onClick={() =>
-              void step.send(
-                () => purchasingApi.sendClaim(claim.id, { note: said === "" ? null : said, photo_id: photoId }),
-                copy.claims.sentSaid,
-              )
-            }
-          >
+        {access.mayCall("POST /api/supplier-claims/{id}/send") && (
+          <Button variant="primary" settling={held} onClick={sending.ask}>
             {copy.claims.send}
           </Button>
         )}
       </ActionBar>
+      {sending.asking && (
+        <ConfirmSheet
+          act="claim.send"
+          title={copy.claims.askSend}
+          yes={copy.claims.send}
+          onYes={() => {
+            const sent = { note: said === "" ? null : said, photo_id: photoId };
+            return whyRefused(copy.errors, purchasingApi.sendClaim(claim.id, sent), (answer) => {
+              onDone(answer, copy.claims.sentSaid);
+            });
+          }}
+          onNo={sending.close}
+        />
+      )}
     </>
   );
 }

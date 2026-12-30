@@ -149,6 +149,7 @@ function Remove({ asks, body, busy, settling, onClick: onYes }: Pick<Removing, "
       </Button>
       {isAsked && (
         <ConfirmSheet
+          act="call-kind.remove-line"
           title={asks}
           body={body}
           yes={copy.remove}

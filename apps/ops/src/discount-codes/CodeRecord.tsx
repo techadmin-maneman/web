@@ -118,6 +118,7 @@ export function CodeRecord(props: {
         {code.switched_off === null && access.mayCall("POST /api/discount-codes/{id}/off") && switching.button}
         {code.deletable && access.mayCall("POST /api/discount-codes/{id}/delete") && (
           <DeleteAction
+            act="discount-code.delete"
             beside
             name={code.code}
             send={() => discountCodesApi.deleteDiscountCode(code.id)}

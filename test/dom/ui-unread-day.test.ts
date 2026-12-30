@@ -332,11 +332,13 @@ it("takes a check back to a box that was empty, and is typed in with words for n
   await act(async () => {
     await vi.dynamicImportSettled();
   });
+  // Typing behind the check is No to it; this form leaves it up, and its press then says No again.
   type(box(), "31 Feb");
   leave();
+  expect(back).toHaveBeenCalledTimes(1);
   await press(review.send);
   expect(sent).not.toHaveBeenCalled();
-  expect(back).toHaveBeenCalledTimes(1);
+  expect(back).toHaveBeenCalledTimes(2);
   type(box(), "21 Oct 2026");
   leave();
   await press(review.send);

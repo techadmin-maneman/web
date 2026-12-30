@@ -179,6 +179,7 @@ export function GradeRecord(props: {
       {mayChange && grade.technicians === 0 && (
         <div className={form.recordFoot}>
           <DeleteAction
+            act="pay-grade.delete"
             name={grade.name}
             send={() => technicianPayApi.deletePayGrade(grade.id)}
             refusal={(refused) =>

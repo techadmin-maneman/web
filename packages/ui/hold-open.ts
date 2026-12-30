@@ -68,6 +68,9 @@ const nothing = () => undefined;
  */
 export const DrawerChanged = createContext<() => void>(nothing);
 
+/** The event a drawer's dialog hears as it is told so: a question over what changed is then No (./QuestionDrawer.tsx). */
+export const CHANGED = "mm-changed";
+
 /** Whether a write, or anything in a drawer, holds it, and what HoldOpen gives its contents. */
 export function useHolds(): readonly [boolean, () => () => void] {
   const [holds, setHolds] = useState(0);

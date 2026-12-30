@@ -16,13 +16,32 @@ const isNumber = (title: ReactNode): boolean => typeof title === "string" && !/\
 /** A word that may not fit a phone's line at the title's own size beside an action: "Technicians", "Purchasing". */
 const hasLongWord = (title: ReactNode): boolean => typeof title !== "string" || /\S{9}/.test(title);
 
-/** How many letters wide the title's longest word is, as its font draws wide and thin ones; a number, never broken, is one. */
-function lettersOf(title: ReactNode): number {
-  if (typeof title !== "string") return 11;
+/** The most ems the title's font takes for each of these letters; any other capital takes 0.72, and the rest 0.6. */
+const EMS: readonly (readonly [letters: string, ems: number])[] = [
+  ["ijl", 0.3],
+  ["ft", 0.38],
+  ["r", 0.4],
+  ["I", 0.43],
+  ["cszvyL", 0.53],
+  ["gxJ", 0.55],
+  ["ae", 0.56],
+  ["koFT", 0.58],
+  ["hnu", 0.59],
+  ["EZ", 0.6],
+  ["CPSVY", 0.65],
+  ["ABKRX", 0.68],
+  ["Mw", 0.82],
+  ["m", 0.89],
+  ["W", 0.95],
+];
+const emsOf = (letter: string): number =>
+  EMS.find(([letters]) => letters.includes(letter))?.[1] ?? (/\p{Lu}/u.test(letter) ? 0.72 : 0.6);
+
+/** How many ems wide the title's longest word is; a number, never broken, is one. */
+function widestOf(title: ReactNode): number {
+  if (typeof title !== "string") return 6.4;
   const words = isNumber(title) ? [title] : title.split(/\s+/);
-  const of = (word: string, letters: RegExp) => (word.match(letters) ?? []).length;
-  const wide = (word: string) => 0.6 * of(word, /[mw]/gi) + 0.15 * of(word, /[A-Z]/g) - 0.3 * of(word, /[fijlrt]/g);
-  return Math.max(1, ...words.map((word) => Array.from(word).length + wide(word)));
+  return Math.max(...words.map((word) => Array.from(word).reduce((ems, letter) => ems + emsOf(letter), 0)));
 }
 
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
@@ -68,7 +87,7 @@ export function PageHeader({
       <div
         className={styles.row}
         ref={(row) => {
-          row?.style.setProperty("--local-letters", String(lettersOf(title)));
+          row?.style.setProperty("--local-ems", String(widestOf(title)));
         }}
       >
         <div className={styles.lead}>

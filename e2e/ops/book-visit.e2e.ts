@@ -18,7 +18,9 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { askedIn, DISMISS, SAID } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS } from "../../packages/ui/words.ts";
+import { yesTo } from "./question.ts";
+import { askLink } from "../../apps/ops/src/content/common.ts";
 import { CLOSABLE, PLAIN } from "./tasks-fixtures.ts";
 import {
   AVAILABILITY,
@@ -558,9 +560,12 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
     .click();
   await expect(panel(page).getByRole("status").first()).toContainText("Payment link made for Rs. 2,000, not texted.");
   await panel(page).getByRole("button", { name: opsCopy.tasks.link.resend }).click();
-  // Nothing went, so it is said as a failure.
+  const yes = yesTo(page, askLink(null));
+  await yes.click();
+  // Nothing went, so the question stays, and says so.
+  await expect(panel(page).getByRole("alert")).toContainText(opsCopy.tasks.link.outcomes.not_texted);
+  await panel(page).getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   const message = page.locator("[data-messages]");
-  await expect(message.getByRole("alert")).toContainText(opsCopy.tasks.link.outcomes.not_texted);
 
   // Copied, it says so at the foot of the window.
   await page.evaluate(() => {
@@ -588,8 +593,9 @@ test("says a link that was not texted, and sends it again on asking", async ({ p
   await page.route("**/api/holds/*/send-link", fails(409, "hold_expired"));
   const sendAgain = panel(page).getByRole("button", { name: opsCopy.tasks.link.resend, exact: true });
   await sendAgain.click();
-  await expect(message.getByRole("alert")).toContainText(opsCopy.clients.visits.book.inTheWay.errors.hold_expired);
-  await expect(sendAgain).toBeFocused();
+  await yes.click();
+  const closed = opsCopy.clients.visits.book.inTheWay.errors.hold_expired;
+  await expect(panel(page).getByRole("alert").filter({ hasText: closed })).toBeVisible();
 });
 
 test("names the booking held on its link that refuses another of its kind, and lets it go", async ({ page }) => {
@@ -749,17 +755,18 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
   await expect.poll(() => first.evaluate((node) => node.isConnected)).toBe(false);
   await expect(line).toBeVisible();
 
-  // Sent again while Razorpay does not answer: which booking and why, at the foot of the window, and sent again from it.
+  // Sent again while Razorpay does not answer: the question stays, says why, and sends it again.
   const sendAgain = panel(page).getByRole("button", {
     name: `${opsCopy.tasks.link.resend} · service visit, Fri 24 Sep, 12:00 pm`,
     exact: true,
   });
   await sendAgain.click();
-  const refused = page.locator("[data-messages]").getByRole("alert");
-  await expect(refused).toContainText(`service visit, Fri 24 Sep, 12:00 pm: ${opsCopy.tasks.link.errors.unavailable}`);
-  await expect(sendAgain).toBeFocused();
+  const send = yesTo(page, askLink(null));
+  await send.click();
+  const refused = question.getByText(opsCopy.tasks.link.errors.unavailable);
+  await expect(refused).toBeVisible();
   expect(await seen(refused)).toBe(true);
   const sent = page.waitForRequest("**/api/holds/*/send-link");
-  await page.locator("[data-messages]").getByRole("button", { name: SAID.again }).click();
+  await send.click();
   await sent;
 });

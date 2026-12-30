@@ -150,6 +150,7 @@ function StatementActingRow({
         />
       ) : (
         <DeleteAction
+          act="payout.delete"
           name={copy.paymentTo(statement.name, fullMonth(statements.month))}
           send={() => partnerCommissionApi.deletePartnerPayout(statement.channel_id, statements.month)}
           refusal={(refused) => errorText(copy.errors, { code: refused, fields: [] })}

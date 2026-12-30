@@ -96,6 +96,7 @@ function DeleteCity({ city, onDeleted }: Pick<Props, "city" | "onDeleted">) {
   return (
     <div className={form.recordFoot}>
       <DeleteAction
+        act="city.delete"
         name={city.name}
         send={() => citiesApi.deleteCity(city.name)}
         refusal={(code) => errorText(copy.errors, { code })}

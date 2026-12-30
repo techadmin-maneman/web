@@ -18,6 +18,7 @@ import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { inCurrency } from "../../packages/web-kit/money.ts";
 import { SUPPLIER_BOUNDS } from "../../src/policy/suppliers.ts";
 import { BOOK as PURCHASING_BOOK, CLAIM, CLAIMS, PHOTO_ID, PIECE, posted } from "./purchasing-fixtures.ts";
+import { yesTo } from "./question.ts";
 import { trackHolds } from "../tracks.ts";
 
 const ORDERS = {
@@ -44,6 +45,9 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
   await expect(page.getByRole("heading", { name: copy.claims.title })).toBeVisible();
 }
 
+/** The question's button, once a claim is to be marked sent. */
+const sends = (page: Page) => yesTo(page, { title: copy.claims.askSend, yes: copy.claims.send });
+
 /** One claim's drawer, named by its number. */
 const claimDrawer = (page: Page, number: number) =>
   page.getByRole("dialog", { name: copy.claims.number(number), exact: true });
@@ -64,6 +68,7 @@ test("lists each claim with its reason and value, and marks a drafted one sent",
   expect(await axeViolations(page)).toEqual([]);
   const request = posted(page, "/api/supplier-claims/cl-1/send");
   await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await sends(page).click();
   expect((await request).postDataJSON()).toEqual({ note: "Photos emailed.", photo_id: null });
   await expect(row).toContainText(copy.claims.states.sent);
   expect(await axeViolations(page)).toEqual([]);
@@ -201,16 +206,19 @@ test("holds a claim's drawer while it sends, says a refusal in it, and sends aga
   });
   await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
   const drawer = claimDrawer(page, 1);
-  await pressTwice(drawer.getByRole("button", { name: copy.claims.send }));
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await pressTwice(sends(page));
   await expectSending(drawer);
   first.release();
   await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
   expect(tries).toBe(1);
   // Withdrawing asked for instead: the refusal was of the sending, so it is not left standing under it.
+  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
   await drawer.getByRole("button", { name: copy.claims.withdraw, exact: true }).click();
   await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toHaveCount(0);
   await drawer.getByRole("button", { name: DISMISS.keep }).click();
   await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await sends(page).click();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText(copy.claims.sentSaid)).toBeVisible();
 });
@@ -226,6 +234,7 @@ test("closes a linked claim's drawer when it has moved on, the page saying so", 
   await page.goto("/purchasing#claim-cl-1");
   const drawer = claimDrawer(page, 1);
   await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await sends(page).click();
   await expect(page.locator("#content").getByText(copy.errors.claim_state)).toBeVisible();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.states.sent);
@@ -251,12 +260,11 @@ test("withdraws a drafted claim once asked why, and keeps it on Keep it", async 
   await drawer.getByRole("button", { name: copy.claims.withdraw, exact: true }).click();
   const confirm = drawer.getByRole("button", { name: copy.claims.confirmWithdraw });
   const why = drawer.getByLabel(copy.claims.why, { exact: true });
-  await expect(why).toBeFocused();
+  await expect(drawer.getByRole("button", { name: DISMISS.keep })).toBeFocused();
   await confirm.click();
   await expect(why).toHaveAttribute("aria-invalid", "true");
   await expect(why).toBeFocused();
   await expect(drawer.getByRole("button", { name: copy.claims.send })).toHaveCount(0);
-  await expect(drawer.getByLabel(copy.photo.claim)).toHaveCount(0);
 
   await drawer.getByRole("button", { name: DISMISS.keep }).click();
   await expect(drawer.getByRole("button", { name: copy.claims.send })).toBeEnabled();

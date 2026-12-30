@@ -6,9 +6,10 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, changedBy, json, type OpsReply } from "./answer.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
-import { deleting } from "../../apps/ops/src/content/common.ts";
+import { askRecorded, deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
+import { yesTo } from "./question.ts";
 import { spokenOn } from "./spoken.ts";
 
 const SALON = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7d";
@@ -106,6 +107,7 @@ test("records the month’s payment, saying beneath the boxes when it falls shor
   await expect(page.getByText(copy.check.short("Rs. 1,000"))).toHaveCount(0);
   expect(sent).toBeNull();
   await page.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await yesTo(page, askRecorded("Rs. 1,000", "to", "Looks Salon, Sector 29")).click();
   await expect(spokenOn(page)).toHaveText(copy.done.recorded);
   expect(sent).toEqual({ month: "2026-08", amount: 100000, paid_on: "2026-09-05", reference: "UTR0905" });
   await expect(row(page).getByRole("cell").nth(4)).toContainText("Rs. 1,000 · Sat 5 Sep");

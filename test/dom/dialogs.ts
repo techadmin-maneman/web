@@ -6,6 +6,7 @@
 // (packages/ui/useRead.ts) is over by then. A test of that half second keeps time itself (vi.useFakeTimers).
 
 import { act } from "react";
+import { afterSheets } from "../../packages/ui/sheetHistory.ts";
 import { UNREAD_MS } from "../../packages/ui/standing.ts";
 import { hiddenLook } from "../../packages/ui/VisuallyHidden.tsx";
 
@@ -52,6 +53,18 @@ export function openDialogsAsJsdomCan(): void {
   }
   readBeforeAPress();
 }
+
+/**
+ * Once the entry of a question or drawer that has gone is out of the history: a test that leaves one open waits for it,
+ * or the next, whose first press ends the panels' own wait for it, would hear the step back as its own Back.
+ */
+export const historySettled = () =>
+  act(async () => {
+    await Promise.resolve();
+    await new Promise<void>((done) => {
+      afterSheets(done);
+    });
+  });
 
 /** The words a person sees in a part, without those drawn for a screen reader alone. */
 export function wordsInSight(part: Element | null | undefined): string {

@@ -3118,6 +3118,8 @@ Request body:
 }
 ```
 
+**204**: Adjusted, but the balance could not be read again
+
 **400**: invalid_request: visits takes away more than the client has
 
 ```json

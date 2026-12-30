@@ -256,6 +256,7 @@ function HeldRow({ book, mine, held, zoneOf, mayTake, onTaken }: HeldRowProps) {
       <p className={typeLook("secondary", form.set)}>{placeWords(held)}</p>
       {mayTake && (
         <DeleteAction
+          act="role.take"
           name={copy.held(name, placeWords(held))}
           words={{ ...copy.take, warning }}
           send={() => rolesApi.takeRole(held.id)}
