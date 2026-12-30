@@ -5,7 +5,15 @@
 import { z } from "zod";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
-import { CallKindShape, voiceKept, voiceRead, workedStill, type Team } from "../../policy/call-kinds.ts";
+import {
+  booksKept,
+  booksRead,
+  CallKindShape,
+  voiceKept,
+  voiceRead,
+  workedStill,
+  type Team,
+} from "../../policy/call-kinds.ts";
 import type { Did } from "../messages/wordings.ts";
 
 export interface KindVersion {
@@ -40,7 +48,7 @@ export function newestOf({ draft, live }: Pick<CallKind, "draft" | "live">): Kin
 
 type Row = Pick<Rows["call_kinds"], "id" | "name" | "retired_by" | "retired_at"> & { readonly team: Team } & Pick<
     Rows["call_kind_versions"],
-    "version" | "revision" | "shape" | "worked" | "set_by" | "set_at" | "approved_by" | "approved_at"
+    "version" | "revision" | "shape" | "worked" | "moves_too" | "set_by" | "set_at" | "approved_by" | "approved_at"
   >;
 
 const did = (by: string | null, at: string | null): Did | null => (by === null || at === null ? null : { by, at });
@@ -49,21 +57,26 @@ const did = (by: string | null, at: string | null): Did | null => (by === null |
 const Stored = CallKindShape.omit({ worked: true }).extend({ library: z.array(z.string()).default([]) });
 const { worked: Worked } = CallKindShape.shape;
 
-export type KeptShape = Pick<Rows["call_kind_versions"], "shape" | "worked">;
+export type KeptShape = Pick<Rows["call_kind_versions"], "shape" | "worked" | "moves_too">;
 /**
- * What a version holds, from its two columns: the answer that says a call worked is beside the shape, which a release from
- * before it reads whole. That release may take the answer out of a draft and leave it named here.
+ * What a version holds, from its three columns: the answer that says a call worked, and whether one that books a demo moves
+ * visits too, are beside the shape, which a release from before them reads whole. That release may take the answer out of a draft and leave it named here.
  */
-export function shapeOf({ shape, worked }: KeptShape): CallKindShape {
+export function shapeOf({ shape, worked, moves_too }: KeptShape): CallKindShape {
   const rest = storedJson(Stored, shape, "call_kind_versions.shape");
   const chosen = worked === null ? null : storedJson(Worked, worked, "call_kind_versions.worked");
-  return { ...rest, voice: voiceRead(rest.voice), worked: workedStill({ worked: chosen, finds: rest.finds }) };
-}
-/** The same two columns, to write. */
-export function asKept({ worked, ...shape }: CallKindShape): KeptShape {
   return {
-    shape: JSON.stringify({ ...shape, voice: voiceKept(shape.voice) }),
+    ...{ ...rest, voice: voiceRead(rest.voice), books: booksRead(rest.books, moves_too) },
+    worked: workedStill({ worked: chosen, finds: rest.finds }),
+  };
+}
+/** The same three columns, to write. */
+export function asKept({ worked, ...shape }: CallKindShape): KeptShape {
+  const { books, moves_too } = booksKept(shape.books);
+  return {
+    shape: JSON.stringify({ ...shape, voice: voiceKept(shape.voice), books }),
     worked: worked === null ? null : JSON.stringify(worked),
+    moves_too,
   };
 }
 
@@ -90,7 +103,7 @@ function kindOf(first: Row, rows: readonly Row[]): CallKind & { readonly version
 }
 
 const FIELDS = `k.id, k.name, k.team, k.retired_by, k.retired_at,
-  v.version, v.revision, v.shape, v.worked, v.set_by, v.set_at, v.approved_by, v.approved_at`;
+  v.version, v.revision, v.shape, v.worked, v.moves_too, v.set_by, v.set_at, v.approved_by, v.approved_at`;
 
 /** What the versions given of kinds hold. One that is not there is left out. */
 export async function versionShapes(
@@ -100,7 +113,7 @@ export async function versionShapes(
   if (versions.length === 0) return [];
   const { results } = await db
     .prepare(
-      `SELECT v.kind_id AS kind, v.version, v.shape, v.worked FROM json_each(?1) g
+      `SELECT v.kind_id AS kind, v.version, v.shape, v.worked, v.moves_too FROM json_each(?1) g
        JOIN call_kind_versions v ON v.kind_id = g.value ->> '$.kind' AND v.version = g.value ->> '$.version'`,
     )
     .bind(JSON.stringify(versions))

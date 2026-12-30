@@ -94594,7 +94594,8 @@ Request body:
       "enum": [
         "none",
         "demo",
-        "move"
+        "move",
+        "both"
       ]
     },
     "model": {
@@ -95078,7 +95079,8 @@ Request body:
       "enum": [
         "none",
         "demo",
-        "move"
+        "move",
+        "both"
       ]
     },
     "model": {

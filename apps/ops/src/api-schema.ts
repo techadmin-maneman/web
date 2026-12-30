@@ -51038,7 +51038,7 @@ export interface components {
             told: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
             library: string[];
             /** @enum {string} */
-            books: "none" | "demo" | "move";
+            books: "none" | "demo" | "move" | "both";
             model: ("model_1" | "model_2") | null;
             voice: ("sia" | "asha" | "meera") | null;
         };
@@ -51126,7 +51126,7 @@ export interface components {
             told?: ("first_name" | "full_name" | "language" | "lead_or_client" | "area" | "area_served" | "address" | "visit_day" | "visit_time" | "technician_first_name" | "fit_date" | "patch_range" | "service_due" | "hair_profile" | "amount_due" | "last_payment" | "bought" | "staff_notes" | "chats")[];
             library?: string[];
             /** @enum {string} */
-            books?: "none" | "demo" | "move";
+            books?: "none" | "demo" | "move" | "both";
             model?: ("model_1" | "model_2") | null;
             voice?: ("sia" | "asha" | "meera") | null;
         };

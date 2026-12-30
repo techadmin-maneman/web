@@ -186,7 +186,7 @@ describe("a time it cannot be moved to", () => {
     await service();
     await visit(null, "service", "scheduled", SATURDAY_AT, IMRAN);
     const answer = await moves(await rings());
-    expect(answer.answer).toBe("not_free");
+    expect(answer).toMatchObject({ answer: "not_free", visit: ON_FRIDAY });
     expect(answer.times).not.toContainEqual(ON_SATURDAY);
   });
 });

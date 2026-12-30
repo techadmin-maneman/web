@@ -6,6 +6,7 @@ import { HOLD_SECONDS } from "../../config/scheduling.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaInstant, indiaTime } from "../../lib/india-time.ts";
+import { movesVisits } from "../../policy/call-kinds.ts";
 import { planStartsIn } from "../../policy/one-visit.ts";
 import { windowAt } from "../../policy/slot-times.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
@@ -222,7 +223,7 @@ async function held(asked: Moving, to: ToMove, at: { day: string; time: string }
 /** Moves their one visit to the time asked for, or says what stands in the way. */
 export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsked): Promise<MoveAnswer> {
   const { db, call, now, messagesKnown } = asked;
-  if (call.books !== "move") return CARE;
+  if (!movesVisits(call.books)) return CARE;
   await keepNo(asked, messages);
   const { personId } = call;
   if (personId === null) return NO_VISIT;
@@ -240,5 +241,6 @@ export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsk
   const { terms, offer } = after.toMove;
   if (terms.visit.start.getTime() !== before.toMove.terms.visit.start.getTime())
     return { answer: "has_visit", visit: timeOf(terms.visit.start, now) };
-  return notThen(asked, offer, { ...(day && { day }), ...(time && { time }) });
+  const others = await notThen(asked, offer, { ...(day && { day }), ...(time && { time }) });
+  return others.answer === "no_times" ? others : { ...others, visit: timeOf(terms.visit.start, now) };
 }

@@ -31315,7 +31315,8 @@
             "enum": [
               "none",
               "demo",
-              "move"
+              "move",
+              "both"
             ]
           },
           "model": {
@@ -31784,7 +31785,8 @@
             "enum": [
               "none",
               "demo",
-              "move"
+              "move",
+              "both"
             ]
           },
           "model": {

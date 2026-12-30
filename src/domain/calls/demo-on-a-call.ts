@@ -5,6 +5,7 @@ import type { BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { timeOfDay } from "../../lib/time-range.ts";
+import { booksDemos } from "../../policy/call-kinds.ts";
 import { windowAt } from "../../policy/slot-times.ts";
 import { availability, bookableTypes, nextToCome } from "../booking/availability.ts";
 import type { Fitting, Moving } from "../booking/occupancy.ts";
@@ -167,7 +168,7 @@ export async function timesOnCall(
   { pincode: pincodeSaid, day }: { readonly pincode: string | null; readonly day: string | null },
 ): Promise<TimesAnswer> {
   const { now, call } = asked;
-  if (call.books !== "demo") return CARE;
+  if (!booksDemos(call.books)) return CARE;
   const instead = call.personId === null ? null : await insteadOfOne(asked, call.personId);
   if (instead !== null) return instead;
   const pincode = await servedPlace(asked, pincodeSaid);

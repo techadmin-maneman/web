@@ -25,6 +25,7 @@ import { cappedBody } from "../../lib/capped-body.ts";
 import type { Messages } from "../../domain/messages/said-on-a-call.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
 import { PINCODE } from "../../policy/booking-form.ts";
+import { booksDemos, movesVisits } from "../../policy/call-kinds.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 
 const TimeSaid = z.object({ day: z.iso.date(), time: z.string(), said: z.string() }).openapi("TimeSaidOnCall");
@@ -262,10 +263,11 @@ export function registerCallBookingsHook(app: App): void {
 
   app.openapi(timesRoute, async (c) => {
     const as = { log: "call_times", shape: TimesAsked, notYet: () => ({ answer: "not_yet" }) as const };
-    const answer = await answered(c, as, ({ asked, ...on }): Promise<AnswerOnCall> => {
+    const answer = await answered(c, as, async ({ asked, ...on }): Promise<AnswerOnCall> => {
       const at = { db: c.env.DB, ...on };
-      if (on.call.books !== "move") return timesOnCall(at, asked);
-      return timesToMove({ ...at, servesItself: serving(c) }, asked.day);
+      if (!movesVisits(on.call.books)) return timesOnCall(at, asked);
+      const toMove = await timesToMove({ ...at, servesItself: serving(c) }, asked.day);
+      return toMove.answer === "no_visit" && booksDemos(on.call.books) ? timesOnCall(at, asked) : toMove;
     });
     if (typeof answer === "string") return refuse(c, answer);
     return c.json(answer, 200);
