@@ -37,14 +37,18 @@ export interface CodeRow {
 /** A line; the total with more beneath it; or the last of them all, larger. */
 type RowLook = "line" | "total" | "last";
 
+/** Drawn as blocks where they are narrow, a row and its cells are none to Safari's VoiceOver unless they say so. */
 function Row({ name, look = "line", children }: { name: ReactNode; look?: RowLook; children: ReactNode }) {
   const type = look === "line" ? "body" : "card";
   return (
-    <tr className={styles[look]}>
-      <th scope="row" className={typeLook(type, styles.name)}>
+    <tr role="row" className={styles[look]}>
+      <th role="rowheader" scope="row" className={typeLook(type, styles.name)}>
         {name}
       </th>
-      <td className={typeLook(type, classes(FIGURE, styles.amount))}>{children}</td>
+      {/* eslint-disable-next-line jsx-a11y-x/no-interactive-element-to-noninteractive-role -- the role it has already */}
+      <td role="cell" className={typeLook(type, classes(FIGURE, styles.amount))}>
+        {children}
+      </td>
     </tr>
   );
 }

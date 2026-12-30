@@ -73,8 +73,7 @@
 
 /* Too narrow for a word and an amount side by side, on a small phone with large text: the amount goes beneath its name. */
 @container price (width < 13rem) {
-  .table,
-  .table :is(tbody, tr, th, td) {
+  .table :is(tr, th, td) {
     --row: auto;
 
     display: block;
