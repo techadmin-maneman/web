@@ -12,8 +12,8 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
-import { askLink, askRefund } from "../../apps/ops/src/content/common.ts";
-import { DISMISS, review } from "../../packages/ui/words.ts";
+import { askLink, askRecorded, askRefund, FAILED, UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
+import { DISMISS, LEAVING } from "../../packages/ui/words.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
@@ -559,7 +559,7 @@ describe("the client’s custom orders", () => {
     // The order's price to start with; nothing reviewed until how it came, its reference and its day are given.
     expect(boxOf(copy.pay.amount)?.value).toBe("45000");
     await press(copy.pay.review);
-    expect(button(review.send)).toBeUndefined();
+    expect(button(askRecorded("Rs. 45,000", "from", "").yes)).toBeUndefined();
     expect(boxOf(copy.pay.how)?.getAttribute("aria-invalid")).toBe("true");
     type(copy.pay.how, "upi");
     type(copy.pay.reference, "upi435218907761");
@@ -568,10 +568,10 @@ describe("the client’s custom orders", () => {
     const day = shortDate("2026-09-22");
     expect(document.body.textContent).toContain(copy.pay.paid("Rs. 45,000", "paid by UPI", day, "UPI435218907761"));
     expect(document.body.textContent).toContain(copy.pay.poDrafted("Lumina Hair Co", inCurrency(15000, "USD")));
-    await press(review.send);
+    await press(askRecorded("Rs. 45,000", "from", "").yes);
     expect(document.body.textContent).toContain(copy.errors.reference_used);
     await press(copy.pay.review);
-    await press(review.send);
+    await press(askRecorded("Rs. 45,000", "from", "").yes);
     const sent = { amount: 4500000, method: "upi", reference: "UPI435218907761", paid_on: "2026-09-22" };
     expect(posted).toEqual([
       { path: "/api/custom-orders/co-1/payment", body: sent },
@@ -613,10 +613,10 @@ describe("the client’s custom orders", () => {
     const text = () => document.body.textContent;
     expect(text()).toContain(copy.handRefund.paidBack("Rs. 45,000", shortDate("2026-09-24"), "HDFCN27092291553"));
     expect(text()).toContain(copy.handRefund.poCancelled(copy.purchaseOrder(42), "Lumina Hair Co"));
-    await press(review.send);
+    await press(askRecorded("Rs. 45,000", "from", "").yes);
     expect(text()).toContain(copy.errors.refund_not_due);
     await press(copy.pay.review);
-    await press(review.send);
+    await press(askRecorded("Rs. 45,000", "from", "").yes);
     const sent = { reason: "not_ordered", reference: "HDFCN27092291553", refunded_on: "2026-09-24" };
     expect(posted).toEqual([
       { path: "/api/custom-orders/co-1/refund-by-hand", body: sent },
@@ -625,5 +625,86 @@ describe("the client’s custom orders", () => {
     expect(text()).toContain(copy.handRefund.recorded);
     await settled();
     expect(page.textContent).toContain(copy.refundedByBank);
+  });
+
+  const refusal = (code: string, status: number) => () =>
+    Response.json({ error: { code, request_id: "r-1" } }, { status });
+  const RECORD = askRecorded("Rs. 45,000", "from", "").yes;
+  const BY_HAND = { ...ORDER, status: "paid", paid_by: "upi", paid_at: "2026-09-22T06:30:00.000Z" };
+  const KINDS = [
+    {
+      kind: "payment",
+      order: ORDER,
+      open: copy.pay.open,
+      fill: () => {
+        type(copy.pay.how, "upi");
+        type(copy.pay.reference, "UPI435218907761");
+        type(copy.pay.paidOn, "2026-09-22");
+      },
+      reference: copy.pay.reference,
+      moved: "order_state",
+    },
+    {
+      kind: "refund",
+      order: BY_HAND,
+      open: copy.refundOpen,
+      fill: () => {
+        type(copy.handRefund.reference, "HDFCN27092291553");
+        type(copy.handRefund.paidBackOn, "2026-09-24");
+      },
+      reference: copy.handRefund.reference,
+      moved: "refund_not_due",
+    },
+  ] as const;
+  const text = () => document.body.textContent;
+
+  it.each(KINDS)(
+    "never says a $kind by hand failed once it may be recorded, holds its boxes, and says no more of the next refusal",
+    async ({ order, open, fill, reference, moved }) => {
+      serve(() => ({ ...BOOK, orders: [order] }), [refusal("internal_error", 500), refusal(moved, 409)]);
+      await show();
+      await press(open);
+      fill();
+      await press(copy.pay.review);
+      await press(RECORD);
+      expect(text()).toContain(UNCONFIRMED);
+      expect(text()).not.toContain(FAILED);
+      expect(boxOf(reference)?.matches(":disabled")).toBe(true);
+      await press(RECORD);
+      expect(text()).toContain(UNCONFIRMED);
+      expect(text()).not.toContain(copy.errors[moved]);
+      // No to the question, and the form still says so.
+      await press(DISMISS.cancel);
+      expect(button(RECORD)).toBeUndefined();
+      expect(text()).toContain(UNCONFIRMED);
+      expect(posted[1]).toEqual(posted[0]);
+    },
+  );
+
+  it.each(KINDS)("never sends ops to Razorpay for a $kind by hand that was not taken", async ({ order, open, fill }) => {
+    serve(() => ({ ...BOOK, orders: [order] }), [refusal("unavailable", 503)]);
+    await show();
+    await press(open);
+    fill();
+    await press(copy.pay.review);
+    await press(RECORD);
+    expect(text()).toContain(FAILED);
+    expect(text()).not.toContain(copy.errors.unavailable);
+  });
+
+  it.each(KINDS)("asks before what is typed of a $kind by hand is lost", async ({ order, open, fill, reference }) => {
+    serve(() => ({ ...BOOK, orders: [order] }), []);
+    await show();
+    await press(open);
+    await press(DISMISS.cancel);
+    expect(boxOf(reference)).toBeNull();
+    await press(open);
+    fill();
+    await press(DISMISS.cancel);
+    expect(text()).toContain(LEAVING.asks.changing);
+    expect(boxOf(reference)).not.toBeNull();
+    await press(LEAVING.yes);
+    expect(boxOf(reference)).toBeNull();
+    expect(posted).toEqual([]);
   });
 });

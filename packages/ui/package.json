@@ -56,6 +56,7 @@
     "./Dot": "./Dot.tsx",
     "./HairQuestions": "./HairQuestions.tsx",
     "./hold-open": "./hold-open.ts",
+    "./leave-first": "./leave-first.tsx",
     "./one-undo": "./one-undo.ts",
     "./undo-out": "./undo-out.ts",
     "./HoldButton": "./HoldButton.tsx",
