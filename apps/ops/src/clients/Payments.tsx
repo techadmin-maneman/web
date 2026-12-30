@@ -30,6 +30,7 @@ import styles from "./clients.module.css";
 import { LINKS_TITLE_ID, MoneyRecords } from "./MoneyRecords.tsx";
 import { SendAdvance } from "./SendAdvance.tsx";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Refused } from "@maneman/ui/Refusal";
 import { whyRefused, useAsk, useUnsure } from "../lib/ask.ts";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -141,7 +142,7 @@ function CreditForm({
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState<Reason | "">("");
   const { asking, ask, close } = useAsk();
-  const { unsure, heard } = useUnsure();
+  const { unsure, lost, heard } = useUnsure(asking);
   const visits = visitsOf(typed);
   const missing = useMissing({ visits: visits === null ? "" : null, reason: reason === "" ? "" : null });
   // Past what may be added or taken away, said with what they hold.
@@ -184,6 +185,7 @@ function CreditForm({
           />
         ))}
       </ChoiceGroup>
+      <Refused errors={errors} failed={lost} />
       <ActionBar cancel={<CancelButton />}>
         <Button type="submit" variant="primary">
           {creditCopy.save}

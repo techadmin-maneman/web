@@ -1,18 +1,20 @@
 // Free visits put right by presses, seeded runs (apps/ops/src/clients/Payments.tsx, with the boxes held by
 // apps/ops/src/lib/ask.ts and the key kept by packages/web-kit/api.ts): each write carried out or not, its answer kept or
-// lost, the first still running as it is pressed again, or refused, and a box changed or No pressed in between. Nothing is
-// sent but by the question's own button, and only what the question says; once an answer is lost only the same write goes
-// again; and one form gives its visits once at most. A failure names its seed.
+// lost or cut off, the first still running as it is pressed again, refused, or stopped before the API reads its key, and
+// a box changed or No pressed in between. Nothing is sent but by the question's own button, and only what the question
+// says; once an answer is lost only the same write goes again, and why it is held is said, once; and one form gives its
+// visits once at most. A failure names its seed.
 
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { client } from "../../apps/ops/src/api.ts";
 import { Payments } from "../../apps/ops/src/clients/Payments.tsx";
 import { clients } from "../../apps/ops/src/content.ts";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { DISMISS } from "../../packages/ui/words.ts";
-import { contractChecked, notTheApi } from "./contract-fetch.ts";
+import { contractChecked, notTheApi, spoiltOnItsWay } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -24,7 +26,24 @@ const SEEDS = 120;
 const STEPS = 14;
 const ID = "96000000-0000-4000-8000-000000000072";
 const copy = clients.credits;
-const reached = { done: 0, "lost, carried out": 0, "lost, never came": 0, "still running": 0, refused: 0, replayed: 0 };
+const reached = {
+  ...{ done: 0, "lost, carried out": 0, "lost, never came": 0, "still running": 0, refused: 0, replayed: 0 },
+  ...{ "cut off": 0, "stopped before its key was read": 0 },
+};
+/** What stands before the API reads a write's key, so it says nothing of an earlier press; and an edge's own page. */
+const STOPS: readonly (readonly [number, string | null])[] = [
+  ...([
+    [503, "unavailable"],
+    [500, "internal_error"],
+    [403, "access_required"],
+    [403, "not_permitted"],
+  ] as const),
+  ...([
+    [401, null],
+    [403, null],
+    [502, null],
+  ] as const),
+];
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -59,12 +78,20 @@ function world(next: () => number) {
     lost = true;
     return Promise.reject(new TypeError("lost"));
   };
+  /** One that stops a write never sent before is a plain refusal, but for a page of the edge's, which may follow it in. */
+  const stop = (key: string) => {
+    const [status, code] = STOPS[Math.floor(next() * STOPS.length)] ?? [503, "unavailable"];
+    reached["stopped before its key was read"] += 1;
+    lost = sent.slice(0, -1).some((each) => each.key === key) || (status > 500 && code === null);
+    return Promise.resolve(code === null ? spoiltOnItsWay(status) : refusal(status, code));
+  };
   const fake = (_url: string, init: RequestInit): Promise<Response> => {
     if ((init.method ?? "GET") === "GET") return Promise.resolve(notTheApi());
     const { visits } = JSON.parse(init.body as string) as { visits: number };
     const write = { key: new Headers(init.headers).get("Idempotency-Key") ?? "", visits };
     sent.push(write);
     lost = false;
+    if (next() < 0.25) return stop(write.key);
     if (running.delete(write.key)) {
       reached["still running"] += 1;
       lost = true;
@@ -81,6 +108,11 @@ function world(next: () => number) {
       return Promise.resolve(refusal(400, "invalid_request"));
     }
     carriedOut.push(write);
+    if (roll < 0.45) {
+      reached["cut off"] += 1;
+      lost = true;
+      return Promise.resolve(spoiltOnItsWay(200, '{"visits":'));
+    }
     if (roll < 0.75) {
       if (next() < 0.4) running.add(write.key);
       return drop("lost, carried out");
@@ -173,12 +205,18 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))("gives them once a
     }
     expect(api.carriedOut.length - before, did.join("; ")).toBeLessThanOrEqual(1);
     const box = boxOf(copy.change);
-    if (box !== undefined) expect(box.disabled, did.join("; ")).toBe(waits !== null);
+    if (box === undefined) continue;
+    expect(box.disabled, did.join("; ")).toBe(waits !== null);
+    const alerts = [...(box.closest("dialog")?.querySelectorAll('[role="alert"]') ?? [])];
+    const says = alerts.filter((at) => at.textContent === copy.errors.unconfirmed);
+    expect(says, did.join("; ")).toHaveLength(waits === null ? 0 : 1);
   }
   act(() => {
     root.unmount();
   });
   page.remove();
+  // One client serves every run: a key still kept is this run's own.
+  client.letGo(`/api/clients/${ID}/credits`);
 });
 
 it("reaches every answer the runs are for", () => {

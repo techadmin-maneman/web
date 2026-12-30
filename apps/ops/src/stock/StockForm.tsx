@@ -401,10 +401,10 @@ export function StockForm({
     setStep({ step: "editing" });
   };
   const checking = step.step === "checking" || step.step === "saving";
-  const failure = step.step === "failed" ? step : null;
+  const { unsure, lost, heard } = useUnsure();
+  const failure = step.step === "failed" ? step : lost;
   const missing = useMissing<string>(needsOf(stock, draft), (box) => boxError(copy.errors, failure, box));
   const effect = effectOf(stock, draft);
-  const { unsure, heard } = useUnsure();
 
   const send = async () => {
     setStep({ step: "saving" });

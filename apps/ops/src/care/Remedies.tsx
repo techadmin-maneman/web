@@ -31,6 +31,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Refused } from "@maneman/ui/Refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
@@ -113,7 +114,7 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
   const [reason, setReason] = useState<RemedyReason>("fit_problem");
   const [note, setNote] = useState("");
   const { asking, ask, close } = useAsk();
-  const { unsure, heard } = useUnsure();
+  const { unsure, lost, heard } = useUnsure(asking);
   const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null });
   const give = () =>
     whyRefused(
@@ -141,6 +142,7 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
           )}
         </Field>
       </div>
+      <Refused errors={copy.errors} failed={lost} />
       <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
         <Button type="submit" variant="primary">
           {copy.give}

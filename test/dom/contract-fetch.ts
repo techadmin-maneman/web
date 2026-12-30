@@ -21,6 +21,13 @@ export function notTheApi(): Response {
   return reply;
 }
 
+/** What something between the two made of an answer: its own page under another status, or the API's words cut off. */
+export function spoiltOnItsWay(status: number, body = ""): Response {
+  const reply = new Response(body, { status });
+  NOT_THE_API.add(reply);
+  return reply;
+}
+
 /** What an API older than the contract answers, which it no longer describes. */
 export function olderApi(reply: Response): Response {
   NOT_THE_API.add(reply);

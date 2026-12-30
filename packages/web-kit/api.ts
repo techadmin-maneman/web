@@ -191,7 +191,7 @@ const REQUEST_ID = "X-Request-Id";
 
 const OFFLINE = { ok: false, status: 0, code: "offline", fields: [], moved: null, requestId: null } as const;
 
-/** A keyed write whose answer never came: it may have been done, and sending it again is answered, not done twice. */
+/** A keyed write with no answer that says what became of it: it may have been done, and sent again is not done twice. */
 const UNCONFIRMED = { ok: false, status: 0, code: "unconfirmed", fields: [], moved: null, requestId: null } as const;
 
 /** How long a call waits: a read's patience, or a write's. */
@@ -218,24 +218,33 @@ function keyFor(unanswered: Map<string, string>, sent: string | null, headers: R
   return key;
 }
 
-/** A keyed write kept while its answer never came, and let go once one does. */
-function heardOf(unanswered: Map<string, string>, write: { sent: string; key: string; answered: boolean }): void {
-  if (write.answered) unanswered.delete(write.sent);
-  else unanswered.set(write.sent, write.key);
-}
+/** Refusals given before a write's key is read (src/app.ts), and one with no code of the API's: a page of an edge's. */
+const BEFORE_ITS_KEY: ReadonlySet<string> = new Set(["access_required", "not_permitted", "signed_out", "unknown"]);
 
 /**
- * Whether a keyed write was sent again before the first to go with its key was done. Nothing is known of that one yet,
- * so it is as one whose answer never came.
+ * Whether an answer leaves it unknown what became of a keyed write: one cut off, the first still running, or an edge's
+ * own failure. After an answer that was lost, so does each that stopped this press before its key was read.
  */
-const isStillRunning = (answer: { readonly ok: boolean; readonly code?: string }) =>
-  !answer.ok && answer.code === "idempotency_in_progress";
+function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
+  if (answer.ok) return false;
+  const { status, code } = answer;
+  if (code === "offline" || code === "idempotency_in_progress") return true;
+  if (status >= 500 && code === "unknown") return true;
+  return wasLost && (status >= 500 || status === 401 || BEFORE_ITS_KEY.has(code));
+}
 
-/** Keeps a write's key for the next press, where it went with one. */
-function keepKey(unanswered: Map<string, string>, sent: string | null, key: string | null): boolean {
-  if (sent === null || key === null) return false;
-  heardOf(unanswered, { sent, key, answered: false });
-  return true;
+/** Keeps a write's key until an answer says what became of it: the same one sent again is then never done twice. */
+function hearing(keys: Map<string, string>, sent: string | null, key: string | null) {
+  const wasLost = sent !== null && keys.has(sent);
+  return <A extends Answer<unknown>>(answer: A): A | typeof UNCONFIRMED => {
+    if (sent === null || key === null) return answer;
+    if (!saysNothing(answer, wasLost)) {
+      keys.delete(sent);
+      return answer;
+    }
+    keys.set(sent, key);
+    return UNCONFIRMED;
+  };
 }
 
 /** Lets go the keys kept of writes to a URL and to those under it. */
@@ -518,7 +527,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
     const keys = options.turns?.keysFor(unanswered, sent) ?? unanswered;
-    const key = keyFor(keys, sent, headers);
+    const heard = hearing(keys, sent, keyFor(keys, sent, headers));
     const reached = await reach(
       url,
       {
@@ -529,10 +538,9 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       },
       init.patience ?? patienceFor(patience, method),
     );
-    if (sent !== null && key !== null) heardOf(keys, { sent, key, answered: reached !== null });
     if (reached === null) {
       unreached(init);
-      return sent === null ? OFFLINE : UNCONFIRMED;
+      return heard(OFFLINE);
     }
     if (reached.response.type === "opaqueredirect" && options.onAccessLapsed !== undefined) {
       reached.finished();
@@ -540,8 +548,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       unreached(init);
       return OFFLINE;
     }
-    const answer = await read<T>(reached.response, init).finally(reached.finished);
-    return isStillRunning(answer) && keepKey(keys, sent, key) ? UNCONFIRMED : answer;
+    return heard(await read<T>(reached.response, init).finally(reached.finished));
   }
 
   const request = sharedCalls(send, options);
