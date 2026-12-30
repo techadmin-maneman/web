@@ -270,6 +270,10 @@ describe("the list", () => {
     await acted(() => save()?.click());
     expect(posted).toEqual([]);
     expect(document.activeElement?.getAttribute("name")).toBe("outcome");
+    // What happened is the one thing marked.
+    const wrong = [...document.querySelectorAll('dialog [aria-invalid="true"]')];
+    expect(wrong.length).toBeGreaterThan(0);
+    expect(wrong.every((each) => each.closest("fieldset")?.textContent.startsWith(copy.log.what))).toBe(true);
     await pick(copy.log.outcomes.no_answer);
     expect(shown()).toContain(copy.log.tried(3).replaceAll("\u00a0", " "));
     await pick(copy.lost.open);
