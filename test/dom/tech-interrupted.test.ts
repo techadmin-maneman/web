@@ -13,9 +13,10 @@ import type { Queued } from "../../apps/tech/src/store/outbox.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
+const held = vi.hoisted(() => new Map([["job-1", { client: "Rohit M." }]]));
 vi.mock("../../apps/tech/src/lib/useDay.ts", async (original) => ({
   ...(await original<object>()),
-  useHeldJobs: () => new Map([["job-1", { client: "Rohit M." }]]),
+  useHeldJobs: () => held,
 }));
 
 const TECHNICIAN = "7e000000-0000-4000-8000-000000000001";
@@ -116,3 +117,78 @@ it("gives way to a Safety sheet that opens, and comes back after it", async () =
   await pass(700);
   expect(saysCalledOff()).toBe(true);
 });
+
+// Seeded orders of two visits called off, the shield, its cross and Back to Today. A failure names its seed.
+it("in any order, says each visit called off once, alone, and never while the Safety sheet is open", async () => {
+  for (let seed = 1; seed <= 40; seed += 1) {
+    let state = seed;
+    const next = (count: number) => {
+      state = (state * 48271) % 2147483647;
+      return state % count;
+    };
+    const visits = ["Rohit M.", "Vikram S."].map((client, at) => ({
+      client,
+      id: `seed-${String(seed)}-${String(at)}`,
+    }));
+    for (const { client, id } of visits) held.set(id, { client });
+    let calledOff: readonly Queued[] = [];
+    const answered = new Set<string>();
+    const shield = { isOpen: false };
+    const due = () => calledOff.find(({ job_id }) => !answered.has(job_id));
+    const callOff = (at: number) => () => {
+      const id = visits[at]?.id ?? "";
+      if (calledOff.some(({ job_id }) => job_id === id)) return;
+      calledOff = [...calledOff, { ...CALLED_OFF, seq: calledOff.length + 1, job_id: id }];
+      draw(calledOff);
+    };
+    const steps: Readonly<Record<string, () => void>> = {
+      "first called off": callOff(0),
+      "second called off": callOff(1),
+      shield: () => {
+        shield.isOpen = true;
+        act(() => {
+          openSafety(visits[0]?.id ?? "");
+        });
+      },
+      cross: () => {
+        shield.isOpen = false;
+        act(() => {
+          closeSafety();
+        });
+      },
+      "Back to Today": () => {
+        const button = [...document.querySelectorAll<HTMLButtonElement>("dialog[open] button")].find(
+          ({ textContent }) => textContent === interrupted.today,
+        );
+        if (button === undefined) return;
+        const said = due();
+        if (said !== undefined) answered.add(said.job_id);
+        act(() => {
+          button.click();
+        });
+      },
+    };
+    draw([]);
+    const walked: string[] = [];
+    for (const name of [
+      ...Array.from({ length: 12 }, () => Object.keys(steps)[next(Object.keys(steps).length)] ?? "cross"),
+      ...["cross", "Back to Today", "Back to Today"],
+    ]) {
+      walked.push(name);
+      steps[name]?.();
+      await pass(700);
+      const at = `seed ${String(seed)}: ${walked.join(", ")}`;
+      expect(isSafetyOpen(), at).toBe(shield.isOpen);
+      const one = shield.isOpen ? undefined : due();
+      const says = visits.filter(({ client }) =>
+        open().some((words) => words.includes(interrupted.cancelledOf(client))),
+      );
+      expect(
+        says.map(({ id }) => id),
+        at,
+      ).toEqual(one === undefined ? [] : [one.job_id]);
+      expect(open().length, at).toBeLessThanOrEqual(1);
+    }
+    expect(due(), `seed ${String(seed)}`).toBeUndefined();
+  }
+}, 60_000);

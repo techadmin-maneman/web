@@ -1,6 +1,6 @@
 // The technician app's arrow over random walks (apps/tech/src/lib/opened-from.ts): tabs, Me's pages, a job, its door, its
-// plan and its steps, Pending uploads and the step it puts right. From anywhere, the arrow alone reaches a tab: no two
-// pages send a technician to each other for ever, with a reload or not.
+// plan and its steps, Pending uploads and the step it puts right. From anywhere, the arrow alone reaches a tab, and never
+// goes back into a visit's steps on the way.
 
 import { expect, it } from "vitest";
 import { leaveJob, leaveTo, notePage } from "../../apps/tech/src/lib/opened-from.ts";
@@ -79,9 +79,14 @@ it("reaches a tab by the arrow alone, from the end of any walk", async () => {
     const most = 4 * (Number(depth ?? 0) + 1);
     let presses = 0;
     while (!TABS.includes(window.location.pathname)) {
-      await press();
+      const left = window.location.pathname;
+      const now = await press();
       presses += 1;
-      expect(presses, `seed ${String(seed)}, at ${window.location.pathname}`).toBeLessThanOrEqual(most);
+      const at = `seed ${String(seed)}, from ${left} to ${now}`;
+      expect(presses, at).toBeLessThanOrEqual(most);
+      // Out of a visit's own page, never into one of its steps; out of its job, never into the visit again.
+      if (left.startsWith(JOB)) expect(STEPS_OF, at).not.toContain(now);
+      if (left === JOB) expect(now.startsWith(`${JOB}/`), at).toBe(false);
     }
   }
 }, 60_000);

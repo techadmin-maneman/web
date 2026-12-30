@@ -94,3 +94,64 @@ it("wakes at an answer, whatever the phone says, until the phone loses its netwo
   says("offline");
   expect(current()).toBe(true);
 });
+
+// Seeded orders of what a phone, its owner and the API may do. A failure names its seed.
+it("in any order, greys only for a network said to be lost, and never for long once there is one", () => {
+  for (let seed = 1; seed <= 200; seed += 1) {
+    let state = seed;
+    const next = (count: number) => {
+      state = (state * 48271) % 2147483647;
+      return state % count;
+    };
+    network = true;
+    const hasNetwork = () => network;
+    const { current, unmount } = drawn();
+    /** Whether it was said to be lost with no call answered since, and how long there has been one again. */
+    const phone = { lost: false, foundFor: 0 };
+    const steps: Readonly<Record<string, () => void>> = {
+      lost: () => {
+        network = false;
+        phone.lost = true;
+        says("offline");
+      },
+      found: () => {
+        network = true;
+        says("online");
+      },
+      "found, unsaid": () => {
+        network = true;
+      },
+      front: () => {
+        says("visibilitychange", document);
+      },
+      shown: () => {
+        says("pageshow");
+      },
+      answered: () => {
+        phone.lost = false;
+        answered(true);
+      },
+      unanswered: () => {
+        answered(false);
+      },
+      later: () => {
+        const ms = 500 * (1 + next(8));
+        act(() => {
+          vi.advanceTimersByTime(ms);
+        });
+        phone.foundFor = hasNetwork() ? phone.foundFor + ms : 0;
+      },
+    };
+    const walked: string[] = [];
+    for (let step = 0; step < 30; step += 1) {
+      const name = Object.keys(steps)[next(Object.keys(steps).length)] ?? "later";
+      walked.push(name);
+      steps[name]?.();
+      if (!hasNetwork()) phone.foundFor = 0;
+      const at = `seed ${String(seed)}: ${walked.join(", ")}`;
+      if (!phone.lost || phone.foundFor >= 3_000) expect(current(), at).toBe(false);
+      if (phone.lost && !hasNetwork()) expect(current(), at).toBe(true);
+    }
+    unmount();
+  }
+});
