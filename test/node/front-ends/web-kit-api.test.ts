@@ -536,8 +536,7 @@ describe("a session that has ended", () => {
     session = 2;
     expect(await asked).toMatchObject({ ok: false, status: 401 });
     session = null;
-    await ask();
-    expect(heard).toEqual(["in 1"]);
+    expect([(await ask()).ok, heard]).toEqual([false, ["in 1"]]);
   });
 
   it("is not heard for any other refusal", async () => {
