@@ -20,7 +20,7 @@ import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { SAID } from "../../packages/ui/words.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
+import { historySettled, openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
 const booker = vi.hoisted((): { dispatch: Dispatch<never> } => ({ dispatch: () => undefined }));
@@ -103,10 +103,12 @@ beforeEach(() => {
   root = createRoot(page);
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => {
     root.unmount();
   });
+  // The step back a closed sheet takes comes late, and would be heard by the next test's.
+  await historySettled();
   page.remove();
   vi.unstubAllGlobals();
 });
