@@ -25,7 +25,8 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { isFocusFree } from "@maneman/ui/arrival";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
@@ -145,6 +146,8 @@ function ChangeNoteForm(props: {
             value={body}
             maxLength={STAFF_NOTE_MAX_CHARS}
             disabled={unsure}
+            // What is typed while it is sent would not be what was saved.
+            readOnly={busy}
             onChange={(event) => {
               setBody(event.currentTarget.value);
             }}
@@ -281,12 +284,20 @@ function Strip({ clientId }: { clientId: string }) {
     answered({ notes: [...notes] });
   };
   // The keyboard goes back to the note's Change, or to Add where that note has gone.
+  const wasOn = useRef<HTMLElement | null>(null);
   const stopChanging = () => {
     setChanging(null);
+    wasOn.current = changing?.from ?? null;
     requestAnimationFrame(() => {
       (changing?.from.isConnected === true ? changing.from : opener.current)?.focus();
     });
   };
+  // A change that landed unheard draws its note anew once the notes are read again, and that Change goes with the keyboard.
+  useEffect(() => {
+    if (wasOn.current?.isConnected !== false) return;
+    wasOn.current = null;
+    if (isFocusFree()) opener.current?.focus();
+  }, [loaded]);
   return (
     <Panel
       titleId="staff-notes"

@@ -52,6 +52,7 @@ test("raises an alert for the technicians and takes it off, each saying who and 
   const add = strip.getByRole("button", { name: copy.add });
   await add.click();
   const drawer = page.getByRole("dialog", { name: copy.formTitle });
+  await expect(drawer.getByRole("textbox", { name: copy.label })).toBeFocused();
   await drawer.getByLabel(copy.label, { exact: true }).fill("Allergic to latex.");
   await drawer.getByRole("button", { name: copy.save }).click();
   await expect(drawer).toHaveCount(0);
