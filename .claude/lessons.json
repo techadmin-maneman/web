@@ -10212,6 +10212,46 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/cities.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M846",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a press that finds a choice missing, where the group is taller than the screen: the line that says so, beneath the group, is in view after the press at 320 x 640 and 390 x 664, as a page test cannot see what a foot covers",
+   "source": "#1237 round 1",
+   "added": "2026-12-30",
+   "ref": "e2e/app/booking-access.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M847",
+   "class": "display",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a value the API works out (initials, a short name, a total) drawn through a shared part that works it out again: the two agree for one, two and three words, and with every other place that shows it",
+   "source": "#1237 round 1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-head-initials.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M848",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a page whose ground changes colour, pictured with its rows as well as empty: a list left with the old ground's corners and side room stands as a bare block on the new one",
+   "source": "#1237 round 1",
+   "added": "2026-12-30",
+   "ref": "test/node/architecture/one-look.test.ts",
+   "automate": "test"
   }
  ]
 }
