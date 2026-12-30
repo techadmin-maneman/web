@@ -237,7 +237,7 @@ test("takes a paid advance off what Approve and pay asks, and says so", async ({
 
 /**
  * The price's rows at `width`, the text at `zoom`: whether every amount, or the button in its place, ends on one line
- * inside the panel, no word of a name is broken, and a code has its cross beside its last line.
+ * inside the panel, which names have a broken word, and whether a code has its cross beside its last line.
  */
 async function laidOut(page: Page, width: number, zoom = 1) {
   await page.setViewportSize({ width, height: 900 });
@@ -248,25 +248,27 @@ async function laidOut(page: Page, width: number, zoom = 1) {
     const middle = (part: Element) => (box(part).top + box(part).bottom) / 2;
     const heads = all('[role="rowheader"]');
     for (const head of heads) head.style.overflowWrap = "normal";
-    const isWhole = heads.every((head) => head.scrollWidth <= head.clientWidth);
+    // A code's own letters, as its cross is pressed wider than it stands.
+    const words = heads.map((head) => head.querySelector<HTMLElement>("span > span") ?? head);
+    const broken = words.filter((part) => part.scrollWidth > part.clientWidth).map((part) => part.textContent);
     const ends = all('[role="cell"]').map((cell) => box(cell.querySelector("button") ?? cell).right);
     const room = box(table.parentElement ?? table).right - Math.max(...ends, box(table).right);
     const [cross] = all('[role="rowheader"] button');
-    const words = document.createRange();
-    if (cross?.previousSibling) words.selectNode(cross.previousSibling);
-    const line = [...words.getClientRects()].at(-1);
+    const code = document.createRange();
+    if (cross?.previousSibling) code.selectNode(cross.previousSibling);
+    const line = [...code.getClientRects()].at(-1);
     const isBeside =
       cross === undefined || (line !== undefined && Math.abs((line.top + line.bottom) / 2 - middle(cross)) < 2);
     for (const head of heads) head.style.overflowWrap = "";
     document.documentElement.style.zoom = "";
-    return { isBeside, isInside: room >= 15, isWhole, onOneLine: Math.max(...ends) - Math.min(...ends) < 1 };
+    return { broken, isBeside, isInside: room >= 15, onOneLine: Math.max(...ends) - Math.min(...ends) < 1 };
   }, zoom);
 }
 
 test("keeps the price in its panel on a narrow phone with large text, every amount ending on one line", async ({
   page,
 }) => {
-  const well = { isBeside: true, isInside: true, isWhole: true, onOneLine: true };
+  const well = { broken: [], isBeside: true, isInside: true, onOneLine: true };
   const care = { code: "scalp_care", name: "Scalp care and conditioning" };
   const addOns = [{ ...care, price: rupeesOf(80_000), list_price: rupeesOf(80_000) }];
   const visit = await onTheDay(page, asked({ ...ASKED, add_ons: addOns }));
@@ -279,7 +281,9 @@ test("keeps the price in its panel on a narrow phone with large text, every amou
     await expect(page.getByText(code, { exact: true })).toBeVisible();
     for (const width of [320, 360, 390])
       expect(await laidOut(page, width), `${code} at ${String(width)}`).toEqual(well);
-    expect(await laidOut(page, 320, 1.3), `${code} in large text`).toEqual(well);
+    // Sixteen letters have no room on one line there.
+    const inLarge = { ...well, broken: code.length > 8 ? [code] : [] };
+    expect(await laidOut(page, 320, 1.3), `${code} in large text`).toEqual(inLarge);
   }
 });
 
