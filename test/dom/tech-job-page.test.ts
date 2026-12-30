@@ -108,6 +108,19 @@ describe("a job's page as its visit is read again", () => {
     page.leave();
   });
 
+  it("brings back no visit that is not theirs from the phone's own copy, only from the API", () => {
+    const page = open();
+    page.hear(failed(true));
+    for (const unanswered of [{ ...as({}), fromPhone: true } as KeptLoad<Job>, failed(false)]) {
+      page.hear(unanswered);
+      expect(page.now().drawn.loaded).toEqual(failed(true));
+      expect(page.now().newest.loaded).toEqual(failed(true));
+    }
+    page.hear(as({}));
+    expect(page.now().drawn.loaded).toEqual(as({}));
+    page.leave();
+  });
+
   it("says a visit already called off is not as it was, as a sheet opens on it", () => {
     phone.loaded = as({ status: "cancelled" });
     const page = open();
@@ -137,6 +150,7 @@ const ANSWERS = [
   { loaded: as({ progress: { ...NOTHING, started_at: AT } }), makes: "begun", isHeard: true },
   { loaded: as({ progress: { ...NOTHING, checked_in_at: AT } }), makes: "begun", isHeard: true },
   { loaded: failed(true), makes: "changed", isHeard: true },
+  { loaded: { ...as({}), fromPhone: true }, makes: null, isHeard: true },
   { loaded: failed(false), makes: null, isHeard: false },
 ] as const;
 type Answer = (typeof ANSWERS)[number];
@@ -163,8 +177,9 @@ describe("a job's page in any order of reads and sheets", () => {
         if (chance < 0.6) {
           const answer = ANSWERS[Math.floor(next() * ANSWERS.length)] ?? ANSWERS[0];
           const isStopped = next() < 0.15;
-          // A fault leaves a card where it was; there is none to leave once the visit is not theirs.
-          const isHeard = answer.isHeard || known.answer.loaded.state !== "loaded";
+          // A fault leaves what was there; and once the visit is not theirs, so does the phone's own copy of it.
+          const isGone = known.answer.loaded.state === "failed";
+          const isHeard = answer.isHeard && !(isGone && answer.loaded.state === "loaded" && answer.loaded.fromPhone);
           known = { answer: isHeard ? answer : known.answer, isStopped };
           page.hear(answer.loaded, isStopped ? [STOPPED] : []);
         } else if (chance < 0.8) {

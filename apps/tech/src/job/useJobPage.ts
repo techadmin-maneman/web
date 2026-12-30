@@ -32,6 +32,15 @@ export interface SheetNews {
   readonly onSheet: OnSheet;
 }
 
+/**
+ * Whether `next` leaves the page as it was. Only an answer that the visit is not theirs takes a card off it; and after
+ * that only the API's own brings one back, never the phone's copy, which is of when it was theirs.
+ */
+function leaves(was: KeptLoad<Job>, next: KeptLoad<Job>): boolean {
+  if (next.state === "failed") return !next.gone && (was.state === "loaded" || (was.state === "failed" && was.gone));
+  return next.state === "loaded" && next.fromPhone && was.state === "failed" && was.gone;
+}
+
 const isStopped = ({ queued }: Read, id: string): boolean =>
   queued.some((event) => event.job_id === id && event.state === "superseded");
 
@@ -55,11 +64,9 @@ export function useJobPage(id: string) {
   const waiting = useOutbox();
   const { offline } = useSession();
   const [answer, retry] = useJob(id, `${signatureOf(waiting)} ${String(useRefreshTick())}`);
-  // Only an answer that the visit is not theirs takes a card already read off the page.
-  const last = useRef(answer);
-  const isKept = answer.state === "failed" && !answer.gone && last.current.state === "loaded";
-  if (!isKept) last.current = answer;
-  const newest: Read = { loaded: last.current, queued: waiting.events };
+  const last = useRef({ id, answer });
+  if (last.current.id !== id || !leaves(last.current.answer, answer)) last.current = { id, answer };
+  const newest: Read = { loaded: last.current.answer, queued: waiting.events };
 
   const [hasSheet, onSheet] = useState(false);
   const isCovered = useSos().sheets > 0 || hasSheet;
