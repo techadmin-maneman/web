@@ -4,13 +4,14 @@
 // the consultation.
 
 import { CARD_NOTE } from "@maneman/ui/ChoiceCard";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { classes } from "@maneman/ui/classes";
 import { Checkbox } from "@maneman/ui/Field";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import type { Hold, OfferedService } from "../../api.ts";
 import { booking } from "../../content.ts";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Fact } from "@maneman/ui/DescriptionList";
@@ -35,7 +36,7 @@ export function AddOnChoice({
   if (offered.length === 0) return null;
   return (
     <div className={bookingSheet.kind}>
-      <h3 className={typeLook("secondary", classes(strong, bookingSheet.label))}>{copy.addToVisit}</h3>
+      <SectionHead size="group" stands="plain" level={3} title={copy.addToVisit} />
       {offered.map((addOn) => {
         const checked = ticked.includes(addOn.code);
         return (

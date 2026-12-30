@@ -10,7 +10,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { profile } from "../content.ts";
 import { useSession } from "../session.ts";
-import { typeLook } from "@maneman/ui/type";
+import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./logout.module.css";
 
 export function LogOut({ className }: { className?: string }) {
@@ -19,6 +19,7 @@ export function LogOut({ className }: { className?: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <>
+      {failed && <Refusal said={profile.logoutFailed} className={styles.refused} />}
       <Button
         variant="secondary"
         size="control"
@@ -35,11 +36,6 @@ export function LogOut({ className }: { className?: string }) {
       >
         {profile.logout}
       </Button>
-      {failed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {profile.logoutFailed}
-        </p>
-      )}
     </>
   );
 }

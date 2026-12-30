@@ -91,7 +91,7 @@
     height: var(--count-height);
     padding-inline: var(--sp-4);
     border-radius: var(--radius-pill);
-    background: var(--red-700);
+    background: var(--icon-count-ground);
     color: var(--white);
     font-size: var(--fs-11);
     font-weight: var(--weight-semibold);

@@ -16,6 +16,11 @@
   margin: 0;
 }
 
+/* What is wrong with a box or a choice, beneath it. */
+.sheet p[role="alert"] {
+  margin-top: var(--sp-8);
+}
+
 .loading {
   height: var(--skeleton-card);
   border-radius: var(--radius-card);
@@ -268,11 +273,12 @@
   margin-top: var(--sp-16);
 }
 
-/* A line no board draws under a step's heading: why the address comes first, or that the day offered is full. */
+/* A line no board draws under a step's heading: that the day offered is full. */
 .sheet .why {
   color: var(--ui-text);
 }
 
+/* The code box's own label. */
 .label {
   margin: var(--sp-20) 0 0;
   color: var(--ui-text-muted);
@@ -295,6 +301,13 @@
 /* A sheet's one action, across its foot. */
 .across {
   width: 100%;
+}
+
+/* A sheet's own actions, one beneath the other, why the last press failed over them. */
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
 }
 
 .noteForm {
@@ -335,13 +348,9 @@
   color: var(--ui-text-muted);
 }
 
-.sheet .problem {
-  margin-top: var(--sp-16);
-  color: var(--status-error);
-}
-
-.footer .problem {
-  margin: 0 0 var(--sp-12);
+/* Why the last press failed, over the button. */
+.refused {
+  margin-bottom: var(--sp-12);
 }
 
 /* The outcome step. */
@@ -373,8 +382,5 @@
   color: var(--ui-text);
 }
 .summary {
-  color: inherit;
-}
-.changingTitle {
   color: inherit;
 }

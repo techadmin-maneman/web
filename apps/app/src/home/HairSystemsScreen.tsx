@@ -10,7 +10,7 @@ import { Loading } from "@maneman/ui/States";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { rangeFactsOf } from "@maneman/web-kit/range";
 import { api, type Me } from "../api.ts";
-import { hairSystems, pricesIncludeGst, profile, titles } from "../content.ts";
+import { hairSystems, pricesIncludeGst, titles } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { useSession } from "../session.ts";
@@ -72,7 +72,7 @@ export function HairSystemsScreen() {
   const { me } = useSession();
   const [loaded, retry] = useLoad(api.packages);
   return (
-    <Shell header={{ kind: "back", title: titles.hairSystems, to: "/hair-patch", label: profile.back }} tab={null}>
+    <Shell header={{ kind: "back", title: titles.hairSystems, to: "/hair-patch" }} tab={null}>
       <div className={styles.page}>
         {whenLoaded(loaded, {
           loading: <Loading />,

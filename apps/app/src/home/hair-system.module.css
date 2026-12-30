@@ -15,12 +15,11 @@
 
 .name {
   margin: var(--sp-2) 0 var(--sp-12);
-  color: var(--ui-title);
 }
 
+/* The page's own gap is its room above. */
 .section {
-  margin: 0 0 var(--sp-12);
-  color: var(--ui-text);
+  padding-top: 0;
 }
 
 /* What a replacement involves, beneath its heading. */

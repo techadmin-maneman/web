@@ -78,7 +78,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
 
 /** Those whose `held` is a reason of their own, and never another's send: offline, nothing written, a time run out. */
 const HELD_FOR_ITS_OWN: Readonly<Record<string, readonly string[]>> = {
-  "apps/app/src/frame/ActionWithMissing.tsx": ["props.onClick"],
   "apps/ops/src/care/Composer.tsx": ["() => void writing.send()"],
   "apps/tech/src/steps/OwnPatchAsk.tsx": ["() => void once(askAgain)"],
 };
@@ -218,7 +217,7 @@ function offWhileSending(file: string, source: string): Found[] {
   return nodes.flatMap((node) => {
     if (!isDrawn(node)) return [];
     // A part that draws the button for it, told to hold it: `<PayFooter held={codeSending || late} />`.
-    const told = /^ActionWithMissing$|Foot(er)?$/.test(node.tagName.getText()) ? given(node, "held") : undefined;
+    const told = /Foot(er)?$/.test(node.tagName.getText()) ? given(node, "held") : undefined;
     const sends = new Set([...names].filter((name) => !["held", "isHeld"].includes(name)));
     if (told !== undefined && holdsWhileSending(told, undefined, sends)) return [{ file, runs: textOf(node.tagName) }];
     // A step of the technician app's, whose frame draws its action: ready again only once it is sent.
@@ -318,8 +317,7 @@ function busyTogether(file: string, source: string): string[] {
   const nodes = parsed(file, source);
   const drawn = nodes.filter(isDrawn);
   const buttons = nodes.flatMap((node) => {
-    if (!isDrawn(node) || !(BUTTONS.has(node.tagName.getText()) || node.tagName.getText() === "ActionWithMissing"))
-      return [];
+    if (!isDrawn(node) || !BUTTONS.has(node.tagName.getText())) return [];
     const busy = given(node, "busy") ?? given(node, "saving");
     return busy === undefined ? [] : [{ node, busy }];
   });
@@ -450,7 +448,7 @@ describe("a button beside one whose press is being sent", () => {
   it.each([
     ["of two in one row", `<><Button busy={busy} onClick={yes} /><Button busy={busy} onClick={no} /></>`, 2],
     ["of a list", `rows.map((row) => <RowButton busy={busy} onClick={() => remove(row.id)} />)`, 1],
-    ["beside a form's own", `<><Button busy={busy} onClick={again} /><ActionWithMissing busy={busy} /></>`, 2],
+    ["beside a form's own", `<><Button busy={busy} onClick={again} /><Button busy={busy} /></>`, 2],
     [
       "drawn twice by one function",
       `const word = (one: Word) => <Button busy={busy} onClick={() => tell(one)} />; const all = <>{word("a")}{word("b")}</>`,

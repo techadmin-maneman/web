@@ -345,7 +345,6 @@ export const note = {
   offline: "No connection.",
   save: "Save note",
   saving: "Saving…",
-  saved: "Saved.",
   withOps: "Notes for this visit go to us on WhatsApp.",
   failed: "That didn’t go through.",
   whatsapp: "Send it on WhatsApp",
@@ -360,7 +359,6 @@ export const dispute = {
   already: "Already disputed.",
   closed: "The time to dispute this charge has passed.",
   failed: "That didn’t go through. Try again.",
-  tryAgain: "Try again",
 };
 
 /**

@@ -37,7 +37,7 @@ export function MobileScreen({ initial, busy, error, ended, turnstileBox, onSubm
   const shown = invalid ? copy.errors.invalid : refused;
 
   return (
-    <main className={shared.screen}>
+    <main className={shared.screen} data-ground="card">
       <div className={classes(shared.body, shared.first)}>
         <Lockup className={styles.lockup} label={copy.brand} />
         <h1 className={typeLook("page", shared.title)}>{copy.title}</h1>

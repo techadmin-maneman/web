@@ -4,7 +4,8 @@ import { hoursFromTo, inclGst } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { driveWords, percentTyped, quantity } from "@maneman/web-kit/figures";
 import type { DENSITIES } from "@maneman/web-kit/hair-profile";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, NOT_PERMITTED, OFFLINE, RAZORPAY_DOWN, UNCONFIRMED, visitCount } from "./common.ts";
+import { pageTabs } from "./shell.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const clients = {
@@ -122,19 +123,7 @@ export const clients = {
   /** A figure the head has nothing for yet. */
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
-  tabs: [
-    { tab: "timeline", label: "Timeline" },
-    // A lead's alone (docs/decisions/0413-leads-for-growth.md).
-    { tab: "follow-up", label: "Follow-up" },
-    { tab: "visits", label: "Visits" },
-    { tab: "pieces", label: "Hair patches" },
-    { tab: "payments", label: "Payments" },
-    { tab: "messages", label: "Messages" },
-    { tab: "referrals", label: "How they found us" },
-    { tab: "consents", label: "Consents" },
-    { tab: "photos", label: "Photos" },
-    { tab: "history", label: "History" },
-  ],
+  tabs: pageTabs.clients,
   logCall: {
     open: "Log a call",
     title: (name: string) => keptWhole(`Call with ${name}`),
@@ -708,7 +697,7 @@ export const clients = {
     /** The card's rows, as the redesign draws them: Left "2 visits", Use by "3 Jan 2028". */
     left: "Left",
     none: "None",
-    visits: (count: number) => keptWhole(`${String(count)} ${Math.abs(count) === 1 ? "visit" : "visits"}`),
+    visits: visitCount,
     useBy: "Use by",
     from: "From",
     /** Where the visits held came from: "1 referral reward; 1 remedy, technician late". */

@@ -76,7 +76,7 @@ test("a fitted client reschedules through WhatsApp, and asks ops for a time to b
   const sheet = page.getByRole("dialog", { name: request.title });
   await expect(sheet).toBeVisible();
   const send = sheet.getByRole("button", { name: request.send });
-  await expect(send).toBeDisabled();
+  await send.click();
   await expect(sheet.getByText(appCopy.missing.pickDate)).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 

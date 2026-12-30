@@ -14,6 +14,8 @@ import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Icon } from "@maneman/ui/Icon";
+import { say } from "@maneman/ui/say";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, listMonth, yearInIndia } from "@maneman/web-kit/dates";
@@ -68,9 +70,7 @@ function Fitted({ state }: { state: Refer }) {
   if (state.fitted.length === 0) return null;
   return (
     <section aria-labelledby="fitted">
-      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="fitted">
-        {refer.fittedTitle}
-      </h2>
+      <SectionHead size="group" stands="plain" id="fitted" title={refer.fittedTitle} />
       <ListRows>
         {state.fitted.map((friend, index) => (
           <ListRow
@@ -131,7 +131,6 @@ export function ShareButton({
 /** The ways to send the invite: WhatsApp first, then the link and any other app. Each opens the share sheet, where the
  * card is chosen and its photographs agreed to, except the link, copied here. */
 function ShareActions({ link, onShare }: { link: string; onShare: () => void }) {
-  const [copied, setCopied] = useState(false);
   return (
     <div className={styles.ways}>
       <Button variant="primary" size="action" className={shared.share} onClick={onShare}>
@@ -147,12 +146,12 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
             // A phone that will not copy has the sheet's other ways.
             navigator.clipboard.writeText(link).then(() => {
               usage({ name: "invite_shared" });
-              setCopied(true);
+              say({ words: refer.preview.copied });
             }, onShare);
           }}
         >
           <Icon d={GLYPHS.copy} size="sm" />
-          {copied ? refer.preview.copied : refer.preview.copy}
+          {refer.preview.copy}
         </Button>
         <Button variant="secondary" size="control" className={styles.way} onClick={onShare}>
           <Icon d={GLYPHS.share} size="sm" />
@@ -168,9 +167,7 @@ function FriendSees({ state, onChange }: { state: Refer; onChange: () => void })
   const { me } = useSession();
   return (
     <section aria-labelledby="friend-sees">
-      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="friend-sees">
-        {refer.sees.title}
-      </h2>
+      <SectionHead size="group" stands="plain" id="friend-sees" title={refer.sees.title} />
       <div className={styles.preview}>
         <CardPreview shown={sentCard(state, null)} />
         <div className={typeLook("secondary", styles.previewText)}>
@@ -192,9 +189,7 @@ function HowItWorks() {
   const { me } = useSession();
   return (
     <section aria-labelledby="how">
-      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="how">
-        {refer.how.label}
-      </h2>
+      <SectionHead size="group" stands="plain" id="how" title={refer.how.label} />
       <NumberedSteps className={styles.steps} steps={refer.how.steps(rewardOf(me))} />
       <TextLink className={styles.terms} href={LEGAL_URLS[import.meta.env.MM_ENV].offerTerms} newTab>
         {refer.offerTerms}

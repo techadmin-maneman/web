@@ -6,21 +6,22 @@
 // "Ask us for it", which asks ops on WhatsApp until the app can tell the
 // client itself. A refund past its working days says it is late.
 
-import { ButtonLink } from "@maneman/ui/Button";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { OpenDocument } from "./OpenDocument.tsx";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useState } from "react";
 import { api, documentUrl, receiptUrl, type EntryDetail } from "../api.ts";
-import { includingGst, messages, payments } from "../content.ts";
+import { includingGst, messages, payments, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { priceFigures } from "../lib/money.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { Loading } from "@maneman/ui/States";
 import { NotFound } from "../frame/NotFound.tsx";
 import { PageFailed } from "../frame/PageFailed.tsx";
@@ -38,8 +39,7 @@ import {
   refundIsLate,
 } from "./entry.ts";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./entry-screen.module.css";
 
 type Missing = "invoice" | "invoiceAfterVisit" | "invoiceLate" | "receipt";
@@ -68,15 +68,9 @@ function Document(props: { name: string; href: string | null; missing: Missing; 
       {asked && (
         <div className={styles.unavailable} role="status">
           <p>{payments.unavailable[props.missing]}</p>
-          <ButtonLink
-            variant="secondary"
-            size="small"
-            className={styles.notify}
-            href={whatsappWith(messages.document(props.name, props.entry))}
-            rel="noopener"
-          >
+          <WhatsAppButton className={styles.notify} href={whatsappWith(messages.document(props.name, props.entry))}>
             {payments.unavailable.notify}
-          </ButtonLink>
+          </WhatsAppButton>
         </div>
       )}
     </>
@@ -156,19 +150,16 @@ function Detail({ entry }: { entry: EntryDetail }) {
         )}
       </DescriptionList>
       {late && (
-        <ButtonLink
-          variant="secondary"
-          size="small"
+        <WhatsAppButton
           className={styles.notify}
           href={whatsappWith(messages.lateRefund(entryWhat(entry), fullDate(entry.date)))}
-          rel="noopener"
         >
           {payments.message}
-        </ButtonLink>
+        </WhatsAppButton>
       )}
       {entry.kind === "payment" && (
         <>
-          <h2 className={typeLook("secondary", classes(strong, styles.label))}>{payments.documents}</h2>
+          <SectionHead size="group" stands="plain" title={payments.documents} />
           <div className={styles.documents}>
             <PaymentDocuments entry={entry} today={today} />
           </div>
@@ -180,9 +171,9 @@ function Detail({ entry }: { entry: EntryDetail }) {
 
 export function EntryScreen({ id }: { id: string }) {
   const [loaded, retry] = useLoad(useCallback(() => api.entry(id), [id]));
-  const title = loaded.state === "loaded" ? entryTitle(loaded.value) : payments.title;
+  const title = loaded.state === "loaded" ? entryTitle(loaded.value) : titles.entry;
   return (
-    <Shell header={{ kind: "back", title, to: "/profile/payments", label: payments.back }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/profile/payments" }} tab={null}>
       {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && loaded.notFound && (
         <NotFound message={payments.notFound} back={payments.back} to="/profile/payments" />

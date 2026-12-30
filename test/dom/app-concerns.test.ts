@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Profile } from "../../apps/app/src/api.ts";
 import { DataCard } from "../../apps/app/src/profile/DataCard.tsx";
+import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -35,6 +36,8 @@ let raised: number;
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   raised = 0;
+  forgetSaid();
+  hearSaid();
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -82,7 +85,7 @@ async function sendConcern(text: string) {
   act(() => {
     button("Send concern").click();
   });
-  for (let turn = 0; turn < 20 && page.querySelector('[role="alert"], [role="status"]') === null; turn += 1) {
+  for (let turn = 0; turn < 20 && page.querySelector('[role="alert"]') === null && saidNow() === null; turn += 1) {
     await answered();
   }
 }
@@ -115,9 +118,7 @@ describe("the concerns a client raised", () => {
     );
     draw([]);
     await sendConcern("Please stop the launch messages.");
-    expect(plain(page.querySelector('[role="status"]')?.textContent)).toBe(
-      "Received. We reply within 30 days, usually the same day.",
-    );
+    expect(plain(saidNow()?.words)).toBe("Received. We reply within 30 days, usually the same day.");
     expect(raised).toBe(1);
   });
 

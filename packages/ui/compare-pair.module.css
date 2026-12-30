@@ -2,6 +2,13 @@
 
 @layer base, ui;
 
+@layer base {
+  :root {
+    /* The two opened large, under the slider: 520 px. */
+    --compare-large: calc(var(--measure-form) + var(--sp-64) + var(--sp-16));
+  }
+}
+
 @layer ui {
   .pair {
     margin: 0;

@@ -6,7 +6,7 @@ import { Loading } from "@maneman/ui/States";
 import { whenLoaded } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Profile } from "../api.ts";
-import { profile, profilePages } from "../content.ts";
+import { profilePages } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { lawOf } from "../lib/counts.ts";
@@ -33,7 +33,7 @@ function ProfilePage({
 }) {
   const { loaded, refresh, retry } = useProfile();
   return (
-    <Shell header={{ kind: "back", title, to: "/profile", label: profile.back }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null}>
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,

@@ -9,13 +9,16 @@ import { classes } from "@maneman/ui/classes";
 import { DateStrip, type StripDate } from "@maneman/ui/DateStrip";
 import { Icon } from "@maneman/ui/Icon";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
+import { Marked } from "../../frame/Marked.tsx";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockAt, clockOf, fullMonth, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import type { Availability, BookingWindow } from "../../api.ts";
 import { arrivalHours, BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../../content.ts";
 import { earliestOpen, firstOpenIn, isFull, offeredFullLine, type Day } from "../days.ts";
@@ -103,7 +106,6 @@ function Earliest(props: {
         <ListRow
           icon={GLYPHS.clock}
           title={copy.earliest(plainDay(earliest.date), clockOf(earliest.start.starts_at))}
-          chevron
           onClick={() => {
             onChoose(earliest.date, earliest.start.starts_at);
           }}
@@ -113,7 +115,6 @@ function Earliest(props: {
         <ListRow
           icon={CLIENT_ICONS.calendar}
           title={copy.dueOn(plainDay(due.date), clockOf(dueStart))}
-          chevron
           onClick={() => {
             onChoose(due.date, dueStart);
           }}
@@ -130,7 +131,7 @@ function WhenFooter(props: {
   noticeHours: number;
   busy: boolean;
   problem: string | null;
-  onNext: () => void;
+  onNext: (event: SyntheticEvent) => void;
 }) {
   const start = props.day?.starts.find((each) => each.starts_at === props.chosen);
   return (
@@ -141,23 +142,10 @@ function WhenFooter(props: {
           {start.change_charged && <span className={styles.late}>{` ${copy.within(props.noticeHours)}`}</span>}
         </p>
       )}
-      {props.problem !== null && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {props.problem}
-        </p>
-      )}
-      <Button
-        variant="primary"
-        size="action"
-        className={styles.primary}
-        disabled={props.chosen === null}
-        aria-describedby={describedBy("pick-time", props.chosen === null)}
-        busy={props.busy}
-        onClick={props.onNext}
-      >
+      {props.problem !== null && <Refusal said={props.problem} className={styles.refused} />}
+      <Button variant="primary" size="action" className={styles.primary} busy={props.busy} onClick={props.onNext}>
         {copy.continue}
       </Button>
-      <Missing id="pick-time" what={props.chosen === null ? missing.pickTime : null} />
     </>
   );
 }
@@ -179,12 +167,15 @@ function DayAndTimes(props: {
   date: string | null;
   chosenStart: string | null;
   later: LaterDays | null;
+  /** What a press found missing: a time, or, with no times shown, the day they are on. */
+  missed: string | null;
   onChooseDate: (date: string) => void;
   onChooseStart: (startsAt: string) => void;
 }) {
   const { days } = props;
   const day = days.find((each) => each.date === props.date);
   const month = day?.date ?? days[0]?.date;
+  const hasTimes = day !== undefined && !isFull(day);
   return (
     <>
       <div className={styles.monthRow}>
@@ -199,31 +190,31 @@ function DayAndTimes(props: {
           </Button>
         )}
       </div>
-      <DateStrip
-        name="booking-date"
-        scrolls
-        className={styles.strip}
-        labelledBy={MONTH_ID}
-        days={days.map((each) => stripDate(each, props.offered))}
-        chosen={props.date}
-        onChoose={props.onChooseDate}
-      />
-      {props.later?.failed === true && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {copy.laterFailed}
-        </p>
-      )}
-      {day !== undefined && !isFull(day) && (
-        <TimeChoice
-          name="booking-time"
-          className={styles.times}
+      <Marked words={hasTimes || props.missed === null ? null : missing.pickDate}>
+        <DateStrip
+          name="booking-date"
+          scrolls
+          className={styles.strip}
           labelledBy={MONTH_ID}
-          periods={periodsOf(day)}
-          chosen={props.chosenStart}
-          fullWord={copy.fullyBooked}
-          takenWord={copy.taken}
-          onChoose={props.onChooseStart}
+          days={days.map((each) => stripDate(each, props.offered))}
+          chosen={props.date}
+          onChoose={props.onChooseDate}
         />
+      </Marked>
+      {props.later?.failed === true && <InlineMessage tone="error">{copy.laterFailed}</InlineMessage>}
+      {hasTimes && (
+        <Marked words={props.missed}>
+          <TimeChoice
+            name="booking-time"
+            className={styles.times}
+            labelledBy={MONTH_ID}
+            periods={periodsOf(day)}
+            chosen={props.chosenStart}
+            fullWord={copy.fullyBooked}
+            takenWord={copy.taken}
+            onChoose={props.onChooseStart}
+          />
+        </Marked>
       )}
     </>
   );
@@ -255,6 +246,7 @@ export function WhenStep(props: {
 }) {
   const { availability } = props;
   const { days } = availability;
+  const needs = useMissing({ time: props.chosenStart === null ? missing.pickTime : null });
   const fullLine = offeredFullLine(days, props.offered, props.date);
   return (
     <Frame
@@ -269,7 +261,7 @@ export function WhenStep(props: {
           noticeHours={availability.change_notice_hours}
           busy={props.busy}
           problem={props.problem}
-          onNext={props.onNext}
+          onNext={needs.press(props.onNext)}
         />
       }
     >
@@ -288,6 +280,7 @@ export function WhenStep(props: {
         date={props.date}
         chosenStart={props.chosenStart}
         later={props.later}
+        missed={needs.at("time")}
         onChooseDate={props.onChooseDate}
         onChooseStart={props.onChooseStart}
       />

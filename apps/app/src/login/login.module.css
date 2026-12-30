@@ -108,9 +108,8 @@
   padding-top: var(--sp-24);
 }
 
-/* The login's two buttons (packages/ui/Button.tsx), their icon a little further from the words. */
-.primary,
-.secondary {
+/* The login's main button (packages/ui/Button.tsx), its icon a little further from the words. */
+.primary {
   gap: var(--sp-12);
 }
 

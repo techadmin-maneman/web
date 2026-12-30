@@ -11,8 +11,9 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import { api, type SignedIn } from "../api.ts";
 import { errors, profile } from "../content.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { say } from "@maneman/ui/say";
+import { typeLook } from "@maneman/ui/type";
+import { SAID } from "@maneman/ui/words";
 import styles from "./profile.module.css";
 
 /** How often the list is read again while the profile is open, and as soon as it comes back into view. */
@@ -21,23 +22,26 @@ const SESSIONS_FRESH_MS = 5 * 60_000;
 export function SessionsCard() {
   const copy = profile.sessions;
   const { loaded, refresh, retry } = useLiveLoad(api.sessions, SESSIONS_FRESH_MS);
-  const [failed, setFailed] = useState(false);
+  /** The session whose sign-out was refused. */
+  const [failed, setFailed] = useState<string | null>(null);
   // Each sign-out ends a session for good, so one tap is one request.
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
 
-  const signOut = (request: () => Promise<{ readonly ok: boolean }>) =>
+  const signOut = (id: string) =>
     once(async () => {
-      const answer = await request();
-      setFailed(!answer.ok);
-      if (answer.ok) refresh();
+      const answer = await api.signOutSession(id);
+      setFailed(answer.ok ? null : id);
+      if (!answer.ok) return;
+      refresh();
+      say({ words: SAID.removed });
     });
 
   // The list is a convenience beside the profile: while it loads, the card is not drawn.
   if (loaded.state === "loading") return null;
   return (
     <section className={styles.card} aria-labelledby="sessions" aria-busy={busy}>
-      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="sessions">
+      <h2 className={typeLook("card", styles.cardLabel)} id="sessions">
         {copy.label}
       </h2>
       {loaded.state === "failed" ? (
@@ -45,17 +49,12 @@ export function SessionsCard() {
           <InlineMessage tone="error" className={styles.error}>
             {copy.notLoaded}
           </InlineMessage>
-          <Button variant="secondary" size="small" inRow className={styles.withdraw} onClick={retry}>
+          <Button variant="secondary" size="control" className={styles.withdraw} onClick={retry}>
             {errors.retry}
           </Button>
         </>
       ) : (
-        <Sessions sessions={loaded.value.sessions} pressed={pressed} signOut={signOut} />
-      )}
-      {failed && (
-        <InlineMessage tone="error" className={styles.error}>
-          {copy.failed}
-        </InlineMessage>
+        <Sessions sessions={loaded.value.sessions} failed={failed} pressed={pressed} signOut={signOut} />
       )}
       {loaded.state === "loaded" && loaded.value.sessions.filter((each) => !each.this_device).length > 1 && (
         <Others busy={busy} onDone={refresh} />
@@ -66,8 +65,9 @@ export function SessionsCard() {
 
 function Sessions(props: {
   sessions: readonly SignedIn[];
+  failed: string | null;
   pressed: ReturnType<typeof usePressed>;
-  signOut: (request: () => Promise<{ readonly ok: boolean }>) => Promise<void>;
+  signOut: (id: string) => Promise<void>;
 }) {
   const copy = profile.sessions;
   return (
@@ -86,16 +86,16 @@ function Sessions(props: {
               {!session.this_device && (
                 <Button
                   variant="secondary"
-                  size="small"
-                  inRow
+                  size="control"
                   className={styles.withdraw}
                   aria-label={copy.signOutOf(device)}
-                  {...props.pressed(session.id, () => props.signOut(() => api.signOutSession(session.id)))}
+                  {...props.pressed(session.id, () => props.signOut(session.id))}
                 >
                   {copy.signOut}
                 </Button>
               )}
             </div>
+            {props.failed === session.id && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
           </li>
         );
       })}
@@ -112,6 +112,7 @@ function Others(props: { readonly busy: boolean; readonly onDone: () => void }) 
     if (!answer.ok) return copy.failed;
     setIsAsking(false);
     props.onDone();
+    say({ words: SAID.removed });
     return null;
   };
   return (

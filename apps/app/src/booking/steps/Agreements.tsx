@@ -25,13 +25,14 @@ function AgreeLine() {
 }
 
 /** A new booking's agreement. Its box is named by its line alone: only the links in it open a new tab, and they say so themselves. */
-export function Agreement(props: { agreed: boolean; onAgree: (agreed: boolean) => void }) {
+export function Agreement(props: { agreed: boolean; missed: boolean; onAgree: (agreed: boolean) => void }) {
   return (
     <Checkbox
       className={styles.agree}
       label={<AgreeLine />}
       aria-label={Object.values(booking.pay.agree).join("")}
       checked={props.agreed}
+      aria-invalid={props.missed || undefined}
       onChange={(event) => {
         props.onAgree(event.target.checked);
       }}

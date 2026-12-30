@@ -10227,6 +10227,60 @@
    "added": "2026-12-30",
    "ref": "test/dom/ops-refused-presses.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M847",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a press that finds a choice missing, where the group is taller than the screen: the line that says so, beneath the group, is in view after the press at 320 x 640 and 390 x 664, with motion on, as the line opens from no height and a page scrolled at once stops short of it; a page test cannot see what a foot covers",
+   "source": "#1237 round 1",
+   "added": "2026-12-30",
+   "ref": "e2e/app/booking-access.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M848",
+   "class": "display",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a value the API works out (initials, a short name, a total) drawn through a shared part that works it out again: the two agree for one, two and three words, and with every other place that shows it",
+   "source": "#1237 round 1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-head-initials.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M849",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet or dialog held while its save is on its way, and closed from inside that save: the browser may say it has closed before the hold is drawn as over, and a held one is opened again. It goes by its owner taking it off the page; tested with a dialog whose close event comes at once, as jsdom's stand-in sends none",
+   "source": "#1237 round 3, found by us",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-message.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M850",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "messaging",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a message at the window's foot over the page's last control: the page scrolls far enough to bring it out, and does not move as the message goes",
+   "source": "#1237 CI, 30 Dec 2026",
+   "added": "2026-12-30",
+   "ref": "test/dom/ui-message-room.test.ts",
+   "automate": "test"
   }
  ]
 }

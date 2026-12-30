@@ -1,11 +1,5 @@
 /* The design, on paper. */
 
-.label,
-.cardLabel {
-  margin: 0;
-  color: var(--ui-text-muted);
-}
-
 .block {
   margin-top: var(--sp-12);
   padding: var(--sp-16) 0;
@@ -202,8 +196,7 @@ a.secondary {
 }
 
 .cardLabel {
-  margin-bottom: var(--sp-4);
-  color: var(--ui-text);
+  margin: 0 0 var(--sp-4);
 }
 
 .cardBody {

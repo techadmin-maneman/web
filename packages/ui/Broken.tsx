@@ -9,12 +9,15 @@ import styles from "./broken.module.css";
 
 export function Broken({
   title,
+  line,
   level,
   main,
   other,
   className,
 }: {
   readonly title: string;
+  /** What still stands all the same: a visit booked, say. */
+  readonly line?: string | undefined;
   /** Its title as the page's heading, where nothing else on the page is one. */
   readonly level?: 1;
   /** The main way on: a button that loads the page again, or a link to reach us. */
@@ -27,6 +30,7 @@ export function Broken({
     <div className={classes(styles.broken, className)}>
       <div role="alert">
         <Title className={typeLook("section", styles.title)}>{title}</Title>
+        {line !== undefined && <p className={typeLook("secondary", styles.line)}>{line}</p>}
       </div>
       <div className={styles.ways}>
         {other}

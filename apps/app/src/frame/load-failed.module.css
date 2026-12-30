@@ -1,6 +1,0 @@
-/* What ./LoadFailed.tsx alone draws; what it shares is in ./states.module.css. */
-
-.booked {
-  margin: var(--sp-16) 0 0;
-  color: var(--ui-text-muted);
-}

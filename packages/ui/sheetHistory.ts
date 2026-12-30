@@ -1,23 +1,27 @@
 // An open sheet's own entry in the browser's history, so Back closes the sheet
 // instead of leaving the page under it. The entry keeps the page's address and
-// carries the sheet's number. It is taken out again as the sheet leaves the
+// carries the page's state with the sheet's number beside it. It is taken out again as the sheet leaves the
 // page, unless a sheet drawn in its place takes it over, or a move to another
 // page has taken its place.
 
 const MARK = "sheet";
 
 /** How long a move, or a sheet opening, waits for a sheet's entry to go, should the browser never say it has. */
-const WAIT_MS = 500;
+export const WAIT_MS = 500;
 
 let lastNumber = 0;
 const openSheets = new Set<number>();
 let steppingBack: Promise<void> | null = null;
 
+/** What the entry shown keeps, by name. */
+export function entryState(): Readonly<Record<string, unknown>> {
+  const state: unknown = window.history.state;
+  return typeof state === "object" && state !== null ? (state as Record<string, unknown>) : {};
+}
+
 /** The number of the sheet whose entry the history is at; null at any other entry. */
 function sheetAt(): number | null {
-  const state: unknown = window.history.state;
-  if (typeof state !== "object" || state === null) return null;
-  const number = (state as Record<string, unknown>)[MARK];
+  const number = entryState()[MARK];
   return typeof number === "number" ? number : null;
 }
 
@@ -63,6 +67,15 @@ export function afterSheets(change: () => void): void {
   else void steppingBack.then(change);
 }
 
+/**
+ * Runs `change` at the page's own entry, once any left by a sheet no longer drawn is stepped off: a page read again with
+ * a sheet open stands on one, and so does a Forward to a sheet that has closed.
+ */
+export function pastLeftSheets(change: () => void): void {
+  if (steppingBack === null && atLeftEntry()) stepBack();
+  afterSheets(change);
+}
+
 /** Goes Back for a person whose Back a sheet kept, once the sheets now closing have gone and their entries with them. */
 export function backAfterSheets(): void {
   window.setTimeout(() => {
@@ -75,8 +88,9 @@ export function backAfterSheets(): void {
 /** Puts sheet `number`'s entry in the history: the one a sheet that has left the page put there, or a new one. */
 function putEntry(number: number): void {
   const left = sheetAt();
-  if (left !== null && !openSheets.has(left)) window.history.replaceState({ [MARK]: number }, "");
-  else window.history.pushState({ [MARK]: number }, "");
+  const state = { ...entryState(), [MARK]: number };
+  if (left !== null && !openSheets.has(left)) window.history.replaceState(state, "");
+  else window.history.pushState(state, "");
 }
 
 /**
@@ -117,7 +131,7 @@ export function enterSheet(onBack: () => void, stays: () => boolean = () => fals
     window.removeEventListener("popstate", onPop);
     // Once this render is over, so that a sheet drawn in this one's place can take the entry first.
     queueMicrotask(() => {
-      if (sheetAt() === number) stepBack();
+      if (steppingBack === null && sheetAt() === number) stepBack();
     });
   };
 }

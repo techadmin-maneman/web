@@ -1,5 +1,5 @@
 // Where the message at the foot of the window stands (./Messages.tsx): clear of what is pressed beneath it, and, where it
-// stays until it is answered, with room at the page's end to bring what it lies over out from under it.
+// stands on the page, with room at the page's end to bring what it lies over out from under it.
 
 /** A drawer's or a sheet's own buttons: its foot's, or a form's in its body. */
 const FOOT = "[data-panel-foot]";
@@ -79,8 +79,8 @@ export function liesOverBox(message: Element | null, panel: Element): boolean {
 /** The room each page's end has of its own, read before any is added. */
 const OWN = new WeakMap<Element, number>();
 
-/** What was given room, kept until it is taken back: the page may have changed under the message meanwhile. */
-const GIVEN = new Set<HTMLElement>();
+/** Each end given room, and its scroller, until it is taken back: the page may have changed under the message meanwhile. */
+const GIVEN = new Map<HTMLElement, HTMLElement>();
 
 /** Each page's end, and what scrolls it: itself, or what it is in. */
 function pageEnds(): readonly (readonly [end: HTMLElement, scroller: HTMLElement])[] {
@@ -101,16 +101,27 @@ export function makeRoom(host: HTMLElement): void {
     const covered = Math.min(scroller.getBoundingClientRect().bottom, window.innerHeight) - top + GAP_PX;
     end.style.paddingBottom = covered > own ? `${String(covered)}px` : "";
     scroller.style.scrollPaddingBottom = covered > 0 ? `${String(covered)}px` : "";
-    GIVEN.add(end).add(scroller);
+    scroller.onscroll = null;
+    GIVEN.set(end, scroller);
   }
 }
 
 /** Takes that room away, as the message goes, or from a page that has gone from under it: all but what is `still` there. */
 export function takeRoomBack(still: ReadonlySet<HTMLElement> = new Set()): void {
-  for (const each of GIVEN) {
-    if (still.has(each)) continue;
-    each.style.paddingBottom = "";
-    each.style.scrollPaddingBottom = "";
-    GIVEN.delete(each);
+  for (const [end, scroller] of GIVEN) {
+    if (still.has(end)) continue;
+    const added = (Number.parseFloat(end.style.paddingBottom) || 0) - (OWN.get(end) ?? 0);
+    const { scrollTop, scrollHeight, clientHeight } = scroller;
+    if (end.isConnected && scrollTop > 0 && scrollTop > scrollHeight - clientHeight - added) {
+      // Scrolled into it, the page would move under a finger: it goes once the page is scrolled out.
+      scroller.onscroll = () => {
+        takeRoomBack();
+      };
+      continue;
+    }
+    end.style.paddingBottom = "";
+    scroller.style.scrollPaddingBottom = "";
+    scroller.onscroll = null;
+    GIVEN.delete(end);
   }
 }

@@ -10,12 +10,13 @@
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type Me, type OwedPayment } from "../api.ts";
-import { empty, home, includingGst, payments, profile } from "../content.ts";
+import { empty, home, includingGst, payments } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { oneVisitOf } from "../lib/visit.ts";
@@ -36,8 +37,8 @@ import {
   paymentsAndCredits,
   type PaymentsRow,
 } from "./entry.ts";
-import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./payments-screen.module.css";
 
 /** A row's figure and its state beneath it. */
@@ -68,7 +69,6 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
         end={<Figure amount={entryAmount(entry)} status={entryStatus(entry)} tone={entryTone(entry)} />}
         endTone="plain"
         to={`/profile/payments/${entry.id}`}
-        chevron
       />
     );
   }
@@ -82,7 +82,6 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
       end={<Figure amount={amount} status={creditStatus(line)} tone="neutral" />}
       endTone="plain"
       to={line.visit === null ? undefined : `/visits/${line.visit.id}`}
-      chevron={line.visit !== null}
     />
   );
 }
@@ -115,7 +114,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
       }
       metaWraps
       end={
-        <span className={styles.figure}>
+        <span className={classes(styles.figure, owed.url === null && styles.unlinked)}>
           <span className={styles.owedAmount}>{rupees(owed.amount)}</span>
           {!advance && <span className={typeLook("secondary")}>{includingGst}</span>}
         </span>
@@ -129,9 +128,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
 function Owed({ owed, thisYear }: { owed: readonly OwedPayment[]; thisYear: number }) {
   return (
     <section className={styles.owed} aria-labelledby="owed">
-      <h2 className={typeLook("secondary", classes(strong, styles.month))} id="owed">
-        {payments.owed.label}
-      </h2>
+      <SectionHead size="group" stands="plain" id="owed" title={payments.owed.label} />
       <ListRows>
         {owed.map((each) => (
           <OwedRow key={`${each.visit_id} ${each.product}`} owed={each} thisYear={thisYear} />
@@ -155,7 +152,7 @@ function emptyLines(me: Me): readonly [string, string?] {
   return empty.payments.lines;
 }
 
-const HEADER = { kind: "back", title: payments.title, to: backOf({ page: "payments" }), label: profile.back } as const;
+const HEADER = { kind: "back", title: payments.title, to: backOf({ page: "payments" }) } as const;
 
 export function PaymentsScreen() {
   const { me } = useSession();
@@ -185,9 +182,7 @@ export function PaymentsScreen() {
         <div className={styles.page}>
           {byMonth(rows).map(([month, each]) => (
             <section key={month} aria-labelledby={`month-${month}`}>
-              <h2 className={typeLook("secondary", classes(strong, styles.month))} id={`month-${month}`}>
-                {fullMonth(month)}
-              </h2>
+              <SectionHead size="group" stands="plain" id={`month-${month}`} title={fullMonth(month)} />
               <ListRows>
                 {each.map((row) => (
                   <Row key={row.kind === "entry" ? row.entry.id : row.line.id} row={row} thisYear={thisYear} />
