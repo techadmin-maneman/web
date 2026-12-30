@@ -19,7 +19,6 @@ It is off (`CALLING_PROVIDER` is `none` in `wrangler.jsonc`) in every environmen
    | `CALLING_WEBHOOK_TOKEN` | Ours, 32 characters or more. Without it the webhook answers 404 and each call is read on a timer |
    | `CALLING_FROM_NUMBER`   | The number calls come from. Optional: without it Bolna's own is used                             |
    | `CALLING_ALLOWLIST`     | The only numbers that may be called. Staging does not start without it                           |
-   | `CALL_TEST_TOKEN`       | Ours, 32 characters or more, for the one test call. Staging alone, and only while it is made     |
 
 5. **The switch.** First give a stop to whoever asked us to stop while a release from before `call_stops` ran, in a deploy or a rollback. It can be run again at any time:
 
@@ -251,7 +250,6 @@ ORDER BY settled_at;
 - **A demo booked during a call** (`POST /api/hooks/calls/demo`, [0475](../decisions/0475-a-demo-booked-on-a-call.md)) is proved the same way, and counts to the same limit. In Workers Logs, `call_booking_late` is one answered "not yet", with what it came to in `came_to`: anything but `booked` and `has_visit` is somebody who said yes to a time and has no visit. `call_booking_failed` is a failure of ours, `call_booking_of_no_call` a call that is over or not ours, and `call_booking_unreadable` a request we could not read.
 - **A visit moved during a call** (`POST /api/hooks/calls/move`, [0476](../decisions/0476-a-visit-moved-on-a-call.md)) is proved and counted the same way. `late` is one with a charge and `no_visit` somebody with none to come, both left to Care. In Workers Logs, `call_move_late` is one answered "not yet", with what it came to in `came_to`, and `call_move_failed` a failure of ours.
 - **What somebody was told late** is a row of `late_yeses`: the time they said yes to on a call, where our answer was "not yet". One with nothing booked or moved is a task of Care's five minutes on, or an hour on where the call is not settled. One that cannot be kept, or whose call is on nobody's record, raises `call_yes_not_kept`.
-- **The one test call** asks for free times at `POST /api/hooks/calls/test-times`, on staging alone and only while `CALL_TEST_TOKEN` is set there. It reads nobody's record, and books and changes nothing. In Workers Logs, `call_test_asked` has the reference as it came back, which of its questions it was and how long the answer took, and `call_test_answered` follows unless the provider hung up on us. Delete the token once the call is made.
 
 ### Setting a rule for calls to us
 
