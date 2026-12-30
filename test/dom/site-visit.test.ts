@@ -30,12 +30,15 @@ async function land(path: string) {
   pages.abort();
   pages = new AbortController();
   history.replaceState(null, "", path);
+  // Each landing a minute after the one before: a landing's key is its moment.
+  vi.setSystemTime(Date.now() + 60_000);
   capture();
   await answered();
   await answered();
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
   // jsdom's storage: a Node with a localStorage of its own (25 on) hides it. CI's Node (.nvmrc) has none.
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
   if (jsdom !== undefined) vi.stubGlobal("localStorage", jsdom.window.localStorage);
@@ -348,6 +351,157 @@ describe("the pages opened after an ad's landing", () => {
 
     expect(reported).toHaveLength(1);
     expect(readAttribution()).toMatchObject({ gclid: "Cj0_test" });
+  });
+});
+
+describe("a page opened again with a click its visitor came by", () => {
+  const GOOGLE = "/try?gclid=Cj0_one&utm_source=google&utm_medium=cpc";
+  const META = "/areas/gurgaon?fbclid=IwAR_one&utm_source=meta&utm_medium=paid_social&utm_content=static";
+  const OTHER = "/book?gclid=Cj0_two&utm_source=google&utm_medium=cpc";
+  const clicks = () => reported.map((touch) => touch.gclid ?? touch.fbclid ?? touch.landing_path);
+  const offline = () => {
+    answer = () => {
+      throw new TypeError("Failed to fetch");
+    };
+  };
+  const online = () => {
+    answer = () => Response.json({ ref: "7KQ3M9XP" });
+  };
+
+  it("is not reported a day later, whatever its tags and page", async () => {
+    await land(GOOGLE);
+    vi.setSystemTime(Date.now() + 86_400_000);
+    await land(GOOGLE);
+    await land("/book?gclid=Cj0_one&utm_source=other&utm_campaign=another");
+    // The same address shared on Facebook, opened there.
+    await land(`${GOOGLE}&fbclid=IwAR_shared`);
+
+    expect(clicks()).toEqual(["Cj0_one"]);
+    expect(readAttribution()).toMatchObject({ landing_path: "/try", utm_source: "google" });
+  });
+
+  it("leaves a later Meta ad the last touch, and is not reported by Meta's click either", async () => {
+    await land(GOOGLE);
+    await land(META);
+    await land(GOOGLE);
+    await land(META);
+
+    expect(clicks()).toEqual(["Cj0_one", "IwAR_one"]);
+    expect(readAttribution()).toMatchObject({ utm_source: "meta", fbclid: "IwAR_one" });
+  });
+
+  it("is known by an ad between the first and the last", async () => {
+    await land("/");
+    await land(GOOGLE);
+    await land(META);
+    await land(OTHER);
+    await land(META);
+    await land(GOOGLE);
+
+    expect(clicks()).toEqual(["/", "Cj0_one", "IwAR_one", "Cj0_two"]);
+    expect(readAttribution()).toMatchObject({ gclid: "Cj0_two" });
+  });
+
+  it("is a new landing by a new click, with a code of ours, and by an ID that is not one per click", async () => {
+    await land(GOOGLE);
+    await land(OTHER);
+    await land(`${GOOGLE}&soc=PALM1`);
+    await land("/?gbraid=0AAAA_test");
+    await land("/?gbraid=0AAAA_test");
+
+    expect(clicks()).toEqual(["Cj0_one", "Cj0_two", "Cj0_one", "/", "/"]);
+  });
+
+  it("sends the landing again, under its own key, while the API has not answered it", async () => {
+    offline();
+    await land(GOOGLE);
+    online();
+    await land(GOOGLE);
+    offline();
+    await land(META);
+    online();
+    await land(META);
+    await land(META);
+
+    expect(clicks()).toEqual(["Cj0_one", "Cj0_one", "IwAR_one", "IwAR_one"]);
+    expect(reported[1]?.landing_key).toBe(reported[0]?.landing_key);
+    expect(reported[3]?.landing_key).toBe(reported[2]?.landing_key);
+  });
+
+  it("sends a replaced ad's landing again until it is answered, and leaves the later ad the last touch", async () => {
+    await land("/");
+    offline();
+    await land(GOOGLE);
+    await land(META);
+    online();
+    await land(GOOGLE);
+    const sent = reported.filter((touch) => touch.gclid === "Cj0_one");
+    await land(GOOGLE);
+
+    expect(reported.filter((touch) => touch.gclid === "Cj0_one")).toHaveLength(sent.length);
+    expect(new Set(sent.map((touch) => touch.landing_key)).size).toBe(1);
+    expect(readAttribution()).toMatchObject({ fbclid: "IwAR_one" });
+  });
+
+  it("leaves a second tab's ad the last touch, where the first's answer comes after it", async () => {
+    await land("/");
+    const answers: (() => void)[] = [];
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        answers.push(() => {
+          resolve(Response.json({ ref: "7KQ3M9XP" }));
+        });
+      });
+    await land(GOOGLE);
+    await land(META);
+    online();
+    for (const arrive of answers) arrive();
+    await answered();
+    await answered();
+    reported = [];
+    await land(GOOGLE);
+
+    expect(clicks()).not.toContain("Cj0_one");
+    expect(readAttribution()).toMatchObject({ fbclid: "IwAR_one" });
+  });
+
+  it("is forgotten 13 months after its landing, however many ads came since", async () => {
+    const day = 86_400_000;
+    await land(GOOGLE);
+    vi.setSystemTime(Date.now() + 200 * day);
+    await land(META);
+    vi.setSystemTime(Date.now() + 200 * day);
+    await land(OTHER);
+    expect(localStorage.getItem("mm_last_touch")).not.toContain("Cj0_one");
+    expect(localStorage.getItem("mm_last_touch")).toContain("IwAR_one");
+
+    await land(GOOGLE);
+    expect(clicks()).toEqual(["Cj0_one", "IwAR_one", "Cj0_two", "Cj0_one"]);
+  });
+
+  it("leaves the latest ad the last touch where the first touch is past its 13 months", async () => {
+    const day = 86_400_000;
+    await land("/");
+    vi.setSystemTime(Date.now() + 200 * day);
+    await land(GOOGLE);
+    vi.setSystemTime(Date.now() + 100 * day);
+    await land(META);
+    vi.setSystemTime(Date.now() + 100 * day);
+    await land(GOOGLE);
+    expect(readAttribution()).toMatchObject({ utm_source: "meta" });
+    expect(localStorage.getItem("mm_first_touch")).toContain("Cj0_one");
+
+    await land("/guides");
+    expect(readAttribution()).toMatchObject({ utm_source: "meta" });
+  });
+
+  it("is a first landing again where the browser's storage was cleared", async () => {
+    await land(GOOGLE);
+    localStorage.clear();
+    await land(GOOGLE);
+
+    expect(clicks()).toEqual(["Cj0_one", "Cj0_one"]);
+    expect(readAttribution()).toMatchObject({ gclid: "Cj0_one" });
   });
 });
 

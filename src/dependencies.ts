@@ -108,8 +108,8 @@ function keyedVendorsFor(config: StaticConfig, deps: { db: D1Database; fetch: ty
   const { settings, providers, environment } = config;
   const { CALLING_PROVIDER: places, CALL_AGENTS_PROVIDER: keeps } = providers;
   const token = settings.calling?.webhookToken ?? null;
-  // Where the agent that answers our line asks what it is told of a call (src/routes/hooks/callers.ts).
-  const asks = token === null ? null : { url: `${PUBLIC_ORIGIN[environment]}/api/hooks/calls/caller`, token };
+  // Where an agent asks us during a call (src/routes/hooks/callers.ts, src/routes/hooks/call-bookings.ts).
+  const asks = token === null ? null : { url: `${PUBLIC_ORIGIN[environment]}/api/hooks/calls`, token };
   return {
     geocode: lazily(() => createGeocodeProvider(providers.GEOCODE_PROVIDER, settings.geocode.apiKey, deps)),
     routes: lazily(() => createRoutesProvider(providers.ROUTES_PROVIDER, settings.routes.apiKey, deps)),

@@ -11,6 +11,7 @@ import {
 } from "../../../src/policy/call-agents.ts";
 import { newKind, type CallKindShape } from "../../../src/policy/call-kinds.ts";
 import { CALL_RULES } from "../../../src/policy/call-rules.ts";
+import { BOOK_DEMO, FREE_TIMES, MOVE_VISIT } from "../../../src/policy/visit-words.ts";
 
 const SHAPE: CallKindShape = {
   ...newKind("care"),
@@ -116,5 +117,89 @@ describe("what an agent carries", () => {
   it("is the same where nothing it carries changed: the team that reviews it, or what counts as low", () => {
     expect(specOf({ ...SHAPE, team: "growth", low_below: 40, told: ["address"] })).toEqual(specOf());
     expect(specOf({ ...SHAPE, brief: "Ask about the fit." })).not.toEqual(specOf());
+  });
+});
+
+describe("the visits on a call", () => {
+  const TOOLS = [FREE_TIMES, BOOK_DEMO, MOVE_VISIT];
+  const NO_TOOLS = "You cannot see our free times, or book, move or cancel a visit on this call";
+  const wordsFor = (books: CallKindShape["books"], kind = "check_after_fit", care_number: string | null = null) => {
+    const made = agentOf(kind, { ...SHAPE, books }, FILES, { ...CALL_RULES, care_number });
+    if (made.state !== "made") throw new Error(made.state);
+    return textOf(made.spec);
+  };
+
+  it.each([
+    ["none", []],
+    ["demo", [FREE_TIMES, BOOK_DEMO]],
+    ["move", [FREE_TIMES, MOVE_VISIT]],
+    ["both", TOOLS],
+  ] as const)("name the tools of a kind that may book %s, and no other", (books, tools) => {
+    const text = wordsFor(books);
+    expect(TOOLS.filter((tool) => text.includes(tool))).toEqual(tools);
+    expect(text.includes(NO_TOOLS)).toBe(books === "none");
+    expect(text.endsWith("never to be said aloud\n\nreference: <reference>")).toBe(books !== "none");
+  });
+
+  it("have something to do for every answer there is, booked and moved only where the kind may", () => {
+    const answers = [
+      ...["times", "not_free", "no_times", "need_pincode", "not_served", "has_visit", "not_yet"],
+      ...["call_care", "booked", "need_name", "moved", "late", "no_visit"],
+    ];
+    const missing = (books: CallKindShape["books"]) =>
+      answers.filter((answer) => !wordsFor(books).includes(`"${answer}"`));
+    expect(missing("both")).toEqual([]);
+    expect(missing("demo")).toEqual(["moved", "late", "no_visit"]);
+    expect(missing("move")).toEqual(["need_pincode", "not_served", "booked", "need_name"]);
+  });
+
+  it("go on to a move alone where a visit is named, with its time now and the new one", () => {
+    expect(wordsFor("both")).toMatch(/"times" with a "visit"[^\n]*Then use move_visit alone/);
+    expect(wordsFor("both")).toMatch(/To move a visit: say which visit it is, the time it is at now and the new one/);
+  });
+
+  it("are passed to Care on our line for what the agent cannot do, with tools or none, and called back for elsewhere", () => {
+    for (const books of ["none", "demo", "move", "both"] as const) {
+      const ours = wordsFor(books, "calls_to_us", "+919810000099");
+      expect(ours).toMatch(
+        /# If they ask for a person, or for Care\n\nDo what follows here too where they want to cancel a visit/,
+      );
+      expect(wordsFor(books)).not.toContain("for Care");
+      expect(wordsFor(books)).toContain("offer a call back from our team");
+    }
+  });
+
+  it("never offer a demo for a move unasked, or say that they have no visit", () => {
+    const [before = "", each = ""] = wordsFor("both").split("What each answer means:");
+    const rule = before.split("\n").find((line) => line.includes('with no "visit"'));
+    const named = ["times", "not_free", "no_times", "need_pincode", "not_served", "visit"];
+    expect(rule?.match(/"[a-z_]+"/g)).toEqual(named.map((each) => `"${each}"`));
+    expect(rule).toMatch(
+      /^If they asked to move a visit and the answer is .* from free_times with no "visit", say first, unless you have already, that you cannot see one to come, and ask if they want a demo\. Go on with that answer, and those after it, only if they do\. Else, offer/,
+    );
+    expect(each).toMatch(
+      /"no_visit": you cannot see[^\n]*ask if they want a demo\. Use free_times only if they do\. Else, offer/,
+    );
+    for (const books of ["demo", "move"] as const) expect(wordsFor(books)).not.toContain("If they asked to move");
+    for (const books of ["move", "both"] as const)
+      expect(wordsFor(books)).toMatch(/"no_visit": you cannot see[^\n]*never that they have none/);
+  });
+
+  it("give a next step where no time can be seen, a day is full, or a move has a charge", () => {
+    for (const books of ["demo", "move", "both"] as const) {
+      expect(wordsFor(books)).toMatch(
+        /"not_yet", no answer or an error from free_times: say you cannot see our free times just now, and ask once more\. With none again, offer/,
+      );
+      expect(wordsFor(books)).toContain('"not_free": that time, or all of that day, is not free.');
+    }
+    for (const books of ["move", "both"] as const)
+      expect(wordsFor(books)).toMatch(/"late": to move the visit in "visit"[^\n]*Say when that visit is/);
+  });
+
+  it("never have it say that what was not answered has failed", () => {
+    for (const books of ["demo", "move", "both"] as const)
+      expect(wordsFor(books)).toMatch(
+        /no answer or an error from [a-z_ ]+: it may have been done\. Never say it failed\./,
+      );
   });
 });

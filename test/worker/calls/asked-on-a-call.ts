@@ -84,6 +84,8 @@ export interface By {
   readonly now?: Date;
   /** The time each time it is asked, where it goes on. */
   readonly clock?: () => Date;
+  /** Gathers what is to go on after the answer; without it an answer waits for all of that. */
+  readonly after?: Promise<unknown>[];
 }
 /** What the CRM is told of. */
 export const crm = fakeQueue();
@@ -91,7 +93,7 @@ export const alerts: string[] = [];
 export async function asksWith(
   what: "times" | "demo" | "move",
   body: string,
-  { token = TOKEN, address = ITS_ADDRESS, isOn = true, db, now = NOW, clock = () => now }: By = {},
+  { token = TOKEN, address = ITS_ADDRESS, isOn = true, db, now = NOW, clock = () => now, after }: By = {},
 ) {
   const deps = fakeDependencies({
     now: clock,
@@ -107,6 +109,11 @@ export async function asksWith(
     `/api/hooks/calls/${what}`,
     { method: "POST", body, headers: { Authorization: `Bearer ${token}`, "CF-Connecting-IP": address } },
     { CRM_QUEUE: crm, MESSAGE_QUEUE: fakeQueue(), ...(db === undefined ? {} : { DB: db }) },
+    after && {
+      waitUntil: (work: Promise<unknown>) => void after.push(work),
+      passThroughOnException: () => undefined,
+      props: {},
+    },
   );
   return { status: response.status, body: await response.json<Answer>() };
 }

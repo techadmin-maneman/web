@@ -222,7 +222,14 @@ interface Answer {
     }[];
   }[];
   spend_days: { day: string; google_ads: number; meta_ads: number; leads: number; booked: number }[];
-  sources: { day: string; channel: string; clicks: number; sessions: number | null; visitors: number }[];
+  sources: {
+    day: string;
+    channel: string;
+    clicks: number;
+    sessions: number | null;
+    visitors: number;
+    seen: number | null;
+  }[];
   meta_places_failing: boolean;
   reads: { source: string; set_up: boolean; failing: boolean }[];
   limits: Record<string, number>;
@@ -342,6 +349,7 @@ describe("the Marketing page's figures", () => {
       clicks: 50,
       sessions: null,
       visitors: 1,
+      seen: null,
     });
     // Meta's clicks beside the visits are those on the ad's link, not every click on the ad.
     expect(figures.sources).toContainEqual(
@@ -376,6 +384,33 @@ describe("the Marketing page's figures", () => {
       ["2026-09-16", "google_ads", 7],
       ["2026-09-16", "meta_ads", 0],
       ["2026-09-15", "google_ads", null],
+    ]);
+  });
+
+  it("counts the visitors whose page was on screen apart, none before the first day a landing said so", async () => {
+    const landing = (visitor: string, at: string, on_screen: number | null) =>
+      writeRow(
+        "touches",
+        { campaign_signal: 1 },
+        { id: crypto.randomUUID(), at, via: "site", visitor_id: visitor, channel: "meta_ads", on_screen },
+      );
+    for (const id of ["v-1", "v-2", "v-3"]) {
+      await writeRow("visitors", {}, { id, ref: `REF${id}`, created_at: READ, seen_at: READ });
+    }
+    await landing("v-1", "2026-09-16T07:00:00.000Z", null);
+    await landing("v-1", "2026-09-17T07:00:00.000Z", 0);
+    await landing("v-1", "2026-09-17T08:00:00.000Z", 1);
+    await landing("v-1", "2026-09-17T09:00:00.000Z", 1);
+    await landing("v-2", "2026-09-17T07:00:00.000Z", 0);
+    await landing("v-3", "2026-09-17T07:00:00.000Z", null);
+
+    const { sources } = await marketing();
+    expect(sources.map((day) => [day.day, day.channel, day.visitors, day.seen])).toEqual([
+      ["2026-09-18", "google_ads", 1, 0],
+      // The three, and the lead the fixture has that day.
+      ["2026-09-17", "meta_ads", 4, 1],
+      ["2026-09-16", "meta_ads", 2, null],
+      ["2026-09-15", "google_ads", 1, null],
     ]);
   });
 

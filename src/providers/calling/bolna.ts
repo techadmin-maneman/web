@@ -290,6 +290,9 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
   };
 }
 
+/** Told with each call, as an agent is given the day and the time it is by this. */
+const ITS_TIME_ZONE = "Asia/Kolkata";
+
 /** A first name as our words hold it, alone and after a space or a comma, which go with it where there is none. */
 const namedAs = (firstName: string | null) => ({
   first_name: firstName ?? NO_NAME,
@@ -310,6 +313,7 @@ const CALLERS: CallerLookup = {
     about,
     reference: reference ?? "",
     care: isCareThere ? CARE_THERE : CARE_AWAY,
+    timezone: ITS_TIME_ZONE,
   }),
 };
 
@@ -335,7 +339,7 @@ const ringerOf =
         script,
         questions: asks.map(askedAs).join("\n"),
         about,
-        timezone: "Asia/Kolkata",
+        timezone: ITS_TIME_ZONE,
       },
     });
     // Only a refusal says that nobody was called: a failure of theirs may have come after they dialled.

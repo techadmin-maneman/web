@@ -6297,7 +6297,7 @@ The calling provider asks for a demo to be booked, during a call
 
 The calling provider asks for their visit to be moved, during a call
 
-**200**: moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times
+**200**: moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: none we can see to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times
 
 ```json
 {
@@ -6342,90 +6342,6 @@ The calling provider asks for their visit to be moved, during a call
 ```
 
 **404**: not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "not_found"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-### POST /api/hooks/calls/test-times
-
-The one test call asks for free times, on staging alone
-
-**200**: As for the free times of a call
-
-```json
-{
-  "$ref": "#/components/schemas/AnswerOnCall"
-}
-```
-
-**401**: unauthorized: the token is wrong
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "unauthorized"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
-**404**: not_found: there is no CALL_TEST_TOKEN, as anywhere but staging
 
 ```json
 {
@@ -8092,6 +8008,10 @@ The one test call asks for free times, on staging alone
       "minLength": 10,
       "maxLength": 40,
       "description": "The moment the page kept this landing, the same each time it is sent."
+    },
+    "on_screen": {
+      "type": "boolean",
+      "description": "Whether the landing's page has been visible at any time; none where it is not known."
     }
   },
   "required": [],

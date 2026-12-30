@@ -81158,6 +81158,17 @@ Request body:
           },
           "visitors": {
             "type": "integer"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Our visitors whose page was on screen; null on days before pages said so."
           }
         },
         "required": [
@@ -81165,7 +81176,8 @@ Request body:
           "channel",
           "clicks",
           "sessions",
-          "visitors"
+          "visitors",
+          "seen"
         ],
         "additionalProperties": false
       }
@@ -94988,7 +95000,8 @@ Request body:
       "enum": [
         "none",
         "demo",
-        "move"
+        "move",
+        "both"
       ]
     },
     "model": {
@@ -95472,7 +95485,8 @@ Request body:
       "enum": [
         "none",
         "demo",
-        "move"
+        "move",
+        "both"
       ]
     },
     "model": {

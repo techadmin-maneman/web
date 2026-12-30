@@ -804,7 +804,7 @@ Indexes:
 
 Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 
-Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`.
+Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`, `0348_a_kind_that_books_and_moves.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -818,6 +818,7 @@ Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`.
 | `approved_by` | TEXT | yes |  |  | NULL until someone approves it. |
 | `approved_at` | TEXT | yes |  |  |  |
 | `worked` | TEXT | yes |  |  | The answer that says a call of this version worked, as JSON: { key, is }, `is` being true or false in words for a yes or a no; NULL while none is chosen. Beside the shape, which the release before this one reads whole and would refuse. |
+| `moves_too` | INTEGER | no | `0` |  | Whether a kind of call that books a demo moves visits too (src/policy/call-kinds.ts). It is beside the shape, which a release from before it reads whole, as one that books a demo. It says something only where the shape books a demo. |
 
 Indexes:
 
@@ -929,7 +930,7 @@ Indexes:
 
 Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 
-Made by `0336_call_tries.sql`.
+Made by `0336_call_tries.sql`; changed by `0348_a_kind_that_books_and_moves.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -956,6 +957,7 @@ Made by `0336_call_tries.sql`.
 | `transcript` | TEXT | yes |  |  |  |
 | `note` | TEXT | yes |  |  |  |
 | `cost_cents` | REAL | yes |  |  | In US cents, as the provider reports it. |
+| `moves_too` | INTEGER | no | `0` |  | The same of the version a test call was rung by. |
 
 Indexes:
 
@@ -5850,7 +5852,7 @@ Triggers: `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
 
 Everything that reached us carrying where it came from, a page of the site, a WhatsApp chat or a call, with its channel by the rule; a person's once their number names it (ADR 0288).
 
-Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_by_link_person.sql`.
+Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_by_link_person.sql`, `0349_a_landing_on_screen.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -5888,6 +5890,7 @@ Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_b
 | `client_ip` | TEXT | yes |  |  |  |
 | `landing_key` | TEXT | yes |  |  | A page's own mark for its landing, the moment the browser kept it: a landing sent again is one touch. |
 | `via` | TEXT | yes |  |  | How it reached us: a page of the site, a WhatsApp chat, a call ops took. |
+| `on_screen` | INTEGER | yes |  |  | Whether the landing's page was ever on screen, as the page told it: 1 or 0; NULL where it is not known, as for a landing told before pages said so, and for a chat's, a call's or a lead's own touch. |
 
 Indexes:
 

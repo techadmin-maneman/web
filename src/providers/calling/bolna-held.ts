@@ -9,6 +9,14 @@ import { CATEGORIES, questionsOf, READ_AFTER_EVERY_CALL, READS_WITH, RESULT_KEY 
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null;
 
+/** "base_url ... default: https://api.openai.com/v1": what an agent of ours may be given back with. */
+const ITS_DEFAULTS: readonly unknown[] = ["https://api.openai.com/v1"];
+/** Whether a setting that is there says nothing, as one may be given back with each of its own empty. */
+export const isEmpty = (value: unknown): boolean =>
+  isObject(value)
+    ? Object.values(value).every(isEmpty)
+    : value === undefined || value === null || value === "" || ITS_DEFAULTS.includes(value);
+
 /** The names of all that is set in a setting, or an address's host: a value may be somebody's key or token. */
 export function withoutValues(value: unknown): string {
   if (typeof value === "string") return URL.canParse(value) ? new URL(value).host : "";

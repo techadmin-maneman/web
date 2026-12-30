@@ -4,6 +4,7 @@
 import { VISIT_LIVE, statusIn } from "../../config/statuses.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 import { personOfNumber } from "../../lib/second-numbers.ts";
+import { booksDemos } from "../../policy/call-kinds.ts";
 import { firstNameIn } from "../../policy/said-names.ts";
 import { windowAt } from "../../policy/slot-times.ts";
 import { withAttribution } from "../attribution/attribution.ts";
@@ -202,7 +203,7 @@ export async function keepNo(
 /** Books the demo asked for, or says what stands in the way. `booked` is said only of one that is there to be read. */
 export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<BookingAnswer> {
   const { db, call, messagesKnown } = booking;
-  if (call.books !== "demo") return CARE;
+  if (!booksDemos(call.books)) return CARE;
   await keepNo(booking, asked.messages);
   if (call.personId !== null) {
     const [has, agrees] = await Promise.all([

@@ -5760,7 +5760,7 @@
     "copy"
    ],
    "check": "automated",
-   "text": "a new DELETE, a map of refusals or a figure taken out of a setting trips tests that import none of it: run by name foreign-keys, ops-error-maps and every worker test that posts that setting (git grep its name in test/), as a reach by imports lists none of them",
+   "text": "a new DELETE, a map of refusals or a figure taken out of a setting trips tests that import none of it: run by name foreign-keys, ops-error-maps and every worker test that posts that setting (git grep its name in test/), and, where an agent's words grow or shrink, every test that builds them or a file too long (git grep -lE 'TOO_LONG|too_long|textOf|agentOf' test), as a reach by imports lists none of them",
    "source": "PR-32-CI",
    "added": "2026-12-24",
    "ref": "test/node/database/foreign-keys.test.ts",
@@ -10397,6 +10397,89 @@
    "source": "#1241 round 2 (ui)",
    "added": "2026-12-30",
    "ref": "e2e/ops/clients.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M859",
+   "class": "vendor",
+   "triggers": [
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "two nested shapes held against each other: a key only one of them has is found at every depth and from both sides, and one that is there but empty is no difference",
+   "source": "#1243 R1 security",
+   "added": "2026-12-30",
+   "ref": "test/worker/calls/agents-with-tools.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M860",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "words for an answer that found nothing: they say what cannot be seen, never that it is not there",
+   "source": "#1243 R1 ui",
+   "added": "2026-12-30",
+   "ref": "test/node/policy/call-agents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M861",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "one answer that two different asks can reach: its words are read once for each ask, and are true and of use to both",
+   "source": "#1243 R1 ui",
+   "added": "2026-12-30",
+   "ref": "test/node/policy/visit-words-by-chance.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M862",
+   "class": "async",
+   "triggers": [
+    "async",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "an answer given before the work is done speaks of a message only where something is kept that will send it: tried with an input that cannot be read, held past the wait",
+   "source": "#1243 R1 logic",
+   "added": "2026-12-30",
+   "ref": "test/worker/calls/books-and-moves.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M863",
+   "class": "async",
+   "triggers": [
+    "async",
+    "nav"
+   ],
+   "check": "automated",
+   "text": "an answer that clears a mark kept in the browser is checked against what the browser keeps now, set by any tab or view, not against the page's own copy",
+   "source": "#1245 R1 logic",
+   "added": "2026-12-30",
+   "ref": "test/dom/site-visit-on-screen.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M864",
+   "class": "data",
+   "triggers": [
+    "data",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a total of a part (seen, answered) beside the whole's total is given only where every day in it is known: tried over a span from both sides of the release",
+   "source": "#1245 R1 ui",
+   "added": "2026-12-30",
+   "ref": "e2e/ops/marketing.e2e.ts",
    "automate": "test"
   }
  ]

@@ -1508,6 +1508,10 @@
             "minLength": 10,
             "maxLength": 40,
             "description": "The moment the page kept this landing, the same each time it is sent."
+          },
+          "on_screen": {
+            "type": "boolean",
+            "description": "Whether the landing's page has been visible at any time; none where it is not known."
           }
         },
         "required": [],
@@ -9649,7 +9653,7 @@
         "description": "As for a demo. The body is { reference, day, time, messages? }: the start they said yes to. It is moved only where that costs nothing. Asked again it is moved once, and of two moves the one asked for last stands.",
         "responses": {
           "200": {
-            "description": "moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times",
+            "description": "moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: none we can see to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times",
             "content": {
               "application/json": {
                 "schema": {
@@ -9698,100 +9702,6 @@
           },
           "404": {
             "description": "not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "not_found"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/hooks/calls/test-times": {
-      "post": {
-        "summary": "The one test call asks for free times, on staging alone",
-        "description": "The token as \"Authorization: Bearer <token>\". The body is { reference, pincode, day?, nth? }: nth 1 to 4 has the answer held back 0, 3, 6 and 12 seconds. Nothing is booked, and nobody's record is read.",
-        "responses": {
-          "200": {
-            "description": "As for the free times of a call",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnswerOnCall"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "unauthorized: the token is wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "unauthorized"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "not_found: there is no CALL_TEST_TOKEN, as anywhere but staging",
             "content": {
               "application/json": {
                 "schema": {

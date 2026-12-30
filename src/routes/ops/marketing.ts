@@ -102,6 +102,9 @@ const MarketingSchema = z
           clicks: count,
           sessions: z.union([count, z.null()]).openapi({ description: "Null while GA4 is not read." }),
           visitors: count,
+          seen: z.union([count, z.null()]).openapi({
+            description: "Our visitors whose page was on screen; null on days before pages said so.",
+          }),
         })
         .strict(),
     ),

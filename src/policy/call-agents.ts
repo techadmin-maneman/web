@@ -6,7 +6,8 @@ import { ANSWERS_OUR_LINE, type CallKindShape } from "./call-kinds.ts";
 import { FIRST_NAME } from "./call-words.ts";
 import { isForEveryKind, TEXT_TOGETHER_AT_MOST, type LibraryRole } from "./library.ts";
 import { holdsPrice, SUM_UNITS } from "./price-figures.ts";
-import { wordsToUs, type RulesToUs } from "./words-to-us.ts";
+import { visitWords } from "./visit-words.ts";
+import { FOR_CARE, wordsToUs, type RulesToUs } from "./words-to-us.ts";
 
 /** A library item as an agent is given it. */
 export interface AgentFile {
@@ -19,7 +20,7 @@ export interface AgentFile {
 }
 
 /** What each call brings, by the name the agent's words have it by. */
-type CallSlot = "script" | "questions" | "about" | "first_name" | "care";
+type CallSlot = "script" | "questions" | "about" | "first_name" | "care" | "reference";
 /** A stretch of an agent's words: as written, or what the call brings there. */
 export type AgentWords = { readonly text: string } | { readonly slot: CallSlot };
 
@@ -37,6 +38,8 @@ export interface AgentSpec extends ReadByKind {
   readonly words: readonly AgentWords[];
   readonly model: NonNullable<CallKindShape["model"]>;
   readonly voice: NonNullable<CallKindShape["voice"]>;
+  /** What it has tools for. */
+  readonly books: CallKindShape["books"];
   /** Only of the agent that answers our line: the rules ops set that it was made with. */
   readonly toUs?: RulesToUs;
 }
@@ -84,6 +87,12 @@ const NO_VISITS = [
   "Never say one is booked, moved, held or confirmed. Where they want one, note the day and the time that suit them,",
   "and offer a call back from our team to settle it.",
 ].join(" ");
+/** What to do with what the agent cannot settle itself: our line passes a caller on where Care are there. */
+const TO_A_PERSON = {
+  onOurLine: `do as "${FOR_CARE}" says below.`,
+  placed: "offer a call back from our team to settle it.",
+};
+const FOR_TOOLS = "# For your tools alone, never to be said aloud\n\nreference: ";
 const ABOUT_TITLE = "# Who you are calling";
 const CALLER_TITLE = "# Who is calling";
 const NOTHING_SAID = "Where nothing is said below, never say whether we know them, and do not ask who they are.";
@@ -173,7 +182,7 @@ export function briefChanged(words: string, ours: string, sent: readonly AgentWo
 
 /** What an agent is told, its files in the order they are picked; `toUs` is only for the one that answers our line. */
 function wordsOf(
-  { brief, never, finds }: CallKindShape,
+  { brief, never, finds, books }: CallKindShape,
   files: readonly AgentFile[],
   toUs: RulesToUs | undefined,
 ): AgentWords[] {
@@ -190,16 +199,18 @@ function wordsOf(
     plain(brief),
     ...PARTS.flatMap(([role, title]) => partOf(files, role, title)),
     VISITS_TITLE,
-    NO_VISITS,
+    books === "none" ? NO_VISITS : visitWords(books, TO_A_PERSON[toUs === undefined ? "placed" : "onOurLine"]),
     PURPOSE_TITLE,
   ];
   const kinds = withName(`${own.join("\n\n")}\n\n`);
+  const forTools: AgentWords[] = books === "none" ? [] : [{ text: `\n\n${FOR_TOOLS}` }, { slot: "reference" }];
   if (toUs !== undefined)
     return [
       ...kinds,
       ...wordsToUs(finds, toUs, plain),
       { text: `\n\n${CALLER_TITLE}\n\n${ABOUT_RULES}\n${NOTHING_SAID}\n\n` },
       { slot: "about" },
+      ...forTools,
     ];
   return [
     ...kinds,
@@ -208,6 +219,7 @@ function wordsOf(
     { slot: "questions" },
     { text: `\n\n${ABOUT_TITLE}\n\n${ABOUT_RULES}\n\n` },
     { slot: "about" },
+    ...forTools,
   ];
 }
 
@@ -237,7 +249,7 @@ export type AgentMade =
  * answers our line the rules ops set.
  */
 export function agentOf(kind: string, shape: CallKindShape, files: readonly AgentFile[], rules: RulesToUs): AgentMade {
-  const { model, voice, finds, scorecard, never, opening_en: en, opening_hi: hi } = shape;
+  const { model, voice, books, finds, scorecard, never, opening_en: en, opening_hi: hi } = shape;
   if (model === null || voice === null || [en, hi, shape.brief].some((text) => text.trim() === ""))
     return { state: "unfinished" };
   const { care_number, away_en, away_hi } = rules;
@@ -251,6 +263,6 @@ export function agentOf(kind: string, shape: CallKindShape, files: readonly Agen
       null,
     );
   if (over > 0 && longest !== null) return { state: "too_long", over, longest: { id: longest.id, name: longest.name } };
-  const spec = { kind, opening: { en, hi }, words, finds, scorecard, never, model, voice };
+  const spec = { kind, opening: { en, hi }, words, finds, scorecard, never, model, voice, books };
   return { state: "made", spec: toUs === undefined ? spec : { ...spec, toUs } };
 }

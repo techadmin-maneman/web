@@ -130,16 +130,12 @@ it("has every call to us read for a problem, a time to call back and a number, a
   expect(askedOf("demo_booking")).toEqual([]);
 });
 
-it("takes a visit to book, move or cancel for a person asked for, on a call to us alone", () => {
-  const means = (kind: string) =>
-    questions(kind)
-      .flatMap(({ objective_options: options }) => options ?? [])
-      .find(({ value }) => value === "asked_for_person")?.condition;
-  expect(means("calls_to_us")).toBe(
-    "They asked to speak to a person, or to book, move or cancel a visit, or said yes to a call back from our team, whatever time they gave for it",
-  );
-  expect(means("demo_booking")).toBe(
-    "They asked to speak to a person, or said yes to a call back from our team, whatever time they gave for it",
+it.each(["calls_to_us", "demo_booking"])("takes a visit wanted and not done for a person asked for: %s", (kind) => {
+  const means = questions(kind)
+    .flatMap(({ objective_options: options }) => options ?? [])
+    .find(({ value }) => value === "asked_for_person")?.condition;
+  expect(means).toBe(
+    "They asked to speak to a person, or wanted a visit booked, moved or cancelled, or a demo where we do not come yet, and were told neither that it is done nor that WhatsApp will confirm it, or said yes to a call back from our team, whatever time they gave for it",
   );
 });
 

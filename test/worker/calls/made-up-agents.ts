@@ -13,17 +13,22 @@ const WRITTEN = {
   voice: "asha",
   library: [],
 };
-/** Approves a kind's next version: written out, with these changes. The answer that says a call worked is a column of its own. */
+/**
+ * Approves a kind's next version: written out, with these changes. The answer that says a call worked is a column of its own, and
+ * so is that one that books a demo moves visits too.
+ */
 export const approve = (kind: string, changes: Readonly<Record<string, unknown>> = {}, at = NOW) => {
-  const { worked, ...shape } = changes;
+  const { worked, ...rest } = changes;
+  const isBoth = rest.books === "both";
+  const shape = { ...rest, ...(isBoth && { books: "demo" }) };
   return env.DB.prepare(
-    `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_at, approved_by, approved_at, worked)
-     SELECT ?2, kind_id, version + 1, json_patch(shape, ?3), ?2, ?4, 'neha', ?4, IIF(?5 = 'as it was', worked, NULLIF(?5, 'null'))
+    `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_at, approved_by, approved_at, worked, moves_too)
+     SELECT ?2, kind_id, version + 1, json_patch(shape, ?3), ?2, ?4, 'neha', ?4, IIF(?5 = 'as it was', worked, NULLIF(?5, 'null')), ?6
      FROM call_kind_versions WHERE kind_id = ?1 ORDER BY version DESC LIMIT 1`,
   )
     .bind(
       ...[kind, crypto.randomUUID(), JSON.stringify({ ...WRITTEN, ...shape }), at.toISOString()],
-      worked === undefined ? "as it was" : JSON.stringify(worked),
+      ...[worked === undefined ? "as it was" : JSON.stringify(worked), isBoth ? 1 : 0],
     )
     .run();
 };
