@@ -158,12 +158,7 @@ function ClientBlock({ block }: { block: Block | null }) {
   if (block === null || block.lines.length === 0) return null;
   return (
     <Card as="section" labelledBy={titleId}>
-      <SectionHead
-        stands="plain"
-        title={block.title}
-        id={titleId}
-        {...(block.meta === null ? {} : { end: block.meta })}
-      />
+      <SectionHead stands="plain" title={block.title} id={titleId} end={block.meta ?? undefined} />
       <DescriptionList items={block.lines.map((line) => ({ term: line.key, details: line.value }))} />
     </Card>
   );
