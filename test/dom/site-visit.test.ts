@@ -465,6 +465,20 @@ describe("a page opened again with a click its visitor came by", () => {
     expect(readAttribution()).toMatchObject({ fbclid: "IwAR_one" });
   });
 
+  it("is forgotten 13 months after its landing, however many ads came since", async () => {
+    const day = 86_400_000;
+    await land(GOOGLE);
+    vi.setSystemTime(Date.now() + 200 * day);
+    await land(META);
+    vi.setSystemTime(Date.now() + 200 * day);
+    await land(OTHER);
+    expect(localStorage.getItem("mm_last_touch")).not.toContain("Cj0_one");
+    expect(localStorage.getItem("mm_last_touch")).toContain("IwAR_one");
+
+    await land(GOOGLE);
+    expect(clicks()).toEqual(["Cj0_one", "IwAR_one", "Cj0_two", "Cj0_one"]);
+  });
+
   it("is a first landing again where the browser's storage was cleared", async () => {
     await land(GOOGLE);
     localStorage.clear();

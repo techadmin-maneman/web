@@ -39,6 +39,7 @@ interface Capture {
 
 /** 13 months, as the visitor cookie lasts. */
 const KEPT_MS = 396 * 86_400_000;
+const stillKept = (at: string): boolean => Date.now() - Date.parse(at) <= KEPT_MS;
 
 interface Kept {
   readonly touch: Attribution;
@@ -47,25 +48,29 @@ interface Kept {
   readonly before?: readonly Replaced[];
 }
 
-/** A last touch a later one replaced: its click, and its landing's moment while the API has not answered it. */
+/** A last touch a later one replaced: its click, its landing's moment, and whether the API has yet to answer it. */
 interface Replaced {
   readonly click: string;
-  readonly unheard?: string;
+  readonly at: string;
+  readonly unheard?: boolean;
 }
+
+/** The landings a last touch replaced, each for as long as a touch is kept. */
+const replacedBy = (last: Kept | null): readonly Replaced[] => (last?.before ?? []).filter(({ at }) => stillKept(at));
 
 /** What the landing after this one keeps of it and of those before it. */
 function replaced(last: Kept): readonly Replaced[] {
   const click = clickOf(last.touch);
-  const before = (last.before ?? []).filter((each) => each.click !== click);
+  const before = replacedBy(last).filter((each) => each.click !== click);
   if (click === undefined) return before;
-  return [...before, unheardAt() === last.at ? { click, unheard: last.at } : { click }];
+  return [...before, { click, at: last.at, unheard: unheardAt() === last.at }];
 }
 
 /** Marks a replaced landing answered, on the last touch as it is kept now: another tab may have landed since. */
 function heardOf(at: string): void {
   const last = kept(LAST);
-  if (last?.before?.some(({ unheard }) => unheard === at) !== true) return;
-  const before = last.before.map((each) => (each.unheard === at ? { click: each.click } : each));
+  if (last?.before?.some((each) => each.at === at) !== true) return;
+  const before = last.before.map((each) => (each.at === at ? { ...each, unheard: false } : each));
   keep(LAST, JSON.stringify({ ...last, before }));
 }
 
@@ -74,7 +79,7 @@ function kept(key: string): Kept | null {
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (typeof stored !== "object" || stored === null || !("touch" in stored) || !("at" in stored)) return null;
     const { at } = stored as { at: unknown };
-    if (typeof at !== "string" || Date.now() - Date.parse(at) > KEPT_MS) return null;
+    if (typeof at !== "string" || !stillKept(at)) return null;
     return stored as Kept;
   } catch {
     return null;
@@ -176,7 +181,7 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
   const landed: Kept = { touch, at: new Date().toISOString() };
   const keptFirst = kept(FIRST);
   const keptLast = kept(LAST);
-  const before = keptLast?.before ?? [];
+  const before = replacedBy(keptLast);
   const clicks = [keptFirst, keptLast].map((each) => each?.touch && clickOf(each.touch));
   const again = keptLast !== null && sameAd(touch, keptLast.touch, [...clicks, ...before.map(({ click }) => click)]);
   const campaign = carriesCampaign(touch) && !again;
@@ -184,7 +189,9 @@ export function captureAttribution({ stop, settleMs = SETTLE_MS }: Capture = {})
   const unheard = keptLast !== null && keptLast.at === unheardAt() && keptLast.at !== keptFirst?.at ? keptLast : null;
   // So does one a later ad replaced, once its page is opened again.
   const lost =
-    again && carriesCampaign(touch) ? before.find(({ click }) => click === clickOf(touch))?.unheard : undefined;
+    again && carriesCampaign(touch)
+      ? before.find(({ click, unheard }) => unheard === true && click === clickOf(touch))?.at
+      : undefined;
   if (keptFirst === null) keep(FIRST, JSON.stringify(landed));
   if (keptFirst === null || campaign) {
     keep(LAST, JSON.stringify(keptLast === null ? landed : { ...landed, before: replaced(keptLast) }));
@@ -279,7 +286,7 @@ function keptFbclid(): string | undefined {
     const stored: unknown = JSON.parse(localStorage.getItem(FBCLID) ?? "null");
     if (typeof stored !== "object" || stored === null || !("fbclid" in stored) || !("at" in stored)) return undefined;
     const { fbclid, at } = stored;
-    if (typeof fbclid !== "string" || typeof at !== "string" || Date.now() - Date.parse(at) > KEPT_MS) return undefined;
+    if (typeof fbclid !== "string" || typeof at !== "string" || !stillKept(at)) return undefined;
     return fbclid;
   } catch {
     return undefined;
