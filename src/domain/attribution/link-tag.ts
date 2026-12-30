@@ -126,7 +126,7 @@ export async function removeLinkTag(db: D1Database, change: Change): Promise<str
     auditIfChanged(db, entry, change.now),
   ]);
   // Tagged to another link since it was read: that tag is what this takes.
-  return gone?.meta.changes === 1 ? linkId : removeLinkTag(db, change);
+  return (gone?.meta.changes ?? 0) > 0 ? linkId : removeLinkTag(db, change);
 }
 
 /** A tag taken off put back, where none stands since. A link not offered within `reach` passes only as it was theirs. */

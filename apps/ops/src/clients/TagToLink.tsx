@@ -141,7 +141,7 @@ export function TagToLink(props: Tagging) {
           icon={VERBS.delete}
           variant="secondary"
           tone="danger"
-          disabled={tagging.busy}
+          settling={tagging.busy}
           busy={removing}
           aria-label={copy.removing.label(name)}
           onClick={props.onRemove}

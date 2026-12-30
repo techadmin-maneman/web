@@ -312,7 +312,7 @@ export async function changePlace(
       auditIfChanged(db, audit, written.now),
     ]);
     // Closed or opened by another since it was read: what is left of the change is made of the place as it now stands.
-    if (made?.meta.changes !== 1) return await changePlace(db, id, change, written);
+    if ((made?.meta.changes ?? 0) === 0) return await changePlace(db, id, change, written);
   } catch (error) {
     // Something came to the place, or the one above it closed, after it was read: the write left it neither open nor
     // closed, which fails the batch whole, and nothing is written.
