@@ -37,6 +37,5 @@
 
   --icon-button-size: var(--tech-min);
 
-  margin-right: calc(-1 * var(--sp-8));
   color: var(--ui-text);
 }

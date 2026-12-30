@@ -56,9 +56,8 @@ const onStep = (minute: number) => Math.round(minute / DAY_STEP) * DAY_STEP;
 const PRESS_ROWS = 10;
 const WORDS_ROWS = 16;
 
-/** The least rows a block takes: a visit of an hour has room for its words, but for one that says its time too. */
-const leastRows = (block: DayBlock, late: boolean): number =>
-  block.look !== "drive" && (late || block.minutes < 60) ? WORDS_ROWS : PRESS_ROWS;
+/** The least rows a block takes. */
+const leastRows = (block: DayBlock): number => (block.look === "drive" ? PRESS_ROWS : WORDS_ROWS);
 
 /**
  * The minute a block takes its turn at: a visit's start, and for a drive the start of the visit it leads to, since a
@@ -103,7 +102,7 @@ function cellsOf(from: number, to: number, blocks: readonly DayBlock[], now: num
       return [
         {
           ...stretch,
-          rows: Math.max(length, leastRows(block, stretch.late)),
+          rows: Math.max(length, leastRows(block)),
           atNow: length > 0 && stretch.from === nowAt,
           nowWithin: nowInside ? nowAt - stretch.from : null,
         },

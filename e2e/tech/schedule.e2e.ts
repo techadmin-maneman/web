@@ -7,7 +7,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { expectHoursInStep } from "./day-column.ts";
 import { fakeTech } from "./fake-tech.ts";
-import { dayAfter, JOB_ID, jobsTomorrow, todayInIndia, TOMORROW_JOB_ID } from "./fixtures.ts";
+import { dayAfter, JOB_ID, jobsToday, jobsTomorrow, todayInIndia, TOMORROW_JOB_ID } from "./fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { saysNoNetwork } from "./on-phone.ts";
 import { tab } from "./tabs.ts";
@@ -118,6 +118,35 @@ test("a drive with too little room has its whole line, and takes no tap from the
     { across: [0.1, 0.3, 0.5, 0.9].map((part) => x + width * part), foot: y + height - 2 },
   );
   expect(opens).toEqual(Array(4).fill(`/jobs/${JOB_ID}`));
+});
+
+// An hour was 60 px, a line short of a long name and where the job is.
+test("an hour's job with a long name has all its words, at 320 px in Hindi with its text at 130%", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("mm-tech-language", "hi");
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.fontSize = "130%";
+    });
+  });
+  await fakeTech(page);
+  const date = todayInIndia();
+  const client = "Venkatanarasimharajuvaripeta Subramaniam";
+  const jobs = jobsToday(date).map((job, nth) => (nth === 1 ? { ...job, minutes: 60, client_name: client } : job));
+  const answer = { date, jobs, settled: true, sent_back: [] };
+  await page.route(`**/api/tech/jobs?date=${date}`, (route) => route.fulfill({ status: 200, json: answer }));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/week");
+  const block = page.getByRole("cell").filter({ hasText: client });
+  await expect(block).toBeVisible();
+  const spare = await block.evaluate((cell) => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    const lines = [...words.getClientRects()].filter(
+      ({ width, height }) => width > 1 && height < cell.clientHeight / 2,
+    );
+    return cell.getBoundingClientRect().bottom - Math.max(...lines.map(({ bottom }) => bottom));
+  });
+  expect(spare).toBeGreaterThanOrEqual(0);
 });
 
 test("keeps the hours in step with the jobs and with now", async ({ page }) => {

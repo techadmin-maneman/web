@@ -413,6 +413,31 @@ test("says the day did not load, and loads it on Try again", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1, name: "3 jobs today" })).toBeVisible();
 });
 
+test("a day that did not load is a card like the rest, and the bell ends where the cards do", async ({ page }) => {
+  await fakeTech(page);
+  await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, (route) => route.abort("failed"));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: techCopy.today.retry })).toBeVisible();
+  const edges = await page.evaluate((bell) => {
+    const box = (part: Element | null | undefined) => part?.getBoundingClientRect() ?? new DOMRect();
+    /** The card a part is drawn in: the nearest with a ground of its own. */
+    const cardOf = (part: string) => {
+      let card = document.querySelector(part);
+      while (card !== null && getComputedStyle(card).backgroundColor === "rgba(0, 0, 0, 0)") card = card.parentElement;
+      return box(card);
+    };
+    const [failed, tomorrow] = [cardOf('main [role="alert"]'), cardOf('main a[href^="/week/"]')];
+    const top = box(document.querySelector("main header")).bottom;
+    const end = box(document.querySelector(`main [aria-label^="${bell}"]`)).right;
+    return {
+      above: failed.top - top,
+      between: tomorrow.top - failed.bottom,
+      ends: [failed.right, tomorrow.right, end],
+    };
+  }, techCopy.alerts.title);
+  expect(edges).toEqual({ above: 0, between: 12, ends: [374, 374, 374] });
+});
+
 test("counts down to leaving while Today stays open", async ({ page }) => {
   // 9:00 am in India today: twelve minutes before 9:12, when the first job is left for.
   await page.clock.install({ time: new Date(`${todayInIndia()}T03:30:00.000Z`) });

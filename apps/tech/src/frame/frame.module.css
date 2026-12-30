@@ -34,6 +34,7 @@
 /* A grey screen's whole list on its way, or not come: its shape and its failure white on the grey, as wide as a card. */
 .unread {
   --place-inset: var(--screen-gutter);
+  --place-room: var(--sp-12);
   --ui-tint: var(--ui-raised);
 }
 

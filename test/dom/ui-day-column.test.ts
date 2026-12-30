@@ -66,7 +66,7 @@ describe("a day down the hours", () => {
 
   it("starts a block that would start inside the one before where that one ends", () => {
     const markup = draw([visit("a", 9 * 60, 60), visit("b", 9 * 60 + 30, 60)]);
-    expect(rowsOf(markup, "Visit a")).toBe(12);
+    expect(rowsOf(markup, "Visit a")).toBe(16);
     expect(rowsOf(markup, "Visit b")).toBe(16);
     expect(markup).toContain("9.5h");
   });
@@ -76,27 +76,27 @@ describe("a day down the hours", () => {
     const markup = draw([visit("a", 9 * 60, 50), drive(9 * 60 + 50, 10), visit("b", 10 * 60, 60)]);
     expect(rowsOf(markup, "Visit a")).toBe(16);
     expect(rowsOf(markup, "Drive 10")).toBe(10);
-    expect(rowsOf(markup, "Visit b")).toBe(12);
+    expect(rowsOf(markup, "Visit b")).toBe(16);
     // The added rows are the nine o'clock hour's: six of the visit's, eight of the drive's.
-    expect(hoursIn(markup)).toEqual([12, 26, 12, 12]);
+    expect(hoursIn(markup)).toEqual([12, 26, 16, 12]);
     expect(rowsOf(draw([drive(9 * 60, 90)]), "Drive 90")).toBe(18);
   });
 
   it("draws a drive there is no time for, before the visit it leads to", () => {
     const markup = draw([visit("a", 9 * 60, 60), drive(9 * 60 + 50, 10), visit("b", 10 * 60, 60)]);
-    expect(rowsOf(markup, "Visit a")).toBe(12);
+    expect(rowsOf(markup, "Visit a")).toBe(16);
     expect(rowsOf(markup, "Drive 10")).toBe(10);
-    expect(rowsOf(markup, "Visit b")).toBe(12);
-    expect(hoursIn(markup)).toEqual([12, 22, 12, 12]);
+    expect(rowsOf(markup, "Visit b")).toBe(16);
+    expect(hoursIn(markup)).toEqual([12, 26, 16, 12]);
     expect(markup.indexOf("Drive 10")).toBeLessThan(markup.indexOf("Visit b"));
   });
 
   it("draws a drive longer than the time since the visit before from that visit's end, and the visit whole", () => {
     // An hour's drive to the visit at 10:30, whose visit before started at 9:30.
     const markup = draw([visit("a", 9 * 60 + 15, 60), drive(9 * 60 + 30, 60), visit("b", 10 * 60 + 30, 60)]);
-    expect(rowsOf(markup, "Visit a")).toBe(12);
+    expect(rowsOf(markup, "Visit a")).toBe(16);
     expect(rowsOf(markup, "Drive 60")).toBe(10);
-    expect(rowsOf(markup, "Visit b")).toBe(12);
+    expect(rowsOf(markup, "Visit b")).toBe(16);
   });
 
   it("draws each of two visits at one time, and each one's drive, the second saying when it starts", () => {

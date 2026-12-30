@@ -33,7 +33,7 @@
 /* The sync label and the bell, side by side at the head's right. */
 .headEnd {
   display: flex;
-  gap: var(--sp-4);
+  gap: var(--sp-12);
   align-items: center;
 }
 
@@ -64,6 +64,7 @@
 /* The day on its way, or not come: its shape and its failure white on the grey, as wide as a card. */
 .unread {
   --place-inset: 0;
+  --place-room: 0;
   --ui-tint: var(--ui-raised);
 }
 
@@ -150,14 +151,13 @@
 }
 
 .mark {
-  flex: 0 0 var(--sp-4);
+  border-left: var(--sp-4) solid var(--ui-line);
   border-radius: var(--radius-pill);
-  background: var(--ui-tint);
 }
 
 /* A job done with: its mark in the ink. */
 .markDone {
-  background: var(--ui-strong);
+  border-color: var(--ui-strong);
 }
 
 .rowTime {
