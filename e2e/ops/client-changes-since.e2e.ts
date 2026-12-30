@@ -22,6 +22,10 @@ import { yesTo } from "./question.ts";
 import { PLAIN } from "./tasks-fixtures.ts";
 
 const strip = (page: Page, title: string) => page.getByRole("region", { name: title });
+/** The drawer a note is changed in. */
+const noteDrawer = (page: Page) => page.getByRole("dialog", { name: staffNotes.label, exact: true });
+/** Back on the console's tab, which reads the page again behind an open drawer too. */
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
 test("shows the free visits as next read, after credits were put right here", async ({ page }) => {
   const ours = { visits: 1, earliest_expiry: null, from: [] };
@@ -79,71 +83,58 @@ test("shows the notes as next read, after one was taken off here", async ({ page
 });
 
 // Read again while a note was being written over, the list lost the note and the box what was typed in it.
-test("keeps the box a note is being changed in, as typed, once a colleague has changed the note", async ({ page }) => {
+test("keeps a note's drawer, as typed, once a colleague has changed the note", async ({ page }) => {
   const note = (nth: number, body: string) => ({
     id: `5a000000-0000-4000-8000-00000000000${String(nth)}`,
     body,
     written_by: "priya@maneman.in",
     written_at: "2027-09-20T05:00:00.000Z",
   });
-  const [ours, other] = [note(1, "Prefers mornings."), note(2, "Call before coming.")];
-  const theirs = note(3, "Prefers mornings, after ten.");
-  const notes = changedBy({ notes: [ours, other] }, { notes: [theirs] }, json({ notes: [ours] }));
-  const { label, change, takeOff, save, errors } = staffNotes;
+  let notes = [note(1, "Prefers mornings.")];
+  const { label, change, save, errors, title } = staffNotes;
   await openClient(page, `/clients/${CLIENT.id}`, {
-    "GET /api/clients/{id}/notes": notes.read,
-    "POST /api/clients/{id}/notes/{note_id}/take-off": notes.write,
+    "GET /api/clients/{id}/notes": (route: Route) => json({ notes })(route),
     "POST /api/clients/{id}/notes": fails(409, "superseded"),
   });
-  const listed = strip(page, staffNotes.title);
-  const row = (body: string) => listed.getByRole("listitem").filter({ hasText: body });
-  await row(ours.body).getByRole("button", { name: change }).click();
-  const box = listed.getByLabel(label, { exact: true });
+  const listed = strip(page, title);
+  await listed.getByRole("button", { name: change }).click();
+  const box = noteDrawer(page).getByLabel(label, { exact: true });
   await box.fill("Prefers evenings now.");
-  await row(other.body).getByRole("button", { name: takeOff }).click();
-  await expect(row(theirs.body)).toBeVisible();
+  notes = [note(3, "Prefers mornings, after ten.")];
+  await comeBack(page);
+  await expect(listed.getByText("Prefers mornings, after ten.")).toBeVisible();
   await expect(box).toHaveValue("Prefers evenings now.");
   // Saved, it says why it did not go, and shows the note as it stands.
-  await listed.getByRole("button", { name: save }).click();
+  await noteDrawer(page).getByRole("button", { name: save }).click();
   await expect(page.getByText(errors.superseded)).toBeVisible();
-  await expect(box).toHaveCount(0);
+  await expect(noteDrawer(page)).toHaveCount(0);
 });
 
-test("keeps the box a note is being changed in, as typed, where the notes could not be read again", async ({
-  page,
-}) => {
+test("keeps a note's drawer, as typed, where the notes could not be read again", async ({ page }) => {
   const note = {
     id: "5a000000-0000-4000-8000-000000000001",
     body: "Prefers mornings.",
     written_by: "priya@maneman.in",
     written_at: "2027-09-20T05:00:00.000Z",
   };
-  const alert = {
-    id: "5b000000-0000-4000-8000-000000000001",
-    body: "Dog at the gate.",
-    written_at: "2027-09-18T05:00:00.000Z",
-    raised_by: { kind: "technician" as const, name: "Imran" },
-  };
   const { label, change, save, title } = staffNotes;
+  const evenings = { notes: [{ ...note, body: "Prefers evenings now." }] };
   let down = false;
   await openClient(page, `/clients/${CLIENT.id}`, {
     "GET /api/clients/{id}/notes": (route) => (down ? fails(503, "unavailable") : json({ notes: [note] }))(route),
-    "GET /api/clients/{id}/alerts": (route) => json({ alerts: down ? [] : [alert] })(route),
-    "POST /api/clients/{id}/alerts/{alert_id}/take-off": (route) => {
-      down = true;
-      return json({ alerts: [] })(route);
-    },
-    "POST /api/clients/{id}/notes": json({ notes: [{ ...note, body: "Prefers evenings now." }] }, 201),
+    "POST /api/clients/{id}/notes": json(evenings, 201),
   });
   const listed = strip(page, title);
   await listed.getByRole("button", { name: change }).click();
-  const box = listed.getByLabel(label, { exact: true });
+  const box = noteDrawer(page).getByLabel(label, { exact: true });
   await box.fill("Prefers evenings now.");
-  await strip(page, clientAlerts.title).getByRole("button", { name: clientAlerts.takeOff }).click();
-  await expect(listed.getByRole("alert")).toContainText(states.failed);
+  down = true;
+  const read = page.waitForResponse((answer) => answer.url().endsWith("/notes") && answer.status() === 503);
+  await comeBack(page);
+  await read;
   await expect(box).toHaveValue("Prefers evenings now.");
-  await listed.getByRole("button", { name: save }).click();
-  await expect(box).toHaveCount(0);
+  await noteDrawer(page).getByRole("button", { name: save }).click();
+  await expect(noteDrawer(page)).toHaveCount(0);
   await expect(listed.getByRole("listitem")).toHaveText([/^Prefers evenings now\./]);
 });
 
@@ -163,27 +154,17 @@ for (const { by, refusal, boxes } of [
       written_by: "priya@maneman.in",
       written_at: "2027-09-20T05:00:00.000Z",
     };
-    const alert = {
-      id: "5b000000-0000-4000-8000-000000000001",
-      body: "Dog at the gate.",
-      written_at: "2027-09-18T05:00:00.000Z",
-      raised_by: { kind: "technician" as const, name: "Imran" },
-    };
     let refused = false;
     await openClient(page, `/clients/${CLIENT.id}`, {
       "GET /api/clients/{id}/notes": (route) => (refused ? refusal : json({ notes: [note] }))(route),
-      "GET /api/clients/{id}/alerts": (route) => json({ alerts: refused ? [] : [alert] })(route),
-      "POST /api/clients/{id}/alerts/{alert_id}/take-off": (route) => {
-        refused = true;
-        return json({ alerts: [] })(route);
-      },
     });
     const listed = strip(page, staffNotes.title);
     await listed.getByRole("button", { name: staffNotes.change }).click();
-    await listed.getByLabel(staffNotes.label, { exact: true }).fill("Prefers evenings now.");
-    await strip(page, clientAlerts.title).getByRole("button", { name: clientAlerts.takeOff }).click();
-    await expect(listed.getByRole("alert")).toContainText(states.failed);
-    await expect(listed.getByLabel(staffNotes.label, { exact: true })).toHaveCount(boxes);
+    await noteDrawer(page).getByLabel(staffNotes.label, { exact: true }).fill("Prefers evenings now.");
+    refused = true;
+    await comeBack(page);
+    await expect(listed.getByText(states.failed)).toBeVisible();
+    await expect(noteDrawer(page)).toHaveCount(boxes);
     await expect(listed.getByText(note.body)).toHaveCount(0);
   });
 }

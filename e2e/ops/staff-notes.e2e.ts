@@ -1,6 +1,6 @@
 // Staff's notes on a client: nothing on their page told the next member of staff what to bear in mind before a call or
-// a visit. Each note now sits at the page's right, with who wrote it and when, changed or taken off where it stands,
-// and a box beneath to add one.
+// a visit. Each note now sits at the page's right, with who wrote it and when, taken off where it stands,
+// and changed or added in a drawer.
 
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { CLIENT, fails, json, type OpsReply } from "./fixtures.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { staffNotes } from "../../apps/ops/src/content/client-notes.ts";
+import { SAID } from "../../packages/ui/words.ts";
 
 const copy = staffNotes;
 
@@ -20,7 +21,7 @@ const NOTE = {
   written_at: "2027-09-20T05:00:00.000Z",
 };
 
-test("writes a note on the client, changes it where it stands and takes it off, each saying who and when", async ({
+test("writes a note on the client, changes it in a drawer and takes it off, each saying who and when", async ({
   page,
 }) => {
   const sent: unknown[] = [];
@@ -55,10 +56,21 @@ test("writes a note on the client, changes it where it stands and takes it off, 
   await expect(strip).toContainText(copy.by("Priya", "20 Sep 2027"));
   expect(await axeViolations(page)).toEqual([]);
 
-  await strip.getByRole("button", { name: copy.change }).click();
-  await expect(strip.getByLabel(copy.label, { exact: true })).toHaveValue(NOTE.body);
-  await strip.getByLabel(copy.label, { exact: true }).fill("Prefers early mornings.");
-  await strip.getByRole("button", { name: copy.save }).click();
+  // Change opens a drawer on the note's words; left with nothing typed, the keyboard is back on it.
+  const change = strip.getByRole("button", { name: copy.change });
+  const changing = page.getByRole("dialog", { name: copy.label, exact: true });
+  await change.click();
+  await expect(changing.getByLabel(copy.label, { exact: true })).toHaveValue(NOTE.body);
+  await expect(strip.getByRole("textbox")).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(changing).toHaveCount(0);
+  await expect(change).toBeFocused();
+  await change.click();
+  await changing.getByLabel(copy.label, { exact: true }).fill("Prefers early mornings.");
+  await changing.getByRole("button", { name: copy.save }).click();
+  await expect(changing).toHaveCount(0);
+  await expect(add).toBeFocused();
   await expect(strip.getByRole("listitem")).toHaveText([/^Prefers early mornings\./]);
 
   await strip.getByRole("button", { name: copy.takeOff }).click();
@@ -86,4 +98,24 @@ test("says why a note could not be taken off, which stays, until it is", async (
   await strip.getByRole("button", { name: copy.takeOff }).click();
   await expect(strip.getByRole("listitem")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("puts a note taken off back with Undo", async ({ page }) => {
+  let notes: Notes = { notes: [NOTE] };
+  await openClient(page, `/clients/${CLIENT.id}`, {
+    "GET /api/clients/{id}/notes": (route: Route) => json(notes)(route),
+    "POST /api/clients/{id}/notes/{note_id}/take-off": (route: Route) => {
+      notes = { notes: [] };
+      return json(notes)(route);
+    },
+    "POST /api/clients/{id}/notes/{note_id}/restore": (route: Route) => {
+      notes = { notes: [NOTE] };
+      return json(notes)(route);
+    },
+  });
+  const strip = page.getByRole("region", { name: copy.title });
+  await strip.getByRole("button", { name: copy.takeOff }).click();
+  await expect(strip.getByRole("listitem")).toHaveCount(0);
+  await page.getByRole("button", { name: SAID.undo }).click();
+  await expect(strip.getByRole("listitem")).toHaveText([new RegExp(`^${NOTE.body}`)]);
 });
