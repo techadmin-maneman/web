@@ -311,6 +311,8 @@ describe("what the board carries of each visit", () => {
     expect(await why()).toEqual(Array(2).fill({ said_no: false, number_wrong: false }));
     await agreeToVisitMessages(false);
     expect(await why()).toEqual(Array(2).fill({ said_no: true, number_wrong: false }));
+    await env.DB.prepare("UPDATE calls SET number_left_at = NULL").run();
+    expect(await why()).toEqual(Array(2).fill({ said_no: true, number_wrong: true }));
   });
 
   // Activity showed a move only as the call the console made.

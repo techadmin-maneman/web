@@ -92,6 +92,14 @@ export interface WhyNotTold {
 export const whyNotToldColumns = (person: string): string =>
   `${noToVisitsSql(person, ownStopSql(person))} AS said_no, ${numberFoundWrongSql(person)} AS number_wrong`;
 
+/**
+ * The same two, for a row that reads saidNoToVisitsSql already: `said_no` is null where the number is not a wrong one, as
+ * the two agree there, so their latest word is not read twice for each row.
+ */
+export const whyNotToldBesideColumns = (person: string): string =>
+  `CASE WHEN ${numberFoundWrongSql(person)} THEN ${noToVisitsSql(person, ownStopSql(person))} END AS said_no,
+   ${numberFoundWrongSql(person)} AS number_wrong`;
+
 /** The two as a task's facts, within its json_object. */
 export const whyNotToldFacts = (person: string): string =>
   `'said_no', json(IIF(${noToVisitsSql(person, ownStopSql(person))}, 'true', 'false')),
