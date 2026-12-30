@@ -187,6 +187,8 @@ function useOtherWindows(kind: Session["kind"], setSession: Dispatch<SetStateAct
       if (kind === "in") go("/");
       setSession(signedOutHere() ? OUT : CHECKING);
     };
+    // What came while the last state was being left was heard by nobody.
+    look();
     window.addEventListener("storage", look);
     document.addEventListener("visibilitychange", look);
     return () => {

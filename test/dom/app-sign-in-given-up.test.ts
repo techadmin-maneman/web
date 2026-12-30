@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../apps/app/src/App.tsx";
+import { states } from "../../apps/app/src/content.ts";
 import { login } from "../../apps/app/src/content/login.ts";
 import { rememberOwed, signedOutHere } from "../../apps/app/src/lib/signed-out.ts";
 import { useSession } from "../../apps/app/src/session.ts";
@@ -155,6 +156,23 @@ describe("a sign in the site handed over", () => {
     await open(HANDED);
     expect([document.querySelector("#log-out") !== null, verified()]).toEqual([finds === "in", 0]);
     press();
+    for (let turn = 0; turn < 5; turn += 1) await answered();
+    expect(document.body.textContent).toContain(login.mobile.title);
+    expect([verified(), signedOutHere(), document.querySelector("input")?.value]).toEqual([0, true, ""]);
+  });
+
+  it("signs nobody in where Log out is pressed in another window just before the error state is drawn", async () => {
+    let found: (kept: undefined) => void = () => undefined;
+    vi.stubGlobal("caches", {
+      match: () => new Promise((resolve) => (found = resolve)),
+      delete: () => Promise.resolve(true),
+    });
+    await open(HANDED);
+    elsewhere();
+    found(undefined);
+    await answered();
+    const again = [...document.querySelectorAll("button")].find((each) => each.textContent === states.error.retry);
+    act(() => again?.click());
     for (let turn = 0; turn < 5; turn += 1) await answered();
     expect(document.body.textContent).toContain(login.mobile.title);
     expect([verified(), signedOutHere(), document.querySelector("input")?.value]).toEqual([0, true, ""]);
