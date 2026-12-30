@@ -7,6 +7,7 @@ import type { App } from "../../../src/http/context.ts";
 import { LIBRARY_UPLOADS_DAILY } from "../../../src/policy/storage-share.ts";
 import { markDatabase, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { approve } from "./made-up-agents.ts";
 
 const NEHA = "neha.kapoor@maneman.test";
 const ARJUN = "arjun.rao@maneman.test";
@@ -373,6 +374,11 @@ describe("an item of the library", () => {
     const page = await request(growth, "/api/call-kinds/demo_booking");
     const { kind } = await page.json<{ kind: { draft: { shape: { library: string[] } } } }>();
     expect(kind.draft.shape.library).toEqual([]);
+    // The approved version is told of it no more than the draft is.
+    await approve("demo_booking", { library: [tone.id] });
+    const approved = await request(growth, "/api/call-kinds/demo_booking");
+    const { kind: now } = await approved.json<{ kind: { live: { shape: { library: string[] } } } }>();
+    expect(now.live.shape.library).toEqual([]);
     const gone = await itemIn(await send(growth, "POST", `/${tone.id}/retire`, { revision: tone.revision }));
     expect(gone).toMatchObject({ used_by: [] });
   });

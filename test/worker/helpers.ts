@@ -68,7 +68,7 @@ export async function request(
   path: string,
   init?: RequestInit,
   bindings: Partial<Env> = {},
-  context?: ExecutionContext,
+  context?: Parameters<App["request"]>[3],
 ): Promise<Response> {
   const response = await app.request(`https://maneman.test${path}`, init, { ...env, ...bindings }, context);
   const errors = await outsideContract(app, (init?.method ?? "GET").toUpperCase(), path, response);
