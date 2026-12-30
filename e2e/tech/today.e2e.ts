@@ -418,6 +418,8 @@ test("a day that did not load is a card like the rest, and the bell ends where t
   await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, (route) => route.abort("failed"));
   await page.goto("/");
   await expect(page.getByRole("button", { name: techCopy.today.retry })).toBeVisible();
+  // Tomorrow's own list, which may come after.
+  await expect(page.locator('main a[href^="/week/"]')).toBeVisible();
   const edges = await page.evaluate((bell) => {
     const box = (part: Element | null | undefined) => part?.getBoundingClientRect() ?? new DOMRect();
     /** The card a part is drawn in: the nearest with a ground of its own. */
