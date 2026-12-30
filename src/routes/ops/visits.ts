@@ -8,12 +8,12 @@ import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { AddOnCodesSchema, FormStartSchema, startOnDate } from "../schemas/booking.ts";
+import { clientAddressOf } from "../schemas/clients.ts";
 import { isMeasured, recommendedProduct } from "../../domain/clients/hair-profiles.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { BOOKING_DAYS, BOOKING_WINDOWS } from "../../config/scheduling.ts";
-import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { BOOKING_DAYS } from "../../config/scheduling.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import { freeTechnicians } from "../../domain/booking/availability.ts";
 import { confirmUnpaid, notConfirmed } from "../../domain/booking/bookings.ts";
 import { giveBack } from "../../domain/booking/give-back.ts";
@@ -40,6 +40,8 @@ import {
 import { letHeldBookingGo, letUnlinkedGo, LINK_NOT_MADE, LINK_UNKNOWN } from "../../domain/booking/held-bookings.ts";
 import { type NoLink, sendHoldLink } from "../../domain/booking/hold-link.ts";
 import { nameForBooking } from "../../domain/clients/client-names.ts";
+import { currentAddress } from "../../domain/clients/profile.ts";
+import { addressRefusal } from "../../domain/booking/visit-address.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
 import { lessAdvance, unusedAdvanceOf } from "../../domain/money/advance-links.ts";
@@ -49,12 +51,12 @@ import { bookHold } from "../../http/book-hold.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
-import { json, PersonNameSchema } from "../../http/openapi.ts";
+import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
-import { clientInReach, routeReach, withinRouteReach } from "../../http/staff-access.ts";
+import { clientInReach, routeReach, withinRouteReach, wouldPermitOnClient } from "../../http/staff-access.ts";
+import { OPENING_A_CLIENT } from "../../policy/route-need.ts";
 import { tasksBefore } from "../../http/task-board.ts";
 import { stripStart } from "../../policy/next-visit.ts";
-import { PRICE_TIER } from "../../policy/services.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { fittingOf } from "../../domain/booking/occupancy.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
@@ -64,6 +66,7 @@ import {
   AvailabilityQuerySchema,
   OpsAvailabilitySchema,
   OpsBookingSchema,
+  VisitToBookSchema,
 } from "./visits.schemas.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
 import { linkDepsOf } from "../../http/queue-message.ts";
@@ -83,48 +86,6 @@ const availabilityRoute = opsRoute({
   },
 });
 
-const VisitToBookSchema = z
-  .object({
-    client: z.uuid(),
-    kind: z.enum(VISIT_TYPES),
-    tier: z.string().regex(PRICE_TIER).optional().openapi({
-      description: "The service; left out, the kind's standard one. A first fit names the hair system.",
-    }),
-    technician: z
-      .string()
-      .min(1)
-      .max(100)
-      .optional()
-      .openapi({
-        description:
-          "The technician ops chose; left out, whoever is free. Never the one who took the client's visit just before or " +
-          "just after it.",
-      }),
-    date: z.iso.date(),
-    window: z.enum(BOOKING_WINDOWS),
-    starts_at: FormStartSchema,
-    one_visit: z
-      .boolean()
-      .optional()
-      .openapi({ description: "A consultation and fit in one visit: a first fit, morning or afternoon." }),
-    code: z.string().min(1).max(40).optional().openapi({ description: "A discount code the client gave." }),
-    add_ons: AddOnCodesSchema.optional().openapi({
-      description:
-        "The add-ons with the visit, by code, from availability's `add_ons`: their minutes and prices added; a one " +
-        "visit's are paid with its fit.",
-    }),
-    name: PersonNameSchema.optional().openapi({
-      description: "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp.",
-    }),
-    covers: z.string().min(1).max(64).optional().openapi({
-      description:
-        "One of availability's `owed`, which the visit makes good: free, with no late fee. Not with a one visit or a code.",
-    }),
-  })
-  .strict()
-  .refine(startOnDate, { message: "the start is on another day", path: ["starts_at"] })
-  .openapi("VisitToBook");
-
 const bookRoute = opsRoute({
   method: "post",
   path: "/api/visits",
@@ -138,7 +99,8 @@ const bookRoute = opsRoute({
     ),
     404: errorResponse("not_found: no such client in the caller's cities, or one who has been erased"),
     409: errorResponse(
-      "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; " +
+      "address_required: the client has no address, or a part of it is missing; " +
+        "taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; " +
         "already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment " +
         "link for one is open, or the client has just paid for an earlier try of this booking; " +
         "terms_changed: the client's last credit went on another booking a moment before",
@@ -146,7 +108,8 @@ const bookRoute = opsRoute({
     422: errorResponse(
       "not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair " +
         "system on sale that day; no_profile: a first fit, for a client with no hair profile; " +
-        "code_not_applicable: the code does not apply to this booking",
+        "code_not_applicable: the code does not apply to this booking; not_served: their address is in a pincode we do " +
+        "not come to, or, for a consultation or a one visit, one taking no new clients",
     ),
     503: errorResponse(
       "unavailable: Razorpay could not make the payment link, so nothing is held; or it could not say whether it had, " +
@@ -349,15 +312,21 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);
   }
-  const [reached, addOns] = await Promise.all([
+  const [reached, addOns, address, shown] = await Promise.all([
     routeReach(c).then((reach) => techniciansWithin(db, reach)),
     addOnsFor(db, { kind, tier: service.tier }, { on: start, city }),
+    currentAddress(db, client),
+    // The board is open to some who may not open a client: where they live and how to get in is not for them.
+    wouldPermitOnClient(c, OPENING_A_CLIENT, client),
   ]);
   // Add-ons ticked, the visit is held for their minutes too, as booking it holds it.
   const ticked = addOns.filter((addOn) => query.add_ons?.includes(addOn.code));
   const held = { ...service, minutes: withAddOns(service, ticked).minutes };
+  const refusal = await addressRefusal(db, address, oneVisit ? "consultation" : kind, now);
   const [strip, credits, onCredit, owed, measured, advance] = await Promise.all([
-    windowsOffered({ db, clientId: client, service: held, days: { start, range }, reached, now }),
+    refusal === null
+      ? windowsOffered({ db, clientId: client, service: held, days: { start, range }, reached, now })
+      : [],
     spendableCredits(db, client, now),
     paysByCredit(db, client, kind, now),
     remakesOwed(db, client),
@@ -377,6 +346,9 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
       credits: credits.visits,
       add_ons: addOns,
       owed: owedOf(owed, kind),
+      address: address !== null && shown ? clientAddressOf(address) : null,
+      address_pincode: address?.pincode ?? null,
+      address_refusal: refusal,
       days: strip,
     },
     200,
@@ -402,6 +374,9 @@ export function registerOpsVisits(app: App): void {
     const sale = takesPaymentsOnline(c.var.deps.payments) ? checked.sale : atTheVisit(checked.sale);
     const closesAt = sale.pays === "link" ? await linkClosesAt(db, asked, now, inputs.paymentLinks) : null;
     if (sale.pays === "link" && closesAt === null) return refuse(c, "not_bookable");
+    const address = await currentAddress(db, asked.personId);
+    const unreached = await addressRefusal(db, address, asked.oneVisit ? "consultation" : asked.kind, now);
+    if (unreached !== null) return refuse(c, unreached);
     // A try before this one that Razorpay could not answer for goes first, with its time, or they would have two to pay.
     const alongside = (holdId: string) => [givenBack(c, holdId, LINK_UNKNOWN, now)];
     const before = { now, reason: LINK_UNKNOWN, kind: asked.kind, alongside };

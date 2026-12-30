@@ -257,8 +257,8 @@ export function auditStatementIfClosed(
 }
 
 /**
- * The entry, unless its actor wrote one with the same action and detail after `since`: a board polling, or a record
- * opened again and again, is one entry for the stretch.
+ * The entry, unless its actor wrote one with the same action, subject and detail after `since`: a board polling, or a
+ * record opened again and again, is one entry for the stretch.
  */
 export function auditStatementUnlessRepeated(
   db: D1Database,
@@ -272,7 +272,7 @@ export function auditStatementUnlessRepeated(
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
        WHERE NOT EXISTS (
          SELECT 1 FROM audit_log
-         WHERE actor_kind = ?3 AND actor = ?4 AND at > ?10 AND action = ?5 AND detail IS ?9
+         WHERE actor_kind = ?3 AND actor = ?4 AND at > ?10 AND action = ?5 AND subject_id IS ?7 AND detail IS ?9
        )`,
     )
     .bind(...valuesOf(entry, now), since.toISOString());

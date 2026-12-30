@@ -158,6 +158,20 @@ describe("what is not written", () => {
     expect(await calls()).toHaveLength(2);
   });
 
+  it("names the client whose times are asked for, and writes one entry for each of two looked at in ten minutes", async () => {
+    const asked = (client: string) => `/api/visits/availability?client=${client}&kind=service`;
+    await request(opsAs("dispatch@maneman.in"), asked(CLIENT));
+    await request(opsAs("dispatch@maneman.in"), asked(OTHER_CLIENT));
+    await request(opsAs("dispatch@maneman.in"), asked(CLIENT));
+    await request(opsAs("dispatch@maneman.in"), asked("98100"));
+
+    expect((await calls()).map((row) => [row.subject_kind, row.subject_id, row.detail.path])).toEqual([
+      ["person", CLIENT, "/api/visits/availability"],
+      ["person", OTHER_CLIENT, "/api/visits/availability"],
+      [null, null, "/api/visits/availability"],
+    ]);
+  });
+
   it("writes each client's record opened, each member of staff's look, and every change", async () => {
     await request(opsAs("care@maneman.in"), `/api/clients/${CLIENT}`);
     await request(opsAs("care@maneman.in"), `/api/clients/${OTHER_CLIENT}`);

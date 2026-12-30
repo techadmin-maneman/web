@@ -1,6 +1,7 @@
 // Book a visit from any button on a client's page: the head's, and the Visits tab's when nothing is to come. Each
-// opens the one panel (./BookVisit.tsx); a visit booked, or a link sent, has the page read the record again, and a
-// panel closed with nothing booked hands the keyboard back to the button that opened it.
+// opens the one panel (./BookVisit.tsx); an address saved in it is on the page at once (`onMade`); a visit booked, or a
+// link sent, has the page read the record again, and a panel closed with nothing booked hands the keyboard back to the
+// button that opened it.
 
 import { useState, type ReactNode } from "react";
 import type { ClientRecord } from "../api.ts";
@@ -28,7 +29,12 @@ export interface Booking {
   readonly panel: ReactNode;
 }
 
-export function useBookVisit(clientId: string, record: ClientRecord, onBooked: () => void): Booking {
+export function useBookVisit(
+  clientId: string,
+  record: ClientRecord,
+  onBooked: () => void,
+  onMade: (made: (was: ClientRecord) => ClientRecord) => void,
+): Booking {
   const [from, setFrom] = useState<HTMLElement | null>(null);
   const mayBook = useAccess().mayCall("POST /api/visits");
   const panel =
@@ -38,6 +44,9 @@ export function useBookVisit(clientId: string, record: ClientRecord, onBooked: (
         name={record.name}
         mobile={record.mobile}
         prefill={{ choice: firstChoiceOf(record), replacing: record.history.replacement_due?.piece_code }}
+        onAddress={(address) => {
+          onMade((was) => ({ ...was, address }));
+        }}
         onClose={(booked) => {
           setFrom(null);
           if (booked !== null) onBooked();
