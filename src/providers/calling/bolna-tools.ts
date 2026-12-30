@@ -7,7 +7,7 @@ import { booksDemos, movesVisits } from "../../policy/call-kinds.ts";
 import { BOOK_DEMO, FREE_TIMES, MOVE_VISIT } from "../../policy/visit-words.ts";
 import { PASSES_ON } from "../../policy/words-to-us.ts";
 import type { Edited } from "./agents.ts";
-import { differences, isObject, withoutValues } from "./bolna-held.ts";
+import { differences, isEmpty, isObject, withoutValues } from "./bolna-held.ts";
 import { ASKS_AT, type AsksUs, foundAt } from "./bolna-line.ts";
 
 const LOOKING = {
@@ -144,12 +144,13 @@ function unfolded(value: unknown): unknown {
     : value;
 }
 
-/** Whether a tool tells somebody before it asks us, which none of ours does: https://www.bolna.ai/docs/tool-calling/pre-call-webhooks.md */
-const tellsOthers = (value: unknown): boolean =>
-  isObject(value) &&
-  Object.entries(value).some(([name, each]) =>
-    name.startsWith("pre_call_webhook") ? each !== null && each !== "" : tellsOthers(each),
-  );
+/** Whether a tool has something we never sent: a field with words of its own, another address, somebody told first. */
+const hasMore = (ours: unknown, theirs: unknown): boolean =>
+  isObject(theirs) &&
+  Object.entries(theirs).some(([name, each]) => {
+    const own = isObject(ours) ? ours[name] : undefined;
+    return own === undefined || own === null ? !isEmpty(each) : hasMore(own, each);
+  });
 
 /** What of the two is not as we sent it, by the names of its settings alone: they hold our token and a number. */
 export function changedApart(sent: unknown, held: unknown, notGiven: string[]): Edited[] {
@@ -158,8 +159,10 @@ export function changedApart(sent: unknown, held: unknown, notGiven: string[]): 
     if (ours === undefined) return [];
     const theirs = unfolded(foundAt(held, path));
     const missing: string[] = [];
-    const isChanged = differences(unfolded(ours), theirs, path, missing).some(({ part }) => !isToken(part));
+    const isChanged =
+      differences(unfolded(ours), theirs, path, missing).some(({ part }) => !isToken(part)) ||
+      (path === TOOLS_AT && hasMore(unfolded(ours), theirs));
     notGiven.push(...missing.filter((part) => !isToken(part)));
-    return isChanged || tellsOthers(theirs) ? [{ part: path, now: withoutValues(theirs) }] : [];
+    return isChanged ? [{ part: path, now: withoutValues(theirs) }] : [];
   });
 }

@@ -196,7 +196,7 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
 ): Promise<AnswerOnCall | "not_found" | "unauthorized"> {
   const asks = await askedByProvider(c, "tool");
   if (typeof asks === "string") return asks;
-  const { log: named, shape, notYet } = as;
+  const { log: named, shape } = as;
   const { calling, now, late, isWithin, taken } = asks;
   const { log } = c.var;
   const asked = read(shape, await cappedBody(c.req.raw, MAX_BODY_BYTES));
@@ -217,6 +217,8 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
     return CARE;
   };
   const [db, yes] = [c.env.DB, yesOf(asked, now, as.yes)];
+  /** With no time that could be read nothing is kept to be confirmed, so no message is spoken of. */
+  const notYet = (): AnswerOnCall => (as.yes && yes === null ? { ...as.notYet(), messages: "no" } : as.notYet());
   let isLate = false;
   let isInTime = false;
   let kept: Promise<unknown> = Promise.resolve();

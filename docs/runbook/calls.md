@@ -88,7 +88,7 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 - See what the documents do not say of a tool: that its sentence is said in the language of the call, and in Workers Logs that no `call_times_unreadable` or `call_booking_unreadable` comes of a pincode or a name left out.
 - By `GET https://api.bolna.ai/v2/agent/<id>`, `api_tools` has each tool. The next morning's check finds none of them changed.
 
-**On the first calls to our own line,** with a number of the team's that is a client on record:
+**On the first calls to our own line,** made by one of the team:
 
 - Book a demo, move it, and hang up while another is being booked. Each is on Dispatch once, with its WhatsApp, and the last may be a task of Care's too.
 - Have a call passed to Care, and talk past five minutes: an agent ends its own calls at five, and nothing says whether a call passed on ends too.
@@ -113,7 +113,7 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
 - **One not updated is looked at too**, against the words its calls go by. Where a file it used can't be found as it was, only its questions are put back, and its words are not looked at until it is updated.
 - **A daily check that could not be finished** logs `call_agents_check_unfinished` with why, and runs again each hour until it is.
 - **One renamed there** is ours no more: it is told of as deleted, left as it is, and another is made. Delete the old one by hand if nobody needs it.
-- **What somebody changed there**, now put back. Of a tool or an address, the names of its settings and the host alone are kept:
+- **What somebody changed there**, now put back. Where an edit names a host that is not ours, a tool sent our token there: make a new `CALLING_WEBHOOK_TOKEN`. Of a tool or an address, the names of its settings and the host alone are kept:
 
   ```sql
   SELECT kind_id, found_at, put_back_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;

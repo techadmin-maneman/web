@@ -8,7 +8,7 @@ import { CALL_HOURS } from "../../policy/calls.ts";
 import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper, Answered, Edited, LineNumber } from "./agents.ts";
-import { at, changesFrom, differences, HeldResults, isObject, withoutValues } from "./bolna-held.ts";
+import { at, changesFrom, differences, HeldResults, isEmpty, isObject, withoutValues } from "./bolna-held.ts";
 import { asksUsOf, foundAt, HeldNumbers, isSameId, withDashes, type AsksUs } from "./bolna-line.ts";
 import { changedApart, HELD_APART, isHeldApart, toolsOf } from "./bolna-tools.ts";
 import { questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
@@ -195,13 +195,6 @@ export const NEVER_OURS = [
     ].map((name) => `${path}.${name}`),
   ),
 ];
-/** "base_url ... default: https://api.openai.com/v1": what an agent of ours may be given back with. */
-const ITS_DEFAULTS: readonly unknown[] = ["https://api.openai.com/v1"];
-/** Whether a setting that is there says nothing, as one may be given back with each of its own empty. */
-const isEmpty = (value: unknown): boolean =>
-  isObject(value)
-    ? Object.values(value).every(isEmpty)
-    : value === undefined || value === null || value === "" || ITS_DEFAULTS.includes(value);
 
 /** What an agent has that we never send: a tool, another way to talk, somewhere told of its calls, or a third language. */
 function addedTo(held: Readonly<Record<string, unknown>>, sent: unknown): Edited[] {

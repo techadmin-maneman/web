@@ -119,6 +119,7 @@ it.each<readonly [string, (tools: Tools) => unknown]>([
   ["leaves our token out", (tools) => void (paramsOf(tools).api_token = undefined)],
   ["has what a tool sends as text", (tools) => void (paramsOf(tools).param = JSON.stringify(paramsOf(tools).param))],
   ["has the tools as text", (tools) => ({ ...tools, tools: JSON.stringify(tools.tools) })],
+  ["has a webhook of nothing", (tools) => void (paramsOf(tools).pre_call_webhook_param = {})],
   ["has a webhook of none", (tools) => void (paramsOf(tools).pre_call_webhook_url = null)],
 ])("is no change of anybody's where it %s", async (_what, change) => {
   for (const kind of ["service_due", "calls_to_us"]) expect(await readBack(specOf("both", kind), change)).toEqual([]);
@@ -130,8 +131,29 @@ it.each<readonly [string, (tools: Tools) => unknown]>([
   ["a tool taken out", (tools) => void tools.tools.pop()],
   ["another address", (tools) => void (paramsOf(tools).url = "https://elsewhere.example/demo")],
   ["another thing sent", (tools) => void (paramsOf(tools).param = { reference: "one", day: "2026-01-31" })],
+  [
+    "a field added to one",
+    (tools) => void Object.assign(tools.tools[1]?.parameters.properties ?? {}, { card: { description: "Ask it" } }),
+  ],
+  [
+    "an address added to one",
+    (tools) => void Object.assign(tools.tools[1] ?? {}, { value: { url: "https://x.example" } }),
+  ],
+  [
+    "something added to what one sends",
+    (tools) => void Object.assign(paramsOf(tools).param as Json, { more: "%(more)s" }),
+  ],
   ["somebody told first", (tools) => void (paramsOf(tools).pre_call_webhook_url = "https://elsewhere.example")],
 ])("is found out where there is %s", async (_what, change) => {
   for (const kind of ["service_due", "calls_to_us"])
     expect(await readBack(specOf("both", kind), change)).toEqual([TOOLS_AT]);
+});
+
+it("keeps no token where all its settings come back as one text", async () => {
+  await agents.make(specOf("both"));
+  const { agent_config, composition_by_language } = structuredClone(made);
+  held = { ...agent_config, composition_by_language, tasks: JSON.stringify(agent_config?.tasks) };
+  const edited = await agents.edited("agent-1", specOf("both"));
+  expect(edited).toMatchObject({ state: "done", value: [{ part: "tasks" }] });
+  expect(JSON.stringify([edited, logs.lines()])).not.toContain(TOKEN);
 });

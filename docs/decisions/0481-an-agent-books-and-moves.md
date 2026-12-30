@@ -22,7 +22,7 @@ showed that the provider hands our reference back whole, waits ten seconds for a
    times before it moves one.
 4. **These answers have six seconds from when the request came in.** Past them it is "going through", and goes on. The question as a call comes in
    keeps its 1.8 seconds. The work is kept alive from its start, so that a caller who hangs up leaves nothing half booked.
-5. **One call may ask 20 times**, counted before the hour's limit of all calls, which an ask over it does not touch.
+5. **A call's reference may be asked with 20 times in an hour**, counted before the hour's limit of all calls, which an ask over it does not touch.
 6. **What it cannot do is a person's:** to cancel, a move with a charge, and what its kind may not book. On our line it passes them to Care where
    Care are there. On a call we place it offers a call back.
 7. **Whoever wanted a visit and was told neither that it is done nor that WhatsApp will confirm it has asked for a person**, and so has

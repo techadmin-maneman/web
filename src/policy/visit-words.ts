@@ -34,10 +34,13 @@ export function visitWords(books: Books, person: string): string {
     `- Say a visit is booked or moved only where the answer is ${done}. Never say so by your own judgement, and never that a time is held for them.`,
     "",
     "What each answer means:",
-    demos && '- "times" with no "visit": free times for a demo. Offer them.',
+    demos && !moves && '- "times" with no "visit": free times for a demo. Offer them.',
+    demos &&
+      moves &&
+      `- "times" or "not_free" with no "visit": free times for a demo. If they asked to move a visit, say first that you cannot see one to come, and offer these only if they want a demo. Else, ${person}`,
     moves &&
       `- "times" with a "visit": they have that visit to come. Say when it is, and ask if it is the one they want to move, before you offer a time. Then use ${MOVE_VISIT} alone. If they want a visit for somebody else, ${person}`,
-    `- "not_free": that time is not free. Offer the ones you are given${moves ? ', to move their visit where there is a "visit"' : ""}.`,
+    `- "not_free": that time, or all of that day, is not free. Offer the ones you are given${moves ? ', to move their visit where there is a "visit"' : ""}.`,
     `- "no_times": there is none in the next two weeks. Say so, and ${person}`,
     demos && `- "need_pincode": ask for their pincode, then ask again.`,
     demos && `- "need_name": ask for their first name, then ask again.`,
@@ -45,13 +48,13 @@ export function visitWords(books: Books, person: string): string {
       `- "not_served": we do not come to their area yet. Say so, that maneman.in is where to ask to be told, and that our team will hear of it too.`,
     `- "has_visit": they have a visit to come, at the time in "visit". If that is the time they asked for, it is there already. Else ${moves ? "offer to move it." : person}`,
     moves &&
-      `- "no_visit": they have none to come. Say so, and ${demos ? `use ${FREE_TIMES}: offer a demo only where it gives "times".` : person}`,
+      `- "no_visit": you cannot see a visit of theirs to come. Say only that, never that they have none, and ${demos ? `use ${FREE_TIMES}: offer a demo only where it gives "times".` : person}`,
     moves &&
-      `- "late": to move it now has a charge, so nothing was moved. Say there is a charge and never how much, and ${person}`,
+      `- "late": to move the visit in "visit" now has a charge, so nothing was moved. Say when that visit is, that there is a charge and never how much, and ${person}`,
     `- ${done}: it is done. Say the day and the time in "visit". Where "messages" is "yes", WhatsApp confirms it; where "no", say no message will come.`,
-    `- "not_yet" from ${FREE_TIMES}: ask once more.`,
+    `- "not_yet", no answer or an error from ${FREE_TIMES}: say you cannot see our free times just now, and ask once more. With none again, ${person}`,
     `- "not_yet" from ${acts}: it is going through, and is neither done nor failed. Where "messages" is "yes", say WhatsApp will confirm it. Else offer a call back from our team to confirm it, and do not say that no message will come.`,
-    `- No answer, or an error: it may have been done. Never say it failed. Say you could not see it go through, and use the tool once more with the same day and time. With none again, ${person}`,
+    `- No answer, or an error, from ${acts}: it may have been done. Never say it failed. Say you could not see it go through, and use the tool once more with the same day and time. With none again, ${person}`,
     `- "call_care", or anything else: never say it failed or was done, and ${person}`,
     "",
     `If they want to ${DOES[books].not}, you cannot: ${person}`,

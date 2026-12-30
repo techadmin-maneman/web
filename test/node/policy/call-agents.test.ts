@@ -161,14 +161,26 @@ describe("the visits on a call", () => {
   it("are passed to Care on our line for what the agent cannot do, with tools or none, and called back for elsewhere", () => {
     for (const books of ["none", "demo", "move", "both"] as const) {
       const ours = wordsFor(books, "calls_to_us", "+919810000099");
-      expect(ours).toMatch(/# If they ask for a person, or for Care\n\nDo the same where they want to cancel a visit/);
+      expect(ours).toMatch(
+        /# If they ask for a person, or for Care\n\nDo what follows here too where they want to cancel a visit/,
+      );
       expect(wordsFor(books)).not.toContain("for Care");
       expect(wordsFor(books)).toContain("offer a call back from our team");
     }
   });
 
+  it("never offer a demo for a move unasked, or say that they have no visit", () => {
+    expect(wordsFor("both")).toMatch(
+      /with no "visit"[^\n]*If they asked to move a visit, say first that you cannot see one/,
+    );
+    for (const books of ["move", "both"] as const)
+      expect(wordsFor(books)).toMatch(/"no_visit": you cannot see[^\n]*never that they have none/);
+  });
+
   it("never have it say that what was not answered has failed", () => {
     for (const books of ["demo", "move", "both"] as const)
-      expect(wordsFor(books)).toMatch(/No answer, or an error: it may have been done\. Never say it failed\./);
+      expect(wordsFor(books)).toMatch(
+        /No answer, or an error, from [a-z_ ]+: it may have been done\. Never say it failed\./,
+      );
   });
 });

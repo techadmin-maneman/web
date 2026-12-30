@@ -9,6 +9,7 @@ import { IMRAN, visit } from "../booking/client-booking-fixtures.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
+import { heldAt, heldFor } from "./slow-database.ts";
 import { PERSON, run } from "./someone-to-call.ts";
 
 const FRIDAY_AT = "2026-10-09T06:00:00.000Z";
@@ -76,3 +77,14 @@ it("answers one call 20 times in an hour and no more, which takes nothing from t
   expect(await counted()).toBe(before);
   expect((await asks("times", { reference: await calls() })).answer).toBe("times");
 });
+
+it.each(["demo", "move"] as const)(
+  "speaks of no message for a %s with no time it could read, where it cannot tell yet",
+  async (what) => {
+    if (what === "move") await visit(PERSON, "service", "scheduled", FRIDAY_AT, IMRAN);
+    const slow = heldAt("FROM serviceable_pincodes p");
+    const body = JSON.stringify({ reference: await rings(), day: FRIDAY, time: "3:00 pm" });
+    const { body: answer } = await heldFor(slow, () => asksWith(what, body, { db: slow.db }));
+    expect(answer).toEqual({ answer: "not_yet", messages: "no" });
+  },
+);

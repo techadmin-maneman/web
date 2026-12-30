@@ -26,7 +26,7 @@ const PROBLEM = [
 export const FOR_CARE = "If they ask for a person, or for Care";
 const ASKS_FOR_CARE = [
   `# ${FOR_CARE}`,
-  "Do the same where they want to cancel a visit, or want one booked or moved and you cannot do it, whatever is said above of a call back.",
+  "Do what follows here too where they want to cancel a visit, or want one booked or moved and you cannot do it, whatever is said above of a call back.",
 ].join("\n\n");
 
 const askedOf = (find: Find): string =>
