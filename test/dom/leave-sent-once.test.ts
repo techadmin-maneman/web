@@ -248,6 +248,36 @@ it.each([
   }
 });
 
+// Ops declining an ask is their answer to it, so the same days asked for again are a new ask, which must reach them.
+it("sends the same days again once ops have declined them, and says it went only once it has", async () => {
+  const declined = { state: "declined", requested_at: "2027-10-01T05:59:00.000Z" };
+  const press = async () => {
+    await act(async () => {
+      button(techCopy.ask)?.click();
+      await answered();
+    });
+  };
+  await drawn(TECH_APP);
+  await press();
+  await answer(0, listOf({ requested_at: "2027-10-01T05:59:00.000Z" }));
+  expect(page.textContent).toContain(techCopy.states.asked);
+
+  // Opened again, with ops' answer on it.
+  lists.splice(0, lists.length, listOf(declined));
+  await drawn({ ...TECH_APP, draw: cloneElement(TECH_APP.draw, { key: "declined" }) });
+  expect(page.textContent).toContain(techCopy.states.declined);
+  await press();
+  await answer(1, UNANSWERED);
+  await act(answered);
+  expect(page.textContent).toContain(techCopy.notDone);
+
+  await press();
+  await answer(2, listOf({ id: "ask-2" }, declined));
+  expect(page.textContent).not.toContain(techCopy.notDone);
+  expect(page.textContent).toContain(techCopy.states.asked);
+  expect(sent.map(({ body }) => [body.from, body.to])).toEqual(Array(3).fill(["2027-10-12", "2027-10-14"]));
+});
+
 it("asks the list nothing where the API said the days are wrong", async () => {
   await drawn(TECH_APP);
   lists.splice(0, lists.length, listOf({}));
