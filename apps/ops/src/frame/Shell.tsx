@@ -275,7 +275,7 @@ function Bar({ menu, crumbs }: { menu: ReturnType<typeof useMenu>; crumbs: Retur
       </div>
       {!phone && (narrow ? <PhoneSearch /> : <HeaderSearch className={styles.search} />)}
       <CityPicker className={styles.city} />
-      <Mine />
+      <Mine className={styles.mine} />
     </header>
   );
 }

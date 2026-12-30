@@ -70,6 +70,9 @@
   --ops-column-fit: 1%; /* a row's own buttons: as wide as they stand on one line */
   --ops-piece-column: 116px; /* a client's hair system's fitted date and supplier lot, and a visit's code */
   --ops-tray: 236px; /* a job in the dispatch board's unassigned tray, beneath the board */
+  --ops-search: 320px; /* the bar's search */
+  --ops-city: 152px; /* the bar's city */
+  --ops-mine: 84px; /* the bar's Mine, at its least */
   --ops-filter: 176px; /* a list's narrowest filter, and a date with its time */
   --ops-measure: 560px; /* the widest a line of words runs, and the narrowest a list of people goes */
   --ops-nav: 232px; /* the navigation column */
@@ -83,7 +86,9 @@
   ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
   --ops-nav-folded: var(--sp-64); /* the navigation folded to its icons, each 44 px wide */
   --ops-pair: 420px; /* the narrowest one of two parts side by side on Today goes */
-  --ops-compare: 320px; /* the narrowest a try-on's before and after go beside another's, or one test call beside another */
+  --ops-compare: var(
+    --ops-search
+  ); /* the narrowest a try-on's before and after go beside another's, or one test call beside another */
   --ops-tile-phone: calc(var(--fs-16) * 8.75); /* a figure's tile on a phone, two to a row */
   --ops-tile-strip: calc(var(--ops-column) * 2); /* a strip's figure above a phone: a lakh fits, five a row */
   --ops-setting-label: 280px; /* a setting's label beside its box, and a list's search */

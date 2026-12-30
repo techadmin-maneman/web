@@ -67,7 +67,7 @@ function YoursList({ yours, onSeen, close }: { yours: readonly Yours[]; onSeen: 
   );
 }
 
-export function Mine() {
+export function Mine({ className }: { readonly className?: string }) {
   const [who] = useLoad(whoami);
   const mayCall = useMayCall();
   const board = useTaskBoard(mayCall !== null && mayOpen(mayCall, "tasks"));
@@ -79,7 +79,14 @@ export function Mine() {
   );
   const unseen = yours.filter((each) => !seen.has(keyOf(each))).length;
   return (
-    <Popover look="box" label={shell.mine.label(unseen)} align="end" count={unseen} button={shell.mine.button}>
+    <Popover
+      look="box"
+      className={className}
+      label={shell.mine.label(unseen)}
+      align="end"
+      count={unseen}
+      button={shell.mine.button}
+    >
       {(close) => (
         <YoursList
           yours={yours}

@@ -20,8 +20,9 @@
     flex-shrink: 0;
     align-items: center;
     gap: var(--sp-12);
+    box-sizing: border-box;
     min-height: var(--header-h);
-    padding: 0 calc(var(--sp-20) + var(--sp-2));
+    padding: var(--sp-8) calc(var(--sp-20) + var(--sp-2)) 0;
     color: var(--nav-text-current);
   }
 
@@ -34,7 +35,7 @@
     gap: var(--sp-2);
     min-height: 0;
     margin: 0;
-    padding: 0 calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
+    padding: var(--sp-4) calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
     overflow-x: hidden;
     overflow-y: auto;
     list-style: none;
@@ -202,8 +203,8 @@
     text-decoration: none;
   }
 
+  /* The one block is its entry's. */
   .subItem[aria-current="page"] {
-    background: var(--nav-current);
     color: var(--nav-text-current);
     font-weight: var(--weight-medium);
   }
@@ -234,7 +235,7 @@
 
     .nav[data-folded="true"] .head {
       justify-content: center;
-      padding: 0;
+      padding-inline: 0;
     }
 
     .nav[data-folded="true"] .item {

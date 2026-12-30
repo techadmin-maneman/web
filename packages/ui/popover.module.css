@@ -60,7 +60,7 @@
     width: 100%;
     height: var(--field-height);
     padding: 0 var(--sp-12);
-    border: var(--hairline) solid var(--ui-line-control);
+    border: var(--hairline) solid var(--box-edge, var(--ui-line-control));
     border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);
@@ -74,6 +74,8 @@
 
   /* The field's box without its arrow, as wide as its words: the header's Mine, beside the search. */
   .box {
+    flex: 1;
+    justify-content: center;
     width: auto;
   }
 
@@ -125,6 +127,7 @@
 
   /* What a menu says of the frame it stands in (./beside-panel.module.css). */
   .panel {
+    --box-edge: initial; /* on its white, a box in it has its edge, whatever its button's place says */
     --row-height: var(--sp-40);
     --row-pad: calc(var(--sp-8) + var(--sp-2));
 

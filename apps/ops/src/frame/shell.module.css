@@ -17,13 +17,14 @@
 
 /* The bar: where the page sits, the search and the city, as far in as the page beneath. */
 .bar {
+  --box-edge: transparent; /* white on the page's grey, its boxes are told by their fill */
+
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--sp-12);
-  min-height: var(--header-h);
+  min-height: var(--sp-64);
   padding: 0 var(--sp-32);
-  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .crumbs {
@@ -32,13 +33,19 @@
 }
 
 .search {
-  flex: 0 1 var(--search-width);
+  --search-width: var(--ops-search);
+
+  flex: 0 1 var(--ops-search);
   min-width: 0;
 }
 
 .city {
   flex-shrink: 0;
-  width: var(--ops-filter);
+  width: var(--ops-city);
+}
+
+.mine {
+  min-width: var(--ops-mine);
 }
 
 /* The bar's Menu, for a narrow window alone. */
