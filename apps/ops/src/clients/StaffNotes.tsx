@@ -21,6 +21,7 @@ import { sayKept } from "@maneman/ui/one-undo";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { isRefused, useLoad } from "@maneman/ui/useLoad";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
@@ -28,7 +29,7 @@ import { useCallback, useRef, useState } from "react";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
-import { heardOfAdd } from "../lib/may-be-in.ts";
+import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { staffName } from "../lib/who.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -49,6 +50,7 @@ interface Note {
 /** The drawer's form a note is written in, with Add note and Cancel; an empty one is refused on its box. */
 function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]) => void; onCancel: () => void }) {
   const [body, setBody] = useState("");
+  const box = useFocusOnMount<HTMLTextAreaElement>();
   return (
     <AddForm
       title={copy.formTitle}
@@ -66,7 +68,7 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
           {(control) => (
             <TextArea
               {...control}
-              autoFocus
+              ref={box}
               value={body}
               maxLength={STAFF_NOTE_MAX_CHARS}
               onChange={(event) => {
@@ -88,7 +90,9 @@ interface Changing {
 
 /**
  * The drawer's form a note is changed in, its words in the box. A colleague's change meanwhile leaves what is typed. A
- * change writes a note in the name of whoever makes it, so Undo, which would sign a colleague's words again, is not offered.
+ * change writes a note in the name of whoever makes it, so Undo, which would sign a colleague's words again, is not
+ * offered. Once one may have been made, its box is held: only the same goes again, and why that is refused may be the
+ * first's doing, so it is not said.
  */
 function ChangeNoteForm(props: {
   clientId: string;
@@ -98,9 +102,11 @@ function ChangeNoteForm(props: {
 }) {
   const { note, onClose } = props;
   const [body, setBody] = useState(note.body);
+  const box = useFocusOnMount<HTMLTextAreaElement>();
   const [refused, setRefused] = useState<Failure | null>(null);
+  const [unsure, setUnsure] = useState(false);
   const [busy, once] = useOneAtATime();
-  const first = useAsksFirst("changing", busy, refused?.code === "unconfirmed");
+  const first = useAsksFirst("changing", busy, unsure);
   const save = () =>
     once(async () => {
       const typed = body.trim();
@@ -112,7 +118,9 @@ function ChangeNoteForm(props: {
       setRefused(null);
       const answer = heardOfAdd(await clientsApi.writeStaffNote(props.clientId, typed, note.id));
       if (!answer.ok) {
-        setRefused(answer);
+        const isUnsure = mayBeIn(answer.code) || (unsure && boxError(copy.errors, answer, "body") === null);
+        setUnsure(isUnsure);
+        setRefused(isUnsure ? { ...answer, code: "unconfirmed" } : answer);
         return;
       }
       first.untouch();
@@ -133,9 +141,10 @@ function ChangeNoteForm(props: {
         {(control) => (
           <TextArea
             {...control}
-            autoFocus
+            ref={box}
             value={body}
             maxLength={STAFF_NOTE_MAX_CHARS}
+            disabled={unsure}
             onChange={(event) => {
               setBody(event.currentTarget.value);
             }}

@@ -27,7 +27,7 @@ import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
 import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";
 import { NumberChangesScreen } from "../../apps/ops/src/number-changes/NumberChangesScreen.tsx";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
-import { contractChecked } from "./contract-fetch.ts";
+import { contractChecked, spoiltOnItsWay } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
@@ -267,6 +267,35 @@ it.each(["taken", "refused"])(
     expect(box()?.value).toBe("Parks by the gate");
   },
 );
+
+it.each([
+  { how: "whose answer never came", first: () => spoiltOnItsWay(502) },
+  {
+    how: "that failed once written",
+    first: () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }),
+  },
+])("holds the box of a note's change $how, and never says somebody else made it", async ({ first }) => {
+  const note = { id: ID(1), body: "Parks at the back", written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" };
+  act(() => {
+    root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+  });
+  await answer("notes", Response.json({ notes: [note] }));
+  await press(staffNotes.change);
+  const box = () => document.querySelector<HTMLTextAreaElement>("dialog[open] textarea");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box(), "Parks by the gate");
+    box()?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const superseded = Response.json({ error: { code: "superseded", request_id: "r" } }, { status: 409 });
+  for (const reply of [first(), superseded]) {
+    out = [];
+    await press(staffNotes.save);
+    await answer("notes", reply);
+    expect([box()?.value, box()?.disabled]).toEqual(["Parks by the gate", true]);
+    expect(document.body.textContent).toContain(staffNotes.errors.unconfirmed);
+    expect(document.body.textContent).not.toContain(staffNotes.errors.superseded);
+  }
+});
 
 const CLIENT = "22000000-0000-4000-8000-000000000030";
 const messages = () => document.querySelector("[data-messages]")?.textContent ?? "";

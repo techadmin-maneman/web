@@ -61,6 +61,7 @@ test("writes a note on the client, changes it in a drawer and takes it off, each
   const changing = page.getByRole("dialog", { name: copy.label, exact: true });
   await change.click();
   await expect(changing.getByLabel(copy.label, { exact: true })).toHaveValue(NOTE.body);
+  await expect(changing.getByLabel(copy.label, { exact: true })).toBeFocused();
   await expect(strip.getByRole("textbox")).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
   await page.keyboard.press("Escape");
