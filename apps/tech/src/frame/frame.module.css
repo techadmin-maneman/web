@@ -23,12 +23,12 @@
   padding-bottom: var(--sp-24);
 }
 
-/* A grey screen's cards, one above another. */
+/* A grey screen's cards, one above another; nearer the edges where the text is so large that a line needs the room. */
 .cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-12);
-  padding: 0 var(--screen-gutter);
+  padding: 0 clamp(var(--sp-8), 50% - var(--fs-16) * 6.5, var(--screen-gutter));
 }
 
 /* A strip above the title (./Strip.tsx). */
