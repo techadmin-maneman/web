@@ -44,7 +44,7 @@ A refused call gets `403 access_required`, and the reason is logged; the token n
 - a call to `/api/clients/:id…` names the client as its subject (`person`), and one to `/api/visits/:id…` the visit (`appointment`);
 - `detail` holds the method, the route pattern and the path called, with each parameter that is an ID filled in and any other left as the pattern names it, so a mobile number typed into a path is never kept;
 - `/api/health` writes nothing, since it reads no client's data, and nor does a path no route answers;
-- a GET of the same path by the same person within ten minutes of their last writes no second entry. Any other method writes one every time. The Staff list's `staff_access_would_refuse` line (ADR 0109) for such a repeat has no entry under its own request ID; the first look's entry names the person.
+- a GET of the same path by the same person within ten minutes of their last writes no second entry. Any other method writes one every time. The Staff list's `staff_access_would_refuse` line (ADR 0109) for such a repeat has no entry under its own request ID; the first look's entry names the person. The free times for a client's visit name the client in the query, so that look's entry takes its subject from there, and two clients looked at are two entries (30 December 2026).
 
 A consent switch that changes nothing writes no `consent.switch` entry either, as it writes no ledger row.
 

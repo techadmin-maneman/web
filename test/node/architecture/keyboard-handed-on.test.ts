@@ -44,7 +44,7 @@ const READS = [
   "packages/ui/Calendar.tsx",
   "packages/ui/CalendarMonths.tsx",
   // Beside the shared question: a button of its own let go of first; a press that has the keyboard still.
-  "apps/ops/src/clients/BookVisit.tsx",
+  "apps/ops/src/clients/BookingBody.tsx",
   "apps/ops/src/lib/useListKeyboard.ts",
   "packages/ui/PanelHead.tsx",
   // Beside the shared question: a Save of its own that is about to be hidden.

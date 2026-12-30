@@ -2714,7 +2714,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment link for one is open, or the client has just paid for an earlier try of this booking; terms_changed: the client's last credit went on another booking a moment before */
+                /** @description address_required: the client has no address, or a part of it is missing; taken: nobody chosen is free in that window now, or the technician chosen is not in the caller's cities; already_booked: a consultation, a first fit or a service of their own patch is still to come, or a payment link for one is open, or the client has just paid for an earlier try of this booking; terms_changed: the client's last credit went on another booking a moment before */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2723,7 +2723,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "taken" | "already_booked" | "terms_changed";
+                                code: "taken" | "address_required" | "already_booked" | "terms_changed";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -2732,7 +2732,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking */
+                /** @description not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking; not_served: their address is in a pincode we do not come to, or, for a consultation or a one visit, one taking no new clients */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -2741,7 +2741,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_bookable" | "no_product" | "no_profile" | "code_not_applicable";
+                                code: "not_bookable" | "not_served" | "no_product" | "no_profile" | "code_not_applicable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -46732,6 +46732,12 @@ export interface components {
             add_ons: components["schemas"]["AddOnOffer"][];
             /** @description What a visit of this kind may make good for the client, free and with no late fee, oldest first (docs/decisions/0192-free-remakes.md). */
             owed: components["schemas"]["OwedRemake"][];
+            /** @description The address the visit would go to, the client's own now, whole or not. Null while they have none, and to a caller who may not open the client's record, nor work for Growth on one still a lead. */
+            address: components["schemas"]["ClientAddress"] | null;
+            /** @description That address's pincode, for every caller; empty where it was left out. Null only while they have none. */
+            address_pincode: string | null;
+            /** @description What the address stops the visit for, as booking it would be refused: address_required, with none or a part missing; not_served, in a pincode we do not come to, or, for a consultation or a one visit, one taking no new clients. No days are given with either. Null where nothing stops it. */
+            address_refusal: ("address_required" | "not_served") | null;
             days: {
                 /** Format: date */
                 date: string;

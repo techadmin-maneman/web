@@ -7,6 +7,7 @@ import type { Rows } from "../lib/rows.ts";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { routePath } from "hono/route";
+import { isLead } from "../domain/clients/leads.ts";
 import { cityOf, type PlacedRecord } from "../domain/clients/places.ts";
 import { callerAccessOf } from "../domain/ops/staff.ts";
 import { reachesCity, type CallerAccess, type PlacesReached } from "../policy/access.ts";
@@ -141,6 +142,19 @@ export async function permitsOn(c: Context<AppEnv>, need: RouteNeed, kind: Place
   const access = await callerAccess(c);
   const allowed = meets(access, need) && (await recordWithin(c, reached(access, need), kind, id));
   return goesAhead(c, access, allowed, askedOf(need));
+}
+
+/**
+ * Whether the caller could make a call that asks `need` for this client, Growth for a lead included where it lets them:
+ * for what an answer shows of the client. Nothing is refused by asking, so nothing is logged.
+ */
+export async function wouldPermitOnClient(c: Context<AppEnv>, need: RouteNeed, id: string): Promise<boolean> {
+  const access = await callerAccess(c);
+  if (!access.enforced) return true;
+  const within = async (asked: RouteNeed) =>
+    meets(access, asked) && (await recordWithin(c, reached(access, asked), "client", id));
+  if (await within(need)) return true;
+  return need.leadsToo === true && (await within(forALead(need))) && (await isLead(c.env.DB, id));
 }
 
 export interface PersonRow {

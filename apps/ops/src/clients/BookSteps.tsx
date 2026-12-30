@@ -12,7 +12,6 @@ import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import { rupees } from "@maneman/web-kit/money";
 import { TimeChoice, type TimePeriod } from "@maneman/ui/TimeChoice";
 import { typeLook } from "@maneman/ui/type";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { isAFitting } from "@rules/config/visit-types.ts";
 import { type Reading } from "./book-availability.ts";
 import { addDays, clockAt, shortWeekday, weekdayDate } from "@maneman/web-kit/dates";
@@ -222,7 +221,6 @@ export function WhenAndWho({
   const phone = useIsPhone();
   return (
     <>
-      <VisuallyHidden role="status">{reading.slow ? copy.loading : ""}</VisuallyHidden>
       <section className={styles.section} aria-labelledby="book-day">
         {/* The buttons that move the strip stay live through its read, so the one pressed keeps the focus. */}
         <div inert={reading.finding} className={classes(styles.read, reading.slow && styles.finding)}>
@@ -254,7 +252,8 @@ export function WhenAndWho({
               fullWord={copy.full}
               takenWord={copy.taken}
               onChoose={(start) => {
-                onPick({ start });
+                // Their own time stands in place of the window asked for, which would choose another once it goes.
+                onPick({ date: day.date, start, window: undefined });
               }}
             />
             <Choose

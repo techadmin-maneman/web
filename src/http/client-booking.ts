@@ -1,6 +1,7 @@
 // What the client's booking and change routes share: the days and the service a client may book, the terms a move
 // of one of the client's visits is sold under, and starting to pay for a hold.
 
+import type { AddressRefusal } from "../domain/booking/visit-address.ts";
 import { shortDate } from "@maneman/web-kit/dates";
 import type { Context } from "hono";
 import { isAFitting, ONE_VISIT_NAME, type VisitType, VISIT_TYPE_NAMES } from "../config/visit-types.ts";
@@ -154,9 +155,6 @@ export async function bookable(
   const noProduct = wanted.type === "first_fit" && (await offeredProducts(db, on, city)).length === 0;
   return noProduct ? "no_product" : "not_bookable";
 }
-
-/** Where the visit would be fitted, as a refusal of it says: no address yet, or one we do not come to; null for one we do. */
-export type AddressRefusal = "address_required" | "not_served" | null;
 
 /**
  * A visit `bookable` refused, answered with its reason; for a hair system made to order, which is ordered only for an
