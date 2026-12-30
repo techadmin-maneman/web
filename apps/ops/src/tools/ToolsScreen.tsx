@@ -10,7 +10,7 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import { tools as copy } from "../content/tools.ts";
 import { PageActions, SUB_WAITS, useHeaderSub } from "../frame/PageHead.tsx";
-import { useAccess, useAccessSettled } from "../lib/access.ts";
+import { useAccess, useAccessSettled, useOnceSettled } from "../lib/access.ts";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { useSaid } from "../lib/said.ts";
 import { AddTools } from "./AddTools.tsx";
@@ -45,7 +45,8 @@ function AddAction({ tools, onAdded }: { tools: Tools; onAdded: (tools: Tools, c
 }
 
 export function ToolsScreen() {
-  const [loaded, retry, setTools] = useLoad(toolsApi.tools);
+  const [read, retry, setTools] = useLoad(toolsApi.tools);
+  const loaded = useOnceSettled(read);
   const tools = valueOfLoad(loaded);
   const [opened, setOpened] = useState<Tool | null>(null);
   const [said, say] = useSaid();

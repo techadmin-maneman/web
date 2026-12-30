@@ -21,7 +21,7 @@ import { useRef, useState, type ComponentProps } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { PageActions, SUB_WAITS, useHeaderSub } from "../frame/PageHead.tsx";
-import { useAccess, useAccessSettled } from "../lib/access.ts";
+import { useAccess, useAccessSettled, useOnceSettled } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
@@ -222,8 +222,9 @@ function SupplyPlanViews(props: {
 }
 
 export function SupplyPlanScreen() {
-  const [plan, retryPlan, setPlan] = useLoad(loadPlan);
-  const [calendar, retryCalendar, setCalendar] = useLoad(loadCalendar);
+  const [planRead, retryPlan, setPlan] = useLoad(loadPlan);
+  const [calendarRead, retryCalendar, setCalendar] = useLoad(loadCalendar);
+  const [plan, calendar] = [useOnceSettled(planRead), useOnceSettled(calendarRead)];
   const both = [plan, calendar];
   // Drawn once both have answered, so no count moves the switch; kept from then on.
   const [drawn, setDrawn] = useState(false);

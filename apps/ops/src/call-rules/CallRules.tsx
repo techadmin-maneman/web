@@ -11,7 +11,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { LONGEST_AWAY } from "@rules/policy/call-rules.ts";
 import { callRules as copy } from "../content/call-rules.ts";
-import { useAccess, useMayCall } from "../lib/access.ts";
+import { useAccess, useMayCall, useOnceSettled } from "../lib/access.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { clockText, hoursFromTo } from "../lib/written.ts";
@@ -45,7 +45,8 @@ function CareHours({ opens, closes }: Rules["care_hours"]) {
 }
 
 export function CallRules() {
-  const [loaded, retry, setLatest] = useLoad(callRulesApi.rules);
+  const [read, retry, setLatest] = useLoad(callRulesApi.rules);
+  const loaded = useOnceSettled(read);
   const mayCall = useAccess().mayCall("PATCH /api/call-rules/{rule}");
   if (loaded.state !== "loaded") {
     return (
