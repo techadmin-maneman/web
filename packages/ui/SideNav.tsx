@@ -16,6 +16,7 @@
 import { quantity } from "@maneman/web-kit/figures";
 import { useId, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
+import { Initials } from "./Initials.tsx";
 import { Popover } from "./Popover.tsx";
 import { Link } from "./router.tsx";
 import { classes } from "./classes.ts";
@@ -182,14 +183,12 @@ export function NavButton({
  */
 export function NavAccount({
   label,
-  initials,
   name,
   detail,
   children,
 }: {
   /** Read out, holding the name it shows: "Account, Priya Sharma". */
   readonly label: string;
-  readonly initials: string;
   readonly name: string;
   /** Beneath the name: their e-mail. */
   readonly detail?: string | undefined;
@@ -204,15 +203,13 @@ export function NavAccount({
       label={label}
       button={
         <>
-          <span className={styles.initials} aria-hidden="true">
-            {initials}
-          </span>
+          <Initials name={name} small />
           <span className={typeLook("secondary", styles.person)}>
             <span className={styles.personName} title={name}>
               {name}
             </span>
             {detail !== undefined && (
-              <span className={styles.personDetail} title={detail}>
+              <span className={typeLook("caption", styles.personDetail)} title={detail}>
                 {detail}
               </span>
             )}

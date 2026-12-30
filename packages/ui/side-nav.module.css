@@ -70,22 +70,14 @@
     border-top: var(--hairline) solid var(--nav-rule);
   }
 
-  /* The person signed in: the foot's whole width, their initials in a square, their name over their e-mail.
+  /* The person signed in: the foot's whole width, their initials, their name over their e-mail.
      Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
   .account.account {
+    --initials-ground: var(--nav-current);
+    --initials-text: var(--nav-text-current);
+
     display: flex;
     width: 100%;
-  }
-
-  .initials {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: var(--sp-32);
-    height: var(--sp-32);
-    background: var(--nav-current);
-    font-size: var(--fs-13);
-    color: var(--nav-text-current);
   }
 
   .person {

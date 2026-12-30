@@ -203,7 +203,7 @@ export function Letterhead({
     );
   }
   return (
-    <Notice className={styles.letterheadNotice}>
+    <Notice tone="warning">
       <span className={styles.letterheadNote}>
         {copy.missing}{" "}
         <DrawerButton size="small" icon={VERBS.change} label={copy.set} title={copy.title}>

@@ -2,6 +2,7 @@
 // the top right. Either opens their e-mail, the theme, the message alerts of the device in hand, and the way out, which
 // ends the Cloudflare Access session, the only session the console has.
 
+import { initialsOf } from "@maneman/ui/Initials";
 import { Popover, PopoverGroup, PopoverLink, PopoverNote } from "@maneman/ui/Popover";
 import { NavAccount } from "@maneman/ui/SideNav";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
@@ -12,14 +13,7 @@ import { whoami } from "../lib/access.ts";
 import { forgetClients } from "../lib/client-search.ts";
 import { useMessageAlerts } from "../lib/message-alerts.tsx";
 import { THEMES, useTheme } from "../lib/theme.ts";
-import { nameParts, staffName, whoWords } from "../lib/who.ts";
-
-/** "aditya.kumar@maneman.in" reads "AK", and "ops@maneman.in" "OP". */
-function initialsOf(who: string): string {
-  const [first = "", second = ""] = nameParts(who);
-  const letters = second === "" ? first.slice(0, 2) : `${first.slice(0, 1)}${second.slice(0, 1)}`;
-  return letters.toUpperCase();
-}
+import { staffName, whoWords } from "../lib/who.ts";
 
 /** The themes, a button each, the one in force pressed: here and in More's "You". */
 export function ThemeButtons() {
@@ -105,7 +99,7 @@ export function Account() {
   const [loaded] = useLoad(whoami);
   if (loaded.state !== "loaded") return null;
   const { signed_in_as: who, sign_out: signOut } = loaded.value;
-  const initials = initialsOf(whoWords(who));
+  const initials = initialsOf(nameOf(who));
   return (
     <Popover label={shell.account.label(initials)} title={nameOf(who)} button={initials}>
       {() => <Panel who={who} signOut={signOut} />}
@@ -120,12 +114,7 @@ export function FootAccount() {
   const { signed_in_as: who, sign_out: signOut } = loaded.value;
   const name = nameOf(who);
   return (
-    <NavAccount
-      label={shell.account.named(name)}
-      initials={initialsOf(whoWords(who))}
-      name={name}
-      detail={isPerson(who) ? who : undefined}
-    >
+    <NavAccount label={shell.account.named(name)} name={name} detail={isPerson(who) ? who : undefined}>
       {() => <Panel who={who} signOut={signOut} />}
     </NavAccount>
   );

@@ -88,7 +88,7 @@ function TechnicianTabs({
           <OpsLink key={each} className={TAB} to={technicianPath(technician.id, each)} current={each === tab}>
             {TECHNICIAN_TAB_NAMES[each]}
             {each === "kit" && belowZero !== null && belowZero > 0 && (
-              <Badge small tone={STATE_TONES.stock.below} className={styles.tabCount}>
+              <Badge small tone={STATE_TONES.stock.below}>
                 {belowZero}
               </Badge>
             )}

@@ -294,8 +294,3 @@
 .note {
   margin: 0;
 }
-
-.closed {
-  margin: 0;
-  color: var(--ui-text-muted);
-}
