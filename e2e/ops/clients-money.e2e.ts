@@ -7,7 +7,7 @@ import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./
 import { between } from "./period.ts";
 import { yesTo } from "./question.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { DISMISS, tables } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { askLink, askRefund } from "../../apps/ops/src/content/common.ts";
 import { ledger } from "../../apps/ops/src/content/ledger.ts";
@@ -609,7 +609,11 @@ test("sends a refund again, once Razorpay would not make one, from a drawer open
   await send();
   await expect(drawer.getByText(copy.refundErrors.unavailable)).toBeVisible();
   const read = page.waitForResponse((answer) => new URL(answer.url()).pathname === `/api/clients/${CLIENT.id}`);
-  await drawer.getByRole("button", { name: opsCopy.CLOSE }).click();
+  // Left by No to the question, then by the form's own way out.
+  const cancel = drawer.getByRole("button", { name: DISMISS.cancel, exact: true });
+  await cancel.click();
+  await expect(yesTo(page, askRefund("Rs. 2,360", CLIENT.name))).toHaveCount(0);
+  await cancel.click();
   await read;
   await send();
   await expect(spokenOn(page)).toHaveText(copy.refundAsked("Rs. 2,360"));

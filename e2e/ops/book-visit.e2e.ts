@@ -18,7 +18,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { askedIn, DISMISS, SAID } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS } from "../../packages/ui/words.ts";
 import { yesTo } from "./question.ts";
 import { askLink } from "../../apps/ops/src/content/common.ts";
 import { CLOSABLE, PLAIN } from "./tasks-fixtures.ts";
@@ -755,17 +755,18 @@ test("names the day a hold ends before its visit, and says why a let-go was refu
   await expect.poll(() => first.evaluate((node) => node.isConnected)).toBe(false);
   await expect(line).toBeVisible();
 
-  // Sent again while Razorpay does not answer: which booking and why, at the foot of the window, and sent again from it.
+  // Sent again while Razorpay does not answer: the question stays, says why, and sends it again.
   const sendAgain = panel(page).getByRole("button", {
     name: `${opsCopy.tasks.link.resend} · service visit, Fri 24 Sep, 12:00 pm`,
     exact: true,
   });
   await sendAgain.click();
-  const refused = page.locator("[data-messages]").getByRole("alert");
-  await expect(refused).toContainText(`service visit, Fri 24 Sep, 12:00 pm: ${opsCopy.tasks.link.errors.unavailable}`);
-  await expect(sendAgain).toBeFocused();
+  const send = yesTo(page, askLink(null));
+  await send.click();
+  const refused = question.getByText(opsCopy.tasks.link.errors.unavailable);
+  await expect(refused).toBeVisible();
   expect(await seen(refused)).toBe(true);
   const sent = page.waitForRequest("**/api/holds/*/send-link");
-  await page.locator("[data-messages]").getByRole("button", { name: SAID.again }).click();
+  await send.click();
   await sent;
 });
