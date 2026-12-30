@@ -102,9 +102,12 @@ test("one press logs out, whatever the API says: offline the button waits, and a
   await page.route("**/api/auth/logout", (route) =>
     route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } }),
   );
+  const refused = page.waitForResponse("**/api/auth/logout");
   await logOut.click();
   const login = page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title });
   await expect(login).toBeVisible();
+  // The login waits for no answer: the press's own may come after it.
+  expect((await refused).status()).toBe(503);
 
   // Opened again, it is sent again, and heard.
   await page.unroute("**/api/auth/logout");
