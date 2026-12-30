@@ -10,7 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Narrowing } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -20,8 +20,8 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useRef, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
-import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
-import { useAccess } from "../lib/access.ts";
+import { PageActions, SUB_WAITS, useHeaderSub } from "../frame/PageHead.tsx";
+import { useAccess, useAccessSettled } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
@@ -149,7 +149,12 @@ function CalendarView(props: {
 
 const VIEWS: readonly View[] = ["plan", "forecast", "events"];
 
-function SupplyPlanLoaded(props: {
+/** A read not shown until the other has answered too. */
+const READING = { state: "loading" } as const;
+
+function SupplyPlanViews(props: {
+  /** Until both have answered: the switch is drawn and not usable, as its counts would move it. */
+  readonly waits: boolean;
   readonly plan: PageRead<Plan>;
   readonly calendar: PageRead<Calendar>;
   readonly setPlan: (plan: Plan) => void;
@@ -161,15 +166,19 @@ function SupplyPlanLoaded(props: {
   const plan = valueOfLoad(loaded);
   const events = valueOfLoad(props.calendar.loaded)?.events.length;
   const proposed = plan?.lines.filter(waiting).length;
-  useHeaderSub(proposed === undefined || proposed === 0 ? undefined : copy.linesToApprove(proposed));
+  const line = proposed === undefined || proposed === 0 ? undefined : copy.linesToApprove(proposed);
+  useHeaderSub(loaded.state === "loading" ? SUB_WAITS : line);
   const onPlan = (now: Plan, words: string | null) => {
     props.setPlan(now);
     say(words);
   };
   const { busy, failure, draft } = useDraftAgain(onPlan);
   const mayDraft = useAccess().mayCall("POST /api/supply-plan/draft");
+  // Access is everything until whoami answers, and a button drawn on it might be taken away again.
+  const settled = useAccessSettled();
   return (
     <div className={form.screen}>
+      <WaitingAction loaded={loaded} label={copy.draft} may={settled && mayDraft} />
       {mayDraft && plan !== null && (
         <PageActions>
           <Button variant="primary" busy={busy} onClick={draft}>
@@ -186,11 +195,12 @@ function SupplyPlanLoaded(props: {
             events === undefined ? ["events", copy.eventsView] : ["events", copy.eventsView, events],
           ]}
           value={view}
+          disabled={props.waits}
           onChange={setView}
         />
       </Toolbar>
       {failure !== null && <RefusedPress row={copy.title} said={errorText(copy.errors, failure)} again={draft} />}
-      {view === "plan" && loaded.state === "loading" && <PanelLoading />}
+      {view === "plan" && loaded.state === "loading" && <PanelLoading shape={props.waits ? "figures" : undefined} />}
       {view === "plan" && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {view === "plan" && plan !== null && <PlanView plan={plan} onPlan={onPlan} />}
       {view !== "plan" && <CalendarView view={view} calendar={props.calendar} onCalendar={props.setCalendar} />}
@@ -208,8 +218,8 @@ export function SupplyPlanScreen() {
   if (!drawn && both.every((each) => each.state !== "loading") && both.some((each) => each.state === "loaded")) {
     setDrawn(true);
   }
-  if (!drawn) {
-    if (both.some((each) => each.state === "loading")) return <PanelLoading shape="figures" />;
+  const waits = !drawn && both.some((each) => each.state === "loading");
+  if (!drawn && !waits) {
     return (
       <PanelFailed
         requestId={failedRequestId(plan)}
@@ -221,9 +231,10 @@ export function SupplyPlanScreen() {
     );
   }
   return (
-    <SupplyPlanLoaded
-      plan={{ loaded: plan, retry: retryPlan }}
-      calendar={{ loaded: calendar, retry: retryCalendar }}
+    <SupplyPlanViews
+      waits={waits}
+      plan={{ loaded: waits ? READING : plan, retry: retryPlan }}
+      calendar={{ loaded: waits ? READING : calendar, retry: retryCalendar }}
       setPlan={setPlan}
       setCalendar={setCalendar}
     />

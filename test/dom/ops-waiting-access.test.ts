@@ -6,9 +6,11 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { supplyPlan } from "../../apps/ops/src/content/supply-plan.ts";
 import { tools } from "../../apps/ops/src/content/tools.ts";
 import { PageHead, SUB_WAITS } from "../../apps/ops/src/frame/PageHead.tsx";
 import { StockScreen } from "../../apps/ops/src/stock/StockScreen.tsx";
+import { SupplyPlanScreen } from "../../apps/ops/src/supply-plan/SupplyPlanScreen.tsx";
 import { ToolsScreen } from "../../apps/ops/src/tools/ToolsScreen.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
@@ -25,7 +27,11 @@ it("draws the head's buttons once whoami has said who may use them, and never be
         : new Promise(() => undefined),
     ),
   );
-  const drawn = [createElement(ToolsScreen), createElement(StockScreen, { view: "labels" })].map((screen) => {
+  const drawn = [
+    createElement(ToolsScreen),
+    createElement(StockScreen, { view: "labels" }),
+    createElement(SupplyPlanScreen),
+  ].map((screen) => {
     const page = document.createElement("div");
     const actions = document.createElement("div");
     document.body.append(page, actions);
@@ -37,11 +43,14 @@ it("draws the head's buttons once whoami has said who may use them, and never be
     });
     const titled = () => page.querySelector("h2")?.textContent;
     const buttons = () => [...actions.querySelectorAll("button")];
-    return { root, setSub, titled, buttons };
+    const views = () => [...page.querySelectorAll<HTMLButtonElement>("[role=radio]")].map(({ disabled }) => disabled);
+    return { root, setSub, titled, buttons, views };
   });
-  const [ofTools, ofStock] = drawn;
+  const [ofTools, ofStock, ofPlan] = drawn;
   await answered();
-  expect(drawn.map(({ buttons }) => buttons().length)).toEqual([0, 0]);
+  expect(drawn.map(({ buttons }) => buttons().length)).toEqual([0, 0, 0]);
+  expect(ofPlan?.setSub).toHaveBeenLastCalledWith(SUB_WAITS);
+  expect(ofPlan?.views()).toEqual([true, true, true]);
   expect(ofTools?.titled()).toBe(tools.title);
   expect(ofTools?.setSub).toHaveBeenLastCalledWith(SUB_WAITS);
   // Labels may turn out to be another's to open, so the panel does not say so yet.
@@ -52,6 +61,7 @@ it("draws the head's buttons once whoami has said who may use them, and never be
   expect(ofTools?.buttons().map((button) => button.textContent)).toEqual([tools.add.title]);
   expect(ofStock?.buttons().map((button) => button.textContent)).toEqual([stock.upload.title, stock.record.title]);
   expect(ofStock?.titled()).toBe(stockLabels.title);
+  expect(ofPlan?.buttons().map((button) => button.textContent)).toEqual([supplyPlan.draft]);
   for (const button of drawn.flatMap(({ buttons }) => buttons()))
     expect(button.getAttribute("aria-disabled")).toBe("true");
   act(() => {
