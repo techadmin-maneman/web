@@ -1,8 +1,8 @@
 // Which answer to a read of Home is drawn (apps/app/src/lib/home-reads.ts), in seeded random orders of presses, reads,
-// late answers, copies the phone kept, and choices on their way. Whatever the order, Home never goes back, never shows
+// late answers, copies the phone kept, choices on their way, and a phone's clock put forward and back. Whatever the order, Home never goes back, never shows
 // a time before the last press answered, changes nothing under a choice, and ends on what the API holds.
 
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { homeReads } from "../../../../apps/app/src/lib/home-reads.ts";
 
 const randomOf = (seed: number) => () => {
@@ -16,10 +16,16 @@ interface Read {
   readonly held: number;
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 it("draws none from before the last press or the one drawn, in any order", () => {
   for (let seed = 1; seed <= 200; seed += 1) {
     const random = randomOf(seed);
     const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)] as T;
+    let clock = 1_800_000_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => (clock += 1));
     const reads = homeReads();
     /** How many presses the API holds, and how many of them the page has the answer to. */
     let done = 0;
@@ -46,6 +52,9 @@ it("draws none from before the last press or the one drawn, in any order", () =>
     };
     const steps: Readonly<Record<string, (at: string) => void>> = {
       timer: () => out.push(ask()),
+      clock: () => {
+        clock += pick([-7_200_000, -60_000, 60_000, 7_200_000]);
+      },
       press: () => {
         done += 1;
         pressed();
