@@ -126,6 +126,7 @@ const replyRoute = opsRoute({
     409: errorResponse(
       "window_closed: the client has not written there within the time a reply in our own words may go (WhatsApp's and Instagram's 24 hours); words from the app do not count",
     ),
+    500: errorResponse("internal_error: nothing was sent, as what became of it could not be kept"),
     503: errorResponse("unavailable: the provider sends no free text yet, or a photograph to an Instagram chat"),
     504: errorResponse("unconfirmed: it may have gone, and what became of it could not be kept or read"),
   },

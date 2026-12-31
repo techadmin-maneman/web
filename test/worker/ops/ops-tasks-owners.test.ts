@@ -10,6 +10,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { assignTask, handBackTask } from "../../../src/domain/ops/task-owners.ts";
+import type { AuditEntry } from "../../../src/domain/platform/audit.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import {
@@ -159,9 +160,9 @@ describe("PUT /api/tasks/{group}/{id}/owner", () => {
 
   it("writes and logs nothing where its row has changed since it was looked at", async () => {
     const task = { group: "grievance", id: GRIEVANCE, episode: "now" } as const;
-    const as = (action: string) => ({
+    const as = (action: AuditEntry["action"]) => ({
       now: NOW,
-      audit: { surface: "ops", actor: { kind: "staff", id: ME }, action, subject: null, requestId: "r" } as const,
+      audit: { surface: "ops", actor: { kind: "staff", id: ME }, action, requestId: "r" } as const,
     });
     const give = (owner: string, found: string | null, episode = "now") =>
       assignTask(env.DB, { ...task, episode }, { ...as("task.assign"), owner, by: ME, found });

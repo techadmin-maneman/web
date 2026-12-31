@@ -10482,6 +10482,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description internal_error: nothing was sent, as what became of it could not be kept */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "internal_error";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
                 /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat */
                 503: {
                     headers: {

@@ -14156,6 +14156,42 @@ Request body:
 }
 ```
 
+**500**: internal_error: nothing was sent, as what became of it could not be kept
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "internal_error"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 **503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat
 
 ```json

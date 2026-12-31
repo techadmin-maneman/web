@@ -246,6 +246,12 @@ async function stockFigures(c: Context<AppEnv>, reached: PlacesReached, asked: {
 }
 
 export function registerOpsTasks(app: App): void {
+  registerBoard(app);
+  registerOwner(app);
+  registerClose(app);
+}
+
+function registerBoard(app: App): void {
   app.openapi(tasksRoute, async (c) => {
     const now = c.var.deps.now();
     const { person, city, lapsed: asked } = c.req.valid("query");
@@ -296,7 +302,9 @@ export function registerOpsTasks(app: App): void {
     const answer = { overdue, truncated: board.truncated, staff, ...stock, lapsed: lapsed.length };
     return c.json({ ...answer, snoozed, groups }, 200);
   });
+}
 
+function registerOwner(app: App): void {
   app.openapi(ownerRoute, async (c) => {
     const key = c.req.valid("param");
     const { owner: asked, was } = c.req.valid("json");
@@ -343,8 +351,6 @@ export function registerOpsTasks(app: App): void {
     });
     return answer(isMade);
   });
-
-  registerClose(app);
 }
 
 /** The row a change of owner holds to; none for a page that did not say whose the task was. */

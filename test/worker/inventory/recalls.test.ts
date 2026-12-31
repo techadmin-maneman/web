@@ -207,7 +207,7 @@ describe("a recall", () => {
     if (told === 0) await env.DB.prepare("UPDATE pieces SET replaced_at = ?1").bind(NOW.toISOString()).run();
     const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "overtaken", now: NOW } as const;
     const raise = (db: D1Database) =>
-      raiseRecall(db, { lotId: lot, reason: "Shedding", today: indiaDate(NOW) }, written);
+      raiseRecall(db, { lotId: lot, reason: "Shedding", today: indiaDate(NOW.toISOString()) }, written);
     const overtaken = {
       prepare: (sql: string) => env.DB.prepare(sql),
       batch: async (writes: D1PreparedStatement[]) => {

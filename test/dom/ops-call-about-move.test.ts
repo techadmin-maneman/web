@@ -2,7 +2,7 @@
 // the number to call, and "Mark told by phone", which closes the task. Ops had to open the dispatch board
 // and hunt for the block to record the call.
 
-import { act, createElement } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../../apps/ops/src/api.ts";

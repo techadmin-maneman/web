@@ -1,7 +1,7 @@
 // A payment link sent again from its task (apps/ops/src/tasks/PaymentLinkActions.tsx): asked first, with its sum; an
 // answer that nothing went is said in the question, which stays, and an address not copied stands in the row.
 
-import { act, createElement } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../../apps/ops/src/api.ts";

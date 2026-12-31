@@ -471,12 +471,13 @@ describe("receiving", () => {
   });
 
   it("never answered, is found by the order's next read, and a step open by then stays", async () => {
-    const before = { state: "part_received", receipts: [receiptOf("rc-0", 12, "asha@maneman.in")] } as const;
+    const receipts = [receiptOf("rc-0", 12, "asha@maneman.in")];
+    const before: Partial<Order> = { state: "part_received", receipts };
     await show(before);
     let landed = held;
     answers = async (key) => {
       areReadsLost = true;
-      landed = { ...ORDER, ...before, receipts: [...before.receipts, receiptOf(await receiptIdOf(key), 24)] };
+      landed = { ...ORDER, ...before, receipts: [...receipts, receiptOf(await receiptIdOf(key), 24)] };
       return lost();
     };
     await press24();
