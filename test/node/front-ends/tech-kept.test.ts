@@ -434,6 +434,42 @@ describe("a day’s jobs", () => {
     expect(asked).toBe(2);
     expect(day).toMatchObject({ state: "loaded", fromPhone: false, value: [{ id: "a" }] });
   });
+
+  it.each(["done", "no_show"] as const)(
+    "overtaken by a close as it was answered, and not answered again, says and keeps the visit closed: %s",
+    async (outcome) => {
+      const begun = `${TODAY}T04:05:00.000Z`;
+      const kept = [summary("a", TODAY), summary("b", TODAY)];
+      await keepDay(TODAY, kept, true);
+      let asked = 0;
+      vi.stubGlobal("fetch", async () => {
+        asked += 1;
+        if (asked > 1) throw new TypeError("Failed to fetch");
+        await keepWhatLanded({ job_id: "a", kind: "outcome", body: null }, { started_at: begun, outcome });
+        // The visit's photographs land after it, and say nothing of where it stands.
+        await keepWhatLanded({ job_id: "a", kind: "after_photos", body: null }, null);
+        return Response.json({ date: TODAY, jobs: kept, settled: true, sent_back: [] });
+      });
+      const closed = [
+        { id: "a", progress: { started_at: begun, outcome } },
+        { id: "b", progress: { outcome: null } },
+      ];
+      expect(await loadDay(TODAY)).toMatchObject({ state: "loaded", value: closed });
+      expect(await keptDay(TODAY)).toMatchObject(closed);
+    },
+  );
+
+  it("takes the API's word of a visit over what landed before it was asked, as one opened again by ops", async () => {
+    await keepWhatLanded({ job_id: "a", kind: "outcome", body: null }, { started_at: null, outcome: "done" });
+    let asked = 0;
+    vi.stubGlobal("fetch", async () => {
+      asked += 1;
+      if (asked > 1) throw new TypeError("Failed to fetch");
+      await keepWhatLanded({ job_id: "a", kind: "check_in", body: null }, null);
+      return Response.json({ date: TODAY, jobs: [summary("a", TODAY)], settled: true, sent_back: [] });
+    });
+    expect(await loadDay(TODAY)).toMatchObject({ value: [{ id: "a", progress: { outcome: null } }] });
+  });
 });
 
 describe("a job’s card", () => {

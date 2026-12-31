@@ -11029,6 +11029,19 @@
    "added": "2026-12-31",
    "ref": "test/node/front-ends/fakes-contract.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M905",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read that takes an older answer where the newer one never came: what landed since the older was asked for is laid over it before it is shown or kept, or it takes back a write the API has; tried with a write that changes something (a close), never only with one that changes nothing",
+   "source": "PR 83c #1262, round 1, logic: a visit closed on the phone went back to do on Today; the test's write was a check-in that said nothing",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/tech-kept.test.ts",
+   "automate": "test"
   }
  ]
 }

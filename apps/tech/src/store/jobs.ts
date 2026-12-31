@@ -80,12 +80,21 @@ export async function keptJob(id: string): Promise<Job | null> {
 /** How many writes have landed since the app opened, and how many had once each job's latest did. */
 let landedCount = 0;
 const landedAt = new Map<string, number>();
+/** Where each job stood as its latest write to say so landed, and how many had by then. */
+const landedStates = new Map<string, { readonly at: number; readonly state: JobState }>();
 
 /** How many writes have landed: noted as an answer is asked for, for `landedSince`. */
 export const landings = (): number => landedCount;
 
 /** Whether a write of the job's landed since `asked` of them had: an answer asked for then may be from before it. */
 export const landedSince = (asked: number, jobId: string): boolean => (landedAt.get(jobId) ?? 0) > asked;
+
+/** The jobs of an answer asked for when `asked` writes had landed, each standing where one landed since left it. */
+export const asLanded = (asked: number, jobs: readonly JobSummary[]): JobSummary[] =>
+  jobs.map((job) => {
+    const landed = landedStates.get(job.id);
+    return landed !== undefined && landed.at > asked ? { ...job, progress: landed.state } : job;
+  });
 
 /** Lets go of the phone's copies of a refused visit, each on its own, so one the store will not delete keeps no other. */
 async function dropCopies(id: string, theirs: () => boolean): Promise<void> {
@@ -150,7 +159,10 @@ export async function keepWhatLanded(
 ): Promise<void> {
   landedCount += 1;
   landedAt.set(event.job_id, landedCount);
-  if (state !== null) await keepLanded(event.job_id, state);
+  if (state !== null) {
+    landedStates.set(event.job_id, { at: landedCount, state });
+    await keepLanded(event.job_id, state);
+  }
   const choice = event.kind === "piece" ? choiceIn(event.body) : null;
   const asked = event.kind === "fit_approval" ? (answer as Job["fit_approval"]) : null;
   if (choice === null && asked === null) return;
