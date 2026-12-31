@@ -48,33 +48,47 @@ export function rememberReceipt(orderId: string, press: Press): void {
   if (!lost.some(({ id }) => id === press.id)) LOST.set(orderId, [...lost, press]);
 }
 
+/** What an order shows of the presses lost. */
+interface Held {
+  /** Those it has a receipt of. */
+  readonly found: readonly Press[];
+  /**
+   * Whether it has another, new to one of them, that names no press, as another version of the API writes one while a
+   * release is made: it may be any of theirs.
+   */
+  readonly isUnnamedIn: boolean;
+  /** Whether any is still lost. */
+  readonly isAnyLeft: boolean;
+  /**
+   * Lets go those found, and marks those still lost as passed by them. Called only as what was found is said on screen:
+   * until then every look finds it again.
+   */
+  readonly settle: () => void;
+}
+
 /**
- * Holds the order, as read since, against each press lost, and one `answered` as in. Those it has a receipt of are lost
- * no more, and are given. `isUnnamedIn` is whether it has another, new to one of them, that names no press, as another
- * version of the API writes one while a release is made: it may be any of theirs. Where the order has none named by
- * the press answered, one such is that press's own. Those still lost have been passed by what was found.
+ * Holds the order, as read since, against each press lost, and one `answered` as in. Where the order has none named by
+ * the press answered, one that names none is that press's own.
  */
-export function holdAgainst(
-  order: Order,
-  answered?: Press,
-): { readonly found: readonly Press[]; readonly isUnnamedIn: boolean } {
+export function holdAgainst(order: Order, answered?: Press): Held {
   const ids = idsOf(order);
+  const isLeft = ({ id }: Press) => id !== answered?.id && !ids.has(id);
   const inDoubt = lostOf(order.id);
-  const others = inDoubt.filter(({ id }) => id !== answered?.id);
-  const found = others.filter(({ id }) => ids.has(id));
+  const found = inDoubt.filter(({ id }) => id !== answered?.id && ids.has(id));
   const unnamed = [...ids].filter((id) => !isOfPress(id) && inDoubt.some(({ seen }) => !seen.has(id)));
   const isUnnamedIn = unnamed.length > (answered !== undefined && !ids.has(answered.id) ? 1 : 0);
   const isPassed = answered !== undefined || found.length > 0 || isUnnamedIn;
-  LOST.set(
-    order.id,
-    others
-      .filter(({ id }) => !ids.has(id))
-      .map((each) => ({
+  const settle = () => {
+    const left = lostOf(order.id).filter(isLeft);
+    LOST.set(
+      order.id,
+      left.map((each) => ({
         ...each,
         seen: new Set([...each.seen, ...ids]),
         ...(isPassed ? { isPassed } : {}),
         ...(isUnnamedIn ? { isSpent: true } : {}),
       })),
-  );
-  return { found, isUnnamedIn };
+    );
+  };
+  return { found, isUnnamedIn, isAnyLeft: inDoubt.some(isLeft), settle };
 }

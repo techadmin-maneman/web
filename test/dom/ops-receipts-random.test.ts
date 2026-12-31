@@ -14,8 +14,8 @@ import { BOOK, ORDER } from "../../e2e/ops/purchasing-book.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
-import { DISMISS, LEAVING, states } from "../../packages/ui/words.ts";
-import { receiptIdOf } from "../../src/lib/receipt-id.ts";
+import { CLOSE, DISMISS, LEAVING, states } from "../../packages/ui/words.ts";
+import { isOfPress, receiptIdOf } from "../../src/lib/receipt-id.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -30,6 +30,8 @@ let page: HTMLDivElement;
 let root: Root;
 let order: Order;
 let areReadsLost: boolean;
+/** What each answer waits for on its way back. */
+let onTheWay: Promise<void>;
 /** What becomes of the next receipt sent. */
 let fate: "done" | "lost" | "late" | "landed" | "failed" | "empty";
 /** Whether the API that answers makes a receipt's ID of its press, or of nothing, as another version does. */
@@ -86,9 +88,14 @@ const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 
 async function api(url: string, init: RequestInit): Promise<Response> {
   if (url.includes("whoami")) return Response.json(SIGNED_IN);
-  if (init.method !== "POST") return areReadsLost ? lost() : Response.json(book());
+  if (init.method !== "POST") {
+    const read = areReadsLost ? null : Response.json(book());
+    await onTheWay;
+    return read ?? lost();
+  }
   const answer = answerTo(init, await receiptIdOf(new Headers(init.headers).get("Idempotency-Key") ?? ""));
   asAnswered();
+  await onTheWay;
   return answer;
 }
 
@@ -118,8 +125,12 @@ function answerTo(init: RequestInit, sent: string): Response | Promise<Response>
 
 function Host() {
   const [orders, setOrders] = useState(book);
+  const [isOpen, setIsOpen] = useState(true);
   const onSaid = (words: string) => void said.push(words);
-  return createElement(OrderDrawer, { id: order.id, orders, onOrders: setOrders, onSaid, onClose: () => undefined });
+  const onClose = () => {
+    setIsOpen(false);
+  };
+  return isOpen ? createElement(OrderDrawer, { id: order.id, orders, onOrders: setOrders, onSaid, onClose }) : null;
 }
 
 const drawer = () => document.querySelector("dialog");
@@ -128,9 +139,15 @@ const named = (words: string) =>
     (each) => each.closest("[hidden]") === null && [each.textContent, each.getAttribute("aria-label")].includes(words),
   );
 const isEarlierSaid = () => drawer()?.textContent.includes(copy.receive.earlierIn) ?? false;
+/** Counts an earlier receipt as said once each time its words come on screen. */
+let isShown = false;
+const look = () => {
+  if (!isShown && isEarlierSaid()) timesEarlier += 1;
+  isShown = isEarlierSaid();
+};
 const press = async (words: string) => {
   // Opening Receive takes away what was said before it.
-  const wasSaid = isEarlierSaid() && words !== copy.receive.open;
+  if (words === copy.receive.open) isShown = false;
   const found = named(words).at(-1);
   if (found === undefined) throw new Error(`no button "${words}"`);
   await act(async () => {
@@ -139,7 +156,7 @@ const press = async (words: string) => {
   });
   // Drawn as that ends; the keyboard is handed on a frame or two after.
   await act(() => new Promise<void>((go) => setTimeout(go, 60)));
-  if (!wasSaid && isEarlierSaid()) timesEarlier += 1;
+  look();
 };
 const type = async (box: HTMLInputElement | null | undefined, words: string) => {
   if (!box) throw new Error("no box");
@@ -180,6 +197,7 @@ beforeEach(() => {
   pressOf = new Map();
   asRecorded = () => undefined;
   asAnswered = () => undefined;
+  onTheWay = Promise.resolve();
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -211,11 +229,40 @@ const back = async () => {
 /** An order of its own for each test, as a lost receipt is kept for the page's life. */
 async function openOrder(id: string) {
   order = { ...ORDER, id, state: "sent" };
+  await openPage();
+}
+
+/** The page as it is come to, its order's drawer open. */
+let visits = 0;
+async function openPage() {
+  visits += 1;
+  isShown = false;
   await act(async () => {
-    root.render(createElement(QuestionPlace, { value: QuestionDrawer }, createElement(Host)));
+    root.render(createElement(QuestionPlace, { value: QuestionDrawer }, createElement(Host, { key: visits })));
     await answered();
   });
 }
+
+/** Does something, and `leaves` before any answer to it is back; once they are, the order is opened again. */
+async function leavingAs(does: () => Promise<void>, leaves: () => Promise<void> | void) {
+  let arrive: () => void = () => undefined;
+  onTheWay = new Promise((go) => (arrive = go));
+  await does();
+  await leaves();
+  onTheWay = Promise.resolve();
+  await act(async () => {
+    arrive();
+    await answered();
+  });
+  await act(() => new Promise<void>((go) => setTimeout(go, 60)));
+  look();
+}
+const cross = () => (isOffered(CLOSE) ? press(CLOSE) : undefined);
+const goElsewhere = () => {
+  act(() => {
+    root.render(null);
+  });
+};
 
 it.each([
   ["of another count", ["3", "0"]],
@@ -320,6 +367,54 @@ it("is one receipt where the API failed after it was written, and it is pressed 
   expect([mine(), inStock(), said.length]).toEqual([1, 2, 1]);
 });
 
+describe("left while a receipt lost before is looked for", () => {
+  /** Two lost and landed late; or one, written by an API whose receipts name no press. */
+  const lose = async (which: string) => {
+    await openOrder(`po-left-${which}`);
+    fate = "late";
+    namesPresses = which.startsWith("two");
+    await send("5");
+    if (namesPresses) await send("5", "500");
+    await back();
+    if (namesPresses) {
+      await send("5", "500");
+      await back();
+    }
+    for (const each of onTheirWay.splice(0)) each();
+    fate = "done";
+  };
+  it.each(["two by the cross", "one by the cross"])(
+    "%s, stays till it has said an earlier one is in",
+    async (which) => {
+      await lose(which);
+      await leavingAs(() => press(copy.receive.open), cross);
+      expect([isEarlierSaid(), isOffered(copy.receive.send)]).toEqual([true, false]);
+    },
+  );
+
+  it.each(["two by Back, then the cross", "one by Back, then the cross", "two for elsewhere", "one for elsewhere"])(
+    "%s, says so as Receive is next opened, and records nothing before",
+    async (which) => {
+      await lose(which);
+      await leavingAs(
+        () => press(copy.receive.open),
+        async () => {
+          if (which.endsWith("elsewhere")) {
+            goElsewhere();
+            return;
+          }
+          await back();
+          await cross();
+        },
+      );
+      const [before, wasSaid] = [inStock(), isEarlierSaid()];
+      await openPage();
+      if (!wasSaid) await press(copy.receive.open);
+      expect([isEarlierSaid() || wasSaid, isOffered(copy.receive.send), inStock()]).toEqual([true, false, before]);
+    },
+  );
+});
+
 describe("written by an API whose receipts name no press", () => {
   it("is said to be an earlier one, and a second box of the same things is counted", async () => {
     await openOrder("po-unnamed-second-box");
@@ -410,6 +505,22 @@ it("says nothing of one answered as in, one still in doubt, till the order can b
   expect([mine(), said.length, timesEarlier]).toEqual([1, 1, 0]);
 });
 
+it("holds its boxes where another is in doubt and the order cannot be read after it", async () => {
+  await openOrder("po-other-unread");
+  fate = "lost";
+  await send("5");
+  await back();
+  fate = "empty";
+  asRecorded = () => {
+    areReadsLost = true;
+  };
+  await send("3");
+  expect([said.length, isOffered(states.retry), boxes()[0]?.closest("fieldset")?.disabled]).toEqual([0, true, true]);
+  areReadsLost = false;
+  await press(states.retry);
+  expect([mine(), said.length, timesEarlier]).toEqual([1, 1, 0]);
+});
+
 it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
   "brings each delivery in once, seed %i",
   async (seed) => {
@@ -447,11 +558,28 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
       elsewhere: () => {
         receive(ME, bringing(pick([1, 2, 3])), idOfAnother());
       },
+      /** Left with a look or a press on its way, one lost landed by then as often as not, and come back to. */
+      leaves: async () => {
+        if (next() < 0.7) for (const each of onTheirWay.splice(0)) each();
+        const wayOut = pick([
+          goElsewhere,
+          cross,
+          back,
+          async () => {
+            await back();
+            await cross();
+          },
+        ]);
+        await leavingAs(() => send(pick(["1", "2", "3"]), pick(["0", "500"])), wayOut);
+        if (drawer() === null) await openPage();
+      },
       /** The other version answers from here on, as a release is made or gone back. */
       version: () => {
         namesPresses = !namesPresses;
       },
     };
+    /** The presses a person was told to check for. */
+    const warned = new Set<string>();
     const trail = () => `seed ${String(seed)}: ${steps.join(", ")}`;
     /** One step, and what it said held against what the API has. */
     const step = async (name: string) => {
@@ -466,16 +594,25 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         expect([null, one?.lines[0]?.received], `${trail()}: the one pressed`).toContain(pressed);
         expect(isNonePressed() && passed.has(isNew[0] ?? ""), `${trail()}: another recorded since`).toBe(false);
         heard.add(isNew[0] ?? "");
+        // Its order not read since, the page cannot tell it by an ID that names no press, and may say it once more.
+        if (areReadsLost && !isOfPress(isNew[0] ?? "")) unnamed.add(isNew[0] ?? "");
         for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
       } else if (timesEarlier > earlierBefore) {
         expect(isNew.length + unnamed.size, `${trail()}: said of an earlier one`).toBeGreaterThan(0);
         unnamed.clear();
-        for (const id of isNew) heard.add(id);
+        for (const id of isNew) {
+          heard.add(id);
+          warned.add(pressOf.get(id) ?? "");
+        }
         for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
       }
       expect(unread, `${trail()}: sent with another in, and not said`).toEqual([]);
     };
-    const names = [...Array<string>(4).fill("another"), "send", "send", "back", "open", ...Object.keys(events)];
+    const names = [
+      ...Array<string>(4).fill("another"),
+      ...["send", "send", "back", "open", ...Array<string>(6).fill("leaves")],
+      ...Object.keys(events),
+    ];
     for (let nth = 0; nth < 12; nth += 1) {
       const name = pick(names);
       fate = pick(["done", "done", "lost", "late", "late", "landed", "failed", "empty"] as const);
@@ -493,6 +630,12 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
     expect(
       [...inFromHere()].filter((id) => !heard.has(id)),
       `${trail()}, settled`,
+    ).toEqual([]);
+    const presses = inFromHere().map((id) => pressOf.get(id) ?? "");
+    const inTwice = presses.filter((each, at) => presses.indexOf(each) !== at);
+    expect(
+      inTwice.filter((each) => !warned.has(each)),
+      `${trail()}: a box in twice, unsaid`,
     ).toEqual([]);
   },
   20_000,

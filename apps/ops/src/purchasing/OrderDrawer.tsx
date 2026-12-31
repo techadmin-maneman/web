@@ -14,7 +14,7 @@ import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { errorText } from "@maneman/web-kit/refusal";
 import { inCurrency } from "@maneman/web-kit/money";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { unread, useLoad } from "@maneman/ui/useLoad";
@@ -251,16 +251,28 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
   const toTitle = useToTitle(titleId);
   // Gone once the order can no longer take it; what is typed of a receipt stays, for the API to say.
   if (step !== null && step !== "receive" && !can.steps.includes(step)) setStep(null);
-  const done = async (next: Orders | null, said: string) => {
+  const isHere = useRef(false);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  // `asSaid` is told as the words are drawn: with the drawer gone, nothing is said, for the next look to say.
+  const done = async (next: Orders | null, said: string, asSaid?: () => void) => {
     // Written, and the orders not read after it: the drawer reads its own again.
     await (next === null ? inTime(readAgain()) : take(next));
+    if (asSaid !== undefined && !isHere.current) return;
+    asSaid?.();
     setStep(null);
     onSaid(said);
     toTitle();
   };
   /** What was asked is over, with why: the order read again since, or as `next` has it. */
-  const movedOn = async (why: string, next: Orders | null = null) => {
+  const movedOn = async (why: string, next: Orders | null = null, asSaid?: () => void) => {
     if (next !== null) await take(next);
+    if (asSaid !== undefined && !isHere.current) return;
+    asSaid?.();
     setStep(null);
     setRefused(why);
     toTitle();
