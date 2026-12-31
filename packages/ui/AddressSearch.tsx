@@ -7,16 +7,7 @@
 // list is described to assistive technology through aria-activedescendant. Nothing here is required: an address can
 // always be typed into the fields below it.
 
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { GLYPHS } from "@maneman/brand/icons";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { Field, TextInput } from "./Field.tsx";
@@ -186,20 +177,22 @@ export function useSuggestions(
  * sheet lets none out to the page, where React would hear it.
  */
 function useListEscape(shown: boolean, close: () => void): void {
-  const onKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
+  // Its latest, as the site's Preact has no useEffectEvent.
+  const latest = useRef(close);
+  useEffect(() => {
+    latest.current = close;
   });
   useEffect(() => {
     if (!shown) return undefined;
-    const listen = (event: globalThis.KeyboardEvent) => {
-      onKey(event);
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      latest.current();
     };
-    window.addEventListener("keydown", listen, true);
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("keydown", listen, true);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [shown]);
 }
