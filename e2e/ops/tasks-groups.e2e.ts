@@ -372,9 +372,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   // A link Razorpay made can be copied; one not made yet can only be asked for again; a refused one, neither.
   const linkButtons = async (heading: string) => {
     const drawer = await detail(page, heading);
-    const names = await drawer
-      .getByRole("button", { name: /^(Copy link|Send again)/ })
-      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
+    const names = await drawer.getByRole("button", { name: /^(Copy link|Send again)/ }).allTextContents();
     await page.keyboard.press("Escape");
     return names;
   };

@@ -11542,6 +11542,74 @@
   },
   {
    "id": "M943",
+   "class": "security",
+   "triggers": [
+    "api",
+    "query"
+   ],
+   "check": "automated",
+   "text": "A kept answer is given to the signed-in person who made the write alone; a key others can make (Send again's) is refused to them, and the screen reads again.",
+   "source": "SECURITY FAIL on dd2dcc0e9 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/worker/ops/own-place-reads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M944",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "What a kept key, token or row is compared by changes with a release: a row in the old form is met by the new code on the first press, the second and the third. An answer that lets the client drop its key makes the next press a new write, so one that cannot be placed, or that is someone else's after a lost answer, is unconfirmed and keeps its key.",
+   "source": "LOGIC FAIL on ad777d042 (#1268); 93a design, first look",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/web-kit-lost-key.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M945",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a shared bar that says a refusal keeps which act was refused, never its work: Try again sends that act as it is drawn now, and none is offered once the act has changed",
+   "source": "PR 1274, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-task-foot-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M946",
+   "class": "layout",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "buttons moved from the body to a pinned foot: what came of a press, said in the body, is brought into sight, on a small phone and from the end of a long script",
+   "source": "PR 1274, round 1",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M947",
+   "class": "timing",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a timer set for a deadline can ring a moment before the clock reads it: it is set again for what is left, never left to a slower look",
+   "source": "PR 1274, CI on 998863293",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-hold-clocks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M948",
    "class": "concurrency",
    "triggers": [
     "money",
@@ -11556,7 +11624,7 @@
    "automate": "test"
   },
   {
-   "id": "M944",
+   "id": "M949",
    "class": "state",
    "triggers": [
     "ui",

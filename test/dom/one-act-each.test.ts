@@ -27,10 +27,10 @@ import { customOrders } from "../../apps/ops/src/content/custom-orders.ts";
 import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
 import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";
 import { NumberChangesScreen } from "../../apps/ops/src/number-changes/NumberChangesScreen.tsx";
-import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
 import { contractChecked, spoiltOnItsWay } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
+import { OwnerBar } from "./in-task-bar.ts";
 import { answered, renderHook } from "./render-hook.ts";
 import { DISMISS, LEAVING, states, withoutRetry } from "../../packages/ui/words.ts";
 
@@ -109,38 +109,42 @@ it.each(["taken", "refused"])("asks about the launch pressed last, the one befor
   expect(hook.current().refused).toBeNull();
 });
 
-it.each(["taken", "refused"])("keeps the task's drawer opened since, as Take is %s", async (how) => {
-  const task = {
-    id: "96000000-0000-4000-8000-000000000071",
-    person: { id: "22000000-0000-4000-8000-000000000030", name: SUBJECT },
-    facts: { group: "recall_call" },
-    detail: null,
-    since: "2027-09-16T07:30:00.000Z",
-    due: "2027-09-17T07:30:00.000Z",
-    owner: null,
-  } as unknown as Task;
-  const onOwner = vi.fn();
-  act(() => {
-    root.render(
-      createElement(TaskActions, {
-        ...{ group: "recall_call", task, subject: SUBJECT, owner: null, me: ANIL, staff: [ANIL], mayOwn: true },
-        ...{ closable: true, onOwner, onClosed: () => undefined },
-      }),
-    );
-  });
-  await press(tasks.owner.take);
-  await press(tasks.owner.give);
-  // The drawer's own part loads as it is first opened.
-  await vi.waitFor(async () => {
-    await answered();
-    expect(document.querySelector("dialog[open]") !== null).toBe(true);
-  });
-  await answer("owner", how === "taken" ? Response.json({ owner: ANIL }) : REFUSED());
-  expect(document.querySelector("dialog[open]")).not.toBeNull();
-  expect(onOwner).toHaveBeenCalledTimes(how === "taken" ? 1 : 0);
-  // Pressed again now, it would undo what is being done.
-  expect(document.querySelector("[data-messages] button")).toBeNull();
-});
+it.each(["taken", "refused"])(
+  "opens no other step of a task while Take is on its way, and does once it is %s",
+  async (how) => {
+    const task = {
+      id: "96000000-0000-4000-8000-000000000071",
+      person: { id: "22000000-0000-4000-8000-000000000030", name: SUBJECT },
+      facts: { group: "recall_call" },
+      detail: null,
+      since: "2027-09-16T07:30:00.000Z",
+      due: "2027-09-17T07:30:00.000Z",
+      owner: null,
+    } as unknown as Task;
+    const onOwner = vi.fn();
+    act(() => {
+      root.render(
+        createElement(OwnerBar, {
+          ...{ group: "recall_call", task, subject: SUBJECT, owner: null, me: ANIL, staff: [ANIL], mayOwn: true },
+          ...{ closable: true, onOwner, onClosed: () => undefined },
+        }),
+      );
+    });
+    await press(tasks.owner.take);
+    await press(tasks.owner.give);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    await answer("owner", how === "taken" ? Response.json({ owner: ANIL }) : REFUSED());
+    expect(onOwner).toHaveBeenCalledTimes(how === "taken" ? 1 : 0);
+    await press(tasks.owner.give);
+    // The step loads as it is first opened.
+    await vi.waitFor(async () => {
+      await answered();
+      expect(document.querySelector("dialog[open]") !== null).toBe(true);
+    });
+    // Pressed again now, it would undo what is being done.
+    expect(document.querySelector("[data-messages] [role=alert]")).toBeNull();
+  },
+);
 
 it("says a photograph's refusal beneath it, and an update that lands leaves it there", async () => {
   const issue = { state: "open", photos: 0 } as unknown as Issue;

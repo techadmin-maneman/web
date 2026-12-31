@@ -58,7 +58,6 @@ export interface AskStepProps {
   readonly asked: Asked;
   /** Their answer stands: the task leaves. */
   readonly onDecided: () => void;
-  readonly inDrawer?: boolean;
   /** On a row whose line beneath it says why it was too late (`useLateBeneath`): else that stands in the buttons' place. */
   readonly lateBeneath?: boolean;
 }

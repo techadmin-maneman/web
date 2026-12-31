@@ -200,6 +200,30 @@ describe("a paid visit booked while online payment is off", () => {
     expect(await notDue.json()).toMatchObject({ error: { code: "not_due" } });
   });
 
+  it("is paid for once where two people record it at the same moment, each under a reference of its own", async () => {
+    await bookFit();
+    const visit = (await env.DB.prepare("SELECT appointment_id FROM slot_holds").first<string>("appointment_id")) ?? "";
+    const record = (db: D1Database, utr: string) =>
+      recordUpiPayment(
+        db,
+        { visitId: visit, utr },
+        { actor: { kind: "staff", id: "ops@localhost" }, requestId: utr, now: NOW },
+      );
+    // The other's lands once this one has looked and before it writes.
+    const overtaken = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (writes: D1PreparedStatement[]) => {
+        expect(await record(env.DB, "412345678941")).toMatchObject({ kind: "recorded" });
+        return env.DB.batch(writes);
+      },
+    } as unknown as D1Database;
+    expect(await record(overtaken, "412345678942")).toEqual({ kind: "already_paid" });
+    const count = (sql: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).first<number>("n");
+    expect(await count("payments WHERE razorpay_payment_id LIKE 'upi:%'")).toBe(1);
+    expect(await count("outbound_messages WHERE kind = 'upi_received'")).toBe(1);
+    expect(await count("audit_log WHERE action = 'payment.upi_record'")).toBe(1);
+  });
+
   it.each([
     ["the visit's", false],
     ["the custom order's", true],

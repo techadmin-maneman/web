@@ -74,7 +74,7 @@ async function show(surface: "client" | "ops", element: ReactElement, reads: (pa
 }
 
 function button(words: string): HTMLButtonElement {
-  const found = [...page.querySelectorAll("button")].find((each) => each.textContent.includes(words));
+  const found = [...document.querySelectorAll("button")].find((each) => each.textContent.includes(words));
   if (found === undefined) throw new Error(`no button says ${words}`);
   return found;
 }
@@ -141,7 +141,7 @@ async function sendsOnceAsked(words: string) {
 
 /** What is typed in a box of the page. */
 function typed(words: string) {
-  const box = page.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
+  const box = document.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
   if (box === null) throw new Error("no box to type in");
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, words);
@@ -238,20 +238,20 @@ describe("tasks chosen together", () => {
     for (const other of three.filter((each) => each !== words)) waitsBeside(button(other));
   });
 
-  it("Close's panel, open as they are taken, waits with its reason", async () => {
+  it("Close's drawer, open as they are taken, waits with its reason", async () => {
     await show("ops", bar, nothing);
     await press(button(close));
     typed("Seen to by phone.");
     await press(button(copy.take(1)), "keyboard");
     waitsBeside(button(copy.close(1)));
     act(() => {
-      page.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      document.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await answered();
     expect(sent).toHaveLength(1);
     expect(button(copy.take(1)).getAttribute("aria-busy")).toBe("true");
     expect(button(close).getAttribute("aria-busy")).toBeNull();
-    expect(page.querySelector<HTMLInputElement>("form input")?.value).toBe("Seen to by phone.");
+    expect(document.querySelector<HTMLInputElement>("form input")?.value).toBe("Seen to by phone.");
   });
 
   it("the names to assign to, open as they are taken, wait too", async () => {

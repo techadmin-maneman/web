@@ -27,6 +27,7 @@ import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiptList } from "./ReceiptList.tsx";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
+import { useFoundReceipt } from "./useReceipt.ts";
 import { ValueRow } from "@maneman/ui/ValueRow";
 import { purchasingApi } from "./purchasing-api.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -277,6 +278,11 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
     setRefused(why);
     toTitle();
   };
+  // Said over whatever step is open, which stays.
+  useFoundReceipt({ order, readAgain }, step === "receive", (isTheOne) => {
+    if (isTheOne) onSaid(copy.receive.done);
+    else setRefused(copy.receive.earlierIn);
+  });
   const acts: Asks = async (sent, said) => {
     const answer = await sent;
     if (answer.ok) {

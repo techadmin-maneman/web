@@ -4,7 +4,6 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useRefreshPage } from "@maneman/ui/refresh";
@@ -18,6 +17,7 @@ import { useAccess } from "../lib/access.ts";
 import { useAsk } from "../lib/ask.ts";
 import { useSaid } from "../lib/said.ts";
 import shared from "./tasks.module.css";
+import type { Act } from "./TaskBar.tsx";
 import { tasksApi } from "./tasks-api.ts";
 
 const copy = tasks.link;
@@ -27,7 +27,8 @@ const NOT_SENT: ReadonlySet<string> = new Set(["refused", "not_texted"]);
 
 const errorLine = (code: string): string => errorText(copy.errors, { code });
 
-export function PaymentLinkActions({ task, subject }: { task: Task; subject: string }) {
+/** Copying the link and sending it again, each only where it can be, and what they draw in the drawer. */
+export function usePaymentLink(task: Task) {
   const [said, say] = useSaid();
   /** The address, where the browser would not copy it: shown to copy by hand. */
   const [byHand, setByHand] = useState<string | null>(null);
@@ -36,7 +37,8 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
   const mayResend = useAccess().mayCall("POST /api/payment-links/{id}/resend");
   const link = task.facts.group === "payment_owed" ? task.facts : null;
   // A refused link, or one closed unpaid, is sent again from Razorpay's dashboard: there is nothing here to copy or resend.
-  if (link === null || link.state === "refused" || link.state === "closed") return null;
+  if (link === null || link.state === "refused" || link.state === "closed")
+    return { copies: [], sends: [], under: null };
   const { url } = link;
 
   const copyLink = async (address: string) => {
@@ -48,6 +50,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
     } catch {
       setByHand(address);
     }
+    return null;
   };
 
   /** Null once it went, or once there is no more to send; else why nothing went. */
@@ -66,19 +69,13 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
     return null;
   };
 
-  return (
+  const copies: Act[] =
+    url === null ? [] : [{ id: "copy", label: copy.copy, icon: VERBS.copy, isNamed: true, work: () => copyLink(url) }];
+  const sends: Act[] = mayResend
+    ? [{ id: "resend", label: copy.resend, icon: VERBS.send, isNamed: true, opens: ask }]
+    : [];
+  const under = (
     <>
-      <span className={shared.acts}>
-        {url !== null && (
-          <IconButton
-            size="small"
-            d={VERBS.copy}
-            label={`${copy.copy} · ${subject}`}
-            onClick={() => void copyLink(url)}
-          />
-        )}
-        {mayResend && <IconButton size="small" d={VERBS.send} label={`${copy.resend} · ${subject}`} onClick={ask} />}
-      </span>
       {byHand !== null && (
         <span className={shared.byHand}>
           <Refusal inline said={clients.visits.book.inTheWay.notCopiedHere(byHand)} />
@@ -88,4 +85,5 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
       {asking && <ConfirmSheet act="link.send" {...askLink(rupees(link.amount))} onYes={resend} onNo={close} />}
     </>
   );
+  return { copies, sends, under };
 }

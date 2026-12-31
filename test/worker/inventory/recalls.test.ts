@@ -13,6 +13,8 @@ import { insertPerson } from "../tryon-fixtures.ts";
 import { IMRAN, JOB, PERSON, piecesHeld, working, type Working } from "../job-fixtures.ts";
 import { enforce, type GrantCode, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { composeRecallNotice } from "../../../src/domain/inventory/recall-notice.ts";
+import { closeRecall, raiseRecall } from "../../../src/domain/inventory/recalls.ts";
+import { indiaDate } from "@maneman/web-kit/dates";
 
 interface Detail {
   id: string;
@@ -196,6 +198,29 @@ describe("a recall", () => {
     );
     expect(raised.map((each) => each.status).sort()).toEqual([200, 400]);
     expect(await noticesTo()).toHaveLength(1);
+  });
+
+  it.each([
+    ["worn", 1],
+    ["worn by nobody", 0],
+  ])("is not raised again where the lot, %s, was recalled and closed since it was looked at", async (_, told) => {
+    if (told === 0) await env.DB.prepare("UPDATE pieces SET replaced_at = ?1").bind(NOW.toISOString()).run();
+    const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "overtaken", now: NOW } as const;
+    const raise = (db: D1Database) =>
+      raiseRecall(db, { lotId: lot, reason: "Shedding", today: indiaDate(NOW.toISOString()) }, written);
+    const overtaken = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (writes: D1PreparedStatement[]) => {
+        const first = await raise(env.DB);
+        expect(first.ok && (await closeRecall(env.DB, first.id, written))).toBe(true);
+        return env.DB.batch(writes);
+      },
+    } as unknown as D1Database;
+    expect(await raise(overtaken)).toMatchObject({ ok: false, code: "invalid_request", fields: ["lot_id"] });
+    expect(await noticesTo()).toHaveLength(told);
+    const count = (sql: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).first<number>("n");
+    expect(await count("recalls")).toBe(1);
+    expect(await count("audit_log WHERE action = 'recall.raise'")).toBe(1);
   });
 
   it("leaves a recalled lot to go last when stock is sent on", async () => {

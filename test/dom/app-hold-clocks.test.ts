@@ -1,10 +1,11 @@
 // The minute the booking sheet waits for a visit to be booked (apps/app/src/booking/hold-clocks.ts), and what it promises
-// at its end: a message only where the API says one goes, and a receipt for whatever was paid.
+// at its end: a message only where the API says one goes, and a receipt for whatever was paid. And the end of a hold's own
+// count, told once and at once, however its timer keeps time.
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Hold } from "../../apps/app/src/api.ts";
 import type { BookingEvent } from "../../apps/app/src/booking/flow.ts";
-import { usePollHold } from "../../apps/app/src/booking/hold-clocks.ts";
+import { useHoldLapse, usePollHold } from "../../apps/app/src/booking/hold-clocks.ts";
 import { holdOf } from "./app-holds.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -22,6 +23,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -53,3 +55,26 @@ it.each([
 ])("ends slow, a message promised or not: %s", async (_, hold, first, after, told) => {
   expect(await minuteOver(hold, first, after)).toEqual([{ kind: "slow", told }]);
 });
+
+it.each([0, 1, 30])(
+  "a count ends at its deadline, where its timer rings %d ms before the clock reads it",
+  async (early) => {
+    const start = Date.now();
+    let now = start;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const hold = holdOf({ expires_at: new Date(start + 400).toISOString() });
+    const lapse = vi.fn();
+    const rendered = renderHook(() => {
+      useHoldLapse(hold, lapse);
+    });
+    now = start + 400 - early;
+    await vi.advanceTimersByTimeAsync(400);
+    expect(lapse).toHaveBeenCalledTimes(early === 0 ? 1 : 0);
+    now = start + 400;
+    await vi.advanceTimersByTimeAsync(early);
+    expect(lapse).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(lapse).toHaveBeenCalledTimes(1);
+    rendered.unmount();
+  },
+);
