@@ -368,7 +368,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
               icon={VERBS.download}
               variant="secondary"
               size="control"
-              disabled={lines.length === 0}
+              busy={loaded.state === "loading"}
               onClick={() => {
                 saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
               }}

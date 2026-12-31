@@ -277,6 +277,7 @@ it("never shows a month's pay, or that it was sent, under the month picked after
     await answered();
   });
   expect(page.textContent).toContain(states.loading);
+  expect(actions.querySelector('[aria-busy="true"]')?.textContent).toContain(copy.download);
   expect(page.textContent).not.toContain("Rs. 1,000");
   expect(page.textContent).not.toContain(sent);
 });

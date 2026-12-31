@@ -72,13 +72,7 @@ interface RowProps {
   readonly onDone: (statements: PartnerStatements, said: string) => void;
 }
 
-function StatementActions({
-  statement,
-  statements,
-  mayPay,
-  acting,
-  onAct,
-}: { statement: PartnerStatement } & RowProps) {
+function StatementActions({ statement, statements, mayPay, onAct }: { statement: PartnerStatement } & RowProps) {
   const act = (kind: NonNullable<Acting>["kind"]) => {
     onAct({ id: statement.channel_id, kind });
   };
@@ -86,7 +80,6 @@ function StatementActions({
     <RowButton
       icon={icon}
       aria-label={label}
-      disabled={acting !== null}
       onClick={() => {
         act(kind);
       }}

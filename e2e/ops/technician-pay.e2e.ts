@@ -333,7 +333,7 @@ test("asks to send a month only over its own figures, never those of the month s
     asking.getByRole("button", { name: copy.statement.payroll.sendMonth(july), exact: true }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: copy.statement.download })).toBeDisabled();
+  await expect(page.getByRole("button", { name: copy.statement.download })).toHaveAttribute("aria-busy", "true");
 });
 
 test("says each whole send of a month, the same month sent again included", async ({ page }) => {
