@@ -11017,6 +11017,32 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-review-presses.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M904",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write after a slow call to a vendor that checks the price it read and not that the record still stands: let go, cancelled or booked meanwhile",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/worker/booking/bookings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M905",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an app class that colours a library button: its disabled look is lost, so what cannot be pressed looks as if it can",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "e2e/app/booking.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
