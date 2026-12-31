@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ClientList } from "../../apps/ops/src/clients/ClientList.tsx";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 // How a late day is drawn, told apart from the words beside it.
@@ -20,7 +21,7 @@ const client = (last: number, name: string, next_visit: string) => ({
 const LISTED = {
   clients: [client(1, "Naveen Bahl", "2027-09-18T05:00:00.000Z"), client(2, "Sahil Mehra", "2027-09-25T05:00:00.000Z")],
   counts: { all: 2, booked: 2, nothing_booked: 0, needs: 1 },
-  ...{ next_cursor: null, cities: ["Gurgaon"], packages: [], care_people: [] },
+  ...{ next_cursor: null, cities: ["Gurgaon"], packages: [], care_people: [], links: [] },
 };
 
 let page: HTMLElement;
@@ -32,11 +33,10 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({
     ...{ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined },
   }));
-  vi.stubGlobal("fetch", (url: string) =>
-    Promise.resolve(
-      new URL(url, "https://ops.maneman.test").pathname === "/api/clients"
-        ? Response.json(LISTED)
-        : Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }),
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url) =>
+      new URL(url, "https://ops.maneman.test").pathname === "/api/clients" ? Response.json(LISTED) : notTheApi(),
     ),
   );
   page = document.body.appendChild(document.createElement("div"));

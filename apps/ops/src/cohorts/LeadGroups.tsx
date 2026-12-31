@@ -47,6 +47,7 @@ import { cohorts } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { stepWords } from "../lib/lead-standing.ts";
+import { COHORT_TONES } from "../lib/state-tones.ts";
 import { loadedAs } from "./cells.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer, type OpenAt } from "./CohortDrawer.tsx";
@@ -55,7 +56,7 @@ import type { CohortMessage } from "./CohortSend.tsx";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./cohorts.module.css";
-import { countOf, StandingBar, TONES, type Standing } from "./standing.tsx";
+import { countOf, StandingBar, type Standing } from "./standing.tsx";
 
 const copy = cohorts.leads;
 
@@ -156,7 +157,7 @@ function Came(props: { readonly group: LeadGroup; readonly most: number; readonl
           const words = cohorts.standing(group[status], status);
           return {
             key: status,
-            tone: TONES[status],
+            tone: COHORT_TONES[status],
             name: (
               <TextButton
                 inline

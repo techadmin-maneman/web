@@ -4,9 +4,9 @@
 import { LegendMark } from "@maneman/ui/Legend";
 import { ShareBar } from "@maneman/ui/ShareBar";
 import { CellDetail } from "@maneman/ui/Table";
-import type { ChartTone } from "@maneman/ui/chart-tone";
 import { COHORT_STATUSES, type CohortStatus } from "@rules/policy/lead-groups.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
+import { COHORT_TONES } from "../lib/state-tones.ts";
 import styles from "./cohorts.module.css";
 
 /** How many of a cohort stand each way. */
@@ -29,19 +29,10 @@ export function standingOf(people: readonly { readonly status: CohortStatus }[])
   return standing;
 }
 
-/** The tone of each, the same on the bar as beside its word. */
-export const TONES: Readonly<Record<CohortStatus, ChartTone>> = {
-  booked: "done",
-  contacted: "quiet",
-  not_contacted: "attention",
-  dont_contact: "faint",
-  lost: "edge",
-};
-
 /** A choice of one way they stand, with its mark. */
 export const Square = ({ status }: { readonly status: CohortStatus }) => (
   <span className={styles.square}>
-    <LegendMark tone={TONES[status]} />
+    <LegendMark tone={COHORT_TONES[status]} />
   </span>
 );
 
@@ -49,7 +40,7 @@ export const Square = ({ status }: { readonly status: CohortStatus }) => (
 export const Mark = ({ status, step = null }: { readonly status: CohortStatus; readonly step?: string | null }) => (
   <>
     <span className={styles.mark}>
-      <LegendMark tone={TONES[status]} />
+      <LegendMark tone={COHORT_TONES[status]} />
       {copy.statuses[status]}
     </span>
     {step !== null && (
@@ -70,7 +61,7 @@ export function StandingBar(props: { readonly standing: Standing; readonly of?: 
   return (
     <ShareBar
       className={styles.bar}
-      parts={COHORT_STATUSES.map((status) => ({ key: status, value: standing[status], tone: TONES[status] }))}
+      parts={COHORT_STATUSES.map((status) => ({ key: status, value: standing[status], tone: COHORT_TONES[status] }))}
       {...(of === undefined ? {} : { of })}
       lit={lit === undefined ? undefined : COHORT_STATUSES.filter((status) => isShown(lit, status))}
     />

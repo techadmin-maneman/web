@@ -3,6 +3,8 @@
 // screen writes a tone by hand (test/node/architecture/state-tones.test.ts).
 
 import type { BadgeTone } from "@maneman/ui/Badge";
+import type { ChartTone } from "@maneman/ui/chart-tone";
+import type { CohortStatus } from "@rules/policy/lead-groups.ts";
 
 export const STATE_TONES = {
   /** Anything by its day, wherever it is counted; open, a task of any day where a client's row names only one. */
@@ -85,3 +87,12 @@ export const STATE_TONES = {
   sum: { watch: "attention" },
   activity: { refused: "error" },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, BadgeTone>>>>;
+
+/** Where someone in a cohort stands, the same on its bar as beside the word. */
+export const COHORT_TONES: Readonly<Record<CohortStatus, ChartTone>> = {
+  booked: "done",
+  contacted: "quiet",
+  not_contacted: "attention",
+  dont_contact: "faint",
+  lost: "edge",
+};

@@ -8,7 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { TechnicianScreen } from "../../apps/ops/src/technicians/TechnicianScreen.tsx";
-import { TECHNICIANS } from "../../e2e/ops/fixtures/technicians.ts";
+import { RAVI, TECHNICIANS } from "../../e2e/ops/fixtures/technicians.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -17,7 +18,7 @@ if (IMRAN === undefined) throw new Error("the fixture has no technician");
 const OFF = {
   ...TECHNICIANS,
   technicians: TECHNICIANS.technicians.filter(({ id }) => id !== IMRAN.id),
-  switched_off: [{ ...IMRAN, visits_to_come: 0 }],
+  switched_off: [{ ...RAVI, id: IMRAN.id, name: IMRAN.name }],
 };
 
 const none = () => undefined;
@@ -33,15 +34,18 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   let isAsked = false;
-  vi.stubGlobal("fetch", (url: string) => {
-    if (url.endsWith("/deactivate")) {
-      isAsked = true;
-      return Promise.resolve(Response.json({ active: false, visits: [] }));
-    }
-    const roster = isAsked ? after : TECHNICIANS;
-    if (url !== "/api/technicians" || roster === null) return Promise.reject(new TypeError("Failed to fetch"));
-    return Promise.resolve(Response.json(roster));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url) => {
+      if (url.endsWith("/deactivate")) {
+        isAsked = true;
+        return Response.json({ visits: [] });
+      }
+      const roster = isAsked ? after : TECHNICIANS;
+      if (url !== "/api/technicians" || roster === null) return Promise.reject(new TypeError("Failed to fetch"));
+      return Response.json(roster);
+    }),
+  );
   page = document.body.appendChild(document.createElement("div"));
   actions = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);

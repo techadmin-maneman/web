@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { StandingLeave } from "../../apps/ops/src/api.ts";
 import { techniciansApi } from "../../apps/ops/src/technicians/technicians-api.ts";
+import { contractChecked } from "./contract-fetch.ts";
 
 const TECHNICIAN = "11111111-1111-4111-8111-111111111113";
 const LEAVE: StandingLeave = {
@@ -34,10 +35,13 @@ const WRITES = [
 let keys: (string | null)[];
 beforeEach(() => {
   keys = [];
-  vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => {
-    keys.push(new Headers(init?.headers).get("Idempotency-Key"));
-    return Promise.reject(new TypeError("Failed to fetch"));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (_url, init) => {
+      keys.push(new Headers(init.headers).get("Idempotency-Key"));
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }),
+  );
 });
 afterEach(() => {
   vi.unstubAllGlobals();

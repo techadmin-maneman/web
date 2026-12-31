@@ -9,6 +9,7 @@ import type { Technician } from "../../apps/ops/src/api.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { Phones } from "../../apps/ops/src/technicians/TechnicianPhones.tsx";
 import { techniciansApi } from "../../apps/ops/src/technicians/technicians-api.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 const TECHNICIAN = {
@@ -25,11 +26,15 @@ beforeEach(() => {
   keys = [];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    if (!url.endsWith("/revoke")) return Promise.resolve(Response.json({}));
-    keys.push(new Headers(init?.headers).get("Idempotency-Key"));
-    return Promise.reject(new TypeError("Failed to fetch"));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url, init) => {
+      if (url.endsWith("/allow-sign-in")) return Response.json({ allowed: true });
+      if (!url.endsWith("/revoke")) return notTheApi();
+      keys.push(new Headers(init.headers).get("Idempotency-Key"));
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }),
+  );
 });
 
 afterEach(() => {
