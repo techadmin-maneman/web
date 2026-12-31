@@ -32,7 +32,7 @@ import shared from "./steps.module.css";
 import styles from "./consumables.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
-import { Chips } from "./ProfileFields.tsx";
+import { Chips, NoteCard } from "./ProfileFields.tsx";
 import { stoppedOf } from "./stopped.ts";
 
 type Offered = Job["consumables"][number];
@@ -316,11 +316,7 @@ function Counting({
           </ul>
         </Card>
       )}
-      {offered.length === 0 && (
-        <Card>
-          <p className={typeLook("body", shared.note)}>{copy.consumables.nothingOffered}</p>
-        </Card>
-      )}
+      {offered.length === 0 && <NoteCard>{copy.consumables.nothingOffered}</NoteCard>}
       {others.length > 0 && (
         <AddItem
           others={others}

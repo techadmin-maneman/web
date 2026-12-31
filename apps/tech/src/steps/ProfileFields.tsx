@@ -47,6 +47,7 @@ interface Pills<T> {
   readonly many?: boolean;
   /** A press found none chosen where one is needed. */
   readonly isMissed?: boolean;
+  readonly className?: string | undefined;
 }
 
 /**
@@ -60,6 +61,7 @@ export function PillField<T extends string | number>({
   onChoose,
   many = false,
   isMissed = false,
+  className,
 }: Pills<T>) {
   const titleId = useId();
   const pills = options.map((option) => (
@@ -74,7 +76,7 @@ export function PillField<T extends string | number>({
     </ToggleButton>
   ));
   return (
-    <section aria-labelledby={titleId}>
+    <section className={className} aria-labelledby={titleId}>
       <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={titleId}>
         {title}
       </h2>
@@ -99,6 +101,13 @@ export function Chips<T extends string | number>(props: Pills<T>) {
     </Card>
   );
 }
+
+/** A line said in a card of its own. */
+export const NoteCard = ({ children }: { readonly children: string }) => (
+  <Card>
+    <p className={typeLook("body", shared.note)}>{children}</p>
+  </Card>
+);
 
 /**
  * One figure, typed; the range it must be in is said beneath it only once it is outside it. `describedBy` names a line

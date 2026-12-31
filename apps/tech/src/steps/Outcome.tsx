@@ -22,7 +22,7 @@ import { CurrentPatch, usePatchPicked, type PatchPicked } from "./CurrentPatch.t
 import { DiscountCode } from "./DiscountCode.tsx";
 import { useNextService } from "./NextServiceIn.tsx";
 import { forgetDraft, useDraft, type Draft } from "./drafts.ts";
-import { Chips } from "./ProfileFields.tsx";
+import { Chips, NoteCard } from "./ProfileFields.tsx";
 import { OptionsList } from "./OptionsList.tsx";
 import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
@@ -59,21 +59,15 @@ function OneVisitClose({
   onChecking: (checking: boolean) => void;
 }) {
   if (clientChoice !== null && "declined" in clientChoice) {
-    return (
-      <Card>
-        <p className={typeLook("body", shared.note)}>{oneVisit.endsAsConsultation}</p>
-      </Card>
-    );
+    return <NoteCard>{oneVisit.endsAsConsultation}</NoteCard>;
   }
   if (bookedLater(clientChoice)) {
     return (
-      <Card>
-        <p className={typeLook("body", shared.note)}>
-          {job.pay_before_fit
-            ? oneVisit.endsBookLater
-            : oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
-        </p>
-      </Card>
+      <NoteCard>
+        {job.pay_before_fit
+          ? oneVisit.endsBookLater
+          : oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
+      </NoteCard>
     );
   }
   // Paid for in the client's app before the fit (ADR 0358): no link, and their code was theirs to enter.
