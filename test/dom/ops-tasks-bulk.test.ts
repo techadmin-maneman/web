@@ -39,9 +39,9 @@ const press = async (words: string, within: ParentNode | null = page) => {
   });
 };
 const type = (words: string) => {
-  const box = drawer()?.querySelector("input");
+  const box = drawer()?.querySelector("textarea");
   act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, words);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, words);
     box?.dispatchEvent(new Event("input", { bubbles: true }));
   });
 };
@@ -78,7 +78,7 @@ it("closes them for one reason, asked for in the drawer; the one refused alone s
   await press(tasks.close.open);
   await press(tasks.bulk.close(2), drawer());
   expect(closes).not.toHaveBeenCalled();
-  expect(drawer()?.querySelector("input")?.getAttribute("aria-invalid")).toBe("true");
+  expect(drawer()?.querySelector("textarea")?.getAttribute("aria-invalid")).toBe("true");
   type(" Moved away. ");
   await press(tasks.bulk.close(2), drawer());
   expect(closes.mock.calls.map(([, id, sent]) => [id, sent])).toEqual([
@@ -87,6 +87,20 @@ it("closes them for one reason, asked for in the drawer; the one refused alone s
   ]);
   expect(drawer()).toBeNull();
   expect(onKeep).toHaveBeenCalledExactlyOnceWith([expect.stringContaining("two")]);
+});
+
+it("stays in the drawer with why and the reason where none was closed, and closes them on the next press", async () => {
+  const closes = vi.spyOn(tasksApi, "closeTask").mockResolvedValue(refused("offline"));
+  await press(tasks.close.open);
+  type("Moved away.");
+  await press(tasks.bulk.close(2), drawer());
+  expect(drawer()?.textContent).toContain(tasks.close.errors.offline);
+  expect(drawer()?.querySelector("textarea")?.value).toBe("Moved away.");
+  expect([onClear.mock.calls, onKeep.mock.calls]).toEqual([[], []]);
+  closes.mockResolvedValue(done());
+  await press(tasks.bulk.close(2), drawer());
+  expect(drawer()).toBeNull();
+  expect(onClear).toHaveBeenCalledOnce();
 });
 
 it("left, closes nothing and lets none go", async () => {
@@ -98,11 +112,11 @@ it("left, closes nothing and lets none go", async () => {
 
 it("asks before a reason typed is lost, and keeps it where they stay", async () => {
   await press(tasks.close.open);
-  expect(document.activeElement).toBe(drawer()?.querySelector("input"));
+  expect(document.activeElement).toBe(drawer()?.querySelector("textarea"));
   type("Moved away.");
   await press(DISMISS.cancel, drawer());
   await press(LEAVING.no, drawer());
-  expect(drawer()?.querySelector("input")?.value).toBe("Moved away.");
+  expect(drawer()?.querySelector("textarea")?.value).toBe("Moved away.");
   await press(DISMISS.cancel, drawer());
   await press(LEAVING.yes, drawer());
   expect(drawer()).toBeNull();
