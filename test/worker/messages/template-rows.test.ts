@@ -269,6 +269,28 @@ describe("a message sent through MSG91", () => {
     );
   });
 
+  it.each([
+    ["whole", "'Hi.', '[]', '[]'"],
+    ["one this code would call broken", "'', '[1]', '[{'"],
+  ])("goes in the text of its rows beside a newer release's version, %s, and ops hear nothing", async (_what, text) => {
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE message_template_texts SET body = 'Hi {{1}}.', takes = '[1]' WHERE name = 'consultation_booked_v3'",
+      ),
+      env.DB.prepare(
+        "INSERT INTO message_template_versions VALUES ('consultation_booked_v9', 'consultation_booked_v1', 9, 'utility', 0)",
+      ),
+      env.DB.prepare(`INSERT INTO message_template_texts VALUES ('consultation_booked_v9', 'en', ${text}, 'approved')`),
+    ]);
+    const { deps } = sending();
+    const id = await confirm(deps);
+    expect(await kept(id)).toEqual({ state: "sent", template_version: "consultation_booked_v3" });
+    expect(await env.DB.prepare("SELECT text FROM outbound_messages WHERE id = ?1").bind(id).first("text")).toBe(
+      "Hi Rohit.",
+    );
+    expect(await openAlerts()).toEqual([]);
+  });
+
   it("is skipped while WhatsApp has approved no version of it", async () => {
     for (const version of versionsOf("consultation_booked_v1")) await markTemplate("awaiting", version);
     const { deps, bodies } = sending();
@@ -280,11 +302,6 @@ describe("a message sent through MSG91", () => {
     ["the text's row is gone", "DELETE FROM message_template_texts WHERE name = 'consultation_booked_v3'"],
     ["its Hindi alone is gone", "DELETE FROM message_template_texts WHERE language = 'hi'"],
     ["its text is empty", "UPDATE message_template_texts SET body = '', takes = '[]'"],
-    [
-      "a version of it is one the code does not know",
-      `INSERT INTO message_template_versions VALUES ('consultation_booked_v9', 'consultation_booked_v1', 9, 'utility', 0);
-       INSERT INTO message_template_texts VALUES ('consultation_booked_v9', 'en', 'Hi.', '[]', '[]', 'approved')`,
-    ],
     ["its buttons are not JSON", "UPDATE message_template_texts SET buttons = '[{'"],
     ["its status is no word we know", "UPDATE message_template_texts SET status = 'paused'"],
     ["its text uses a variable it does not take", "UPDATE message_template_texts SET takes = '[1]'"],
