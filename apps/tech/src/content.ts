@@ -780,7 +780,6 @@ export const steps = localised({
     booked: "booked with the visit",
     paid: "paid",
     notPaid: "sent · not paid",
-    remove: "Remove",
     removing: "Removing…",
     removeOne: (name: string) => `Remove ${inLine(name)}`,
     /** Said once it has gone: "Dye removed". */
