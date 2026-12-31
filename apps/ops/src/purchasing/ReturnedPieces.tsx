@@ -77,7 +77,7 @@ function WriteOffForm({
         <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} error={missing.at("photo")} />
       </Fieldset>
       <ActionBar cancel={<CancelButton onClick={onCancel} />}>
-        <Button variant="destructive" onClick={missing.press(asking.ask)}>
+        <Button words variant="secondary" tone="danger" onClick={missing.press(asking.ask)}>
           {copy.returns.confirmWriteOff}
         </Button>
       </ActionBar>

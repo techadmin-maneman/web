@@ -19,7 +19,7 @@ import { notWhole } from "../lib/whole.ts";
 import form from "@maneman/ui/forms.module.css";
 import { lineName } from "./order-words.ts";
 import type { Order } from "./types.ts";
-import { ERRORS, POINTS, useReceipt, type Check, type ReceiveProps } from "./use-receipt.ts";
+import { ERRORS, POINTS, useReceipt, type Check, type ReceiveProps } from "./useReceipt.ts";
 import styles from "./purchasing.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { ActionBar } from "@maneman/ui/ActionBar";

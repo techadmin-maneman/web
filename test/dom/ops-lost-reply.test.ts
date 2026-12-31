@@ -7,9 +7,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { ChatThread } from "../../apps/ops/src/care/care-api.ts";
 import { useWriting } from "../../apps/ops/src/care/Composer.tsx";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { renderHook } from "./render-hook.ts";
 
 const ME = "care@maneman.test";
+const SIGNED_IN = {
+  ...{ signed_in_as: ME, sign_out: null, cities: [], every_city: true },
+  staff: { enforced: false, listed: true, roles: [], may_call: [] },
+};
 const WORDS = "On our way.";
 const { compose } = care;
 
@@ -33,11 +38,12 @@ const chatOf = (id: string, items: readonly object[]) =>
 
 beforeEach(() => {
   keys = [];
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    if (url.includes("whoami")) return Promise.resolve(Response.json({ signed_in_as: ME, roles: [] }));
-    keys.push(new Headers(init?.headers).get("Idempotency-Key"));
+  const api = (url: string, init: RequestInit) => {
+    if (url.includes("whoami")) return Promise.resolve(Response.json(SIGNED_IN));
+    keys.push(new Headers(init.headers).get("Idempotency-Key"));
     return Promise.reject(new TypeError("lost"));
-  });
+  };
+  vi.stubGlobal("fetch", contractChecked("ops", api));
 });
 
 /** The box of a chat that holds `items`, its reply sent and its answer lost. */

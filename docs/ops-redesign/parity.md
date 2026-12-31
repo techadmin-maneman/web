@@ -467,7 +467,7 @@ The full word inventory is in `parity-strings.tsv`.
 | `POST /api/purchase-orders/{id}/approve`   | approveOrder             | OrderActs.tsx                                              | Keep: drawn                                            |
 | `POST /api/purchase-orders/{id}/cancel`    | cancelOrder              | CustomOrders.tsx, OrderActs.tsx                            | Keep: drawn                                            |
 | `POST /api/purchase-orders/{id}/close`     | closeOrder               | OrderActs.tsx                                              | Keep: not drawn in the prototype, build it in its home |
-| `POST /api/purchase-orders/{id}/receipts`  | receive                  | activity.ts, ReceiveForm.tsx, use-receipt.ts               | Keep: drawn                                            |
+| `POST /api/purchase-orders/{id}/receipts`  | receive                  | activity.ts, ReceiveForm.tsx, useReceipt.ts                | Keep: drawn                                            |
 | `POST /api/purchase-orders/{id}/send`      | sendOrder                | OrderActs.tsx                                              | Keep: drawn                                            |
 | `POST /api/purchase-orders/letterhead`     | setLetterhead            | Letterhead.tsx                                             | Keep: drawn                                            |
 | `POST /api/returned-pieces/{id}/claim`     | claimReturned            | ReturnedPieces.tsx                                         | Keep: not drawn in the prototype, build it in its home |
