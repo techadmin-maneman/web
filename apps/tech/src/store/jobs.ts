@@ -12,7 +12,8 @@
 import type { CheckIn, Job, JobState, JobSummary, OutcomeRequest, VisitToFix } from "../api.ts";
 import { choiceIn } from "../lib/progress.ts";
 import { dayAfter, dayBefore, todayInIndia } from "../lib/when.ts";
-import { all, clear, get, put, remove, update } from "./db.ts";
+import { forgetOldCounts, keepSent } from "./counts.ts";
+import { all, clear, get, put, remove, sameHands, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
 import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
@@ -168,18 +169,22 @@ async function letGo(): Promise<readonly LetGo[]> {
 }
 
 /**
- * What a landed write leaves on the day and card the phone keeps: where the job stands, a one visit's choice from its
- * piece step, and the approval its ask was answered with (ADR 0358), kept on its card before the write leaves the
- * outbox, so nothing before the card is read again reads the choice as unmade or the ask as unsent.
+ * What a landed write leaves on the phone: where the job stands, the counts of its consumables, a one visit's choice
+ * from its piece step, and the approval its ask was answered with (ADR 0358), kept before the write leaves the outbox,
+ * so nothing before the card is read again reads the choice as unmade or the ask as unsent.
  */
 export async function keepWhatLanded(
-  event: { readonly job_id: string; readonly kind: string; readonly body: unknown },
+  event: { readonly job_id: string; readonly kind: string; readonly body: unknown; readonly seq: number },
   state: JobState | null,
   answer: unknown = null,
 ): Promise<void> {
+  const theirs = sameHands();
   landedCount += 1;
   landedAt.set(event.job_id, landedCount);
   if (state !== null) await keepLanded(event.job_id, state);
+  if (event.kind === "consumables") {
+    await keepSent(event, (answer as { replayed?: unknown } | null)?.replayed === true, theirs);
+  }
   const choice = event.kind === "piece" ? choiceIn(event.body) : null;
   const asked = event.kind === "fit_approval" ? (answer as Job["fit_approval"]) : null;
   if (choice === null && asked === null) return;
@@ -366,4 +371,5 @@ export async function forgetOld(today: string, unsent: ReadonlySet<string>): Pro
   for (const frame of await all("frames")) {
     if (isOfPatch(frame) && !jobs.has(frame.job_id)) await remove("frames", frame.id);
   }
+  await forgetOldCounts(new Set((await keptToFix()).map((visit) => visit.id)));
 }

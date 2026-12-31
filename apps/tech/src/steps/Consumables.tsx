@@ -10,13 +10,17 @@
 //
 // Each count is said as it changes, and each stepper names the count it
 // changes, so a screen reader hears "Tape strips: 2" rather than nothing.
+//
+// Opened again it stands at the last counts this phone gave (../store/counts.ts), since the kit moves by the difference
+// between what is sent and what was sent before.
 
 import { ICONS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
+import { useAsync } from "@maneman/ui/useAsync";
 import { useMissing } from "@maneman/ui/useMissing";
 import { Button } from "@maneman/ui/Button";
 import { Stepper } from "@maneman/ui/Stepper";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { steps as copy } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
@@ -28,11 +32,15 @@ import { useStep } from "./useStep.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
+import { type Counts, sameCounts } from "../store/counts.ts";
+import { lastCounts, type LastCounts } from "../store/deliver-counts.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
 import { Chips, NoteCard } from "./ProfileFields.tsx";
 import { stoppedOf } from "./stopped.ts";
 
 type Offered = Job["consumables"][number];
+
+const NONE_TAKEN: ReadonlyMap<string, number> = new Map();
 
 /** The stepper stops here, as the API does. */
 const MOST = 999;
@@ -40,26 +48,21 @@ const MOST = 999;
 /** What one tap moves a measure by, landing on its own figures: solvent goes in fives, tape strips one at a time. */
 const STEP_BY_UNIT: Readonly<Record<string, number>> = { ml: 5, g: 5 };
 
-/** What a refused step sent, by code, so the technician corrects it rather than counting again. */
-function sentBefore(refused: Queued | null): Map<string, number> | null {
-  const items = (refused?.body as { items?: unknown } | null | undefined)?.items;
-  if (!Array.isArray(items)) return null;
-  return new Map(
-    items.flatMap((item: unknown) => {
-      const line = item as { code?: unknown; quantity?: unknown };
-      return typeof line.code === "string" && typeof line.quantity === "number" ? [[line.code, line.quantity]] : [];
-    }),
-  );
-}
+/** What a step sent, by code. */
+const byCode = (counts: Counts | null): ReadonlyMap<string, number> =>
+  new Map((counts?.items ?? []).flatMap((item) => ("code" in item ? [[item.code, item.quantity]] : [])));
 
 /** One consumable: its name, what is expected and what the kit holds, and its count. */
 function Counted({
   consumable,
   count,
+  taken,
   onChange,
 }: {
   consumable: Offered;
   count: number;
+  /** What this visit has already taken of it, which the kit's own figure leaves out. */
+  taken: number;
   onChange: (count: number) => void;
 }) {
   // The console's name, in the language now where the catalog holds it ("Tape strips").
@@ -75,7 +78,7 @@ function Counted({
         </span>
         <span
           className={
-            count > consumable.in_kit ? typeLook("body", shared.countOver) : typeLook("body", shared.countUnit)
+            count > consumable.in_kit + taken ? typeLook("body", shared.countOver) : typeLook("body", shared.countUnit)
           }
         >
           {copy.consumables.inKit(consumable.in_kit, consumable.unit)}
@@ -133,13 +136,13 @@ const usedOf = (shown: readonly string[], counts: ReadonlyMap<string, number>) =
   });
 
 /** Whether the step owes a reason (src/policy/consumable-shortfall.ts), and the one picked, held to what is counted. */
-function useWhyShort(job: Job, used: readonly { readonly code: string; readonly quantity: number }[]) {
-  const [picked, setPicked] = useState<ShortReason | null>(null);
+function useWhyShort(job: Job, items: Counts["items"], sent: ShortReason | null) {
+  const [picked, setPicked] = useState(sent);
   const shortfall = shortfallOf({
     type: job.one_visit ? "first_fit" : (job.type ?? "service"),
     expected: job.consumables,
-    used: new Map(used.map((each) => [each.code, each.quantity])),
-    total: used.reduce((sum, each) => sum + each.quantity, 0),
+    used: byCode({ items }),
+    total: items.reduce((sum, each) => sum + each.quantity, 0),
   });
   const owed = needsReason(shortfall);
   const reason = owed ? picked : null;
@@ -193,29 +196,43 @@ function AddItem({ others, onPick }: Parameters<typeof Picks>[0]) {
 /** The step once the job is in hand: its steppers start from the job, so they are made with it. */
 function Counting({
   job,
+  before: { last, landed },
   refused,
   onFinish,
   onBack,
 }: {
   job: Job;
+  before: LastCounts;
   refused: Queued | null;
-  onFinish: (body: EventBody<"consumables">) => Promise<void>;
+  /** Null where nothing is new to send. */
+  onFinish: (body: EventBody<"consumables"> | null) => Promise<void>;
   onBack: () => void;
 }) {
   const offered = job.consumables;
-  const before = sentBefore(refused);
-  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(
-    () => before ?? new Map(offered.map((each) => [each.code, each.expected])),
+  const before = byCode(last);
+  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(() =>
+    last === null ? new Map(offered.map((each) => [each.code, each.expected])) : before,
   );
   const [shown, setShown] = useState<readonly string[]>(() =>
-    offered.filter((each) => each.expected > 0 || (before?.get(each.code) ?? 0) > 0).map((each) => each.code),
+    offered.filter((each) => each.expected > 0 || (before.get(each.code) ?? 0) > 0).map((each) => each.code),
   );
 
   const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
-  const used = usedOf(shown, counts);
-  const why = useWhyShort(job, used);
+  // Sent before and offered no more: it goes again as it was, or the kit would be given it back.
+  const unlisted = (last?.items ?? []).filter(
+    (item) => !("code" in item && offered.some((each) => each.code === item.code)),
+  );
+  const items = [...usedOf(shown, counts), ...unlisted];
+  const why = useWhyShort(job, items, last?.short_reason ?? null);
   const missing = useMissing({ why: why.waiting ? "" : null });
+
+  const isDone = job.progress.steps_done.includes("consumables");
+  const taken = isDone ? byCode(landed) : NONE_TAKEN;
+  const body: Counts = why.reason === null ? { items } : { items, short_reason: why.reason };
+  // Sent from another phone, whose counts this one does not know: the expected ones, looked at, are no news.
+  const isLookedAt = last === null && isDone && !job.sent_back.some((one) => one.kind === "consumables");
+  const expected = offered.flatMap((each) => (each.expected > 0 ? [{ code: each.code, quantity: each.expected }] : []));
 
   return (
     <StepFrame
@@ -224,7 +241,7 @@ function Counting({
       missing={missing}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
-      onAction={() => onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason })}
+      onAction={() => onFinish(isLookedAt && sameCounts(body, { items: expected }) ? null : body)}
     >
       {listed.length > 0 && (
         <Card>
@@ -234,6 +251,7 @@ function Counting({
                 key={consumable.code}
                 consumable={consumable}
                 count={counts.get(consumable.code) ?? 0}
+                taken={taken.get(consumable.code) ?? 0}
                 onChange={(count) => {
                   setCounts(new Map(counts).set(consumable.code, count));
                 }}
@@ -259,11 +277,13 @@ function Counting({
 
 export function Consumables({ id }: { id: string }) {
   const { loaded, retry, refused, queued, finish, back } = useStep(id, "consumables");
+  const [before, readAgain] = useAsync(useCallback(() => lastCounts(id), [id]));
 
-  if (loaded.state === "loading") return <ScreenLoading />;
+  if (loaded.state === "loading" || before.state === "pending") return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }
+  if (before.state === "failed") return <JobFailed failed={{ requestId: null, gone: false }} onRetry={readAgain} />;
   // A consultation and fit that fitted nothing today, declined or booked for later, is counted as the consultation it
   // ends as: nothing is expected of the kit, and nothing used asks no reason, as the API asks none.
   const job = fitsNothingToday(loaded.value, queued)
@@ -274,5 +294,5 @@ export function Consumables({ id }: { id: string }) {
         consumables: loaded.value.consumables.map((each) => ({ ...each, expected: 0 })),
       }
     : loaded.value;
-  return <Counting job={job} refused={refused} onFinish={finish} onBack={back} />;
+  return <Counting job={job} before={before.value} refused={refused} onFinish={finish} onBack={back} />;
 }

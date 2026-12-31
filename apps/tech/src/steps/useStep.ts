@@ -14,6 +14,7 @@ import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { follow, leaveFor, planPath, redirect, stepPath, type InJobStep } from "../route.ts";
 import { keepClosed } from "../store/jobs.ts";
 import { forgetDraft, type DraftKey } from "./drafts.ts";
+import { giveCounts } from "../store/deliver-counts.ts";
 import { correct, putRightOn, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
 
 const LOADING: KeptLoad<Job> = { state: "loading" };
@@ -71,8 +72,11 @@ interface Standing<K extends InJobStep> {
   readonly sentBack: string | null;
   /** Every write still on the phone, of every job. */
   readonly queued: readonly Queued[];
-  /** Queues this step's write, once however often it is tapped, and opens the next screen. */
-  readonly finish: (body: EventBody<WrittenAs<K>>) => Promise<void>;
+  /**
+   * Queues this step's write, once however often it is tapped, and opens the next screen; null where there is nothing
+   * new to send.
+   */
+  readonly finish: (body: EventBody<WrittenAs<K>> | null) => Promise<void>;
   /** Closes the job from this step, as "Can't fit today" does at the piece, and opens the close-out; again, where the
    * API refused the close. */
   readonly closeWith: (outcome: EventBody<"outcome">) => Promise<void>;
@@ -107,13 +111,20 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
     if (leaves) redirect(`/jobs/${id}`);
   }, [leaves, id]);
 
-  const finish = (body: EventBody<WrittenAs<K>>) =>
+  const send = async (card: Job, body: EventBody<WrittenAs<K>>) => {
+    if (step === "consumables") {
+      const again = card.sent_back.find((one) => one.kind === step)?.sent_at ?? null;
+      await giveCounts(id, { body: body as EventBody<"consumables">, starts_at: card.starts_at, again });
+    } else if (refused === null) await queue(step as WrittenAs<K>, id, body, card.starts_at);
+    else await correct(refused.seq, body);
+  };
+
+  const finish = (body: EventBody<WrittenAs<K>> | null) =>
     once(async () => {
       if (job === null) return;
       setFinishing(true);
       // A step with no event of its own takes no body, so it never reaches here.
-      if (refused === null) await queue(step as WrittenAs<K>, id, body, job.starts_at);
-      else await correct(refused.seq, body);
+      if (body !== null) await send(job, body);
       const draft = DRAFT_OF[step];
       if (draft !== undefined) await forgetDraft(draft, id).catch(() => undefined);
       // The duration the close-out shows runs from Start job to the outcome, and nothing gives it back. The close's

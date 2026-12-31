@@ -5,6 +5,7 @@ import type {
   Angle,
   CheckIn,
   Checklists,
+  EventBody,
   FinishAsk,
   Job,
   JobSummary,
@@ -94,6 +95,35 @@ interface FrameParts {
 /** What is kept of a visit the API has refused: when, what and where. */
 export type LetGo = Pick<JobSummary, "id" | "starts_at" | "type" | "one_visit" | "sector">;
 
+/** A visit's consumables as last given at the step and as they last landed (./counts.ts). */
+export interface VisitCounts {
+  readonly given?: CountsGiven;
+  readonly sent?: CountsSent;
+}
+
+/** Counts the technician gave, until the outbox has them. */
+export interface CountsGiven {
+  /** The press that gave them, so only these are let go. */
+  readonly press: string;
+  readonly body: EventBody<"consumables">;
+  /** The visit's start as its card said. */
+  readonly starts_at: string;
+  /** When ops sent the step back, as the card said; null for a step not sent back. */
+  readonly again: string | null;
+}
+
+interface CountsSent {
+  readonly body: EventBody<"consumables">;
+  /** When the phone heard they had landed, or the technician deleted them, by the API's clock. */
+  readonly at: number;
+  /** Their step's place in the outbox. */
+  readonly seq: number;
+  /** Deleted from the phone, so the API may or may not have them. */
+  readonly unsure?: true;
+  /** Answered as recorded before: when is not known. */
+  readonly replayed?: true;
+}
+
 /** The device store's records, each under its own key. */
 export type DeviceRecord =
   | { readonly key: "device"; readonly id: string; readonly enrolled_at: number | null }
@@ -132,6 +162,8 @@ export type DeviceRecord =
   | { readonly key: "let_go"; readonly visits: readonly LetGo[] }
   /** How the technician suggested finishing each visit left partly done, still to reach ops (./finish-asks.ts). */
   | { readonly key: "finish_asks"; readonly asks: Readonly<Record<string, FinishAsk>> }
+  /** Each visit's consumables, for the step to open on: codes and numbers, and nothing of its client (./counts.ts). */
+  | { readonly key: "counts"; readonly visits: Readonly<Record<string, VisitCounts>> }
   /** Every kind of visit's checklist as ops last set it, for Guides with no signal (../guides/checklists.ts). */
   | { readonly key: "checklists"; readonly checklists: Checklists };
 
