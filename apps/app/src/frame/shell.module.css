@@ -169,6 +169,11 @@
     padding: var(--sp-24) var(--sp-12);
     border-top: 0;
     border-right: var(--hairline) solid var(--ui-line);
+    /* Its white runs on to the window's left edge, past the app's own column. */
+    --local-rail-reach: 100vmax;
+
+    box-shadow: 0 0 0 var(--local-rail-reach) var(--ui-raised);
+    clip-path: inset(0 0 0 calc(-1 * var(--local-rail-reach)));
   }
 
   .withTabs .tabs ul {

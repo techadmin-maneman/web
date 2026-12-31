@@ -25,7 +25,7 @@ export function NotificationsRow() {
       icon={GLYPHS.bell}
       title={copy.title}
       meta={copy[here]}
-      action={
+      end={
         <Button
           variant="secondary"
           size="small"

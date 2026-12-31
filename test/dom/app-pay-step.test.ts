@@ -411,7 +411,7 @@ describe("a visit held with add-ons (docs/decisions/0431-add-ons.md)", () => {
       ["Dye", rupees(80_000)],
       ["Scalp care", rupees(50_000)],
       [names.code, names.add],
-      [names.total, `${rupees(250_000)}${priceFigures(dyed().price).split ?? ""}`],
+      [names.total, rupees(250_000), priceFigures(dyed().price).split],
     ]);
     expect(payButton().textContent).toBe(copy.pay(rupees(250_000)));
   });

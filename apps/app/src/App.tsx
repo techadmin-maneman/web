@@ -31,7 +31,7 @@ import { useRefusedLook } from "./photos/refused-look.ts";
 import { useUsage, type UsageSession } from "./lib/usage.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import { LoadFailed } from "./frame/LoadFailed.tsx";
-import { PageLoading } from "./frame/PageLoading.tsx";
+import { groundOf, PageLoading } from "./frame/PageLoading.tsx";
 import { Loading } from "@maneman/ui/States";
 import styles from "./app.module.css";
 
@@ -339,7 +339,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   switch (session.kind) {
     case "checking":
       return (
-        <main className={styles.checking} data-ground="card">
+        <main className={styles.checking} data-ground={groundOf(routeOf(path))}>
           <Loading />
         </main>
       );
