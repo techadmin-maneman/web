@@ -194,28 +194,7 @@
 }
 
 .how {
-  margin: var(--sp-16) 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: how;
-}
-
-/* Each instruction on its own row, its number in a column of its own, a rule beneath. */
-.how > li {
-  display: grid;
-  grid-template-columns: var(--sp-24) minmax(0, 1fr);
-  column-gap: var(--sp-8);
-  padding: var(--sp-12) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-  counter-increment: how;
-}
-
-.how > li::before {
-  content: counter(how);
-  font-size: var(--fs-14);
-  font-weight: var(--weight-semibold);
-  line-height: calc(var(--fs-16) * 1.45);
-  color: var(--ui-text);
+  margin-top: var(--sp-4);
 }
 
 .watch {

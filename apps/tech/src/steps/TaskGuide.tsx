@@ -2,6 +2,7 @@
 // them above its Done (./Checklist.tsx), and Guides alone, read-only (../guides/). No reference photograph is drawn
 // until the training lead gives one (docs/decisions/0296-no-empty-reference-photograph.md).
 
+import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { visit } from "../content.ts";
 import type { TaskWords } from "../visit/index.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -12,11 +13,9 @@ export function TaskGuide({ words }: { readonly words: TaskWords }) {
   return (
     <>
       {words.how.length > 0 && (
-        <ol className={typeLook("body", styles.how)}>
-          {words.how.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
+        <div className={styles.how}>
+          <NumberedSteps ruled steps={words.how} />
+        </div>
       )}
       {words.watch !== null && (
         <div className={styles.watch}>
