@@ -86,36 +86,50 @@ export function stepsBack(sheet: {
 
 /**
  * Closing the sheet over a time held and not paid for, which lets that time go and so is asked first. The question is of
- * that one hold: it goes as its time runs out. Escape, Back and a tap outside ask too, but not as a payment starts, when
- * the sheet makes way for Checkout.
+ * that one hold: it goes as its time runs out. Escape, Back and a tap outside ask too. While what was pressed is on its
+ * way the sheet is `held`, as any other is: left then, its time would be let go under a booking that may land. Held no
+ * longer once it makes way for Checkout.
  */
 export function useLeaving(context: {
   readonly dialog: RefObject<HTMLDialogElement | null>;
   readonly unpaid: Hold | null;
+  /** Something pressed in the sheet is on its way: Pay, a code, a time asked for, a way out that waits. */
   readonly busy: boolean;
+  readonly setProblem: (problem: string | null) => void;
   /** The sheet's paying (./usePay.ts). */
   readonly pays: Leaves & {
     readonly losesTime: (hold: Hold) => boolean;
-    readonly paying: { readonly current: boolean };
+    readonly looksAgain: (hold: Hold) => boolean;
+    readonly isAside: boolean;
     readonly changed: { readonly current: boolean };
   };
   readonly onClose: (changed: boolean) => void;
 }) {
   const { dialog, unpaid, pays } = context;
   const [asked, setAsked] = useState<string | null>(null);
+  const held = context.busy && !pays.isAside;
   const shut = () => dialog.current?.close();
+  // A press on the sheet begins: what the last one came to is said no more. But that a time run out is still being
+  // asked about is, which no press answers.
+  const onPress = () => {
+    if (unpaid === null || !pays.looksAgain(unpaid)) context.setProblem(null);
+  };
   const close = () => {
+    if (held) return;
+    onPress();
     if (unpaid !== null && pays.losesTime(unpaid)) setAsked(unpaid.id);
     else shut();
   };
   return {
     close,
+    held,
+    onPress,
     ways: {
       ...(unpaid === null || context.busy ? {} : { onCancel: close, onBack: close }),
       onClose: () => {
         // Stepping out of Checkout's way is not the client closing the sheet (Sheet ignores that close's event if it
         // arrives after the sheet has risen again).
-        if (pays.paying.current) return;
+        if (pays.isAside) return;
         // Closed before it was paid for, the hold is let go for someone else.
         if (unpaid !== null) pays.letGo(unpaid);
         context.onClose(pays.changed.current);

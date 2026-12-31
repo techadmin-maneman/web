@@ -109,10 +109,17 @@ describe("the booking sheet’s way through", () => {
 
   it("shows the hold again with its price, as a code or a credit gone changes it", () => {
     const priced = { ...HOLD, id: "hold-1" };
-    expect(nextStep({ kind: "pay", hold: HOLD }, { kind: "held", hold: priced })).toEqual({
-      kind: "pay",
-      hold: priced,
-    });
+    for (const kind of ["pay", "failed"] as const)
+      expect(nextStep({ kind, hold: HOLD }, { kind: "repriced", hold: priced })).toEqual({ kind: "pay", hold: priced });
+  });
+
+  it("takes a price read late for the review of that same hold alone, never for a time let go", () => {
+    const [gone, now] = [HOLD, { ...HOLD, id: "hold-2" }];
+    const steps: Step[] = [{ kind: "when" }, { kind: "pay", hold: now }, { kind: "expired" }, { kind: "loading" }];
+    for (const step of steps) expect(nextStep(step, { kind: "repriced", hold: gone })).toBe(step);
+    // Nor is another time held over the one on the review.
+    const review: Step = { kind: "pay", hold: now };
+    expect(nextStep(review, { kind: "held", hold: gone })).toBe(review);
   });
 });
 

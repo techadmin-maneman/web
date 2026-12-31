@@ -4,7 +4,9 @@
 
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Hold } from "../../apps/app/src/api.ts";
 import { isTyping, useHoldCode } from "../../apps/app/src/booking/useHoldCode.ts";
+import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { randomOf } from "./app-home-network.ts";
 import { holdOf } from "./app-holds.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
@@ -66,11 +68,13 @@ async function live(seed: number): Promise<void> {
     }),
   );
   let drawn = holdWith(null);
-  const code = renderHook(() =>
-    useHoldCode(drawn, (hold) => {
+  const code = renderHook(() => {
+    const [, once] = useOneAtATime();
+    const onHold = (hold: Hold) => {
       [drawn, isUnread] = [hold, false];
-    }),
-  );
+    };
+    return useHoldCode(drawn, onHold, once);
+  });
   let asked: string | null = null;
   const apply = () => {
     if (code.current().doing !== "typing") return;

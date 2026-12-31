@@ -42,7 +42,6 @@ function sheet() {
   let now: World = { held: null, paying: null, isKept: false, mayLand: false, isAsked: false, isClosed: false };
   let holds = 0;
   const [letGo, onClose] = [vi.fn<(hold: Hold) => void>(), vi.fn<(changed: boolean) => void>()];
-  const paying = { current: false };
   // What the API says of a time let go that a press may have booked.
   let fate: "gone" | "held" | "booked" = "gone";
   const leave = (_: Hold, go: () => void) => {
@@ -57,12 +56,14 @@ function sheet() {
     dialog: { current: { close } as HTMLDialogElement },
     unpaid: now.held,
     busy: now.paying !== null,
+    setProblem: () => undefined,
     pays: {
       letGo,
       leave,
       mayLand: () => now.mayLand,
-      losesTime: () => now.paying === null && !now.isKept,
-      paying,
+      losesTime: () => !now.isKept,
+      looksAgain: () => false,
+      isAside: now.paying === "checkout",
       changed: { current: false },
     },
     onClose,
@@ -70,12 +71,13 @@ function sheet() {
   const leaving = renderHook(useLeaving, props());
   const becomes = (then: Partial<World>) => {
     now = { ...now, ...then };
-    paying.current = now.paying === "checkout";
     leaving.rerender(props());
   };
   /** What the cross and Escape come to: asked where the time would be lost, else closed. */
-  const left = (): Partial<World> =>
-    now.held !== null && now.paying === null && !now.isKept ? { isAsked: true } : { isClosed: true };
+  const left = (): Partial<World> => {
+    if (now.paying === "starting") return {};
+    return now.held !== null && !now.isKept ? { isAsked: true } : { isClosed: true };
+  };
   const cross = () => {
     const then = left();
     act(leaving.current().close);
@@ -83,8 +85,9 @@ function sheet() {
   };
   const escape = () => {
     const then = left();
-    // With no way of its own given, the browser closes the dialog.
-    act(leaving.current().ways.onCancel ?? close);
+    // With no way of its own given, the browser closes the dialog; not one that is held.
+    const { held, ways } = leaving.current();
+    if (!held) act(ways.onCancel ?? close);
     becomes(then);
   };
   const choices = (): (readonly [string, () => void])[] => {
@@ -118,6 +121,8 @@ function sheet() {
       ];
     if (now.paying === "starting")
       return [
+        ["cross", cross],
+        ["Escape", escape],
         [
           "Checkout opens",
           () => {

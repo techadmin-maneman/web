@@ -73,6 +73,8 @@ const draw = (
         onChangeAddress: over.leavable === false ? undefined : () => tapped.push("address"),
         busy: over.busy ?? false,
         problem: over.problem ?? null,
+        onPress: () => undefined,
+        once: (work) => work(),
         onPay: () => (paid += 1),
         onHold: () => undefined,
       }),

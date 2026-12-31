@@ -2,7 +2,6 @@
 // coming off, and why the last press came to nothing, until the next. An answer that never came is never taken for a no:
 // the hold is read again, and shows the code as it was asked for, or as it was.
 
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { normalisedCode } from "@rules/policy/discount-codes.ts";
 import { useState } from "react";
 import { api, type Hold } from "../api.ts";
@@ -16,8 +15,12 @@ export const isTyping = (doing: Doing): boolean => doing === "typing" || doing =
 /** What the API judged of the code itself, so that the hold is as it was. */
 const JUDGED: readonly string[] = ["code_not_applicable", "rate_limited"];
 
-export function useHoldCode(hold: Hold, onHold: (hold: Hold) => void) {
-  const [, once] = useOneAtATime();
+/** `once`: the sheet's own guard, so that nothing else in it, a way out included, goes while a code is on its way. */
+export function useHoldCode(
+  hold: Hold,
+  onHold: (hold: Hold) => void,
+  once: (work: () => Promise<void>) => Promise<void>,
+) {
   const [{ doing, refused }, setStanding] = useState<{ doing: Doing; refused: string | null }>({
     doing: "nothing",
     refused: null,
@@ -59,7 +62,11 @@ export function useHoldCode(hold: Hold, onHold: (hold: Hold) => void) {
         turnTo("removing");
         turnTo("nothing", await change(null));
       }),
-    /** The sheet closed with nothing sent, something else typed, or Pay pressed: what was refused is said no more. */
+    /** Something else pressed: what was refused is said no more. */
+    hush: () => {
+      setStanding((now) => (now.refused === null ? now : { ...now, refused: null }));
+    },
+    /** The code's sheet closed with nothing sent. */
     leave: () => {
       turnTo("nothing");
     },

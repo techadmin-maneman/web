@@ -1,13 +1,15 @@
-// Paying for a hold (apps/app/src/booking/usePay.ts, with ./hold-standing.ts and the sheet's own steps, ./flow.ts), in
-// random orders of presses, ways out and the end of the count, over an API any of whose answers may be lost, before what
-// was asked is done or after it, or much later. Whatever the order, a visit that is booked is never said to be let go or
-// left for another time, and none is said to be on its way that is not.
+// Paying for a hold (apps/app/src/booking/usePay.ts, with ./hold-standing.ts, ./sheet-actions.ts and the sheet's own
+// steps, ./flow.ts), in random orders of presses, ways out and the end of the count, over an API any of whose answers may
+// be slow, or lost, before what was asked is done or after it, or much later. Whatever the order, a visit that is booked
+// is never said to be let go or left for another time, none is said to be on its way that is not, and the sheet is never
+// closed over a press on its way, nor Checkout opened once it is.
 
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Hold } from "../../apps/app/src/api.ts";
 import type { Paid } from "../../apps/app/src/booking/checkout.ts";
-import { nextStep, type Step } from "../../apps/app/src/booking/flow.ts";
+import { holdOf as heldOn, nextStep, type Step } from "../../apps/app/src/booking/flow.ts";
+import { useLeaving } from "../../apps/app/src/booking/sheet-actions.ts";
 import { usePay } from "../../apps/app/src/booking/usePay.ts";
 import { randomOf } from "./app-home-network.ts";
 import { holdOf } from "./app-holds.ts";
@@ -50,6 +52,7 @@ async function live(seed: number): Promise<void> {
   // The API's own: what became of the time held, whether an order stands on it, and presses still on their way to it.
   const api = { state: "held" as Hold["state"], isTaken: false, hasOrder: false, isUnbookable: false };
   let late: (() => void)[] = [];
+  let slow: (() => void)[] = [];
   const isHeld = () => {
     if (api.state === "held" && !api.isTaken && !api.hasOrder && Date.now() >= ends) api.state = "expired";
     return api.state === "held" && !api.isTaken;
@@ -73,9 +76,18 @@ async function live(seed: number): Promise<void> {
     if (isHeld() && !api.hasOrder) api.state = "released";
     return new Response(null, { status: 204 });
   };
-  /** Answered; or lost on its way there, on its way back, or for now, to be done later. */
-  const sent = (does: () => Response, ways: readonly string[]): Response => {
+  /** Answered, at once or in a while; or lost on its way there, on its way back, or for now, to be done later. */
+  const sent = (does: () => Response, ways: readonly string[], init?: RequestInit): Response | Promise<Response> => {
     const way = pick(ways);
+    if (way === "slow")
+      return new Promise((resolve, reject) => {
+        slow.push(() => {
+          resolve(does());
+        });
+        init?.signal?.addEventListener("abort", () => {
+          reject(new TypeError("too slow"));
+        });
+      });
     if (way === "later") late.push(does);
     const answer = way === "answered" || way === "lost after" ? does() : null;
     if (way !== "answered" || answer === null) throw new TypeError("no network");
@@ -88,8 +100,9 @@ async function live(seed: number): Promise<void> {
       const method = init?.method ?? "GET";
       if (pathname === "/api/me") return refusal("unavailable", 503);
       if (pathname === "/api/bookings")
-        return sent(book, ["answered", "answered", "lost before", "lost after", "later"]);
-      if (method === "DELETE") return sent(release, ["answered", "answered", "lost before", "lost after"]);
+        return sent(book, ["answered", "answered", "slow", "slow", "lost before", "lost after", "later"], init);
+      if (method === "DELETE")
+        return sent(release, ["answered", "answered", "slow", "lost before", "lost after"], init);
       const read = () => {
         isHeld();
         return Response.json({ ...drawn, state: api.state, under_way: api.isTaken, paid: api.isTaken && !isFree });
@@ -98,6 +111,7 @@ async function live(seed: number): Promise<void> {
     }),
   );
   checkout.closes = () => {
+    expect(isClosed, `${at()}: Checkout opens over a sheet closed`).toBe(false);
     const outcome = pick(["paid", "dismissed", "failed"] as const);
     if (outcome === "paid") api.isTaken = true;
     return outcome;
@@ -105,9 +119,18 @@ async function live(seed: number): Promise<void> {
 
   let step = { kind: "pay", hold: drawn } as Step;
   let isBusy = false as boolean;
-  const pays = renderHook(() =>
-    usePay(step, {
-      ...{ dialog: { current: null }, movingId: undefined, setProblem: () => undefined },
+  let isClosed = false as boolean;
+  const dialog = {
+    current: {
+      showModal: () => undefined,
+      close: () => {
+        pays.current().leaving.ways.onClose();
+      },
+    } as HTMLDialogElement,
+  };
+  const pays = renderHook(() => {
+    const paying = usePay(step, {
+      ...{ dialog, movingId: undefined, setProblem: () => undefined },
       dispatch: (event) => {
         step = nextStep(step, event);
       },
@@ -118,8 +141,17 @@ async function live(seed: number): Promise<void> {
           isBusy = false;
         });
       },
-    }),
-  );
+    });
+    const leaving = useLeaving({
+      ...{ dialog, unpaid: heldOn(step), busy: isBusy, setProblem: () => undefined, pays: paying },
+      onClose: (changed) => {
+        expect(isBusy, `${at()}: closed over a press on its way`).toBe(false);
+        expect(changed || !api.isTaken, `${at()}: booked, and Home is not read again`).toBe(true);
+        isClosed = true;
+      },
+    });
+    return { ...paying, leaving };
+  });
   const settle = async (ms = 0) => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ms);
@@ -151,9 +183,24 @@ async function live(seed: number): Promise<void> {
     "given back": () => {
       api.isUnbookable = true;
     },
+    // The cross, whatever is on its way; then the question's answers, where it asks.
+    cross: () => {
+      pays.current().leaving.close();
+    },
+    yes: () => {
+      const { asks, answers } = pays.current().leaving;
+      if (asks) void answers.onYes();
+    },
+    no: () => {
+      const { asks, answers } = pays.current().leaving;
+      if (asks) answers.onNo();
+    },
+    "an answer comes": () => {
+      for (const comes of slow.splice(0)) comes();
+    },
     "signal back": () => window.dispatchEvent(new Event("online")),
   };
-  for (let turn = 0; turn < 12; turn += 1) {
+  for (let turn = 0; turn < 12 && !isClosed; turn += 1) {
     const name = pick([...Object.keys(events), "pay", "leaves", "time", "time"]);
     names.push(name);
     act(() => events[name]?.());
@@ -167,7 +214,7 @@ async function live(seed: number): Promise<void> {
       expect(hasOrder(drawn) || mayLand(drawn), `${at()}: an order stands, and it is left at once`).toBe(true);
     }
   }
-  late = [];
+  [late, slow] = [[], []];
   pays.unmount();
 }
 

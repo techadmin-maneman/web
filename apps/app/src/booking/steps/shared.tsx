@@ -5,10 +5,11 @@
 import { ICONS } from "@maneman/brand/icons";
 import { apiNow } from "@maneman/web-kit/clock";
 import { classes } from "@maneman/ui/classes";
+import { Held } from "@maneman/ui/hold-open";
 import { IconButton } from "@maneman/ui/IconButton";
 import { StepProgress } from "@maneman/ui/Progress";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { rupees } from "@maneman/web-kit/money";
 import type { Hold, MoveTerms, Price } from "../../api.ts";
 import { booking, change, states, withGst } from "../../content.ts";
@@ -45,7 +46,7 @@ export const stepOf = (step: number, before: number): StepAt => ({ at: step + be
  * A step as the design draws it, the height of the screen: its head, with the way back where there is one, its title
  * and the way out; the step bar; the step's own words, which scroll; and its button in a footer that stays.
  * `title`: left out by a step that names itself in its body, as a wait does. `onClose`: left out by one whose footer
- * has its own Close, so there are never two.
+ * has its own Close, so there are never two. Neither way out can be pressed while the sheet is held.
  */
 export function Frame(props: {
   title?: string | undefined;
@@ -56,11 +57,18 @@ export function Frame(props: {
   children: ReactNode;
 }) {
   const { step } = props;
+  const held = useContext(Held);
   return (
     <>
       <div className={classes(styles.top, props.onBack !== undefined && styles.topBack)}>
         {props.onBack !== undefined && (
-          <IconButton className={styles.topButton} d={ICONS.back} label={booking.back} onClick={props.onBack} />
+          <IconButton
+            className={styles.topButton}
+            d={ICONS.back}
+            label={booking.back}
+            disabled={held}
+            onClick={props.onBack}
+          />
         )}
         {props.title === undefined ? (
           <span className={typeLook("section", styles.topTitle)} />
@@ -70,7 +78,13 @@ export function Frame(props: {
           </h2>
         )}
         {props.onClose !== undefined && (
-          <IconButton className={styles.topButton} d={ICONS.cross} label={booking.close} onClick={props.onClose} />
+          <IconButton
+            className={styles.topButton}
+            d={ICONS.cross}
+            label={booking.close}
+            disabled={held}
+            onClick={props.onClose}
+          />
         )}
       </div>
       {step !== undefined && (

@@ -152,10 +152,12 @@ function DayAndTime(props: {
 
 /**
  * What the steps once a start is held do: pay, step back or change the address, pick again, or close. Stepping back
- * or changing the address are offered only while the hold may be left (`leavable`): not while Pay is starting, nor
+ * or changing the address are offered only while the hold may be left (`leavable`): not while a press is on its way, nor
  * once the hold has a Razorpay order, which the API would hand back unchanged for the next time picked.
  */
 interface HeldActions {
+  readonly onPress: () => void;
+  readonly once: (work: () => Promise<void>) => Promise<void>;
   readonly onPay: (hold: Hold) => void;
   readonly onHeld: (hold: Hold) => void;
   readonly leavable: (hold: Hold) => boolean;
@@ -193,6 +195,8 @@ function HeldSteps(
           step={stepOf(2, props.before)}
           busy={props.busy}
           problem={props.problem}
+          onPress={props.onPress}
+          once={props.once}
           onPay={() => {
             props.onPay(step.hold);
           }}
@@ -352,19 +356,12 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
     focusIfLost(dialog.current?.querySelector<HTMLElement>(`#${TITLE_ID}`) ?? null);
   }, [step.kind, daysShown]);
 
-  const pays = usePay(step, {
-    dialog,
-    dispatch,
-    movingId,
-    once,
-    setProblem,
-  });
-
+  const pays = usePay(step, { dialog, dispatch, movingId, once, setProblem });
   const { payFor, hasOrder, dismissedOn } = pays;
   const asks = { askForAddress, showNotServed, homeOld: pays.changed };
   const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, ...asks });
   const { leaveReview, stepBack } = stepsBack({ pays, once, setProblem, dispatch });
-  const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, pays, onClose });
+  const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, setProblem, pays, onClose });
 
   // The steps before the day and time, each of which puts them, and the review, one step later.
   const before = (picking ? 1 : 0) + (addressFirst ? 1 : 0);
@@ -373,6 +370,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
       ref={dialog}
       className={styles.dialog}
       labelledBy={TITLE_ID}
+      held={leaving.held}
       says={JSON.stringify(step)} // a second tap on Continue does not confirm the move that comes in its place
       {...leaving.ways}
     >
@@ -416,9 +414,11 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           busy={busy}
           problem={problem}
           dismissedOn={dismissedOn}
+          onPress={leaving.onPress}
+          once={once}
           onPay={(hold) => void payFor(hold)}
           onHeld={(hold) => {
-            dispatch({ kind: "held", hold });
+            dispatch({ kind: "repriced", hold });
           }}
           leavable={(hold) => !busy && !hasOrder(hold)}
           onBack={(hold) => {

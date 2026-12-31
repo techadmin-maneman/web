@@ -235,7 +235,7 @@ describe("paying for a hold", () => {
   it("shows the price instead of Checkout when the credit it counted on went elsewhere", async () => {
     answers.hold = () => Response.json(holdOf({ credit: null }));
     await pay(holdOf({ credit: { remaining: 0 } }));
-    expect(events.map((event) => event.kind)).toEqual(["held"]);
+    expect(events.map((event) => event.kind)).toEqual(["repriced"]);
     expect(problems).toEqual([null, booking.creditGone]);
   });
 
@@ -244,7 +244,7 @@ describe("paying for a hold", () => {
     answers.hold = () => Response.json(now);
     await pay(holdOf({ price: { amount_ex_gst: 180000, amount: 180000, gst_percent: 0 } }));
     expect(checkout.held).toEqual([]);
-    expect(events).toEqual([{ kind: "held", hold: now }]);
+    expect(events).toEqual([{ kind: "repriced", hold: now }]);
     expect(problems).toEqual([null, booking.priceChanged]);
   });
 
@@ -304,7 +304,7 @@ describe("paying for a hold", () => {
       return Response.json(holdOf({ credit: null, state: reads === 1 ? "held" : "expired" }));
     };
     await pay(holdOf({ credit: { remaining: 0 }, expires_at: minutesFromNow(-1) }));
-    expect(events.map((event) => event.kind)).toEqual(["held", "lapsed"]);
+    expect(events.map((event) => event.kind)).toEqual(["repriced", "lapsed"]);
     expect(problems).toContain(booking.creditGone);
     expect(problems.at(-1)).toBeNull();
   });

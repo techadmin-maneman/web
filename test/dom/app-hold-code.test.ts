@@ -47,7 +47,13 @@ async function press(how: "apply" | "remove", answer: Answer, read: Answer) {
       return read();
     }),
   );
-  const code = renderHook(() => useHoldCode(holdOf(), (hold) => drawn.push(hold)));
+  const code = renderHook(() =>
+    useHoldCode(
+      holdOf(),
+      (hold) => drawn.push(hold),
+      (work) => work(),
+    ),
+  );
   await act(async () => {
     if (how === "apply") {
       code.current().add();

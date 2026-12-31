@@ -281,9 +281,13 @@ function PayFooter(props: {
 
 /**
  * The review's way through: back, out, the address changed, the hold priced again, and Pay. Back and Change are left
- * out while the hold may not be left: Pay starting, or an order on it.
+ * out while the hold may not be left: Pay starting, a code on its way, or an order on it.
  */
 interface ReviewActions {
+  /** Any press begins: what the last one came to is said no more, so its own answer is what is said next. */
+  readonly onPress: () => void;
+  /** The sheet's one-tap guard (packages/ui/useOneAtATime.ts), which a code shares. */
+  readonly once: (work: () => Promise<void>) => Promise<void>;
   readonly onPay: () => void;
   /** The hold priced again, once a discount code is applied or removed. */
   readonly onHold: (hold: Hold) => void;
@@ -292,22 +296,26 @@ interface ReviewActions {
   readonly onChangeAddress: (() => void) | undefined;
 }
 
+/** Where every press on the review begins, whatever it then does. */
+type Press = <Given extends unknown[]>(act: (...given: Given) => void) => (...given: Given) => void;
+
 /** What it costs, the code's own row in it where one can be used, and the sheet one is typed in. */
 function PriceAndCode(props: {
   hold: Hold;
   moving: MoveTerms | undefined;
   code: ReturnType<typeof useHoldCode> | null;
   held: boolean;
+  press: Press;
 }) {
-  const { hold, moving, code } = props;
+  const { hold, moving, code, press } = props;
   if (code === null) return <ReviewPrice hold={hold} moving={moving} code={undefined} />;
   const { doing } = code;
   const row = {
     typing: isTyping(doing),
     removing: doing === "removing",
     held: props.held || doing === "removing",
-    onAdd: code.add,
-    onRemove: () => void code.remove(),
+    onAdd: press(code.add),
+    onRemove: press(() => void code.remove()),
   };
   return (
     <>
@@ -317,7 +325,7 @@ function PriceAndCode(props: {
           applying={doing === "applying"}
           refused={code.refused}
           onChange={code.retype}
-          onApply={(typed) => void code.apply(typed)}
+          onApply={press((typed: string) => void code.apply(typed))}
           onClose={code.leave}
         />
       )}
@@ -353,7 +361,16 @@ export function PayStep(
   // A code is for a visit sold, never a move, nor one a credit pays for, nor a consultation, which costs nothing, nor a
   // one visit, whose code is entered once its hair system is chosen and priced.
   const takesACode = moving === undefined && hold.credit === null && hold.type !== "consultation" && !hold.one_visit;
-  const code = useHoldCode(hold, props.onHold);
+  const code = useHoldCode(hold, props.onHold, props.once);
+  const press: Press =
+    (act) =>
+    (...given) => {
+      props.onPress();
+      code.hush();
+      act(...given);
+    };
+  // A code going on or coming off may change the price: Pay waits, so the order is for the price shown.
+  const isCodeOut = code.doing === "applying" || code.doing === "removing";
   // A new booking agrees to the terms by a tick of the client's own; a move keeps the booking it moves.
   const asksAgreement = moving === undefined;
   const [agreed, setAgreed] = useState(false);
@@ -362,22 +379,18 @@ export function PayStep(
     <Frame
       title={booking.pay.title}
       step={props.step}
-      onBack={props.onBack}
+      onBack={props.onBack && press(props.onBack)}
       onClose={props.onClose}
       footer={
         <PayFooter
           hold={hold}
           moving={moving}
-          busy={props.busy}
+          busy={props.busy && !isCodeOut}
           problem={props.problem ?? (isTyping(code.doing) ? null : code.refused)}
           lapsed={left === 0}
-          // A code going on or coming off may change the price: Pay waits, so the order is for the price shown.
-          settling={code.doing === "applying" || code.doing === "removing"}
+          settling={isCodeOut}
           creditNote={stake.kind === "credit" && !late}
-          onPay={needs.press(() => {
-            code.leave();
-            props.onPay();
-          })}
+          onPay={press(needs.press(props.onPay))}
         />
       }
     >
@@ -389,13 +402,14 @@ export function PayStep(
         hold={hold}
         moving={inPlace ? moving : undefined}
         address={moving === undefined ? props.address : null}
-        onChangeAddress={moving === undefined ? props.onChangeAddress : undefined}
+        onChangeAddress={moving === undefined && props.onChangeAddress ? press(props.onChangeAddress) : undefined}
       />
       <PriceAndCode
         hold={hold}
         moving={inPlace ? moving : undefined}
         code={takesACode ? code : null}
         held={props.busy || left === 0}
+        press={press}
       />
       {hold.type === "first_fit" && !inPlace && (
         <p className={typeLook("secondary", styles.line)}>{booking.pay.guarantee}</p>
@@ -403,7 +417,7 @@ export function PayStep(
       <ChangingPlans hold={hold} moving={inPlace ? moving : undefined} stake={stake} late={late} />
       {asksAgreement && (
         <Marked words={needs.at("terms")}>
-          <Agreement agreed={agreed} missed={needs.at("terms") !== null} onAgree={setAgreed} />
+          <Agreement agreed={agreed} missed={needs.at("terms") !== null} onAgree={press(setAgreed)} />
         </Marked>
       )}
       <VisitPhotos />

@@ -4,6 +4,7 @@
 // (./hold-standing.ts).
 
 import { useEffect, useRef, useState, type Dispatch, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { api, keepHomeAnew, type Hold } from "../api.ts";
 import { booking } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -64,7 +65,7 @@ async function letGoUnbookable(hold: Hold, context: Paying, standing: HoldStandi
 async function showPriceInstead(hold: Hold, context: Paying, standing: HoldStanding): Promise<Outcome> {
   const stands = await standing.look(hold);
   if (stands.how !== "held") return follow(hold, stands, context, standing);
-  context.dispatch({ kind: "held", hold: stands.hold });
+  context.dispatch({ kind: "repriced", hold: stands.hold });
   context.setProblem(hold.credit === null ? booking.priceChanged : booking.creditGone);
   return null;
 }
@@ -81,7 +82,7 @@ async function startPaying(
   hold: Hold,
   context: Paying,
   standing: HoldStanding,
-  paying: { current: boolean },
+  stepAside: (isAside: boolean) => void,
 ): Promise<Outcome> {
   const started =
     context.movingId === undefined ? await api.book(hold.id) : await api.startMove(context.movingId, hold.id);
@@ -95,20 +96,27 @@ async function startPaying(
   if (checkout === null) return takenFree(hold);
   standing.mark(hold, "order");
   if (paysNothing(hold) || checkout.amount !== hold.price.amount) return showPriceInstead(hold, context, standing);
-  return throughCheckout(context.dialog.current, paying, checkout, hold.pay_by);
+  return throughCheckout(context.dialog.current, stepAside, checkout, hold.pay_by);
 }
 
 /**
  * Paying for the step's hold: `payFor` to start, the ways out of it (./hold-standing.ts), `changed` once money moved or
- * a visit was booked, or may have been, and `paying` while Checkout is up. `hasOrder`: the hold has a Razorpay order, or
- * may, which keeps it until its grace ends, so the client can no longer leave it for another time. `dismissedOn`: the
- * hold whose Checkout was closed unpaid. `losesTime`: whether closing now lets it go, which is asked first. When the phone sees the countdown
- * end it lets the hold go too, but not while Checkout is open: it waits for Checkout's answer.
+ * a visit was booked, or may have been, and `isAside` while the sheet makes way for Checkout. `hasOrder`: the hold has a
+ * Razorpay order, or may, which keeps it until its grace ends, so the client can no longer leave it for another time.
+ * `dismissedOn`: the hold whose Checkout was closed unpaid. `losesTime`: whether closing now lets it go, which is asked
+ * first. `looksAgain`: its time is over, and what became of it is asked until it is known, which is said meanwhile. When
+ * the phone sees the countdown end it lets the hold go too, but not while Checkout is open: it waits for Checkout's answer.
  */
 export function usePay(step: Step, context: Paying) {
   const standing = useHoldStanding();
   const { changed, leftOn, look } = standing;
-  const paying = useRef(false);
+  const [isAside, setAside] = useState(false);
+  // Drawn before the sheet closes, which a sheet still held would open again (packages/ui/useWaysOut.ts).
+  const stepAside = (is: boolean) => {
+    flushSync(() => {
+      setAside(is);
+    });
+  };
   // True from the tap until Checkout has answered, so the hold's lapse waits for that answer (ADR 0057).
   const starting = useRef(false);
   const [dismissedOn, setDismissedOn] = useState<string | null>(null);
@@ -179,7 +187,7 @@ export function usePay(step: Step, context: Paying) {
       starting.current = true;
       context.setProblem(null);
       setDismissedOn(null);
-      const outcome = await during("paying", () => startPaying(hold, context, standing, paying)).finally(() => {
+      const outcome = await during("paying", () => startPaying(hold, context, standing, stepAside)).finally(() => {
         starting.current = false;
       });
       if (outcome === "over") return;
@@ -194,13 +202,14 @@ export function usePay(step: Step, context: Paying) {
       else if (outcome === "dismissed") setDismissedOn(hold.id);
     });
 
+  const looksAgain = (hold: Hold): boolean => lookingAt === hold.id;
   const hasOrder = (hold: Hold): boolean => {
     const left = leftOn(hold);
-    return left === "order" || left === "unread" || lookingAt === hold.id;
+    return left === "order" || left === "unread" || looksAgain(hold);
   };
 
-  /** Whether closing the sheet now lets the hold's time go: not as a payment starts, nor once it has an order or no time left. */
-  const losesTime = (hold: Hold): boolean => !isPaying() && !hasOrder(hold) && !hasRunOut(hold);
+  /** Whether closing the sheet now lets the hold's time go: not once it has an order or no time left. */
+  const losesTime = (hold: Hold): boolean => !hasOrder(hold) && !hasRunOut(hold);
 
-  return { ...leaving, payFor, changed, paying, hasOrder, losesTime, dismissedOn };
+  return { ...leaving, payFor, changed, isAside, hasOrder, losesTime, looksAgain, dismissedOn };
 }
