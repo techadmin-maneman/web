@@ -2,13 +2,13 @@
 // one declined, an add-on agreed and not one waiting, a visit closed done and not a no-show.
 
 import type { Locator } from "@playwright/test";
-import { closeOut, signOff } from "../../apps/tech/src/content.ts";
+import { closeOut, signOff, steps } from "../../apps/tech/src/content.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { addedOf, DYE, fakeAddOns, SCALP } from "./fake-add-ons.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { JOB_ID } from "./fixtures.ts";
-import { startedThrough } from "./steps-fixtures.ts";
+import { errorColour, startedThrough } from "./steps-fixtures.ts";
 
 /** A mark is not read out: its tick is the one drawing in it. */
 const tickIn = (where: Locator) => where.locator('span[aria-hidden="true"] svg');
@@ -49,6 +49,10 @@ test("an add-on has a tick once the client agrees, and a ring before", async ({ 
   await expect(row(DYE.name)).toBeVisible();
   await expect(tickIn(row(DYE.name))).toHaveCount(1);
   await expect(tickIn(row(SCALP.name))).toHaveCount(0);
+  const bin = row(SCALP.name).getByRole("button", { name: steps.addOns.removeOne(SCALP.name) });
+  const box = await bin.boundingBox();
+  expect([box?.width, box?.height]).toEqual([48, 48]);
+  await expect(bin).toHaveCSS("color", await errorColour(bin));
 });
 
 for (const { outcome, title, ticks } of [

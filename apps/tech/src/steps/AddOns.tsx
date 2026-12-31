@@ -3,11 +3,13 @@
 // and a light sheet with what the chosen one takes and costs. The client agrees in their app, and its link goes then.
 // Each call is asked straight, with signal; with none, the rows stay as last read.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { takesAddOns } from "@rules/policy/add-ons.ts";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
+import { Icon } from "@maneman/ui/Icon";
 import { StepMark } from "@maneman/ui/StepMark";
 import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { Card } from "@maneman/ui/Card";
@@ -208,13 +210,13 @@ function AddedRow(props: {
           )}
           <Button
             variant="secondary"
-            size="small"
-            inRow
+            size="control"
+            className={own.bin}
             aria-label={copy.removeOne(addOn.name)}
             settling={busy}
             onClick={props.onRemove}
           >
-            {copy.remove}
+            <Icon d={ACTION_ICONS.trash} size="md" />
           </Button>
         </span>
       }
