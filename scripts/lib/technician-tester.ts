@@ -48,6 +48,13 @@ function clearFlows(persons: string): string[] {
   ];
 }
 
+/** Their holds, and what stands on each. */
+const holdsGone = (ids: string): string[] => [
+  `DELETE FROM slot_hold_add_ons WHERE hold_id IN (SELECT id FROM slot_holds WHERE technician_id IN (${ids}));`,
+  `DELETE FROM dropped_orders WHERE hold_id IN (SELECT id FROM slot_holds WHERE technician_id IN (${ids}));`,
+  `DELETE FROM slot_holds WHERE technician_id IN (${ids});`,
+];
+
 /** The statements that clear these test technicians and their clients, in the order they must run. */
 export function clearTester(technicianIds: readonly string[], personIds: readonly string[]): string[] {
   const ids = technicianIds.map(sqlLiteral).join(", ");
@@ -139,11 +146,9 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM otp_challenges WHERE technician_id IN (${ids});`,
     `DELETE FROM technician_devices WHERE technician_id IN (${ids});`,
     `DELETE FROM sessions WHERE subject_kind = 'technician' AND subject_id IN (${ids});`,
-    // An active technician is one the booking availability offers, so something
-    // else on staging can take a slot on them while the fixture stands.
+    // Booking offers any active technician, so something else on staging can take a slot on them meanwhile.
     `DELETE FROM slot_claims WHERE technician_id IN (${ids});`,
-    `DELETE FROM slot_hold_add_ons WHERE hold_id IN (SELECT id FROM slot_holds WHERE technician_id IN (${ids}));`,
-    `DELETE FROM slot_holds WHERE technician_id IN (${ids});`,
+    ...holdsGone(ids),
     `UPDATE technicians SET active = 0 WHERE id IN (${ids});`,
     // Their kit goes with them, as they do.
     `DELETE FROM stock_places WHERE kind = 'kit' AND id IN (${ids})

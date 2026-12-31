@@ -23,10 +23,13 @@ const NAMED_BELOW: ReadonlySet<Route["page"]> = new Set(["home", "profile"]);
 
 /** The pages whose blocks are cards on grey. */
 const ON_GREY: ReadonlySet<Route["page"]> = new Set([
+  "address",
   "alerts",
   "home",
   "invited",
   "photos",
+  "privacy",
+  "profile",
   "rewards",
   "visit",
   "visits",

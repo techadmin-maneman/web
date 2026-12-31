@@ -10,7 +10,17 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  FIGURE,
+  givesWay,
+  RowActions,
+  RowHead,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -72,13 +82,7 @@ interface RowProps {
   readonly onDone: (statements: PartnerStatements, said: string) => void;
 }
 
-function StatementActions({
-  statement,
-  statements,
-  mayPay,
-  acting,
-  onAct,
-}: { statement: PartnerStatement } & RowProps) {
+function StatementActions({ statement, statements, mayPay, onAct }: { statement: PartnerStatement } & RowProps) {
   const act = (kind: NonNullable<Acting>["kind"]) => {
     onAct({ id: statement.channel_id, kind });
   };
@@ -86,7 +90,6 @@ function StatementActions({
     <RowButton
       icon={icon}
       aria-label={label}
-      disabled={acting !== null}
       onClick={() => {
         act(kind);
       }}
@@ -178,7 +181,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
   return (
     <>
       <tr>
-        <th scope="row" className={styles.name}>
+        <RowHead>
           {areaWhole(statement.name)}
           <CellDetail once={FITS} name={columns.fitted}>
             {statement.fitted}
@@ -189,7 +192,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
           <CellDetail once={PAID} name={columns.reference}>
             {reference}
           </CellDetail>
-        </th>
+        </RowHead>
         <td className={classes(FIGURE, givesWay(FITS))}>{statement.fitted}</td>
         <td className={FIGURE}>
           {amountOf(statement.earned)}
@@ -297,7 +300,7 @@ const monthWords = (statements: PartnerStatements): string =>
 
 function MonthChoice({ statements, onMonth }: { statements: Months; onMonth: (month: string) => void }) {
   return (
-    <Field label={copy.month} labelHidden>
+    <Field label={copy.month} labelHidden className={styles.month}>
       {(control) => (
         <Select
           {...control}
@@ -338,7 +341,7 @@ export function PartnerCommission() {
         titleId="partner-commission"
         title={copy.monthTitle}
         actions={
-          <div inert>
+          <div inert className={styles.month}>
             <MonthChoice
               statements={{ month: opensOn, this_month: now, first_month: opensOn }}
               onMonth={() => undefined}

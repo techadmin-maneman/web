@@ -6,8 +6,7 @@
 // would tell the client something untrue about their data. Where switching a
 // purpose off leaves something as it was, a line says so.
 
-import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Switch } from "@maneman/ui/Switch";
+import { ListRows } from "@maneman/ui/ListRow";
 import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { SectionHead } from "@maneman/ui/SectionHead";
@@ -19,11 +18,12 @@ import { booking, profile } from "../content.ts";
 import { PhotoConsent } from "../frame/PhotoConsent.tsx";
 import { became } from "../lib/became.ts";
 import { noticeUrl } from "../lib/notices.ts";
+import { usage } from "../lib/usage.ts";
 import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import { SAID } from "@maneman/ui/words";
-import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
+import { SwitchRow } from "./SwitchRow.tsx";
 
 export type Consent = Profile["consents"][number];
 
@@ -63,11 +63,11 @@ function noteOf(consent: Consent): string | null {
 
 /** What a switch that is off stops, where that needs saying. */
 function WhenOff({ consent }: { readonly consent: Consent }) {
-  const words = WHEN_OFF[consent.purpose];
-  if (words === undefined) return null;
   return (
     // Always in the page, so a screen reader hears the line come and go with the switch.
-    <div role="status">{!consent.granted && <p className={typeLook("body", shared.consequence)}>{words}</p>}</div>
+    <span role="status">
+      {!consent.granted && <span className={typeLook("body", styles.consequence)}>{WHEN_OFF[consent.purpose]}</span>}
+    </span>
   );
 }
 
@@ -112,81 +112,77 @@ function useSwitches(onSwitched: (consent: Consent) => void) {
         setFailed({ purpose, why: came === "unknown" ? booking.notChecked : profile.switchFailed });
         return;
       }
+      // Counted for a press alone, never for a choice only read again.
+      usage({ name: "privacy_choice_changed", purpose, on: granted });
       setFailed((now) => (now?.purpose === purpose ? null : now));
       setConfirming((now) => (now === purpose ? null : now));
       say({ words: SAID.saved });
     });
-  return { confirming, failed, busy, sent, setConfirming, setFailed, storedOf, switchTo };
+  /** Read once more, in its turn, so it never lands over a yes given since. */
+  const readAgain = (purpose: ConsentPurpose) =>
+    once(async () => {
+      setSent(purpose);
+      await storedOf(purpose);
+    });
+  return { confirming, failed, busy, sent, setConfirming, setFailed, readAgain, switchTo };
 }
 
 /** The consents as the profile holds them, which a switch the API recorded changes there. */
 export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
   const copy = profile;
-  const { confirming, failed, busy, sent, setConfirming, setFailed, storedOf, switchTo } = useSwitches(onSwitched);
+  const { confirming, failed, busy, sent, setConfirming, setFailed, readAgain, switchTo } = useSwitches(onSwitched);
 
-  const row = (consent: Consent) => {
-    const note = noteOf(consent);
-    return (
-      <li key={consent.purpose} className={shared.consent}>
-        <div className={shared.consentRow}>
-          <div>
-            <p className={typeLook("body")} id={`consent-${consent.purpose}`}>
-              {copy.purposes[consent.purpose]}
-            </p>
-            {note !== null && <p className={typeLook("secondary", shared.consentWhen)}>{note}</p>}
-          </div>
-          <Switch
-            checked={consent.granted}
-            busy={busy && sent === consent.purpose}
-            labelledBy={`consent-${consent.purpose}`}
-            onToggle={() => {
-              setFailed(null);
-              if (!consent.granted && consent.purpose === CARDS) setConfirming(consent.purpose);
-              else void switchTo(consent.purpose, !consent.granted);
-            }}
-          />
-        </div>
-        <WhenOff consent={consent} />
-        {failed?.purpose === consent.purpose && confirming !== consent.purpose && (
-          <InlineMessage tone="error" className={shared.error}>
-            {failed.why}
-          </InlineMessage>
-        )}
-        {confirming === consent.purpose && (
-          <PhotoConsent
-            title={copy.purposes[consent.purpose]}
-            no={copy.referralCards.cancel}
-            yes={copy.referralCards.confirm}
-            busy={busy}
-            refused={failed?.purpose === consent.purpose ? failed.why : null}
-            onYes={() => void switchTo(consent.purpose, true)}
-            onNo={() => {
-              setConfirming(null);
-              // Left not knowing whether the yes was kept: asked once more.
-              if (failed?.why === booking.notChecked) void storedOf(consent.purpose);
-              setFailed(null);
-            }}
-          />
-        )}
-      </li>
-    );
-  };
+  const whyOf = (purpose: ConsentPurpose) => (failed?.purpose === purpose ? failed.why : null);
+  const row = (consent: Consent) => (
+    <SwitchRow
+      key={consent.purpose}
+      id={`consent-${consent.purpose}`}
+      name={copy.purposes[consent.purpose]}
+      note={noteOf(consent)}
+      refused={confirming === consent.purpose ? null : whyOf(consent.purpose)}
+      on={consent.granted}
+      busy={busy && sent === consent.purpose}
+      onToggle={() => {
+        setFailed(null);
+        if (!consent.granted && consent.purpose === CARDS) setConfirming(consent.purpose);
+        else void switchTo(consent.purpose, !consent.granted);
+      }}
+    >
+      {WHEN_OFF[consent.purpose] === undefined ? undefined : <WhenOff consent={consent} />}
+    </SwitchRow>
+  );
 
   const switches = consents.filter((consent) => !NO_SWITCH.includes(consent.purpose));
   const group = (which: "photos" | "whatsapp") => switches.filter((consent) => groupOf(consent.purpose) === which);
   return (
     <div className={styles.groups} aria-busy={busy}>
       <section aria-labelledby="photos">
-        <SectionHead size="group" stands="plain" id="photos" title={copy.groups.photos} className={styles.group} />
+        <SectionHead size="group" stands="plain" id="photos" title={copy.groups.photos} />
         <PhotosLine says={copy.visitPhotos} className={typeLook("secondary", styles.intro)} />
-        <ul className={shared.consents}>{group("photos").map(row)}</ul>
+        <ListRows>{group("photos").map(row)}</ListRows>
       </section>
       <section aria-labelledby="whatsapp">
-        <SectionHead size="group" stands="plain" id="whatsapp" title={copy.groups.whatsapp} className={styles.group} />
-        <ul className={shared.consents}>{group("whatsapp").map(row)}</ul>
+        <SectionHead size="group" stands="plain" id="whatsapp" title={copy.groups.whatsapp} />
+        <ListRows>{group("whatsapp").map(row)}</ListRows>
       </section>
       <p className={typeLook("caption", styles.footnote)}>{copy.switchingOff}</p>
       {after}
+      {confirming !== null && (
+        <PhotoConsent
+          title={copy.purposes[confirming]}
+          no={copy.referralCards.cancel}
+          yes={copy.referralCards.confirm}
+          busy={busy}
+          refused={whyOf(confirming)}
+          onYes={() => void switchTo(confirming, true)}
+          onNo={() => {
+            setConfirming(null);
+            // Left not knowing whether the yes was kept: asked once more.
+            if (failed?.why === booking.notChecked) void readAgain(confirming);
+            setFailed(null);
+          }}
+        />
+      )}
     </div>
   );
 }

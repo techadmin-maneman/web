@@ -193,6 +193,11 @@
     min-width: 100%;
   }
 
+  /* Above a word, the spinner and the line are as tall as the button at rest. */
+  .inPair > .late > :first-child {
+    margin-block: calc(-1 * var(--hairline));
+  }
+
   /* Two lines of words already (./pair.tsx): the spinner stands in their place and they keep their room, so nothing moves. */
   .ofPair[data-wraps] .late {
     position: relative;

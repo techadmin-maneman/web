@@ -3,6 +3,7 @@
 // (design/client-redesign, the profile screen). Each row opens its own page; help opens WhatsApp.
 
 import { BRAND_MARKS, CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
+import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -23,21 +24,19 @@ export function ProfileScreen() {
   const now = loaded.state === "loaded" ? loaded.value : null;
   const legal = LEGAL_URLS[import.meta.env.MM_ENV];
   return (
-    <Shell header={{ kind: "back", to: "/" }} tab={null}>
-      <div className={styles.page}>
+    <Shell header={{ kind: "back", to: "/" }} tab={null} ground="page">
+      <div className={styles.cards}>
         <div className={styles.who}>
-          <span className={styles.initials} aria-hidden="true">
-            {me.initials}
+          <span className={styles.initials}>
+            <Initials name={Array.from(me.initials).join(" ")} />
           </span>
           <div>
-            <h1 className={typeLook("page", styles.name)}>{me.name}</h1>
+            <h1 className={typeLook("section", styles.name)}>{me.name}</h1>
             {now !== null && <p className={typeLook("secondary", styles.mobile)}>{now.mobile}</p>}
           </div>
         </div>
-        <div className={styles.signOut}>
-          <ProfileRows now={now} />
-          <LogOut />
-        </div>
+        <ProfileRows now={now} />
+        <LogOut />
         <p className={typeLook("caption", styles.legal)}>
           <TextLink href={legal.terms} newTab>
             {profileMenu.terms}
@@ -79,7 +78,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
       <ListRow
         icon={BRAND_MARKS.whatsapp}
         title={profileMenu.help}
-        meta={now === null ? undefined : <span className={styles.help}>{helpLine(now)}</span>}
+        meta={now === null ? undefined : helpLine(now)}
         href={whatsappChat(whatsapp.number)}
       />
       <ListRow icon={CLIENT_ICONS.user} title={profileMenu.account} to="/profile/account" />

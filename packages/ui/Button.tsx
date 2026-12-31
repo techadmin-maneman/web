@@ -262,9 +262,19 @@ type ButtonLinkProps = Look &
     readonly ref?: Ref<HTMLAnchorElement>;
   };
 
-const goNowhere = (event: MouseEvent) => {
-  event.preventDefault();
-};
+/**
+ * A link that waits, or is off, has no address, so neither a middle click nor the link's menu opens one. It is still said
+ * as a link, unavailable, and keeps the keyboard.
+ */
+const NOWHERE = {
+  href: undefined,
+  role: "link",
+  tabIndex: 0,
+  "aria-disabled": true,
+  onClick: (event: MouseEvent) => {
+    event.preventDefault();
+  },
+} as const;
 
 /** A link that looks like a button: somewhere to go, such as WhatsApp or a document, rather than something to do. */
 export function ButtonLink({
@@ -297,7 +307,8 @@ export function ButtonLink({
     <a
       {...rest}
       {...inApp}
-      {...(busy === true ? { "aria-busy": true, onClick: goNowhere } : {})}
+      {...(busy === true || rest["aria-disabled"] === true ? NOWHERE : {})}
+      {...(busy === true ? { "aria-busy": true, "data-settling": true } : {})}
       className={buttonLook({ variant, size, tone, iconOnly: drawn.iconOnly, inRow, className })}
       data-tip={drawn.iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
     >

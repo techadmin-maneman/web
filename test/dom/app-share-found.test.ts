@@ -424,16 +424,28 @@ it("the ways to send wait while the invite is read, and are drawn as not to be u
     );
   expect(ways()).toEqual(["", "", ""]);
   await comesBack();
-  expect(ways()).toEqual(["aria-busy", "aria-disabled,data-settling", "aria-disabled,data-settling"]);
+  const waits = "aria-disabled,data-settling";
+  expect(ways()).toEqual([`aria-busy,${waits}`, waits, waits]);
   await answer("lost before");
   expect(ways()).toEqual(["aria-disabled", "aria-disabled", "aria-disabled"]);
   await settled();
+  // A phone that sends no file would open WhatsApp on the link.
+  Reflect.deleteProperty(navigator, "canShare");
   const press = new MouseEvent("click", { bubbles: true, cancelable: true });
   await does(() => page.querySelector("section a")?.dispatchEvent(press));
   await does(() => {
     for (const way of page.querySelectorAll<HTMLElement>("section button")) way.click();
   });
   expect([press.defaultPrevented, phone.handed, phone.copied]).toEqual([true, [], []]);
+  // Its Try again keeps its place, and the keyboard, while it reads.
+  const again = [...page.querySelectorAll<HTMLElement>("[role=alert] ~ button")].at(0);
+  again?.focus();
+  await does(() => again?.click());
+  expect([again?.isConnected, again?.getAttribute("aria-busy"), document.activeElement === again]).toEqual([
+    ...[true, "true", true],
+  ]);
+  await answer();
+  expect(again?.isConnected).toBe(false);
   page.remove();
   await historySettled();
 });

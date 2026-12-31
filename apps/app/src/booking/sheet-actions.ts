@@ -73,10 +73,12 @@ interface Leaves {
   readonly leave: (hold: Hold, go: () => void) => Promise<string | null>;
 }
 
+/** The ways off the review: back to the day and time, or to change the address. */
+export type WayOff = "back" | "changeAddress";
+
 /**
- * Stepping back, from the day and time to the service, or from the review, back or to change the address, which lets
- * the time held go for someone else. `leavingBy`: the way out of the review that is waiting for the API's word, whose own
- * button shows it.
+ * Stepping back, from the day and time to the service, or off the review, which lets the time held go for someone else.
+ * `leavingBy`: the way off the review that is waiting for the API's word, whose own button shows it.
  */
 export function useStepsBack(sheet: {
   pays: Leaves;
@@ -84,13 +86,13 @@ export function useStepsBack(sheet: {
   setProblem: (problem: string | null) => void;
   dispatch: (event: BookingEvent) => void;
 }) {
-  const [leavingBy, setLeavingBy] = useState<BookingEvent["kind"] | null>(null);
+  const [leavingBy, setLeavingBy] = useState<WayOff | null>(null);
   return {
     leavingBy,
-    leaveReview: (hold: Hold, event: BookingEvent) => {
+    leaveReview: (hold: Hold, by: WayOff, then: () => void) => {
       const go = () => {
         sheet.pays.letGo(hold);
-        sheet.dispatch(event);
+        then();
       };
       if (!sheet.pays.mayLand(hold)) {
         go();
@@ -98,7 +100,7 @@ export function useStepsBack(sheet: {
       }
       void sheet.once(async () => {
         sheet.setProblem(null);
-        setLeavingBy(event.kind);
+        setLeavingBy(by);
         sheet.setProblem(await sheet.pays.leave(hold, go));
         setLeavingBy(null);
       });

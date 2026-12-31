@@ -24,12 +24,13 @@ import { booking } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useSession } from "../session.ts";
-import { holdOf, nextStep, type BookingEvent, type Step } from "./flow.ts";
+import { holdOf, nextStep, type Step } from "./flow.ts";
 import { confirmingTitle } from "./pay.ts";
 import { hasLaterDays } from "./days.ts";
 import type { Days } from "./useDays.ts";
 import { useSheetData } from "./useSheetData.ts";
-import { useHoldStart, useLeaving, useProblem, useStepsBack } from "./sheet-actions.ts";
+import { useHoldStart, useLeaving, useProblem, useStepsBack, type WayOff } from "./sheet-actions.ts";
+import { useAddressChange } from "./useAddressChange.tsx";
 import { usePay } from "./usePay.ts";
 import { AddressStep, NotServedStep } from "./steps/AddressStep.tsx";
 import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
@@ -179,7 +180,7 @@ function HeldSteps(
     busy: boolean;
     /** What became of the hold is being asked, its time over. */
     looksAgain: (hold: Hold) => boolean;
-    leavingBy: BookingEvent["kind"] | null;
+    leavingBy: WayOff | null;
     problem: string | null;
     /** The hold whose Checkout was closed unpaid, said on the review. */
     dismissedOn: string | null;
@@ -268,7 +269,6 @@ function BeforeTheDays(props: {
   services: readonly SheetService[];
   picked: SheetService | null;
   recommended: Recommended | undefined;
-  address: Address | null;
   addOns: AddOnsTicked;
   onPick: (service: SheetService) => void;
   onPicked: () => void;
@@ -313,8 +313,7 @@ function BeforeTheDays(props: {
       return (
         <AddressStep
           refused={step.refused}
-          address={step.changing === true ? props.address : null}
-          step={step.changing === true ? undefined : stepOf(0, props.before)}
+          step={stepOf(0, props.before)}
           onSaved={props.onAddressSaved}
           onClose={props.onClose}
         />
@@ -355,7 +354,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [busy, once] = useOneAtATime();
   const { problem, setProblem, say } = useProblem(step);
   const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
-  const { days, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
+  const { days, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 
   // Each step's heading takes the focus the last step's button took with it, as it does when "Later dates" goes with
   // the last of them.
@@ -369,6 +368,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const asks = { askForAddress, showNotServed, homeOld: pays.changed };
   const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, ...asks });
   const { leaveReview, stepBack, leavingBy } = useStepsBack({ pays, once, setProblem, dispatch });
+  const address = useAddressChange(sheet.address, { pays, leaveReview, dispatch, readTimes: () => load(wanted) });
   const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, setProblem, pays, onClose });
 
   // The steps before the day and time, each of which puts them, and the review, one step later.
@@ -389,7 +389,6 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           services={services}
           picked={picked}
           recommended={recommended}
-          address={address}
           addOns={sheet.addOns}
           onPick={setPicked}
           onPicked={() => {
@@ -417,7 +416,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           step={step}
           before={before}
           moving={moving}
-          address={address}
+          address={sheet.address}
           busy={busy}
           problem={problem}
           {...{ dismissedOn, leavingBy, looksAgain: pays.looksAgain, onPress: leaving.onPress }}
@@ -429,15 +428,14 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           }}
           leavable={(hold) => !hasOrder(hold)}
           onBack={(hold) => {
-            leaveReview(hold, { kind: "back" });
+            leaveReview(hold, "back", stepBack);
           }}
-          onChangeAddress={(hold) => {
-            leaveReview(hold, { kind: "changeAddress" });
-          }}
+          onChangeAddress={address.change}
           onPickAgain={() => void load(wanted)}
           onClose={leaving.close}
         />
       </SheetPanel>
+      {address.over}
       {leaving.asks && <ConfirmSheet act="hold.let-go" {...booking.letGo} {...leaving.answers} />}
     </Sheet>
   );

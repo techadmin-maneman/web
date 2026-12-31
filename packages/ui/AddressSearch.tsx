@@ -156,13 +156,6 @@ export function useSuggestions(
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!shown) return;
-    if (event.key === "Escape") {
-      // The list alone: what the box stands in, a drawer or a sheet, stays open.
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-      return;
-    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -174,8 +167,34 @@ export function useSuggestions(
     }
   };
 
+  useListEscape(shown, close);
   const leaving = useLeaving({ shown, pending, ask, setOpen, close });
   return { suggestions, active, state, shown, searchAfterTyping, choose, onKeyDown, ...leaving };
+}
+
+/**
+ * Escape puts away the list alone: what the box stands in, a drawer or a sheet, stays open. Heard on its way down, as a
+ * sheet lets none out to the page, where React would hear it.
+ */
+function useListEscape(shown: boolean, close: () => void): void {
+  // Its latest, as the site's Preact has no useEffectEvent.
+  const latest = useRef(close);
+  useEffect(() => {
+    latest.current = close;
+  });
+  useEffect(() => {
+    if (!shown) return undefined;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      latest.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [shown]);
 }
 
 /**

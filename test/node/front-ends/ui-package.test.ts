@@ -4,6 +4,7 @@
 // one app and not the others.
 
 import { readdirSync, readFileSync } from "node:fs";
+import * as preact from "preact/compat";
 import { describe, expect, it } from "vitest";
 
 const APPS = ["apps/app", "apps/ops", "apps/tech"] as const;
@@ -209,4 +210,17 @@ describe.each(["apps/app", "apps/tech"] as const)("%s’s boxes", (app) => {
     });
     expect(bare).toEqual([]);
   });
+});
+
+// The site draws these parts with Preact, whose build stops at a name it does not have.
+it("takes from React only what the site's Preact has too", () => {
+  const missing = readdirSync("packages/ui")
+    .filter((name) => /\.tsx?$/.test(name))
+    .flatMap((name) =>
+      [...read(`packages/ui/${name}`).matchAll(/^import \{([^}]*)\} from "react";/gm)]
+        .flatMap(([, names = ""]) => names.split(",").map((each) => each.trim()))
+        .filter((each) => each !== "" && !each.startsWith("type ") && !(each in preact))
+        .map((each) => `${name}: ${each}`),
+    );
+  expect(missing).toEqual([]);
 });

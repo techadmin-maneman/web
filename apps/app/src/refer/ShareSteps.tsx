@@ -9,6 +9,7 @@ import { MessagePreview } from "@maneman/ui/MessagePreview";
 import { Notice } from "@maneman/ui/Notice";
 import { Refusal } from "@maneman/ui/Refusal";
 import { strong, typeLook } from "@maneman/ui/type";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { whatsappShare } from "@maneman/web-kit/whatsapp";
 import { booking, refer } from "../content.ts";
@@ -108,6 +109,13 @@ export function ShareStep({ flow }: StepProps) {
   const { me } = useSession();
   const { shareFailed, isKnown, busy } = flow;
   const { heading, body, domain, failed } = refer.preview;
+  // A notice stays while its own Try again runs, and the keyboard on it.
+  const [again, once] = useOneAtATime();
+  const retry = (doing: () => Promise<void>) => ({
+    label: failed.retry,
+    busy: again,
+    onPress: () => void once(doing),
+  });
   return (
     <div className={styles.step} data-step-body="">
       <MessagePreview
@@ -121,13 +129,13 @@ export function ShareStep({ flow }: StepProps) {
         {flow.message}
       </MessagePreview>
       {flow.said !== null && <Refusal said={flow.said} />}
-      {!isKnown && !busy && (
-        <Notice tone="bad" live action={{ label: failed.retry, onPress: () => void flow.look() }}>
+      {!isKnown && (!busy || again) && (
+        <Notice tone="bad" live action={retry(flow.look)}>
           {booking.notChecked}
         </Notice>
       )}
       {isKnown && shareFailed !== null && (
-        <Notice tone="bad" live action={{ label: failed.retry, onPress: () => void flow.send(shareFailed) }}>
+        <Notice tone="bad" live action={retry(() => flow.send(shareFailed))}>
           {failed.line}
         </Notice>
       )}
@@ -157,10 +165,6 @@ export function Ways({ flow }: StepProps) {
         busy={busy}
         aria-disabled={isOff}
         onClick={(event) => {
-          if (!canSend) {
-            event.preventDefault();
-            return;
-          }
           // The card itself, captioned with the words, where the phone can send it; else the link.
           if (withCard(navigator, file, message) === null) {
             // WhatsApp opens on the words and the link: as far as the app can tell, sent.

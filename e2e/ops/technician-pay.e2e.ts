@@ -8,6 +8,7 @@ import { answer, fails, json, type Answer, type OpsReply } from "./answer.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 import { DISMISS, states } from "../../packages/ui/words.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
+import { placeFrom } from "./head-place.ts";
 import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay as copy } from "../../apps/ops/src/content/technician-pay.ts";
@@ -313,7 +314,7 @@ test("asks to send a month only over its own figures, never those of the month s
     asking.getByRole("button", { name: copy.statement.payroll.sendMonth(july), exact: true }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: copy.statement.download })).toBeDisabled();
+  await expect(page.getByRole("button", { name: copy.statement.download })).toHaveAttribute("aria-busy", "true");
 });
 
 test("says each whole send of a month, the same month sent again included", async ({ page }) => {
@@ -505,6 +506,32 @@ test("holds the month's room while it is read, and says so when it cannot be rea
   await answer(page, { "GET /api/technician-pay/statement": json(STATEMENT) });
   await panel.getByRole("button", { name: states.retry }).click();
   await expect(panel.getByRole("row").filter({ hasText: "Test technician One" })).toBeVisible();
+});
+
+test("keeps the month beneath its panel's title on a phone, before the grades are read and after", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let come = (): void => undefined;
+  const held = new Promise<void>((done) => {
+    come = done;
+  });
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(PAY.cities),
+    "GET /api/technician-pay": async (route) => {
+      await held;
+      await json(PAY)(route);
+    },
+    "GET /api/technician-pay/statement": json(STATEMENT),
+  });
+  await page.goto("/technician-pay");
+  const panel = page.getByRole("region", { name: copy.statement.title });
+  const title = panel.getByRole("heading", { name: copy.statement.title, exact: true });
+  const month = panel.getByLabel(copy.statement.month, { exact: true });
+  await expect(title).toBeVisible();
+  const waiting = await placeFrom(title, month);
+  expect(waiting.down).toBeGreaterThan(0);
+  come();
+  await expect(panel.getByRole("row").filter({ hasText: "Test technician One" })).toBeVisible();
+  expect(await placeFrom(title, month)).toEqual(waiting);
 });
 
 test("adds a grade, and gives a technician one", async ({ page }) => {

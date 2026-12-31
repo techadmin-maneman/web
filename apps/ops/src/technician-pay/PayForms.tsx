@@ -126,7 +126,7 @@ function RateRow(props: {
               edit({ ...draft, amount: event.target.value });
             }}
           />
-          <span className={typeLook("body", styles.starts)}>{formWords.from}</span>
+          <span className={typeLook("secondary")}>{formWords.from}</span>
           <DatePicker
             label={formWords.from}
             min={pay.today}

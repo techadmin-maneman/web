@@ -1,20 +1,7 @@
-/* A row as the profile's list draws its rows: the icon, then the words, over a hairline, as the design ends the
-   profile with it. */
-.row {
-  --ui-quiet: transparent;
-  --ui-quiet-line: var(--ui-line);
-
-  justify-content: flex-start;
-  gap: var(--sp-12);
+/* A block as tall as the rows above it, with their card's corners. */
+.block {
   width: 100%;
   min-height: var(--tap-row);
-  padding: 0;
-  border-width: 0 0 var(--hairline);
-  border-radius: var(--list-corner);
-  font-size: var(--fs-16);
+  border-radius: var(--radius-card);
   font-weight: var(--weight-medium);
-}
-
-.row svg {
-  color: var(--ui-title);
 }

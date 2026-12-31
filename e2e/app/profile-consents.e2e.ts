@@ -22,6 +22,14 @@ test("lists the four consents off, and switches one on with its date and off aga
   ]) {
     await expect(page.getByRole("switch", { name })).toHaveAttribute("aria-checked", "false");
   }
+  // Each stands on its row's middle.
+  const off = await switches.evaluateAll((all) =>
+    all.map((each) => {
+      const [own, row] = [each, each.closest("li") ?? each].map((part) => part.getBoundingClientRect());
+      return own === undefined || row === undefined ? NaN : Math.abs(own.y + own.height / 2 - row.y - row.height / 2);
+    }),
+  );
+  expect(Math.max(...off)).toBeLessThanOrEqual(1);
   // Visit messages off, the client is told what that means.
   const visitsOff = page.getByText(appCopy.profile.visitsOff);
   await expect(visitsOff).toBeVisible();
@@ -54,9 +62,10 @@ test("measures the app's use until the client turns it off, and keeps it off", a
   await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();
   await expect(usage).toHaveAttribute("aria-checked", "true");
 
-  const switched = page.waitForRequest("**/api/me/usage-measurement");
+  // Answered, not only sent: the switch shows off from the press, and the page is loaded again next.
+  const switched = page.waitForResponse("**/api/me/usage-measurement");
   await usage.click();
-  expect((await switched).postDataJSON()).toEqual({ measured: false });
+  expect((await switched).request().postDataJSON()).toEqual({ measured: false });
   await expect(usage).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await expect(page.getByRole("switch", { name: appCopy.profile.usage.name })).toHaveAttribute("aria-checked", "false");
@@ -223,6 +232,8 @@ test("starts one number change, and checks the codes once, however often each is
 });
 
 test("saves the address once when Save is tapped twice", async ({ page }) => {
+  // The narrowest phone, where the spinner takes a line above the words.
+  await page.setViewportSize({ width: 320, height: 640 });
   await loggedIn(page, "address");
   const search = page.getByRole("combobox", { name: appCopy.profile.form.building.label });
   await search.fill("Sunrise");
@@ -236,8 +247,12 @@ test("saves the address once when Save is tapped twice", async ({ page }) => {
   // resolution against a session that was meant to close once (ADR 0054).
   const held = await holdOpen(page, "**/api/profile/address");
   const save = page.getByRole("button", { name: appCopy.profile.form.save });
+  const height = async () => (await save.boundingBox())?.height;
+  const rests = await height();
   await save.click();
   const busy = await save.getAttribute("aria-busy");
+  await expect(save.locator("[class*=spinner]")).toBeVisible();
+  expect(await height()).toBe(rests);
   await save.click({ force: true });
 
   await expect(page.getByText("Flat 1203, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();

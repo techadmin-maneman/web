@@ -68,7 +68,7 @@ describe("an alert's headline", () => {
   });
 
   it("says of a cancelled visit's waiting refund that the client has not been told", () => {
-    const waits = { what: "Rs. 500 for a cancelled visit", payment: "pay_TnFaWt08eJm3cE", visit: "visit-1" };
+    const waits = { what: "Rs. 500 for a cancelled visit", payment: "pay_TnFaWt08eJm3cE", about: "Visit visit-1" };
     expect(headlineOf(ALERT_WORDS.refund_waiting({ ...waits, untold: "cancelled" }))).toBe(
       "Do not refund payment by hand: the refund of Rs. 500 for a cancelled visit has waited over an hour, and the client has not been told the visit is cancelled.",
     );

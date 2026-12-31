@@ -1,13 +1,23 @@
 /* The design, on paper. */
 
-.block {
-  margin-top: var(--sp-12);
-  padding: var(--sp-16) 0;
-  border-top: var(--hairline) solid var(--ui-text);
-  border-bottom: var(--hairline) solid var(--ui-line);
+/* What a card holds, one under the other. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
 }
 
-.block p,
+.name,
+.said,
+.quiet {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+}
+
 .form p {
   margin: 0;
 }
@@ -15,25 +25,6 @@
 .muted {
   margin: var(--sp-8) 0 0;
   color: var(--ui-text-muted);
-}
-
-.landmark {
-  margin: var(--sp-12) 0 0;
-}
-
-.landmark dd {
-  margin: var(--sp-4) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
-}
-
-.link {
-  margin-top: var(--sp-12);
-}
-
-/* The block's last way on, as high as its words, so the block's words stand midway between its rules. */
-.block > .link:last-child {
-  margin-top: calc(var(--sp-12) + (var(--tap) - 1lh) / 2);
 }
 
 .form {
@@ -58,10 +49,6 @@
 
 .form .formField {
   margin-top: 0;
-}
-
-.formLabel {
-  color: var(--ui-text-muted);
 }
 
 .numberField {
@@ -181,11 +168,6 @@ a.secondary {
   color: var(--ui-text-muted);
 }
 
-.consequence {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-text);
-}
-
 .confirm {
   margin-top: var(--sp-16);
 }
@@ -218,17 +200,6 @@ a.secondary {
 .cardHint {
   margin: var(--sp-12) 0 0;
   color: var(--ui-text-muted);
-}
-
-.failed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
-  font-size: var(--fs-16);
-}
-
-.failed p {
-  margin: 0;
 }
 
 /* Taking a number change back, before ops decide it: a quiet way, beneath the card's own action. */

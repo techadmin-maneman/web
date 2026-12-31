@@ -4,6 +4,12 @@ import type { RestoreGroup } from "./restore-groups.ts";
 
 export const MORE_GROUPS: readonly RestoreGroup[] = [
   {
+    what: "New people, leads, addresses and try-ons",
+    tables: ["people", "leads", "addresses", "tryon_jobs", "crm_contact_updates"],
+    leftAtT: "Bookings and leads made since are lost here; the CRM has the leads",
+    putBackBy: "The rows since `<T>`",
+  },
+  {
     what: "Technicians, and the old catalogue table",
     tables: ["technicians", "technician_grades", "fsm_items"],
     leftAtT: "A technician added or changed since, or a grade given them, goes back",

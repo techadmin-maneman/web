@@ -208,6 +208,16 @@ describe("the referral card", () => {
     expect(await files()).toEqual([kept?.card_key]);
   });
 
+  it("leaves no file where its row could not be written", async () => {
+    await consent("photos_referral_cards", true);
+    await env.DB.exec("CREATE TRIGGER stays BEFORE UPDATE ON referral_codes BEGIN SELECT RAISE(ABORT, 'stays'); END");
+    expect((await make()).status).toBe(503);
+    await env.DB.exec("DROP TRIGGER stays");
+    expect(await card()).toEqual({ card_state: "house", card_version: 1, card_key: null });
+    expect(await files()).toEqual([]);
+    expect((await readMeter(env.DB)).bytes).toBe(0);
+  });
+
   it("is down by the same write as the no: with neither where one cannot be kept", async () => {
     await consent("photos_referral_cards", true);
     await make();

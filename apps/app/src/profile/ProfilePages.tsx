@@ -10,7 +10,6 @@ import { profilePages } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { lawOf } from "../lib/counts.ts";
-import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { AddressSection } from "./AddressSection.tsx";
 import { ConsentList, type Consent } from "./ConsentList.tsx";
@@ -26,18 +25,21 @@ import styles from "./profile-screen.module.css";
 /** A page under the profile: its title, Back to the list, and its body once the profile has answered. */
 function ProfilePage({
   title,
+  onGrey = false,
   children,
 }: {
   title: string;
-  children: (now: Profile, refresh: () => void) => ReactNode;
+  /** Its blocks are cards on the page's grey. */
+  onGrey?: boolean;
+  children: (now: Profile, refresh: () => void, answered: ReturnType<typeof useProfile>["answered"]) => ReactNode;
 }) {
-  const { loaded, refresh, retry } = useProfile();
+  const { loaded, refresh, retry, answered } = useProfile();
   return (
-    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null} ground={onGrey ? "page" : "card"}>
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,
-        loaded: (now) => <div className={styles.page}>{children(now, refresh)}</div>,
+        loaded: (now) => <div className={onGrey ? styles.cards : styles.page}>{children(now, refresh, answered)}</div>,
       })}
     </Shell>
   );
@@ -46,15 +48,22 @@ function ProfilePage({
 export function AddressScreen() {
   const session = useSession();
   return (
-    <ProfilePage title={profilePages.address}>
-      {(now, refresh) => (
+    <ProfilePage title={profilePages.address} onGrey>
+      {(now, refresh, answered) => (
         <>
           <p className={typeLook("secondary", styles.lede)}>{profilePages.addressLede}</p>
           <AddressSection
             address={now.address}
             givenToOps={now.address_given_to_ops}
             pinned={now.address_pinned}
-            onSaved={() => {
+            onSaved={(address) => {
+              // Drawn at once, until the profile read after it holds it.
+              answered((was) => ({
+                ...was,
+                address,
+                address_given_to_ops: null,
+                address_pinned: address.place_id !== null,
+              }));
               // Home's next-visit card shows the address too.
               refresh();
               session.refresh();
@@ -67,7 +76,11 @@ export function AddressScreen() {
 }
 
 export function PrivacyScreen() {
-  return <ProfilePage title={profilePages.privacy}>{(now) => <Consents consents={now.consents} />}</ProfilePage>;
+  return (
+    <ProfilePage title={profilePages.privacy} onGrey>
+      {(now) => <Consents consents={now.consents} />}
+    </ProfilePage>
+  );
 }
 
 /** The consents, with a switch the API recorded shown until the profile is next read, which then holds it. */
@@ -78,7 +91,6 @@ function Consents({ consents }: { consents: readonly Consent[] }) {
     setSwitched([]);
   }, [consents]);
   const onSwitched = useCallback((consent: Consent) => {
-    usage({ name: "privacy_choice_changed", purpose: consent.purpose, on: consent.granted });
     setSwitched((was) => [...was.filter((one) => one.purpose !== consent.purpose), consent]);
   }, []);
   return (

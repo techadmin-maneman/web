@@ -22,6 +22,7 @@ import {
   ADDRESS,
 } from "./booking-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { EDITING } from "../../packages/ui/words.ts";
 import { CLIENT_WORDS } from "../../packages/web-kit/client-words.ts";
 import { PAY_SERVICE } from "./booking-fixtures.ts";
 
@@ -103,21 +104,30 @@ test("goes back to the address, saying why, when the API holds no slot for want 
   await expect(where.getByRole("button", { name: appCopy.booking.address.save })).toBeVisible();
 });
 
-test("changes the address from the review, letting the time go, then picks a time again", async ({ page }) => {
+test("changes the address over the review: Cancel keeps the time held, Save lets it go", async ({ page }) => {
   await profileAs(page, {});
   await toPayment(page);
-  const released = page.waitForRequest(
-    (request) => request.method() === "DELETE" && /\/api\/holds\/[0-9a-f-]{36}$/.test(request.url()),
-  );
+  const letGo: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "DELETE" && /\/api\/holds\/[0-9a-f-]{36}$/.test(request.url())) letGo.push(request.url());
+  });
   const review = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(review.getByText(ADDRESS.line1)).toBeVisible();
   await review.getByRole("button", { name: appCopy.booking.pay.changeAddress }).click();
-  await released;
   const where = page.getByRole("dialog", { name: appCopy.profile.where });
+  await where.getByLabel(appCopy.profile.form.flat).fill("House 9");
+  await where.getByRole("button", { name: EDITING.cancel }).click();
+  await expect(where).toHaveCount(0);
+  await expect(review.getByRole("button", { name: PAY_SERVICE })).toBeVisible();
+  expect(letGo).toEqual([]);
+
+  await review.getByRole("button", { name: appCopy.booking.pay.changeAddress }).click();
   await expect(where.getByLabel(appCopy.profile.form.pincode)).toHaveValue(ADDRESS.pincode);
   await where.getByLabel(appCopy.profile.form.flat).fill("House 4417");
+  expect(letGo).toEqual([]);
   await where.getByRole("button", { name: appCopy.booking.address.save }).click();
   await expect(page.getByRole("dialog", { name: appCopy.booking.when.title })).toBeVisible();
+  expect(letGo).toHaveLength(1);
 });
 
 // An address in a pincode we do not come to was held, paid for and booked.

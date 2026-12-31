@@ -1,8 +1,7 @@
 // Measuring how the client uses the app, in Privacy beneath the consents (docs/posthog/DESIGN.md, 5.6): on until they
 // turn it off, and not a consent, so a group of its own. One that did not go through says so and goes back.
 
-import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Switch } from "@maneman/ui/Switch";
+import { ListRows } from "@maneman/ui/ListRow";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
@@ -11,10 +10,8 @@ import { profile } from "../content.ts";
 import { resumeUsage, stopUsage } from "@maneman/web-kit/usage";
 import { usage } from "../lib/usage.ts";
 import { say, type Undo } from "@maneman/ui/say";
-import { typeLook } from "@maneman/ui/type";
 import { SAID } from "@maneman/ui/words";
-import shared from "./profile.module.css";
-import styles from "./consent-list.module.css";
+import { SwitchRow } from "./SwitchRow.tsx";
 
 /**
  * Turned on, PostHog measures again, under the key Home hands out next. Turned off, nothing is said of it: what PostHog
@@ -74,25 +71,18 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
 
   return (
     <section aria-labelledby="usage" aria-busy={busy}>
-      <SectionHead size="group" stands="plain" id="usage" title={copy.group} className={styles.group} />
-      <ul className={shared.consents}>
-        <li className={shared.consent}>
-          <div className={shared.consentRow}>
-            <div>
-              <p className={typeLook("body")} id="usage-measured">
-                {copy.name}
-              </p>
-              <p className={typeLook("secondary", shared.consentWhen)}>{copy.note}</p>
-            </div>
-            <Switch checked={now} busy={busy} labelledBy="usage-measured" onToggle={() => void switchTo(!now)} />
-          </div>
-          {failed && (
-            <InlineMessage tone="error" className={shared.error}>
-              {profile.switchFailed}
-            </InlineMessage>
-          )}
-        </li>
-      </ul>
+      <SectionHead size="group" stands="plain" id="usage" title={copy.group} />
+      <ListRows>
+        <SwitchRow
+          id="usage-measured"
+          name={copy.name}
+          note={copy.note}
+          refused={failed ? profile.switchFailed : null}
+          on={now}
+          busy={busy}
+          onToggle={() => void switchTo(!now)}
+        />
+      </ListRows>
     </section>
   );
 }
