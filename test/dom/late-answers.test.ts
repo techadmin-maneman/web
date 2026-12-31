@@ -161,10 +161,11 @@ it("does not say a withdrawal's refusal at the box for a new number", async () =
     asked_here: true,
   } as unknown as Change;
   const card = (now: Change | null) =>
-    createElement(NumberChangeCard, { change: now, decided: null, onChanged: () => undefined });
+    createElement(NumberChangeCard, { mobile: "", change: now, decided: null, onRead: () => undefined });
   await show(card(change));
   await press(page.querySelector("button"));
   await answer("number-change", REFUSED());
+  await answer("profile", REFUSED());
   expect(page.textContent).toContain("Try again");
   await show(card(null));
   expect(page.textContent).not.toContain("Try again");
