@@ -39,7 +39,8 @@ test("opens an order its link names past the list's end, and closes it short", a
   });
   await page.goto("/purchasing#order-po-0");
   const panel = page.getByRole("dialog", { name: "PO-0003 · Kesh Supplies" });
-  await expect(panel).toBeFocused();
+  // Its title changes as the order comes, and is read out.
+  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
   const close = panel.getByRole("button", { name: copy.receive.close });
   const yes = await closeShort(page, close);
   await expect(page.getByRole("dialog").getByText(copy.errors.not_permitted)).toBeVisible();
