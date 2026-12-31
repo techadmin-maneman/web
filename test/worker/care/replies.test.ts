@@ -46,17 +46,22 @@ function provider(result: SendResult = { ok: true, providerMessageId: "wa-9" }, 
 
 let crmQueue: ReturnType<typeof fakeQueue>;
 
+const signedInAs = (email: string) => ({
+  verify: () => Promise.resolve({ ok: true as const, identity: { kind: "staff" as const, email } }),
+});
+
 const post = (
   messaging: MessagingProvider,
   path: string,
   body: unknown,
   settings: Partial<Settings["messaging"]> = {},
   key?: string,
+  by?: string,
 ) =>
   request(
     appFor(
       "local",
-      fakeDependencies({ messaging }),
+      fakeDependencies({ messaging, ...(by === undefined ? {} : { access: signedInAs(by) }) }),
       { messaging: { ...LOCAL_SETTINGS.messaging, ...settings } },
       "ops",
     ),
@@ -137,6 +142,20 @@ describe("a reply", () => {
     const third = await (await again()).json<Thread>();
     expect(third.items).toEqual([expect.objectContaining({ kind: "out", delivery: "failed" })]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("sent again by two people goes once, and the second is told so, and finds it in the chat", async () => {
+    const { messaging, sent } = provider();
+    const path = `/api/conversations/${THREAD}`;
+    const again = (by: string) =>
+      post(messaging, `${path}/replies`, { text: "Hello" }, {}, `again-${THREAD}-${NOW.toISOString()}`, by);
+    expect((await again("meera@maneman.test")).status).toBe(200);
+    const second = await again("kabir@maneman.test");
+    expect(second.status).toBe(422);
+    expect(await second.json()).toMatchObject({ error: { code: "idempotency_key_reused" } });
+    expect(sent).toHaveLength(1);
+    const read = await request(appFor("local", fakeDependencies({ messaging }), {}, "ops"), path);
+    expect((await read.json<Thread>()).items).toEqual([expect.objectContaining({ kind: "out", delivery: "sent" })]);
   });
 
   describe("that something fails around", () => {

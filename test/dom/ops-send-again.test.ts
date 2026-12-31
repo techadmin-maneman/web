@@ -126,6 +126,29 @@ describe("a reply that did not go", () => {
     expect(again()).toHaveLength(0);
   });
 
+  it("shows the reply that went where a colleague sent it again first, and sends no other", async () => {
+    await show(threadOf(failed));
+    replied = () => {
+      chat = threadOf(failed, went);
+      return Response.json({ error: { code: "idempotency_key_reused", request_id: "r-3" } }, { status: 422 });
+    };
+    await press(again()[0]);
+    expect(sent).toHaveLength(1);
+    expect(again()).toHaveLength(0);
+    expect(document.body.textContent).not.toContain(copy.errors.unconfirmed);
+  });
+
+  it("says it may have gone while a colleague's is on its way, and shows it once it is in", async () => {
+    await show(threadOf(failed));
+    replied = () => Response.json({ error: { code: "idempotency_key_reused", request_id: "r-3" } }, { status: 422 });
+    await press(again()[0]);
+    expect(document.body.textContent).toContain(copy.errors.unconfirmed);
+    chat = threadOf(failed, went);
+    await press(again()[0]);
+    expect(sent).toHaveLength(1);
+    expect(again()).toHaveLength(0);
+  });
+
   it("goes by the same key where no answer came, and says it may have gone", async () => {
     await show(threadOf(failed));
     replied = () => null;
