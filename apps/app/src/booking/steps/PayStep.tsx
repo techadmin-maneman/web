@@ -11,6 +11,7 @@ import { Button } from "@maneman/ui/Button";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import type { Address, Hold, MoveTerms } from "../../api.ts";
@@ -102,7 +103,7 @@ function ChangeLine({ hold }: { hold: Hold }) {
     <div className={typeLook("caption", styles.changeLine)} aria-hidden="true">
       <ProgressLine className={styles.changeTrack} value={0.75} />
       <span>{copy.now}</span>
-      <span className={styles.changeFrom}>{dayTime(hold.free_until)}</span>
+      <span className={styles.changeFrom}>{keptWhole(dayTime(hold.free_until))}</span>
       <span>{copy.theVisit}</span>
     </div>
   );

@@ -155,6 +155,12 @@ describe("the review", () => {
     expect(page.textContent).not.toContain("hours away");
   });
 
+  it("keeps a time on one line under the track, however narrow the phone", () => {
+    draw(holdOf());
+    const line = page.querySelector("#booking-changing + [aria-hidden]")?.textContent ?? "";
+    expect(line).toMatch(/\d:\d\d\u00a0[ap]m/);
+  });
+
   it("says at once what a change keeps for a visit already inside its notice", () => {
     draw(holdOf({ free_until: minutesFromNow(-5) }));
     expect(page.textContent).toContain(copy.insideNotice.payment(24, rupees(200000)));
