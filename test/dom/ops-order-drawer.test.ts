@@ -56,6 +56,8 @@ let answers: ((key: string) => Response | Promise<Response>) | null;
 let sent: string[];
 let reads: number;
 let areReadsLost: boolean;
+/** What a read of the orders waits for; null for one answered at once. */
+let readsWait: Promise<void> | null;
 let said: string[];
 let closed: number;
 /** What the page was read again whole for. */
@@ -75,6 +77,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (pathname === "/api/purchase-orders") {
     reads += 1;
     if (areReadsLost) return lost();
+    if (readsWait !== null) return readsWait.then(() => Response.json(listed()));
     if (!searchParams.has("id")) return Response.json(listed());
     return Response.json(bookOf(...(held === null ? [] : [held])));
   }
@@ -144,7 +147,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   forgetKept();
   [isLeftOut, areReadsLost] = [false, false];
-  [answers, sent, said] = [null, [], []];
+  [answers, readsWait, sent, said] = [null, null, [], []];
   [reads, closed, refreshed] = [0, 0, []];
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.body.appendChild(document.createElement("div"));
@@ -383,6 +386,28 @@ describe("receiving", () => {
       return new Response(null, { status: 204 });
     };
     await press24();
+    expect(said).toEqual([copy.receive.done]);
+    expect(drawer()?.textContent).toMatch(/24\saccepted/);
+  });
+
+  it("answered with nothing, takes no second tap while the orders are read again", async () => {
+    await show({ state: "sent" });
+    const read = Promise.withResolvers<undefined>();
+    answers = () => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf("rc-1", 24)] };
+      readsWait = read.promise;
+      return new Response(null, { status: 204 });
+    };
+    await press24();
+    await act(async () => {
+      record()?.click();
+      await answered();
+    });
+    expect(sent).toEqual(["receipts"]);
+    await act(async () => {
+      read.resolve(undefined);
+      await answered();
+    });
     expect(said).toEqual([copy.receive.done]);
     expect(drawer()?.textContent).toMatch(/24\saccepted/);
   });

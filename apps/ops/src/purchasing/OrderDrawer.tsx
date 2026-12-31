@@ -315,13 +315,7 @@ function OpenOrder(props: OpenProps) {
       )}
       {step === "receive" && (
         <DrawerStep title={copy.receive.open} sub={titleOf(props)} onBack={back}>
-          <ReceiveForm
-            orders={orders}
-            order={order}
-            onReceived={(next, said) => void done(next, said)}
-            onMovedOn={(why, next) => void movedOn(why, next)}
-            readAgain={readAgain}
-          />
+          <ReceiveForm orders={orders} order={order} onReceived={done} onMovedOn={movedOn} readAgain={readAgain} />
         </DrawerStep>
       )}
       <ActionBar>
