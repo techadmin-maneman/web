@@ -17517,6 +17517,10 @@ Request body:
       "type": "boolean",
       "description": "Razorpay has confirmed the payment; the visit is being booked."
     },
+    "told": {
+      "type": "boolean",
+      "description": "Whether they are told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, else unless they said no to WhatsApp about their visits. Booking in the app ends a stop, so it is read after."
+    },
     "visit_id": {
       "anyOf": [
         {
@@ -17635,6 +17639,7 @@ Request body:
     "pay_by",
     "state",
     "paid",
+    "told",
     "visit_id",
     "moves_visit_id",
     "credit",

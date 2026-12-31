@@ -138,6 +138,11 @@ export const HoldSchema = z
     }),
     state: z.enum(["held", "expired", "booked", "released"]),
     paid: z.boolean().openapi({ description: "Razorpay has confirmed the payment; the visit is being booked." }),
+    told: z.boolean().openapi({
+      description:
+        "Whether they are told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, " +
+        "else unless they said no to WhatsApp about their visits. Booking in the app ends a stop, so it is read after.",
+    }),
     visit_id: z.union([z.uuid(), z.null()]).openapi({ description: "The visit it became, once booked." }),
     moves_visit_id: z
       .union([z.uuid(), z.null()])

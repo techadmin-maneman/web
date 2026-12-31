@@ -27,6 +27,7 @@ export function holdOf(over: Partial<Hold> = {}): Hold {
     pay_by: minutesFromNow(12),
     state: "held",
     paid: false,
+    told: true,
     visit_id: null,
     moves_visit_id: null,
     credit: null,

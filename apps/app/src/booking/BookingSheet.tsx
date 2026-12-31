@@ -173,7 +173,6 @@ function HeldSteps(
     address: Address | null;
     busy: boolean;
     problem: string | null;
-    hears: boolean;
     /** The hold whose Checkout was closed unpaid, said on the review. */
     dismissedOn: string | null;
   },
@@ -232,7 +231,7 @@ function HeldSteps(
       return (
         <WaitStep
           title={booking.slow.title}
-          line={step.paid || props.hears ? booking.slow.line : booking.slow.quiet}
+          line={step.told ? booking.slow.line : booking.slow.quiet}
           onClose={props.onClose}
         />
       );
@@ -347,7 +346,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [busy, once] = useOneAtATime();
   const [problem, setProblem] = useState<string | null>(null);
   const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
-  const { days, hears, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
+  const { days, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 
   // Each step's heading takes the focus the last step's button took with it, as it does when "Later dates" goes with
   // the last of them.
@@ -419,7 +418,6 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           address={address}
           busy={busy}
           problem={problem}
-          hears={hears}
           dismissedOn={dismissedOn}
           onPay={(hold) => void payFor(hold)}
           onHeld={(hold) => {

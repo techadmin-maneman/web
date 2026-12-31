@@ -48,12 +48,15 @@ export function usePollHold(hold: Hold | null, dispatch: (event: BookingEvent) =
     if (hold === null) return;
     const started = Date.now();
     let current = true;
+    // A payment's receipt goes whatever they have said; a free booking's message only where the API says it does.
+    let told = !paysNothing(hold);
     const ask = async () => {
       const answer = await api.holdById(hold.id);
       if (!current) return;
+      if (answer.ok) told = answer.body.told;
       if (answer.ok && answer.body.state === "booked") dispatch({ kind: "booked", hold: answer.body });
       else if (answer.ok && answer.body.state === "released") dispatch({ kind: "refunded" });
-      else if (Date.now() - started > POLL_FOR_MS) dispatch({ kind: "slow", paid: !paysNothing(hold) });
+      else if (Date.now() - started > POLL_FOR_MS) dispatch({ kind: "slow", told });
       else timer = window.setTimeout(() => void ask(), POLL_MS);
     };
     let timer = window.setTimeout(() => void ask(), POLL_MS);

@@ -84,7 +84,7 @@ describe("the booking sheet’s way through", () => {
   it("ends a wait for the booking as booked, refunded, or still waiting after a minute", () => {
     const confirming: Step = { kind: "confirming", hold: HOLD };
     expect(nextStep(confirming, { kind: "refunded" })).toEqual({ kind: "refunded" });
-    expect(nextStep(confirming, { kind: "slow", paid: true })).toEqual({ kind: "slow", paid: true });
+    expect(nextStep(confirming, { kind: "slow", told: true })).toEqual({ kind: "slow", told: true });
   });
 
   it("steps back from the review to the day and time, and from those to the service", () => {
@@ -121,7 +121,7 @@ describe("an answer that comes too late", () => {
     for (const event of [
       { kind: "lapsed" },
       { kind: "payFailed", hold: HOLD },
-      { kind: "slow", paid: true },
+      { kind: "slow", told: true },
       { kind: "refunded" },
       { kind: "failed" },
     ] as const) {

@@ -180,6 +180,7 @@ export async function holdAs(page: Page, terms: Hold): Promise<() => Hold> {
       pay_by: new Date(now + 12 * 60 * 1000).toISOString(),
       state: "held",
       paid: false,
+      told: true,
       visit_id: null,
       moves_visit_id: null,
       credit: null,

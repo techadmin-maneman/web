@@ -18,6 +18,7 @@ import { spendableCredits } from "../money/credits.ts";
 import { holdDiscount } from "../money/discount-code-holds.ts";
 import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { lateFeeOn, type Price } from "../money/price-book.ts";
+import { paidInMoney } from "./booked-hold.ts";
 import { graceEndOf, graceEnds, ownAtCheckout, type HoldState } from "./hold-stages.ts";
 import { heldMinutes, visitTimes } from "../visits/visit-times.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
@@ -115,12 +116,19 @@ async function lateFeeOf(db: D1Database, row: HoldRow, charge: Charge): Promise<
 const hasLapsed = (row: HoldRow, now: Date) =>
   row.state === "held" && row.confirmed_at === null && row.expires_at <= now.toISOString();
 
+/**
+ * Whether the client is told on WhatsApp once a hold is booked: always for a payment, whose receipt goes even after a no,
+ * else unless they said no to WhatsApp about their visits.
+ */
+const isTold = async (db: D1Database, personId: string, hold: { amount: number; use_credit: number }) =>
+  paidInMoney(hold) || !(await saidNoToVisits(db, personId));
+
 /** A hold row as the app shows it. */
 async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
   const minutes = heldMinutes(row);
   const lateCharge = row.late_change_charge ?? LATE_CHANGE_CHARGES[row.type];
   const price = { amount_ex_gst: row.amount_ex_gst, amount: row.amount, gst_percent: row.gst_percent };
-  const [schedule, lateFee, credit, discount, inputs, lockHours, city] = await Promise.all([
+  const [schedule, lateFee, credit, discount, inputs, lockHours, city, told] = await Promise.all([
     loadSlotSchedule(db),
     lateFeeOf(db, row, lateCharge),
     creditOn(db, row, now),
@@ -128,6 +136,7 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     readOpsInputs(db, now),
     reminderHoursAt(db, now),
     cityOfPincode(db, row.pincode),
+    isTold(db, row.person_id, row),
   ]);
   const { start, end } =
     row.starts_at === null
@@ -162,6 +171,7 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     pay_by: graceEndOf(row).toISOString(),
     state: hasLapsed(row, now) ? ("expired" as const) : row.state,
     paid: row.paid === 1,
+    told,
     visit_id: row.appointment_id,
     moves_visit_id: row.moves_appointment_id,
     credit,
@@ -281,10 +291,7 @@ export interface BookingUnderWay {
   readonly paid: boolean;
   /** A consultation and fit in one visit. */
   readonly one_visit: boolean;
-  /**
-   * Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes even after
-   * a no, else unless they said no to WhatsApp about their visits.
-   */
+  /** Whether the client is told on WhatsApp once it is booked. */
   readonly told: boolean;
 }
 
@@ -310,17 +317,16 @@ export async function bookingUnderWay(db: D1Database, personId: string): Promise
       one_visit: number;
     }>();
   if (row === null) return null;
-  const paid = row.amount > 0 && row.use_credit !== 1;
-  const [saidNo, schedule] = await Promise.all([paid ? false : saidNoToVisits(db, personId), loadSlotSchedule(db)]);
+  const [told, schedule] = await Promise.all([isTold(db, personId, row), loadSlotSchedule(db)]);
   return {
     holdId: row.id,
     type: row.type,
     date: row.date,
     window: row.window_label,
     hours: windowTimesOf(schedule.on(row.date))[row.window_label],
-    paid,
+    paid: paidInMoney(row),
     one_visit: row.one_visit === 1,
-    told: !saidNo,
+    told,
   };
 }
 

@@ -9239,6 +9239,8 @@ export interface components {
             state: "held" | "expired" | "booked" | "released";
             /** @description Razorpay has confirmed the payment; the visit is being booked. */
             paid: boolean;
+            /** @description Whether they are told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, else unless they said no to WhatsApp about their visits. Booking in the app ends a stop, so it is read after. */
+            told: boolean;
             /** @description The visit it became, once booked. */
             visit_id: string | null;
             /** @description The visit this hold moves; null for a new booking. */

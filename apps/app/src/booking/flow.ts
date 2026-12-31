@@ -29,8 +29,8 @@ export type Step =
   /** `paidIn`: the phone saw the hold's time end, and found the payment already in. */
   | { readonly kind: "confirming"; readonly hold: Hold; readonly paidIn?: boolean }
   | { readonly kind: "confirmed"; readonly hold: Hold }
-  /** Still being booked after a minute; paid, it is told by its receipt, whatever the client's consent. */
-  | { readonly kind: "slow"; readonly paid: boolean }
+  /** Still being booked after a minute; `told`: a message goes once it is, as the API last said. */
+  | { readonly kind: "slow"; readonly told: boolean }
   | { readonly kind: "refunded" }
   | { readonly kind: "broken" };
 
@@ -59,7 +59,7 @@ export type BookingEvent =
   | { readonly kind: "booked"; readonly hold: Hold }
   | { readonly kind: "refunded" }
   /** A minute of asking, and the visit is still not booked. */
-  | { readonly kind: "slow"; readonly paid: boolean };
+  | { readonly kind: "slow"; readonly told: boolean };
 
 /** The steps a hold waits on the client in, until it is paid for or its time runs out. */
 const HOLDING: ReadonlySet<Step["kind"]> = new Set(["pay", "failed"]);
@@ -103,7 +103,7 @@ export function nextStep(step: Step, event: BookingEvent): Step {
     case "refunded":
       return step.kind === "confirming" ? { kind: "refunded" } : step;
     case "slow":
-      return step.kind === "confirming" ? { kind: "slow", paid: event.paid } : step;
+      return step.kind === "confirming" ? { kind: "slow", told: event.told } : step;
   }
 }
 

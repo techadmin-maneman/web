@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bookingUnderWay } from "../../../src/domain/booking/holds.ts";
+import { bookingUnderWay, clientHold } from "../../../src/domain/booking/holds.ts";
 import { contactableOnceBooked } from "../../../src/domain/clients/people.ts";
 import { lostWhoWrote } from "../../../src/domain/attribution/lost-again.ts";
 import { setLost } from "../../../src/domain/leads/lead-stages.ts";
@@ -279,6 +279,24 @@ describe("a message about their own visit", () => {
     expect(await bookingUnderWay(env.DB, person)).toMatchObject({ paid: false, told: true });
     await DOES.no(later(1));
     expect(await bookingUnderWay(env.DB, person)).toMatchObject({ paid: false, told: false });
+  });
+
+  it("is what the hold promises too: a message for a free visit unless they said no, and for a payment always", async () => {
+    const of = { person_id: person, technician_id: "t1", confirmed_at: NOW.toISOString() };
+    await aHold({ ...of, id: "free", amount: 0, amount_ex_gst: 0 });
+    await aHold({ ...of, id: "credit", amount: 200_000, amount_ex_gst: 200_000, use_credit: 1 });
+    await aHold({ ...of, id: "paid", amount: 200_000, amount_ex_gst: 200_000 });
+    const promised = async () => {
+      const holds = await Promise.all(["free", "credit", "paid"].map((id) => clientHold(env.DB, id, person, NOW)));
+      return holds.map((hold) => hold?.told);
+    };
+    expect(await promised()).toEqual([true, true, true]);
+    await staffSay("wrong_number", later(1));
+    expect(await promised()).toEqual([false, false, true]);
+    await DOES.yes(later(2));
+    expect(await promised()).toEqual([true, true, true]);
+    await DOES.no(later(3));
+    expect(await promised()).toEqual([false, false, true]);
   });
 
   it("agrees with the rule for 300 people of mixed answers, records merged and numbers given up among them", async () => {
