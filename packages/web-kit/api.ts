@@ -132,6 +132,7 @@ export type Answer<T, Code extends string = string> =
       readonly status: number;
       readonly code: Code | LocalCode;
       readonly fields: readonly string[];
+      readonly running?: true;
       readonly moved: Moved | null;
       readonly requestId: string | null;
     };
@@ -204,12 +205,10 @@ const REQUEST_ID = "X-Request-Id";
 
 const OFFLINE = { ok: false, status: 0, code: "offline", fields: [], moved: null, requestId: null } as const;
 
-/** A keyed write with no answer that says what became of it: it may have been done, and sent again is not done twice. */
+/** A keyed write whose answer does not say what became of it, or says it is `running`: sent again, it is not done twice. */
 const UNCONFIRMED = { ok: false, status: 0, code: "unconfirmed", fields: [], moved: null, requestId: null } as const;
-
-/** How long a call waits: a read's patience, or a write's. */
-const patienceFor = (patience: Patience, method: string): number =>
-  method.toUpperCase() === "GET" ? patience.read : patience.write;
+const unsureOf = (given: Answer<unknown>): typeof UNCONFIRMED =>
+  !given.ok && given.code === "idempotency_in_progress" ? Object.assign({ running: true }, UNCONFIRMED) : UNCONFIRMED;
 
 /** The headers a call goes with: the caller's own, and JSON's where it sends JSON. */
 function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; readonly json?: unknown }) {
@@ -262,12 +261,11 @@ function hearing(keys: Keys, sent: string | null, key: string | null) {
     const given: Answer<unknown> = answer;
     if (sent === null || key === null) return given === UNCONFIRMED ? OFFLINE : answer;
     const isLost = saysNothing(given, wasLost);
-    const kept = keys.get(sent)?.key;
-    const isAnothers = kept !== undefined && kept !== key && kept !== before?.key;
+    const isAnothers = ![undefined, key, before?.key].includes(keys.get(sent)?.key);
     if (isAnothers) return isLost ? UNCONFIRMED : answer;
     if (isLost || given === OFFLINE) keys.set(sent, { key, isLost });
     else if (given.ok || !wasLost || given.code !== "not_found") keys.delete(sent);
-    return isLost ? UNCONFIRMED : answer;
+    return isLost ? unsureOf(given) : answer;
   };
 }
 
@@ -586,7 +584,8 @@ export function createClient<Paths, Code extends string = string>(options: Clien
         ...(body === undefined ? {} : { body }),
         ...wayOf(redirect, init),
       },
-      init.patience ?? patienceFor(patience, method),
+      // A read's patience, or a write's.
+      init.patience ?? (method.toUpperCase() === "GET" ? patience.read : patience.write),
     );
     if (reached === null) {
       unreached(init);
