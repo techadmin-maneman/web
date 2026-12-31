@@ -71,7 +71,7 @@ describe("the Home the phone keeps", () => {
     "an own patch": () => api.acceptOwnPatch({} as Parameters<typeof api.acceptOwnPatch>[0], null),
     "hair answers": () => api.answerHairQuestions({} as Parameters<typeof api.answerHairQuestions>[0]),
     "an address": () => api.saveAddress({} as Parameters<typeof api.saveAddress>[0]),
-    "a cancel": () => api.cancel("v", {} as Parameters<typeof api.cancel>[1]),
+    "a cancel": () => api.cancel("v", {} as Parameters<typeof api.cancel>[1], "2027-03-05"),
     "measurement on": () => api.measureUsage(true),
     "the inbox opened": () => api.readAlerts(),
   };
@@ -150,7 +150,7 @@ describe("a signal that never answers", () => {
 
   it("is no connection after 20 seconds for a write", async () => {
     neverAnswering();
-    const answer = settled(api.cancel("visit-1", "free"));
+    const answer = settled(api.cancel("visit-1", "free", "2027-03-05"));
     await vi.advanceTimersByTimeAsync(19_999);
     expect(answer.value).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
