@@ -1094,7 +1094,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description code_expired: expired, used, or void after five wrong codes */
+                /** @description code_expired: expired, used, void after five wrong codes, or sent before somebody signed in on this browser */
                 410: {
                     headers: {
                         [name: string]: unknown;

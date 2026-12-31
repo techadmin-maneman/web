@@ -1502,7 +1502,7 @@ Request body:
 }
 ```
 
-**410**: code_expired: expired, used, or void after five wrong codes
+**410**: code_expired: expired, used, void after five wrong codes, or sent before somebody signed in on this browser
 
 ```json
 {
