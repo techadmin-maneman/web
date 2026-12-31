@@ -19,7 +19,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, listMonth, yearInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useState } from "react";
-import { api, type Refer } from "../api.ts";
+import { api, cardUrl, type Refer } from "../api.ts";
 import { empty, LEGAL_URLS, refer } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -28,8 +28,7 @@ import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { usage } from "../lib/usage.ts";
 import { pendingInviteOf, rewardOf } from "./reward.ts";
-import { CardPreview } from "./CardPreview.tsx";
-import { sentCard } from "./share-flow.ts";
+import { CardPreview, type Shown } from "./CardPreview.tsx";
 import { ShareSheet } from "./ShareSheet.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
@@ -92,29 +91,6 @@ function Fitted({ state }: { state: Refer }) {
   );
 }
 
-/** The share sheet over a grey page, on a white of its own; the page is read again where it changed the invite. */
-export function InviteSheet({
-  state,
-  onClose,
-  onChanged,
-}: {
-  state: Refer;
-  onClose: () => void;
-  onChanged: () => void;
-}) {
-  return (
-    <div className={shared.onWhite} data-ground="card">
-      <ShareSheet
-        refer={state}
-        onClose={(changed) => {
-          onClose();
-          if (changed) onChanged();
-        }}
-      />
-    </div>
-  );
-}
-
 /** The ways to send the invite: WhatsApp first, then the link and any other app. Each opens the share sheet, where the
  * card is chosen and its photographs agreed to, except the link, copied here. */
 function ShareActions({ link, onShare }: { link: string; onShare: () => void }) {
@@ -149,6 +125,10 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
   );
 }
 
+/** The card the invite's link shows: the client's own, or the example. */
+const linkCard = ({ code, card }: Refer): Shown =>
+  card.state === "personal" ? { kind: "made", url: cardUrl(code, card.version) } : { kind: "house" };
+
 /** The invite as the friend will see it: the picture, who sent it and what it offers, and the link. */
 function FriendSees({ state, onChange }: { state: Refer; onChange: () => void }) {
   const { me } = useSession();
@@ -158,7 +138,7 @@ function FriendSees({ state, onChange }: { state: Refer; onChange: () => void })
         {refer.sees.title}
       </h2>
       <div className={styles.preview}>
-        <CardPreview shown={sentCard(state, null)} />
+        <CardPreview shown={linkCard(state)} />
         <div className={typeLook("secondary", styles.previewText)}>
           <p className={styles.previewTitle}>{refer.preview.heading(state.named ? me.first_name : null)}</p>
           <p className={styles.previewLine}>{refer.preview.body(rewardOf(me))}</p>
@@ -194,11 +174,10 @@ function Invite({ state, onChanged }: { state: Refer; onChanged: () => void }) {
         {refer.offerTerms}
       </TextLink>
       {sharing && (
-        <InviteSheet
-          state={state}
-          onChanged={onChanged}
-          onClose={() => {
+        <ShareSheet
+          onClose={(asked) => {
             setSharing(false);
+            if (asked) onChanged();
           }}
         />
       )}

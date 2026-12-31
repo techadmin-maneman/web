@@ -23,8 +23,8 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { useSession } from "../session.ts";
 import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
-import { InviteSheet } from "./ReferScreen.tsx";
 import { pendingInviteOf, rewardOf, visitsFor } from "./reward.ts";
+import { ShareSheet } from "./ShareSheet.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./refer.module.css";
 
@@ -100,7 +100,7 @@ function Friends({ state }: { state: Refer }) {
 }
 
 /** Nobody fitted yet, and the invite that would change that. */
-function Nobody({ state, onChanged }: { state: Refer; onChanged: () => void }) {
+function Nobody({ onChanged }: { onChanged: () => void }) {
   const { me } = useSession();
   const [sharing, setSharing] = useState(false);
   return (
@@ -122,11 +122,10 @@ function Nobody({ state, onChanged }: { state: Refer; onChanged: () => void }) {
         }
       />
       {sharing && (
-        <InviteSheet
-          state={state}
-          onChanged={onChanged}
-          onClose={() => {
+        <ShareSheet
+          onClose={(asked) => {
             setSharing(false);
+            if (asked) onChanged();
           }}
         />
       )}
@@ -141,7 +140,7 @@ function Tracker() {
   const state = loaded.value;
   return (
     <div className={styles.tracker}>
-      {state.fitted.length === 0 ? <Nobody state={state} onChanged={retry} /> : <Friends state={state} />}
+      {state.fitted.length === 0 ? <Nobody onChanged={retry} /> : <Friends state={state} />}
       {state.card.state === "personal" && <RevokeCard onRevoked={retry} />}
     </div>
   );

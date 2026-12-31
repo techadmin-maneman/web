@@ -1,236 +1,195 @@
 // The share sheet's three steps, drawn from its flow (./share-flow.ts): which card, the lines its own
 // photographs need agreeing to, and the invite's preview with the ways to send it.
 
-import { ChoiceCard } from "@maneman/ui/ChoiceCard";
-import { IconButton } from "@maneman/ui/IconButton";
-import { classes } from "@maneman/ui/classes";
-import { BRAND_MARKS, GLYPHS, ICONS } from "@maneman/brand/icons";
+import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { Icon } from "@maneman/ui/Icon";
-import { ConsentLine } from "@maneman/ui/ConsentLine";
+import { ChoiceCard } from "@maneman/ui/ChoiceCard";
+import { classes } from "@maneman/ui/classes";
+import { MessagePreview } from "@maneman/ui/MessagePreview";
+import { Notice } from "@maneman/ui/Notice";
 import { Refusal } from "@maneman/ui/Refusal";
-import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
+import { strong, typeLook } from "@maneman/ui/type";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { whatsappShare } from "@maneman/web-kit/whatsapp";
-import type { Refer } from "../api.ts";
-import { profile, refer } from "../content.ts";
-import { noticeUrl } from "../lib/notices.ts";
+import { booking, refer } from "../content.ts";
+import { PhotoConsent } from "../frame/PhotoConsent.tsx";
 import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { CardPreview, type Shown } from "./CardPreview.tsx";
 import { rewardOf } from "./reward.ts";
 import { HOUSE, type ShareFlow, type Which } from "./share-flow.ts";
 import { withCard } from "./share.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { usePressed } from "@maneman/ui/usePressed";
-import referSheet from "./refer.module.css";
-import styles from "./share-steps.module.css";
-
-export const TITLE_ID = "share-title";
+import styles from "./refer.module.css";
 
 interface StepProps {
   readonly flow: ShareFlow;
-  readonly onClose: () => void;
 }
 
-/** The card choice: one of the two cards, drawn, with its box ticked when chosen. */
-function Choice(props: { which: Which; chosen: boolean; shown: Shown; onChoose: () => void }) {
-  const { which, chosen } = props;
+/** The card choice: one of the two cards, drawn over its name. */
+function Choice({ flow, which, shown }: StepProps & { readonly which: Which; readonly shown: Shown }) {
   return (
-    <ChoiceCard name="refer-card" className={referSheet.choice} checked={chosen} onChange={props.onChoose}>
-      <CardPreview shown={props.shown} />
+    <ChoiceCard
+      name="refer-card"
+      look="picture"
+      picture={<CardPreview shown={shown} />}
+      checked={flow.which === which}
+      onChange={() => {
+        flow.choose(which);
+      }}
+    >
       <span>{refer.card[which]}</span>
     </ChoiceCard>
   );
 }
 
 /** The card choice: which card the friend sees. */
-export function ChoiceStep({ flow, onClose }: StepProps) {
-  const { which, made, pair } = flow;
+export function ChoiceStep({ flow }: StepProps) {
+  const isUnread = flow.invite === null && !flow.busy;
+  const said = isUnread ? booking.notChecked : flow.said;
   return (
-    <div className={referSheet.screen}>
-      <div className={referSheet.screenHead}>
-        <h2 className={referSheet.screenTitle} id={TITLE_ID}>
-          {refer.card.title}
-        </h2>
-        <IconButton className={referSheet.close} d={ICONS.cross} label={refer.close} onClick={onClose} />
-      </div>
-      <div className={referSheet.screenBody}>
-        <div className={referSheet.choices} role="radiogroup" aria-labelledby={TITLE_ID}>
-          {flow.offerTheirOwn && (
-            <Choice
-              which="mine"
-              chosen={which === "mine"}
-              shown={made === null ? { kind: "mine", pair } : { kind: "made", url: made.url }}
-              onChoose={() => {
-                // "Without consent, the first option opens the consent instead of selecting."
-                if (flow.agreed) flow.choose("mine");
-                else flow.askConsent();
-              }}
-            />
-          )}
+    <div className={styles.step} data-step-body="">
+      <div className={styles.step} role="radiogroup" aria-label={refer.card.title}>
+        {flow.offerTheirOwn && (
           <Choice
-            which="house"
-            chosen={which === "house"}
-            shown={HOUSE}
-            onChoose={() => {
-              flow.choose("house");
-            }}
+            flow={flow}
+            which="mine"
+            shown={flow.card === HOUSE ? { kind: "mine", pair: flow.pair } : flow.card}
           />
-        </div>
-        {flow.problem !== null && <Refusal said={flow.problem} className={referSheet.refused} />}
-        <Button
-          variant="primary"
-          size="action"
-          className={referSheet.primary}
-          busy={flow.busy}
-          onClick={flow.continueToShare}
-        >
-          {refer.card.next}
-        </Button>
+        )}
+        <Choice flow={flow} which="house" shown={HOUSE} />
       </div>
+      {flow.step === "choice" && said !== null && <Refusal said={said} />}
+      {flow.step === "choice" && flow.isMaking && (
+        <VisuallyHidden>
+          <span role="status">{refer.composing}</span>
+        </VisuallyHidden>
+      )}
     </div>
   );
 }
 
-/** The consent sheet: the line their own photographs on a card need agreeing to, and the card being composed once they do. */
-export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
+/** On to the preview; or, where the invite could not be read, the read again. */
+export function ContinueButton({ flow }: StepProps) {
+  const isUnread = flow.invite === null && !flow.busy;
   return (
-    <>
-      <p className={typeLook("body", referSheet.line)}>
-        <ConsentLine
-          line={{ says: profile.referralCards.line, link: null }}
-          href={noticeUrl("photos")}
-          more={CLIENT_WORDS.noticeMore}
-        />
-      </p>
-      {flow.problem !== null && <Refusal said={flow.problem} className={referSheet.refused} />}
-      {flow.step === "composing" && (
-        <p className={typeLook("secondary", referSheet.composing)} role="status">
+    <Button
+      variant="primary"
+      size="action"
+      busy={flow.busy && flow.step === "choice"}
+      onClick={() => void (isUnread ? flow.look() : flow.continueToShare())}
+    >
+      {isUnread ? refer.preview.failed.retry : refer.card.next}
+    </Button>
+  );
+}
+
+/** What their own photographs on a card need agreeing to, over the choice, and the card being composed once they do. */
+export function ConsentStep({ flow, onClose }: StepProps & { readonly onClose: () => void }) {
+  return (
+    <PhotoConsent
+      title={refer.consent.title}
+      no={refer.consent.instead}
+      yes={refer.consent.allow}
+      busy={flow.busy}
+      refused={flow.said}
+      onNo={() => void flow.takeTheExample()}
+      onYes={() => void flow.makeTheirOwn(true)}
+      onLeave={onClose}
+    >
+      {flow.isMaking && (
+        <p className={typeLook("secondary", styles.composing)} role="status">
           {refer.composing}
         </p>
       )}
-    </>
+    </PhotoConsent>
   );
 }
 
-/** What the consent sheet asks: to use their own card, or the example. */
-export function ConsentFoot({ flow }: Pick<StepProps, "flow">) {
-  const pressed = usePressed(flow.busy);
-  return (
-    <div className={referSheet.stack}>
-      <Button
-        variant="primary"
-        size="action"
-        className={referSheet.primary}
-        {...pressed("own", () => flow.makeTheirOwn(true))}
-      >
-        {refer.consent.allow}
-      </Button>
-      <Button
-        variant="secondary"
-        size="action"
-        className={referSheet.outline}
-        {...pressed("example", () => flow.takeTheExample())}
-      >
-        {refer.consent.instead}
-      </Button>
-    </div>
-  );
-}
-
-/** The preview: the chat's bubble, as WhatsApp draws the invite's preview above the message. */
-function Bubble({ state, card }: { state: Refer; card: Shown }) {
+/** The preview: the invite as the friend will see it in the chat, and a line and another try where one is needed. */
+export function ShareStep({ flow }: StepProps) {
   const { me } = useSession();
+  const { shareFailed, isKnown, busy } = flow;
+  const { heading, body, domain, failed } = refer.preview;
   return (
-    <div className={referSheet.bubble} data-ground="card">
-      <div className={styles.bubblePreview}>
-        <CardPreview shown={card} />
-        <div className={referSheet.bubbleText}>
-          <p className={typeLook("secondary", styles.bubbleTitle)}>
-            {refer.preview.heading(state.named ? me.first_name : null)}
-          </p>
-          <p className={referSheet.bubbleLine}>{refer.preview.body(rewardOf(me))}</p>
-          <p className={referSheet.bubbleDomain}>{refer.preview.domain}</p>
-        </div>
-      </div>
-      <p className={referSheet.bubbleMessage}>{refer.preview.message(state.link, rewardOf(me))}</p>
+    <div className={styles.step} data-step-body="">
+      <MessagePreview
+        over={{
+          picture: <CardPreview shown={flow.card} />,
+          title: heading(flow.invite?.named === true ? me.first_name : null),
+          line: body(rewardOf(me)),
+          from: domain,
+        }}
+      >
+        {flow.message}
+      </MessagePreview>
+      {flow.said !== null && <Refusal said={flow.said} />}
+      {!isKnown && !busy && (
+        <Notice tone="bad" live action={{ label: failed.retry, onPress: () => void flow.look() }}>
+          {booking.notChecked}
+        </Notice>
+      )}
+      {isKnown && shareFailed !== null && (
+        <Notice tone="bad" live action={{ label: failed.retry, onPress: () => void flow.send(shareFailed) }}>
+          {failed.line}
+        </Notice>
+      )}
     </div>
   );
 }
 
-/** The preview: the invite as the friend will see it, and the ways to send it; a line and another try where one failed. */
-export function ShareStep({ flow, onClose }: StepProps) {
-  const { shareFailed, file, message } = flow;
+/** The ways to send it: WhatsApp, then the link and any other app side by side. */
+export function Ways({ flow }: StepProps) {
+  const { file, message, canSend } = flow;
   return (
-    <div className={classes(referSheet.screen, referSheet.inkScreen)} data-ground="ink">
-      <IconButton d={ICONS.cross} label={refer.close} className={referSheet.cross} onClick={onClose} />
-      <div className={referSheet.screenBody}>
-        <h2 className={typeLook("secondary", classes(strong, referSheet.eyebrow))} id={TITLE_ID}>
-          {refer.preview.title}
-        </h2>
-        <Bubble state={flow.state} card={flow.card} />
-        {flow.problem !== null && <Refusal said={flow.problem} />}
-        {shareFailed !== null && (
-          <div className={referSheet.failed} data-ground="card" role="alert">
-            <p>{refer.preview.failed.line}</p>
-            <Button
-              variant="secondary"
-              size="small"
-              className={referSheet.retry}
-              onClick={() => void flow.sharing(shareFailed)}
-            >
-              {refer.preview.failed.retry}
-            </Button>
-          </div>
-        )}
-        <section className={referSheet.via} aria-labelledby="share-via">
-          <h3 className={typeLook("secondary", classes(strong, referSheet.eyebrow))} id="share-via">
-            {refer.preview.via}
-          </h3>
-          <div className={styles.ways}>
-            <ButtonLink
-              variant="gold"
-              size="action"
-              className={styles.way}
-              href={whatsappShare(message)}
-              rel="noopener"
-              target="_blank"
-              onClick={(event) => {
-                // The card itself, captioned with the words, where the phone can send it; else the link.
-                const shared = withCard(navigator, file, message);
-                if (shared === null) {
-                  // WhatsApp opens on the words and the link: as far as the app can tell, sent.
-                  usage({ name: "invite_shared" });
-                  return;
-                }
-                event.preventDefault();
-                void flow.sharing(() => navigator.share(shared));
-              }}
-            >
-              <Icon d={BRAND_MARKS.whatsapp} size="md" />
-              <span>{refer.preview.whatsapp}</span>
-            </ButtonLink>
-            <Button
-              variant="onNavy"
-              size="action"
-              className={styles.way}
-              onClick={() => void flow.sharing(flow.otherApps)}
-            >
-              <Icon d={GLYPHS.share} size="md" />
-              <span>{refer.preview.other}</span>
-            </Button>
-            <Button
-              variant="onNavy"
-              size="action"
-              className={styles.way}
-              onClick={() => void flow.sharing(flow.copyLink)}
-            >
-              <Icon d={GLYPHS.copy} size="md" />
-              <span>{refer.preview.copy}</span>
-            </Button>
-          </div>
-        </section>
+    <section className={styles.ways} aria-labelledby="share-via">
+      <h3 className={typeLook("secondary", classes(strong, styles.via))} id="share-via">
+        {refer.preview.via}
+      </h3>
+      <ButtonLink
+        variant="gold"
+        size="action"
+        className={styles.share}
+        icon={BRAND_MARKS.whatsapp}
+        iconSize="md"
+        href={whatsappShare(message)}
+        rel="noopener"
+        target="_blank"
+        busy={!canSend}
+        onClick={(event) => {
+          // The card itself, captioned with the words, where the phone can send it; else the link.
+          if (withCard(navigator, file, message) === null) {
+            // WhatsApp opens on the words and the link: as far as the app can tell, sent.
+            usage({ name: "invite_shared" });
+            return;
+          }
+          event.preventDefault();
+          void flow.send("otherApps");
+        }}
+      >
+        {refer.preview.whatsapp}
+      </ButtonLink>
+      <div className={styles.waysRow}>
+        <Button
+          variant="secondary"
+          size="control"
+          className={styles.way}
+          icon={GLYPHS.copy}
+          settling={!canSend}
+          onClick={() => void flow.send("copyLink")}
+        >
+          {refer.preview.copy}
+        </Button>
+        <Button
+          variant="secondary"
+          size="control"
+          className={styles.way}
+          icon={GLYPHS.share}
+          settling={!canSend}
+          onClick={() => void flow.send("otherApps")}
+        >
+          {refer.preview.other}
+        </Button>
       </div>
-    </div>
+    </section>
   );
 }

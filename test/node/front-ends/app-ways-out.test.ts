@@ -36,7 +36,6 @@ const SAID_AT_ONCE: Readonly<Record<string, string>> = {
   "apps/app/src/booking/steps/PayStep.tsx": "a notice with a title, at the review's head: the payment failed",
   "apps/app/src/home/ReadFailed.tsx": "a card of Home's, with its own way to try again",
   "apps/app/src/login/MobileScreen.tsx": "why the client was signed out",
-  "apps/app/src/refer/ShareSteps.tsx": "a card with its own way to try again",
 };
 
 it("draws no refusal by hand", () => {
