@@ -512,9 +512,16 @@ describe("a cohort's WhatsApp message", () => {
     await press(buttonIn(drawer(), copy.send.open));
     // As where someone joined since: every count has one more to send it to.
     reach = { sending: 1, to_call: 0, had_it: 0 };
+    const inSight: (string | null)[] = [];
+    const looks = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      inSight.push(this.textContent);
+    });
     await press(buttonIn(drawer(), review.send));
+    looks.mockRestore();
     expect(drawer()?.textContent).toContain(copy.send.question);
     expect(drawer()?.textContent).toContain(copy.send.done(1));
+    // Beneath the message, it may stand below a short phone's fold.
+    expect(inSight).toContain(copy.send.done(1));
     expect(buttonIn(drawer(), review.send)?.disabled).toBe(false);
 
     await press(buttonIn(drawer(), DISMISS.cancel));

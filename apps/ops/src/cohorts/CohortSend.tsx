@@ -17,6 +17,7 @@ import { inForce } from "@rules/config/template-versions.ts";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL } from "../content/common.ts";
 import { cohorts as words } from "../content/cohorts.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { inTime } from "../lib/may-be-in.ts";
 import { REACHED_STATUSES } from "@rules/policy/lead-groups.ts";
 import type { Asked } from "./CohortDrawer.tsx";
@@ -187,10 +188,18 @@ function Templates<Template extends CohortTemplate>(props: {
 }
 
 /** What the last press sent, where the check stayed after it, and how many the next would reach: said as it changes. */
-function Reach(props: { readonly went: string | null; readonly figures: ReturnType<typeof figuresFor> | null }) {
+function Reach(props: {
+  readonly went: { readonly said: string } | null;
+  readonly figures: ReturnType<typeof figuresFor> | null;
+}) {
+  const line = useInSight(props.went);
   return (
     <div role="status">
-      {props.went !== null && <CheckLine>{props.went}</CheckLine>}
+      {props.went !== null && (
+        <CheckLine>
+          <span ref={line}>{props.went.said}</span>
+        </CheckLine>
+      )}
       {props.figures !== null && linesOf(props.figures).map((line) => <CheckLine key={line}>{line}</CheckLine>)}
     </div>
   );
@@ -214,7 +223,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   const [template, setTemplate] = useState<Template>(message.templates[0]);
   const [picked, setPicked] = useState<WhomChosen | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
-  const [went, setWent] = useState<string | null>(null);
+  const [went, setWent] = useState<{ readonly said: string } | null>(null);
   const chosen = preview.state === "asked" ? preview.each.get(template) : undefined;
   if (preview.state !== "asked" || chosen === undefined) {
     return <Asking preview={preview} onRetry={askAgain} onBack={onBack} />;
@@ -234,7 +243,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
         const done = copy.done(figuresFor(answer.body, whom).sending);
         // It may be an earlier send's answer, given again: whoever has joined since is still to be sent it.
         const isAnyLeft = reachesAny(await inTime(countAgain()), template, whom);
-        if (isAnyLeft) setWent(done);
+        if (isAnyLeft) setWent({ said: done });
         onSent(done, isAnyLeft);
         return;
       }
