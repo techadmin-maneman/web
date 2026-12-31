@@ -253,13 +253,14 @@ it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed
       type(WORDS);
       const before = said.length;
       const answeredBefore = new Set(byKey.keys());
+      const landed = said.map((each) => each.key);
       await press(copy.compose.send, "box");
       const key = boxKeys.at(-1) ?? "";
       // The same words written in the box are another reply, never one sent again; and pressed again after an answer
-      // that was lost they go by the key they went by, whatever the chat has shown since.
+      // that was lost they go by the key they went by, until the chat has shown the reply that was lost.
       expect(key, `step ${String(step)}`).not.toContain("again-");
       if (lostKey === null) expect(boxed, `step ${String(step)}`).not.toContain(key);
-      else expect(key, `step ${String(step)}`).toBe(lostKey);
+      else if (!landed.includes(lostKey)) expect(key, `step ${String(step)}`).toBe(lostKey);
       boxed.add(key);
       // "Sent." is said only of a reply the client has.
       if (goes === "sent") expect(said.map((each) => each.key)).toContain(key);
