@@ -29,7 +29,7 @@ import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, moveLine, useHoldLeft, type StepAt } from "./shared.tsx";
 import { ReviewPrice } from "./ReviewPrice.tsx";
 import { isTyping, useHoldCode } from "../useHoldCode.ts";
-import type { BookingEvent } from "../flow.ts";
+import type { WayOff } from "../sheet-actions.ts";
 import { Agreement } from "./Agreements.tsx";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 
@@ -355,9 +355,7 @@ const takesACode = (hold: Hold): boolean => hold.credit === null && hold.type !=
  * The review's presses, and its code. `isBeside`: Pay waits, for a way out or for a code, which may change the price, so
  * that the order is for the price shown; it shows only its own wait. `isHeld`: so do Back and Change.
  */
-function usePresses(
-  props: ReviewActions & { hold: Hold; busy: boolean; asking: boolean; leavingBy: BookingEvent["kind"] | null },
-) {
+function usePresses(props: ReviewActions & { hold: Hold; busy: boolean; asking: boolean; leavingBy: WayOff | null }) {
   const code = useHoldCode(props.hold, props.onHold, props.once, props.onSay);
   const press: Press =
     (act) =>
@@ -385,7 +383,7 @@ export function PayStep(
     /** The time is over, and what became of it is being asked. */
     asking: boolean;
     /** The way out that waits for the API's word. */
-    leavingBy: BookingEvent["kind"] | null;
+    leavingBy: WayOff | null;
     problem: string | null;
   },
 ) {

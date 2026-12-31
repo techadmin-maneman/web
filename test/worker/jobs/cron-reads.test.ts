@@ -325,6 +325,7 @@ const HISTORY = [
    SELECT 'h-' || i, 'p-' || i, 'service', date('${AGO}'), 'morning', 't-history', 0, 200000, 200000, 0,
      iif(i % 10 = 0, 'released', 'booked'), iif(i % 10 = 0, NULL, 'a-' || i), '${AGO}', '${AGO}', '${AGO}',
      '${AGO}', '${AGO}', iif(i % 10 = 0, '${AGO}', NULL), iif(i % 10 = 0, 'Zoho 400 INVALID_DATA', NULL) FROM n`,
+  `INSERT INTO dropped_orders SELECT 'order_old_' || i, 'h-' || i, '${AGO}', 'pay-' || i, '${AGO}', '${AGO}' FROM n`,
   // The dispatch board's utilisation, one day at a time.
   `INSERT INTO events (id, created_at, name, subject_id, payload_json)
    SELECT 'ev-' || i, '${AGO}', 'dispatch_utilisation', date('${AGO}', '-' || i || ' days'), '{}' FROM n`,

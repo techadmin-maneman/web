@@ -9,10 +9,10 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/frame": 31,
   "apps/app/src/home": 86,
   "apps/app/src/issues": 15,
-  "apps/app/src/login": 34,
+  "apps/app/src/login": 30,
   "apps/app/src/payments": 18,
   "apps/app/src/photos": 6,
-  "apps/app/src/profile": 43,
+  "apps/app/src/profile": 34,
   "apps/app/src/questions": 4,
   "apps/app/src/refer": 26,
   "apps/app/src/visits": 8,
@@ -81,9 +81,9 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/frame": 2,
   "apps/app/src/home": 14,
   "apps/app/src/issues": 1,
-  "apps/app/src/login": 2,
+  "apps/app/src/login": 1,
   "apps/app/src/payments": 8,
-  "apps/app/src/profile": 6,
+  "apps/app/src/profile": 3,
   "apps/app/src/refer": 3,
   "apps/ops/src/activity": 2,
   "apps/ops/src/areas": 3,
@@ -148,7 +148,7 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // The time it is now, in a pill at the head of its line.
   "packages/ui/day-timeline.module.css": ["--fs-11"],
   // A name, its initials in a circle, and SOS on its button.
-  "apps/app/src/profile/profile-screen.module.css": ["--fs-18"],
+  "apps/app/src/profile/profile-screen.module.css": ["--fs-18", "--fs-24"],
   "apps/tech/src/frame/safety.module.css": ["--fs-18"],
   // The boxes a code is typed in.
   "packages/ui/code-field.module.css": ["--fs-22"],

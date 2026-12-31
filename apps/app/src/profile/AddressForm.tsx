@@ -1,22 +1,23 @@
-// The address form, with the building search (docs/decisions/0054-address-capture.md): Profile's "Your address"
-// opens it, and the booking sheet asks for it before any slot when the client has given none
-// (docs/decisions/0079-an-address-before-a-slot.md). Its fields follow the account section's number
-// field. The fields an address cannot do without say they are required, and one left out is marked, named by the
+// The address form, with the building search (docs/decisions/0054-address-capture.md): "Your address" (./AddressSheet.tsx)
+// holds it, from Profile and from a booking's review, and the booking sheet asks for it before any slot when the client
+// has given none (docs/decisions/0079-an-address-before-a-slot.md). What holds it draws its button. The fields an address
+// cannot do without say they are required, and one left out is marked, named by the
 // error, and given the focus. The API refuses a pincode we do not come to, which offers the waitlist, and a move to
 // another city while a visit is booked, which offers a message to ops.
 
-import { Refusal } from "@maneman/ui/Refusal";
-import { TextLink } from "@maneman/ui/TextLink";
 import { AddressFields } from "@maneman/ui/AddressFields";
-import { Button } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
+import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useState, type ReactNode } from "react";
 import { given, missingParts, type AddressPart } from "@maneman/web-kit/address";
-import { api, type Address } from "../api.ts";
+import { useState, type ReactNode } from "react";
+import { sessionNow, type Address } from "../api.ts";
 import { BOOKING_URL, messages, profile } from "../content.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { BuildingSearch } from "./BuildingSearch.tsx";
-import styles from "./profile.module.css";
+import { saveAddress, whyNotSaved } from "./save-address.ts";
+import styles from "./address-form.module.css";
 
 /**
  * The draft with a building chosen from the search, or typed over one. An empty ID means the client typed over the
@@ -50,9 +51,6 @@ const EMPTY: Address = {
   place_id: null,
 };
 
-/** Why the API would not save the address, where the form offers a way on. */
-type Refused = "not_served" | "visit_booked";
-
 const ERROR_ID = "address-error";
 const FORM_ID = "address-form";
 
@@ -64,73 +62,48 @@ const ADDRESS_WORDS = {
 /** The site's /book, where a pincode we do not come to joins the waitlist. */
 const WAITLIST_URL = BOOKING_URL[import.meta.env.MM_ENV];
 
+interface Problem {
+  readonly said: string;
+  /** The API's code, which can offer a way on. */
+  readonly why: string;
+}
+
 /** Why the address was not saved, and the way on where there is one. */
-function WhyNot({ problem, refused }: { problem: string; refused: Refused | null }) {
+function WhyNot({ said, why }: Problem) {
   const copy = profile.form;
   return (
     <div id={ERROR_ID}>
-      <Refusal said={problem}>
-        {refused === "not_served" && (
-          <div>
-            <TextLink href={WAITLIST_URL}>{copy.waitlist}</TextLink>
-          </div>
+      <Refusal said={said}>
+        {why === "not_served" && (
+          <ButtonLink variant="secondary" size="control" className={styles.wayOn} href={WAITLIST_URL}>
+            {copy.waitlist}
+          </ButtonLink>
         )}
-        {refused === "visit_booked" && (
-          <div>
-            <TextLink newTab href={whatsappWith(messages.moveCity)}>
-              {copy.message}
-            </TextLink>
-          </div>
+        {why === "visit_booked" && (
+          <WhatsAppButton className={styles.wayOn} href={whatsappWith(messages.moveCity)}>
+            {copy.message}
+          </WhatsAppButton>
         )}
       </Refusal>
     </div>
   );
 }
 
-/** Save, beside Cancel beneath the fields, or, `apart` from them, a step's one button at its foot. */
-function Save(props: { label: string; busy: boolean; apart: boolean; onCancel: (() => void) | undefined }) {
-  const { label, busy, onCancel } = props;
-  if (props.apart)
-    return (
-      <Button variant="primary" size="action" type="submit" form={FORM_ID} busy={busy}>
-        {label}
-      </Button>
-    );
-  return (
-    <div className={styles.row}>
-      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
-        {label}
-      </Button>
-      {onCancel !== undefined && (
-        <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
-          {profile.form.cancel}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-export function AddressForm({
+/** The form's parts, for what holds it to place: its fields, a form of that `id`, and why it was not saved. */
+export function useAddressForm({
   address,
-  saveLabel,
   onSaved,
-  onCancel,
-  children,
+  onUnanswered,
 }: {
   /** The address to change; null for a client who has given none. */
-  address: Address | null;
-  saveLabel: string;
-  onSaved: () => void;
-  /** Profile's way back to the address as it was; the booking sheet has its own Close. */
-  onCancel?: () => void;
-  /** Where the fields, and Save with why it was refused, stand apart, as a step's body and its foot. */
-  children?: (parts: { readonly fields: ReactNode; readonly save: ReactNode }) => ReactNode;
+  readonly address: Address | null;
+  readonly onSaved: (saved: Address) => void;
+  /** One was sent and no answer came: from now on it may be stored, whatever is read. */
+  readonly onUnanswered?: () => void;
 }) {
-  const copy = profile;
   const [editing, setEditing] = useState<Address>(address ?? EMPTY);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [invalid, setInvalid] = useState<readonly AddressPart[]>([]);
-  const [refused, setRefused] = useState<Refused | null>(null);
   // One token for the whole search, made when the form opens: it is what puts
   // Google's autocomplete on the free per-session price rather than per
   // keystroke.
@@ -148,45 +121,28 @@ export function AddressForm({
         : chosenDraft;
       const left = missingParts(draft);
       setInvalid(left);
-      setRefused(null);
       if (left.length > 0) {
-        setProblem(copy.form.invalid);
+        setProblem({ said: profile.form.invalid, why: "" });
         document.getElementById(`address-${left[0] ?? ""}`)?.focus();
         return;
       }
-      const answer = await api.saveAddress({
-        ...draft,
-        flat: draft.flat?.trim() ?? "",
-        line2: draft.line2?.trim() === "" ? null : draft.line2,
-        access_notes: draft.access_notes?.trim() === "" ? null : draft.access_notes,
-        session_token: sessionToken,
-      });
-      if (answer.ok) {
-        onSaved();
+      setProblem(null);
+      const mine = sessionNow();
+      const end = await saveAddress(draft, sessionToken);
+      // Another is signed in by now: what came of it, and its Undo, are not theirs to be told.
+      if (sessionNow() !== mine) return;
+      if (!end.isAnswered) onUnanswered?.();
+      if (end.saved !== null) {
+        onSaved(end.saved);
         return;
       }
-      if (answer.code === "not_served") {
-        setRefused("not_served");
-        setInvalid(["pincode"]);
-        setProblem(copy.form.notServed(draft.pincode.trim()));
-        document.getElementById("address-pincode")?.focus();
-        return;
-      }
-      if (answer.code === "visit_booked") {
-        setRefused("visit_booked");
-        setProblem(copy.form.visitBooked);
-        return;
-      }
-      setProblem(copy.change.failed);
+      setProblem({ said: whyNotSaved(end.why, draft), why: end.why });
+      if (end.why !== "not_served") return;
+      setInvalid(["pincode"]);
+      document.getElementById("address-pincode")?.focus();
     });
 
-  const save = (
-    <>
-      {problem !== null && <WhyNot problem={problem} refused={refused} />}
-      <Save label={saveLabel} busy={busy} apart={children !== undefined} onCancel={onCancel} />
-    </>
-  );
-  const fields = (
+  const fields: ReactNode = (
     <form
       id={FORM_ID}
       className={styles.form}
@@ -221,8 +177,7 @@ export function AddressForm({
         words={ADDRESS_WORDS}
         fieldClassName={styles.formField}
       />
-      {children === undefined && save}
     </form>
   );
-  return children === undefined ? fields : children({ fields, save });
+  return { id: FORM_ID, fields, problem: problem === null ? null : <WhyNot {...problem} />, busy };
 }

@@ -159,6 +159,25 @@ export async function jobFailed(db: D1Database, job: string, failure: { at: Date
   return row?.failed_runs ?? 1;
 }
 
+/** The last name a job that takes a list a part at a time has reached; null to begin at the start. */
+export async function readJobPlace(db: D1Database, job: string): Promise<string | null> {
+  const row = await db
+    .prepare("SELECT reached FROM cron_jobs WHERE job = ?1")
+    .bind(job)
+    .first<{ reached: string | null }>();
+  return row?.reached ?? null;
+}
+
+export async function keepJobPlace(db: D1Database, job: string, reached: string | null): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO cron_jobs (job, reached) VALUES (?1, ?2)
+       ON CONFLICT (job) DO UPDATE SET reached = excluded.reached`,
+    )
+    .bind(job, reached)
+    .run();
+}
+
 /** When each job last ran well, or, one that never has, when the cron first ran it. */
 export async function jobsLastWell(db: D1Database): Promise<Map<string, string>> {
   const { results } = await db

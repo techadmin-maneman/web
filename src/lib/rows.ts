@@ -838,6 +838,7 @@ export interface Rows {
     readonly lease_until: string | null;
     readonly last_success_at: string | null;
     readonly first_seen_at: string | null;
+    readonly reached: string | null;
   };
   readonly cron_runs: {
     readonly id: number;
@@ -980,6 +981,14 @@ export interface Rows {
     readonly factor_pct: number;
     readonly drives: number;
     readonly learned_at: string;
+  };
+  readonly dropped_orders: {
+    readonly order_id: string;
+    readonly hold_id: string;
+    readonly dropped_at: string;
+    readonly payment_id: string | null;
+    readonly owed_at: string | null;
+    readonly settled_at: string | null;
   };
   readonly erasure_follow_ups: {
     readonly person_id: string;

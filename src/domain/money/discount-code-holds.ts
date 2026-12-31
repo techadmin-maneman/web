@@ -7,6 +7,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { amountOff, discounted, type DiscountTerms, undiscounted } from "../../policy/discount-codes.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { spendableCredits } from "./credits.ts";
+import { orderDropped } from "./dropped-orders.ts";
 import { termsOf } from "./discount-codes.ts";
 import {
   checkDiscountCode,
@@ -82,11 +83,13 @@ async function nothingPaidOn(payments: PaymentsProvider, orderId: string): Promi
 
 /**
  * Lets the hold's Checkout order go, which nothing was paid on, so the next Pay makes one for the new price. It goes
- * first in the batch that changes the code, since a use is written only on a hold with no order.
+ * first in the batch that changes the code, since a use is written only on a hold with no order. The order is
+ * written down as let go, so a payment Checkout still takes on it in another window is given back.
  */
 function dropOrder(db: D1Database, hold: HoldRow, now: Date): D1PreparedStatement[] {
   if (hold.razorpay_order_id === null) return [];
   return [
+    orderDropped(db, { id: hold.id, orderId: hold.razorpay_order_id }, now),
     db
       .prepare(
         `UPDATE slot_holds SET razorpay_order_id = NULL, updated_at = ?3

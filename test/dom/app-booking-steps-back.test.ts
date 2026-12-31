@@ -48,9 +48,8 @@ describe("stepping back", () => {
   it("lets the time held go on leaving the review", () => {
     const { done, actions } = recorded();
     const hold = holdOf();
-    actions.leaveReview(hold, { kind: "back" });
-    actions.leaveReview(hold, { kind: "changeAddress" });
-    expect(done).toEqual([`let go ${hold.id}`, "step back", `let go ${hold.id}`, "step changeAddress"]);
+    actions.leaveReview(hold, "back", actions.stepBack);
+    expect(done).toEqual([`let go ${hold.id}`, "step back"]);
   });
 
   it.each([
@@ -58,7 +57,7 @@ describe("stepping back", () => {
     ["stays, and says why, where it is not", "Not now.", ["problem Not now."]],
   ])("asks first where a press may still book the time: %s", async (_, stays, then) => {
     const { done, actions } = recorded(stays);
-    actions.leaveReview(holdOf(), { kind: "back" });
+    actions.leaveReview(holdOf(), "back", actions.stepBack);
     await Promise.resolve();
     expect(done).toEqual(["problem null", "asked", ...then]);
   });

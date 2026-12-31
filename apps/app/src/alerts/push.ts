@@ -3,10 +3,16 @@
 
 import * as webPush from "@maneman/web-kit/web-push";
 import { api } from "../api.ts";
+import { signedOutHere } from "../lib/signed-out.ts";
 
 export { notificationsHere, type OnThisPhone } from "@maneman/web-kit/web-push";
 
-export const keepSubscription = (key: string): Promise<boolean> => webPush.keepSubscription(key, api.pushSubscribe);
+const isIn = () => !signedOutHere();
+
+export const keepSubscription = (key: string): Promise<boolean> =>
+  webPush.keepSubscription(key, api.pushSubscribe, isIn);
 
 export const turnOnNotifications = (key: string): Promise<webPush.OnThisPhone> =>
-  webPush.turnOnNotifications(key, api.pushSubscribe);
+  webPush.turnOnNotifications(key, api.pushSubscribe, isIn);
+
+export const endSubscription = (): Promise<void> => webPush.endSubscription(isIn);

@@ -1,40 +1,23 @@
-// "Your address": the address and its access notes, and the form to
-// change them (AddressForm.tsx), which the booking sheet asks with too. With none yet, the page is the form, as drawn. An
-// address the client gave ops on the phone says so, so the client can check what
+// "Your address": the address and its access notes, and the sheet that changes them (./AddressSheet.tsx), open already
+// for a client who has given none. An address the client gave ops on the phone says so, so the client can check what
 // was typed for them (docs/decisions/0092-task-owners.md).
 
-import { Button } from "@maneman/ui/Button";
-import { hiddenLook } from "@maneman/ui/VisuallyHidden";
-import { longDate } from "@maneman/web-kit/dates";
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { addressLine, given } from "@maneman/web-kit/address";
-import type { Address } from "../api.ts";
-import { profile } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { AddressForm } from "./AddressForm.tsx";
+import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
+import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
+import { SAID } from "@maneman/ui/words";
+import { addressLine, given, missingParts } from "@maneman/web-kit/address";
+import { longDate } from "@maneman/web-kit/dates";
+import { useEffect, useRef, useState } from "react";
+import type { Address } from "../api.ts";
+import { profile as copy } from "../content.ts";
+import { AddressSheet } from "./AddressSheet.tsx";
+import { putAddressBack } from "./save-address.ts";
 import styles from "./profile.module.css";
 
-const LABEL_LOOK = typeLook("card", styles.cardLabel);
-const MUTED_LOOK = typeLook("secondary", styles.muted);
-
-/** Whether the form is open, and its close: on the section's own heading, so the client lands where they were. */
-function useForm(startsOpen: boolean, heading: RefObject<HTMLHeadingElement | null>) {
-  const [editing, setEditing] = useState(startsOpen);
-  const closed = useRef(false);
-  // Once the form has gone: until then the button pressed keeps the keyboard.
-  useEffect(() => {
-    if (editing || !closed.current) return;
-    closed.current = false;
-    heading.current?.scrollIntoView({ block: "start" });
-    focusIfLost(heading.current);
-  }, [editing, heading]);
-  const close = () => {
-    closed.current = true;
-    setEditing(false);
-  };
-  return [editing, setEditing, close] as const;
-}
+const MUTED_LOOK = typeLook("secondary", styles.quiet);
 
 export function AddressSection({
   address,
@@ -47,73 +30,74 @@ export function AddressSection({
   givenToOps: string | null;
   /** Whether the address has a place on the map; one without is asked for its building. */
   pinned: boolean;
-  onSaved: () => void;
+  /** Told the address as it now stands, saved or put back. */
+  onSaved: (address: Address) => void;
 }) {
-  const copy = profile;
   const heading = useRef<HTMLHeadingElement>(null);
-  const [editing, setEditing, closeForm] = useForm(address === null, heading);
+  const [isOpen, setIsOpen] = useState(address === null);
+  const openedBy = useRef<"page" | "button" | null>(isOpen ? "page" : null);
+  // The sheet gives the keyboard back to the button that opened it. Where that has gone, or the sheet opened with the
+  // page and gives it to whatever had it then, the heading takes it.
+  useEffect(() => {
+    if (isOpen) return;
+    if (openedBy.current === "page") heading.current?.focus();
+    else if (openedBy.current === "button") focusIfLost(heading.current);
+    openedBy.current = null;
+  }, [isOpen]);
+  const open = () => {
+    openedBy.current = "button";
+    setIsOpen(true);
+  };
 
   return (
-    <section aria-labelledby="where">
-      <h2 className={address === null ? hiddenLook : LABEL_LOOK} id="where" ref={heading}>
-        {copy.where}
-      </h2>
-      {editing ? (
-        <AddressForm
+    <Card as="section" labelledBy="where">
+      <div className={styles.stack}>
+        <h2 className={typeLook("card", styles.name)} id="where" ref={heading} tabIndex={-1}>
+          {copy.where}
+        </h2>
+        {address === null ? (
+          <p className={MUTED_LOOK}>{copy.noAddress}</p>
+        ) : (
+          <>
+            <p className={typeLook("body", styles.said)}>{addressLine(address)}</p>
+            {given(address.landmark) && (
+              <dl className={styles.said}>
+                <dt className={MUTED_LOOK}>{copy.landmark}</dt>
+                <dd className={typeLook("body", styles.said)}>{address.landmark}</dd>
+              </dl>
+            )}
+            {address.access_notes !== null && <p className={MUTED_LOOK}>{address.access_notes}</p>}
+            {givenToOps !== null && <p className={MUTED_LOOK}>{copy.givenToOps(longDate(givenToOps))}</p>}
+            {!pinned && (
+              <>
+                <p className={MUTED_LOOK}>{copy.unpinned}</p>
+                <Button variant="secondary" size="control" onClick={open}>
+                  {copy.findBuilding}
+                </Button>
+              </>
+            )}
+          </>
+        )}
+        <Button variant="secondary" size="control" onClick={open}>
+          {address === null ? copy.addAddress : copy.editAddress}
+        </Button>
+      </div>
+      {isOpen && (
+        <AddressSheet
           address={address}
           saveLabel={copy.form.save}
-          onSaved={() => {
-            closeForm();
-            onSaved();
+          onSaved={(saved) => {
+            setIsOpen(false);
+            onSaved(saved);
+            // One saved before a part was asked for would be refused.
+            const mayUndo = address !== null && missingParts(address).length === 0;
+            say({ words: SAID.saved, undo: mayUndo ? putAddressBack(address, saved, onSaved) : undefined });
           }}
-          {...(address === null ? {} : { onCancel: closeForm })}
+          onClose={() => {
+            setIsOpen(false);
+          }}
         />
-      ) : (
-        <div className={styles.block}>
-          {address === null ? (
-            <p className={MUTED_LOOK}>{copy.noAddress}</p>
-          ) : (
-            <>
-              <p className={typeLook("body")}>{addressLine(address)}</p>
-              {given(address.landmark) && (
-                <dl className={styles.landmark}>
-                  <dt className={typeLook("secondary", styles.formLabel)}>{copy.landmark}</dt>
-                  <dd>{address.landmark}</dd>
-                </dl>
-              )}
-              {address.access_notes !== null && <p className={MUTED_LOOK}>{address.access_notes}</p>}
-              {givenToOps !== null && <p className={MUTED_LOOK}>{copy.givenToOps(longDate(givenToOps))}</p>}
-              {!pinned && (
-                <p className={MUTED_LOOK}>
-                  {copy.unpinned}{" "}
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    inRow
-                    className={styles.link}
-                    onClick={() => {
-                      setEditing(true);
-                    }}
-                  >
-                    {copy.findBuilding}
-                  </Button>
-                </p>
-              )}
-            </>
-          )}
-          <Button
-            variant="secondary"
-            size="small"
-            inRow
-            className={styles.link}
-            onClick={() => {
-              setEditing(true);
-            }}
-          >
-            <span>{address === null ? copy.addAddress : copy.editAddress}</span>
-          </Button>
-        </div>
       )}
-    </section>
+    </Card>
   );
 }

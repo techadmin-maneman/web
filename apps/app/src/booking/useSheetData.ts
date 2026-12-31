@@ -30,6 +30,8 @@ export function useSheetData(asking: Asking) {
   const [ticked, setTicked] = useState<readonly string[]>([]);
   const days = useDays({ dispatch, movingId, offeredDate, offeredWindow, addressMissing });
   const { showDays } = days;
+  // How many times the sheet was read: only the last read says where it is and what is open there.
+  const loads = useRef(0);
 
   const askForAddress = (refused: boolean) => {
     setAddressFirst(true);
@@ -53,11 +55,13 @@ export function useSheetData(asking: Asking) {
    * picking the visit, the address, or the date.
    */
   const load = async (visit: Wanted | null) => {
+    const mine = (loads.current += 1);
     dispatch({ kind: "asking" });
     const [answer, profile] = await Promise.all([
       visit === null ? null : api.availability(visit, movingId, firstDay),
       api.profile(),
     ]);
+    if (mine !== loads.current) return;
     savedAddress.current = profile.ok ? profile.body.address : null;
     setAddress(savedAddress.current);
     if (answer !== null && !answer.ok) {

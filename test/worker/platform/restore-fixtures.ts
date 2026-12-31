@@ -244,6 +244,7 @@ export const ROWS_AT_T: readonly string[] = [
      gst_percent, state, appointment_id, expires_at, created_at, updated_at)
      VALUES ('h1', 'p1', 'first_fit', '2026-09-22', 'morning', 't1', 0, 2500000, 2118644, 18, 'booked', 'ap1',
              '${AT}', '${AT}', '${AT}')`,
+  `INSERT INTO dropped_orders (order_id, hold_id, dropped_at) VALUES ('order_dropped', 'h1', '${AT}')`,
   `INSERT INTO slot_claims (technician_id, date, claim, hold_id) VALUES ('t1', '2026-09-22', 'unit-0', 'h1')`,
   `INSERT INTO slot_hold_add_ons (hold_id, add_on, minutes, amount, amount_ex_gst, gst_percent)
      VALUES ('h1', 'dye', 30, 80000, 76190, 5)`,

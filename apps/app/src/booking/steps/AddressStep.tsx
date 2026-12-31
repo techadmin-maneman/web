@@ -1,71 +1,59 @@
-// The address before the day and time, for a client who has given none (ADR 0079) or changes theirs from the review,
-// and the answer for an address in a pincode we do not come to.
+// The address before the day and time, for a client who has given none (ADR 0079), and the answer for an address in a
+// pincode we do not come to. One saved is changed from the review in a sheet over it (../useAddressChange.tsx).
 
-import { AddressForm } from "../../profile/index.ts";
-import { ButtonLink } from "@maneman/ui/Button";
+import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Refusal } from "@maneman/ui/Refusal";
+import type { ReactNode } from "react";
 import type { Address } from "../../api.ts";
 import { booking, BOOKING_URL, profile } from "../../content.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { useAddressForm } from "../../profile/index.ts";
 import styles from "../booking.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
 
-/**
- * The address, before any time, for a client who has given none, or the one saved, changed from the review: Profile's
- * own form, under its heading. `refused`: the API refused a hold for want of one, so the sheet came back here. `step`:
- * where it stands among the steps; none for a change from the review.
- */
-export function AddressStep(props: {
-  refused: boolean;
-  /** The address saved, being changed; null where there is none yet. */
+/** Profile's own form as a step: why it is asked for over its fields, and its one button at the step's foot. */
+function AsStep(props: {
   address: Address | null;
-  step: StepAt | undefined;
+  step?: StepAt | undefined;
+  why: string | null;
+  /** Another way on, beneath the button. */
+  children?: ReactNode;
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const copy = booking.address;
+  const { id, fields, problem, busy } = useAddressForm({ address: props.address, onSaved: props.onSaved });
   return (
-    <AddressForm address={props.address} saveLabel={copy.save} onSaved={props.onSaved}>
-      {({ fields, save }) => (
-        <Frame
-          title={profile.where}
-          step={props.step}
-          onClose={props.onClose}
-          footer={<div className={styles.foot}>{save}</div>}
-        >
-          {props.address === null && props.refused && <Refusal said={copy.refused} className={styles.refused} />}
-          {fields}
-        </Frame>
-      )}
-    </AddressForm>
+    <Frame
+      title={profile.where}
+      step={props.step}
+      onClose={props.onClose}
+      footer={
+        <div className={styles.foot}>
+          {problem}
+          <Button variant="primary" size="action" type="submit" form={id} busy={busy}>
+            {booking.address.save}
+          </Button>
+          {props.children}
+        </div>
+      }
+    >
+      {props.why !== null && <Refusal said={props.why} className={styles.refused} />}
+      <div className={styles.asked}>{fields}</div>
+    </Frame>
   );
 }
 
-/**
- * The address saved is in a pincode we do not come to, so no day is offered. The client changes it
- * in Profile's own form, or joins the waitlist on the site.
- */
+/** `refused`: the API refused a hold for want of an address, so the sheet came back here. */
+export function AddressStep(props: { refused: boolean; step: StepAt; onSaved: () => void; onClose: () => void }) {
+  return <AsStep {...props} address={null} why={props.refused ? booking.address.refused : null} />;
+}
+
+/** The address saved is in a pincode we do not come to: the client changes it, or joins the waitlist on the site. */
 export function NotServedStep(props: { address: Address; onSaved: () => void; onClose: () => void }) {
-  const { address, onSaved } = props;
-  const copy = booking.notServed;
   return (
-    <AddressForm address={address} saveLabel={booking.address.save} onSaved={onSaved}>
-      {({ fields, save }) => (
-        <Frame
-          title={profile.where}
-          onClose={props.onClose}
-          footer={
-            <div className={styles.foot}>
-              {save}
-              <ButtonLink variant="secondary" size="action" href={BOOKING_URL[import.meta.env.MM_ENV]}>
-                {copy.waitlist}
-              </ButtonLink>
-            </div>
-          }
-        >
-          <Refusal said={copy.line(address.pincode)} className={styles.refused} />
-          {fields}
-        </Frame>
-      )}
-    </AddressForm>
+    <AsStep {...props} why={booking.notServed.line(props.address.pincode)}>
+      <ButtonLink variant="secondary" size="action" href={BOOKING_URL[import.meta.env.MM_ENV]}>
+        {booking.notServed.waitlist}
+      </ButtonLink>
+    </AsStep>
   );
 }
