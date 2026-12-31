@@ -110,10 +110,10 @@
   color: var(--ui-text-muted);
 }
 
-/* The devices on their way: bars where a row's two lines come. */
-.consentRow .waiting p {
-  width: fit-content;
-  border-radius: var(--radius-pill);
-  background: var(--loading-ground);
-  color: transparent;
+/* The devices on their way: as tall as the row of two lines that takes its place. */
+.waiting {
+  --row-min-height: calc(
+    2 * var(--sp-16) + var(--type-body-size) * var(--type-body-line) + var(--sp-4) + var(--type-secondary-size) *
+      var(--type-secondary-line)
+  );
 }

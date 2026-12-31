@@ -214,7 +214,7 @@ describe("a copy of their data", () => {
     calls.myData.mockReturnValue(new Promise((done) => (arrives = done)));
     await press(copy.download);
     await press(copy.download);
-    expect([calls.myData.mock.calls.length, page.querySelectorAll('[aria-busy="true"]').length]).toEqual([1, 1]);
+    expect([calls.myData.mock.calls.length, named(copy.download)[0]?.getAttribute("aria-busy")]).toEqual([1, "true"]);
     arrives({ ok: true, body: new Blob(["<html>"]) });
     await settle();
     expect([saved, page.querySelector('[aria-busy="true"]'), alert()]).toEqual([["maneman-my-data.html"], null, null]);

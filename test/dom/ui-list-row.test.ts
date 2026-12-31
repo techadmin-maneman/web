@@ -63,6 +63,11 @@ describe("a list's row", () => {
     expect(waiting).not.toMatch(/<button|<a |Address to confirm/);
   });
 
+  it("says that what its press does is on its way, of its button alone", () => {
+    expect(row({ onClick: () => undefined, busy: true })).toMatch(/^<li><button [^>]*aria-busy="true"/);
+    expect(row({ onClick: () => undefined })).not.toContain("aria-busy");
+  });
+
   it("says a link's row is the current one, as a button's", () => {
     expect(row({ to: "/tasks", current: true })).toContain('aria-current="true"');
     expect(row({ onClick: () => undefined, current: true })).toContain('aria-current="true"');
