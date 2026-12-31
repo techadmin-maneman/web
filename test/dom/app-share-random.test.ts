@@ -1,14 +1,13 @@
 // The share sheet (apps/app/src/refer/share-flow.ts), in random orders of presses, of the app left and come back to, of what
 // another phone does to the invite, and of answers that come, are refused, or are lost before or after the API kept what was
-// asked. Whatever the order: the card drawn is the card sent; theirs is sent only where the sheet was last told that it
-// stands, agreed to; the example only where it was told that theirs is down, or says that theirs could not be made; and a yes
-// is sent by its own press alone.
+// asked. Whatever the order: the card drawn is the card sent, by a way pressed or by its "Try again"; theirs is sent only where
+// the sheet was last told that it stands, agreed to; the example only where it was told that theirs is down, or that it could
+// not be made; and a yes is sent by its own press alone.
 
 import { act, createElement, type ContextType } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { cardUrl, type Refer } from "../../apps/app/src/api.ts";
-import { refer } from "../../apps/app/src/content.ts";
 import { useShareFlow, type ShareFlow } from "../../apps/app/src/refer/share-flow.ts";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import { randomOf } from "./app-home-network.ts";
@@ -45,6 +44,8 @@ beforeEach(() => {
   vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void links.delete(url));
 });
 afterEach(() => {
+  Reflect.deleteProperty(navigator, "canShare");
+  Reflect.deleteProperty(navigator, "share");
   vi.restoreAllMocks();
 });
 
@@ -66,6 +67,16 @@ async function live(seed: number): Promise<void> {
       ...{ code: CODE, link: `https://maneman.test/r/${CODE}`, named: false, invite_credits: null },
       ...{ card: { ...card }, credits: { visits: 0, earliest_expiry: null }, fitted: [] },
     }) as unknown as Refer;
+  // What the phone's own share sheet was handed, and whether it takes it.
+  const handed: (ShareData | undefined)[] = [];
+  Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+  Object.defineProperty(navigator, "share", {
+    configurable: true,
+    value: (data?: ShareData) => {
+      handed.push(data);
+      return random() < 0.6 ? Promise.reject(new DOMException("no", "NotAllowedError")) : Promise.resolve();
+    },
+  });
   /** A write: kept and answered, refused, or its answer lost before or after it is kept. */
   const write = (keep: () => void, body: () => unknown = () => null) => {
     const way = pick(["answered", "answered", "answered", "refused", "lost before", "lost after"]);
@@ -140,6 +151,10 @@ async function live(seed: number): Promise<void> {
       void flow.makeTheirOwn(true);
     },
     no: () => void flow.takeTheExample(),
+    sent: () => void flow.sharing("otherApps"),
+    "Try again": () => {
+      if (flow.shareFailed !== null) void flow.sharing(flow.shareFailed);
+    },
   };
   const elsewhere: Readonly<Record<string, () => void>> = {
     "taken down elsewhere": () => (card = { ...card, state: "house" }),
@@ -153,12 +168,13 @@ async function live(seed: number): Promise<void> {
     choice: ["theirs chosen", "the example chosen", "on to share", "on to share"],
     consent: ["yes", "yes", "no"],
     composing: [],
-    share: ["come back to", "come back to"],
+    share: ["come back to", "sent", "Try again"],
   };
 
   for (let turn = 0; turn < 14; turn += 1) {
     const name = pick([...ON[flow.step], ...ON[flow.step], pick(Object.keys(elsewhere))]);
     names.push(name);
+    handed.length = 0;
     act(() => {
       (steps[name] ?? elsewhere[name])?.();
     });
@@ -171,12 +187,12 @@ async function live(seed: number): Promise<void> {
     if (flow.step !== "share") continue;
 
     const sent = await flow.file?.text();
+    for (const data of handed) expect(await data?.files?.[0]?.text(), `${at()}: another card handed over`).toBe(sent);
     const url = flow.card.kind === "made" ? flow.card.url : null;
     const drawn = url === null ? "example" : ((await links.get(url)?.text()) ?? url);
     if (drawn === "example") {
       expect(sent, `${at()}: the example drawn`).toBe("example");
-      const isSaid = told.state === "house" || flow.problem === refer.cardFailed;
-      expect(isSaid, `${at()}: the example, over a card of theirs that stands`).toBe(true);
+      expect(told.state, `${at()}: the example, over a card of theirs that stands`).toBe("house");
     } else {
       // Not read, it goes as the words alone.
       const named = sent === undefined ? drawn : cardUrl(CODE, Number(sent.replace("card ", "")));

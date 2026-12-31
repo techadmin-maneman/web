@@ -154,7 +154,7 @@ export function Ways({ flow }: StepProps) {
             return;
           }
           event.preventDefault();
-          void flow.sharing(() => navigator.share(shared));
+          void flow.sharing("otherApps");
         }}
       >
         <Icon d={BRAND_MARKS.whatsapp} size="md" />
@@ -165,17 +165,12 @@ export function Ways({ flow }: StepProps) {
           variant="secondary"
           size="control"
           className={styles.way}
-          onClick={() => void flow.sharing(flow.otherApps)}
+          onClick={() => void flow.sharing("otherApps")}
         >
           <Icon d={GLYPHS.share} size="sm" />
           <span>{refer.preview.other}</span>
         </Button>
-        <Button
-          variant="secondary"
-          size="control"
-          className={styles.way}
-          onClick={() => void flow.sharing(flow.copyLink)}
-        >
+        <Button variant="secondary" size="control" className={styles.way} onClick={() => void flow.sharing("copyLink")}>
           <Icon d={GLYPHS.copy} size="sm" />
           <span>{refer.preview.copy}</span>
         </Button>
