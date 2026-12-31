@@ -387,7 +387,7 @@ describe("the Marketing page's figures", () => {
     ]);
   });
 
-  it("counts the visitors whose page was on screen apart, none before the first day a landing said so", async () => {
+  it("counts the visitors whose page was on screen apart, none until the day after a landing first said so", async () => {
     const landing = (visitor: string, at: string, on_screen: number | null) =>
       writeRow(
         "touches",
@@ -400,15 +400,19 @@ describe("the Marketing page's figures", () => {
     await landing("v-1", "2026-09-16T07:00:00.000Z", null);
     await landing("v-1", "2026-09-17T07:00:00.000Z", 0);
     await landing("v-1", "2026-09-17T08:00:00.000Z", 1);
-    await landing("v-1", "2026-09-17T09:00:00.000Z", 1);
+    await landing("v-1", "2026-09-18T01:00:00.000Z", 0);
+    await landing("v-1", "2026-09-18T02:00:00.000Z", 1);
+    await landing("v-1", "2026-09-18T03:00:00.000Z", 1);
+    await landing("v-2", "2026-09-18T01:00:00.000Z", 0);
     await landing("v-2", "2026-09-17T07:00:00.000Z", 0);
     await landing("v-3", "2026-09-17T07:00:00.000Z", null);
 
     const { sources } = await marketing();
     expect(sources.map((day) => [day.day, day.channel, day.visitors, day.seen])).toEqual([
       ["2026-09-18", "google_ads", 1, 0],
-      // The three, and the lead the fixture has that day.
-      ["2026-09-17", "meta_ads", 4, 1],
+      ["2026-09-18", "meta_ads", 2, 1],
+      // The three, and the lead the fixture has that day: only part of it was told.
+      ["2026-09-17", "meta_ads", 4, null],
       ["2026-09-16", "meta_ads", 2, null],
       ["2026-09-15", "google_ads", 1, null],
     ]);

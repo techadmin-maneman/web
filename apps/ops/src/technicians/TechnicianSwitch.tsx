@@ -23,7 +23,8 @@ export function SwitchOff({
   onSwitchedOff,
 }: {
   technician: TechnicianSummary;
-  onSwitchedOff: (visits: readonly ReturnedVisit[]) => Promise<void>;
+  /** Whether they are off, in the roster read again since. */
+  onSwitchedOff: (visits: readonly ReturnedVisit[]) => Promise<boolean>;
 }) {
   const copy = technicians.switchOff;
   const [asking, setAsking] = useState(false);
@@ -31,8 +32,8 @@ export function SwitchOff({
   const send = async () => {
     const answer = heardOfAdd(await techniciansApi.switchOff(technician.id));
     if (!answer.ok) return refusal(answer.code);
-    await onSwitchedOff(answer.body.visits);
-    return null;
+    // An answer kept from an earlier press may be of a time before they were switched on again.
+    return (await onSwitchedOff(answer.body.visits)) ? null : refusal("unconfirmed");
   };
 
   return (

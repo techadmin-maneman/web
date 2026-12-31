@@ -3,7 +3,7 @@
 // and changed, in one place.
 
 import { urlOf } from "@maneman/web-kit/api";
-import { client, type TechnicianChange, type NewTechnician } from "../api.ts";
+import { client, type NewTechnician, type StandingLeave, type TechnicianChange } from "../api.ts";
 import type { LeaveKind } from "../lib/LeaveKind.tsx";
 
 export const techniciansApi = {
@@ -30,6 +30,10 @@ export const techniciansApi = {
   /** The phone's ID is the app's own, never a hardware serial, so it can stand in a path. */
   revokeDevice: (id: string, deviceId: string) =>
     client.post("/api/technicians/{id}/devices/{device}/revoke", { path: { id, device: deviceId } }),
+  /** Once they may sign in again, stopping a phone is a new stop, though the answer to the last was lost. */
+  letPhonesGo: (id: string) => {
+    client.letGo(urlOf("/api/technicians/{id}/devices", { id }, undefined));
+  },
   /** After a revoke stopped them signing in. */
   allowSignIn: (id: string) => client.post("/api/technicians/{id}/allow-sign-in", { path: { id } }),
   standingLeave: (id: string) => client.get("/api/technicians/{id}/leave", { path: { id } }),
@@ -55,8 +59,11 @@ export const techniciansApi = {
       },
     }),
   /** Once leave of theirs is taken back, the same days recorded again are new leave, though the first answer was lost. */
-  letLeaveGo: (id: string) => {
-    client.letGo(urlOf("/api/technicians/{id}/leave", { id }, undefined));
+  letLeaveGo: (id: string, leave: StandingLeave) => {
+    const { from, to, from_time, to_time, note } = leave;
+    const recorded = urlOf("/api/technicians/{id}/leave", { id }, undefined);
+    client.letGo(recorded, { from, to, from_time, to_time, note });
+    client.letGo(`${recorded}/${leave.id}`);
   },
   cancelLeave: (id: string, leaveId: string) =>
     client.post("/api/technicians/{id}/leave/{leave}/cancel", { path: { id, leave: leaveId } }),

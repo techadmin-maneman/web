@@ -19,7 +19,7 @@ export const NEITHER = {
   drawer: "its own drawer is the question",
   back: "put back from its own list",
   due: "it sends again what was due and never went",
-  spend: "a spend entry, whose Undo is still to come",
+  spend: "a day's spend written down, taken off again where it reads",
   test: "a test call, which rings our own staff",
   terms: "it only reads what the act would do",
 } as const;
@@ -223,7 +223,8 @@ export const WRITES: ReadonlyMap<string, Write> = new Map([
      tasksApi.unsnoozeTask`,
   ),
   ...always("due", "kindsApi.tryAgain tasksApi.sendAlertAgain"),
-  ...always("spend", "spendApi.add spendApi.import spendApi.remove"),
+  ...always("spend", "spendApi.add spendApi.import"),
+  ...always("spend.remove", "spendApi.remove"),
   ...always("test", "kindsApi.ring"),
   ...always("terms", "clientsApi.cancelTerms"),
 ]);

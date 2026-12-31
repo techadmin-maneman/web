@@ -78,11 +78,7 @@ function standing(client: ClientsFound["clients"][number]): string {
 
 function Found({ text, found }: { text: string; found: ClientsFound }) {
   if (found.clients.length === 0) {
-    return (
-      <div role="status">
-        <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none(text)} />
-      </div>
-    );
+    return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none(text)} />;
   }
   return (
     <>
@@ -133,7 +129,8 @@ function insteadOf(finding: Finding, again: (text: string) => void): ReactNode {
 
 /** What a search came to, read out: how many, and that there are more; nothing for none, which its own line says. */
 function cameTo(finding: Finding): string {
-  if (finding.step !== "found" || finding.found.clients.length === 0) return "";
+  if (finding.step !== "found") return "";
+  if (finding.found.clients.length === 0) return copy.none(finding.text);
   const many = clients.list.sub(finding.found.clients.length, null);
   return finding.found.more ? `${many}. ${copy.more}` : many;
 }

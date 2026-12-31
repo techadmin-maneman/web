@@ -1,9 +1,9 @@
 // What each channel, campaign and ad brought, on the Marketing page (./MarketingScreen.tsx): a view as tabs, its rows as
-// channels opened down to ads or as one list that sorts, and the columns each person chose (./useColumns.ts). A table
-// at a desk; on a phone a name and the view's figures three to a line.
+// channels opened down to ads or as one list that sorts, and the columns each person chose (./useColumns.ts).
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Checkbox, Field, Fieldset, Select } from "@maneman/ui/Field";
+import { ExpandedRow, ExpandRows } from "@maneman/ui/ExpandRows";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -12,18 +12,15 @@ import { Sheet } from "@maneman/ui/Sheet";
 import { Popover } from "@maneman/ui/Popover";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Switch } from "@maneman/ui/Switch";
-import { CellDetail, FIGURE, RowHead, SortButton, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, FigureOpener, RowHead, SortButton, Table, TableScroll } from "@maneman/ui/Table";
 import { TabList, TabPanel } from "@maneman/ui/Tabs";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
-import { classes } from "@maneman/ui/classes";
 import { CLOSE, tables as sorts } from "@maneman/ui/words";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { COLS, COUNTS, GROUPS, VIEW_COLS, VIEW_IDS, isTotal, type Col, type Level, type ViewId } from "./figures.ts";
 import { linesOf, type Line, type Rows } from "./lines.ts";
-import { Name } from "./Name.tsx";
 import { useColumns } from "./useColumns.ts";
 import { typeLook } from "@maneman/ui/type";
 import s from "./marketing.module.css";
@@ -221,24 +218,21 @@ function ColumnsPanel({ b, then }: { b: Brought; then: string | null }) {
 }
 
 function Cell({ c, line, b, onPeople }: { c: Col; line: Line; b: Brought; onPeople: OnPeople }) {
-  const n = c.of(line.row.now);
-  const was = c.of(line.row.before);
+  const { id } = c;
+  const { path, name, row } = line;
+  const n = c.of(row.now);
+  const was = c.of(row.before);
   const words = n === null ? <NoValue /> : c.say(n);
-  const opens = isCount(c.id) && n !== null && n > 0 && !isTotal(line.row) && line.path !== null;
   return (
     <>
-      {opens ? (
-        <TextButton
-          compact
-          tight="figure"
-          tone="plain"
-          className={s.who}
-          onClick={() => {
-            if (isCount(c.id) && line.path !== null) onPeople(line.path, c.id, line.name, n);
+      {isCount(id) && n !== null && n > 0 && !isTotal(row) && path !== null ? (
+        <FigureOpener
+          onOpen={() => {
+            onPeople(path, id, name, n);
           }}
         >
           {words}
-        </TextButton>
+        </FigureOpener>
       ) : (
         words
       )}
@@ -247,36 +241,55 @@ function Cell({ c, line, b, onPeople }: { c: Col; line: Line; b: Brought; onPeop
   );
 }
 
-function nameCell(line: Line, b: Brought, flat: boolean) {
-  const opens = !isTotal(line.row) && line.row.rows.length > 0 && line.path !== null;
-  return (
-    <Name
-      name={line.name}
-      sub={line.sub}
-      level={line.level}
-      flat={flat}
-      opens={opens}
-      open={line.path !== null && b.open.includes(line.path)}
-      onFlip={() => {
-        if (line.path !== null) b.flip(line.path);
-      }}
-    />
-  );
+/** Each line of the first level with those opened beneath it. */
+const grouped = (lines: readonly Line[]): (readonly [Line, ...Line[]])[] =>
+  lines.reduce<[Line, ...Line[]][]>((groups, line) => {
+    const last = groups.at(-1);
+    if (line.level === 0 || last === undefined) groups.push([line]);
+    else last.push(line);
+    return groups;
+  }, []);
+
+/** What opens a line to its own rows, where it has any. */
+function opening({ row, path }: Line, b: Brought) {
+  if (isTotal(row) || row.rows.length === 0 || path === null) return {};
+  return {
+    open: b.open.includes(path),
+    onToggle: () => {
+      b.flip(path);
+    },
+  };
 }
 
 function Grid({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeople }) {
   const { top, rest, flat, subtotal, total } = linesOf(rows, b);
+  const phone = useIsPhone();
   const cells = (line: Line) =>
     b.cols.map((c) => (
       <td key={c.id} className={FIGURE}>
-        <Cell c={c} line={line} b={b} onPeople={onPeople} />
+        {/* A phone's card leaves out a figure there is none of. */}
+        {(!phone || c.of(line.row.now) !== null) && <Cell c={c} line={line} b={b} onPeople={onPeople} />}
       </td>
     ));
-  const tr = (line: Line) => (
-    <tr key={line.path ?? line.name} data-level={line.level} className={classes(s.row, flat && s.flatRow)}>
-      <RowHead>{nameCell(line, b, flat)}</RowHead>
+  const flatRow = (line: Line) => (
+    <tr key={line.path ?? line.name}>
+      <RowHead meta={line.sub}>{line.name}</RowHead>
       {cells(line)}
     </tr>
+  );
+  const group = ([line, ...beneath]: readonly [Line, ...Line[]]) => (
+    <ExpandRows key={line.path} name={line.name} meta={line.sub} cells={cells(line)} {...opening(line, b)}>
+      {beneath.map((each) => (
+        <ExpandedRow
+          key={each.path}
+          level={each.level === 1 ? 1 : 2}
+          head={each.name}
+          meta={each.sub}
+          cells={cells(each)}
+          {...opening(each, b)}
+        />
+      ))}
+    </ExpandRows>
   );
   const sorted = (c: Col) => {
     if (b.by?.id !== c.id) return undefined;
@@ -289,7 +302,7 @@ function Grid({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeopl
           <tr>
             <th scope="col">{copy.brought.heads[b.level]}</th>
             {b.cols.map((c) =>
-              b.level === "open" ? (
+              b.level === "open" || phone ? (
                 <th key={c.id} scope="col" className={FIGURE}>
                   {labelOf(c)}
                 </th>
@@ -308,16 +321,16 @@ function Grid({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeopl
             )}
           </tr>
         </thead>
-        <tbody>
-          {top.map(tr)}
-          {subtotal !== null && (
+        {flat ? <tbody>{top.map(flatRow)}</tbody> : grouped(top).map(group)}
+        {subtotal !== null && (
+          <tbody>
             <tr className={s.subtotal}>
               <RowHead>{subtotal.name}</RowHead>
               {cells(subtotal)}
             </tr>
-          )}
-          {rest.map(tr)}
-        </tbody>
+          </tbody>
+        )}
+        {grouped(rest).map(group)}
         <tfoot>
           <tr>
             <RowHead>{total.name}</RowHead>
@@ -327,28 +340,6 @@ function Grid({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeopl
       </Table>
     </TableScroll>
   );
-}
-
-function Cards({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeople }) {
-  const { top, rest, flat, subtotal, total } = linesOf(rows, b);
-  const card = (line: Line) => (
-    <li key={line.path ?? line.name} className={s.card} data-level={line.level} data-total={isTotal(line.row)}>
-      {nameCell(line, b, flat)}
-      <dl className={classes(typeLook("body", s.three), flat && s.flush)}>
-        {b.cols
-          .filter((c) => c.of(line.row.now) !== null)
-          .map((c) => (
-            <div key={c.id}>
-              <dt>{labelOf(c)}</dt>
-              <dd>
-                <Cell c={c} line={line} b={b} onPeople={onPeople} />
-              </dd>
-            </div>
-          ))}
-      </dl>
-    </li>
-  );
-  return <ul className={s.cards}>{[...top, ...(subtotal === null ? [] : [subtotal]), ...rest, total].map(card)}</ul>;
 }
 
 const VIEWS = VIEW_IDS.map((id) => [id, copy.brought.viewNames[id]] as const);
@@ -384,11 +375,7 @@ export function Brought(props: { rows: Rows; then: string | null; note?: ReactNo
           )}
         </div>
         {note}
-        {phone ? (
-          <Cards b={shown} rows={rows} onPeople={onPeople} />
-        ) : (
-          <Grid b={shown} rows={rows} onPeople={onPeople} />
-        )}
+        <Grid b={shown} rows={rows} onPeople={onPeople} />
       </TabPanel>
     </Panel>
   );

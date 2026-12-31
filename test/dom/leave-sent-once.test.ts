@@ -49,6 +49,7 @@ vi.mock("../../apps/tech/src/api.ts", async (original) => ({
 }));
 
 const { Leave } = await import("../../apps/ops/src/technicians/TechnicianLeave.tsx");
+const { READ_WAITS_MS } = await import("../../apps/ops/src/lib/may-be-in.ts");
 const { LeaveScreen } = await import("../../apps/tech/src/me/LeaveScreen.tsx");
 
 const TECHNICIAN = { id: "t-1", name: "Imran Qureshi" } as TechnicianSummary;
@@ -246,6 +247,17 @@ it.each([
   await record({ ok: true, body: { id: "leave-1", jobs: [] } });
   expect(drawer() === null).toBe(isRecorded);
   expect(document.body.textContent.includes(technicians.leave.errors.unconfirmed)).toBe(!isRecorded);
+});
+
+it("says leave is recorded where the list read after it is slow to come, its drawer held no longer", async () => {
+  await drawn(CONSOLE);
+  standing.now = new Promise(() => undefined);
+  vi.useFakeTimers({ now: Date.now(), toFake: ["Date", "setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  await record({ ok: true, body: { id: "leave-1", jobs: [] } });
+  expect(drawer()).not.toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(READ_WAITS_MS));
+  expect(drawer()).toBeNull();
+  expect(document.body.textContent).not.toContain(technicians.leave.errors.unconfirmed);
 });
 
 it("says leave with no answer is not confirmed, reading the list behind its drawer again", async () => {

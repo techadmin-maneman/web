@@ -71,6 +71,14 @@ describe("spend typed in", () => {
     expect(await audited()).toEqual(["spend.add", "spend.add", "spend.remove"]);
   });
 
+  it("is taken off once and logged once, by the one who did it, however many ask at once", async () => {
+    const growth = opsAs(person(GROWTH));
+    const flyers = await (await post(growth, "/api/spend", FLYERS)).json<{ id: string }>();
+    const asked = await Promise.all(Array.from({ length: 5 }, () => post(growth, `/api/spend/${flyers.id}/remove`)));
+    expect(asked.map(({ status }) => status).sort()).toEqual([200, 404, 404, 404, 404]);
+    expect(await audited()).toEqual(["spend.add", "spend.remove"]);
+  });
+
   it("refuses a day past today or before the list, a city we do not hold, and a channel that is not one", async () => {
     const growth = opsAs(person(GROWTH));
     const refused = async (change: object) => (await post(growth, "/api/spend", { ...FLYERS, ...change })).json();

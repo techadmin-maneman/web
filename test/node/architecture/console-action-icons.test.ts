@@ -22,13 +22,9 @@ const COMPONENT = /<([A-Z][A-Za-z]*)(?![A-Za-z])/g;
 /** The records' names and pieces of content in each file. */
 const NAMES: Readonly<Record<string, number>> = {
   "activity/Entries.tsx": 2,
-  "campaign-links/CampaignLinksScreen.tsx": 1,
   "care/ChatPhoto.tsx": 1,
   "cohorts/LeadGroups.tsx": 2,
-  "cohorts/PosthogCohorts.tsx": 1,
   "library/FileField.tsx": 1,
-  "marketing/Brought.tsx": 1,
-  "marketing/Name.tsx": 1,
 };
 
 /** The flows' screens, drawn to a design of their own: a button there names any icon, or is counted here. */

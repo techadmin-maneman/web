@@ -230,6 +230,12 @@
     --row-figure-weight: initial;
     /* What a row stands on in the state it is in, set on the row and read by every cell of it (./table.module.css). */
     --row-ground: initial;
+    /* A drawing's part: its colour and its outline (./chart-tones.module.css). A key: the room between two of its names,
+       and between a mark and its name (./legend.module.css). */
+    --chart-tone: initial;
+    --chart-edge: initial;
+    --legend-gap: initial;
+    --legend-mark-gap: initial;
     /* How far in from its box what unfolds stands, past the chevron and its gap: 46 px. */
     --fold-in: calc(var(--sp-48) - var(--sp-2));
     /* Where one thing of a list stands (./StepMark.tsx), its disc or ring: 28 px. */

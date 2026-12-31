@@ -293,6 +293,8 @@
   --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
   --chart-line: var(--ui-text-soft); /* a figure's line over time */
   --chart-soft: var(--navy-300); /* every bar but the first */
+  --chart-faint: var(--line-200); /* a part left alone; stronger in the console's dark theme */
+  --chart-unlit: 0.28; /* a bar's parts that the list beside it leaves out */
 
   /* A state's words, and its wash behind them. Gold is never a state. */
   --status-error: var(--red-700); /* wrong, late, failed, out */

@@ -289,6 +289,8 @@ test("reads the kit again after an item whose settling had no answer, or a fault
     await expect(asked).toContainText(copy.settleErrors.unconfirmed);
     await asked.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
     await expect(lost).toHaveCount(0);
+    // The row goes with the keyboard on its button, which goes on to the panel's heading.
+    await expect(page.getByRole("heading", { name: new RegExp(`^${copy.notReceived}`) })).toBeFocused();
     await page.unrouteAll();
   }
 });

@@ -52,3 +52,16 @@ it.each([
   const [lost, , later, sentAgain] = keys;
   expect([sentAgain === lost, later === lost]).toEqual([true, false]);
 });
+
+it("sends no key with a call that only looks, so one asked again after a lost answer is answered as things stand", async () => {
+  const keys: (string | null)[] = [];
+  vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+    keys.push(new Headers(init.headers).get("Idempotency-Key"));
+    return Promise.reject(new TypeError("lost"));
+  });
+  const api = createClient<Paths, "not_found">({ keyWrites: true });
+  const asks = [{ json: { confirm: false } }, { json: { text: "a" }, looks: true }] as const;
+  for (const asked of asks) expect(await api.request("POST", "/api/x", asked)).toMatchObject({ code: "offline" });
+  expect(await api.request("POST", "/api/x", { json: { confirm: true } })).toMatchObject({ code: "unconfirmed" });
+  expect(keys).toEqual([null, null, expect.any(String)]);
+});

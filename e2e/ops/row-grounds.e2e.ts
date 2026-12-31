@@ -118,13 +118,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await answer(page, { "GET /api/growth/marketing": json(READ) });
     await page.goto("/marketing");
     const panel = page.getByRole("region", { name: marketing.brought.title, exact: true });
-    const nested = panel.locator('tr[data-level="2"] > th');
-    for (const level of [0, 1])
-      await panel
-        .locator(`tr[data-level="${String(level)}"] [aria-expanded=false]`)
-        .first()
-        .click();
-    await three(page, nested.first(), "an ad beneath its campaign");
+    await panel.locator("tbody > tr:first-child [aria-expanded=false]").first().click();
+    await panel.locator("tbody > tr:not(:first-child) [aria-expanded=false]").first().click();
+    const ad = panel.locator("tbody > tr:not(:first-child):has([aria-expanded=true]) + tr > th");
+    await expect(ad.getByRole("button"), "an ad opens to nothing").toHaveCount(0);
+    await three(page, ad, "an ad beneath its campaign");
   });
 
   // A panel has no line around it: heads on the page's ground would leave one that starts with its table no top.

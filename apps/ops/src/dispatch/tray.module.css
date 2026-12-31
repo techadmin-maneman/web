@@ -44,8 +44,9 @@
 }
 
 /* A job fills its cell, so the jobs on a row end on one rule however many lines each has, its words in line with the
-   board above. */
+   board above and from the top, on a touch screen too. */
 .trayList > li > button {
+  justify-content: flex-start;
   padding: var(--sp-12) var(--sp-32);
 }
 

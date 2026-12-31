@@ -3,7 +3,7 @@
 import { counted, percent, quantity } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { CohortStatus } from "@rules/policy/lead-groups.ts";
-import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 const statuses = {
   booked: "Booked",
@@ -123,7 +123,8 @@ export const cohorts = {
       nobody_to_send: "No one left to send it to.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
-      unknown: FAILED,
+      /** A send goes in parts, so one that failed may have reached some. */
+      unknown: UNCONFIRMED,
     },
   },
   /** The members to call instead: only about their own visit, quote or problem (India's telemarketing rules). */

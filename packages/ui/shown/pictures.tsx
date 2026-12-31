@@ -2,7 +2,11 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { addDays } from "@maneman/web-kit/dates";
 import { BarChart } from "../BarChart.tsx";
+import { ColumnChart, type Column } from "../ColumnChart.tsx";
+import { Legend } from "../Legend.tsx";
+import { ShareBar } from "../ShareBar.tsx";
 import { classes } from "../classes.ts";
 import { Compare, COMPARE_BEFORE } from "../Compare.tsx";
 import { CompareLarge, ComparePair, type ComparePicture } from "../ComparePair.tsx";
@@ -172,8 +176,24 @@ const UNEVEN = [
   { key: "none", label: PICTURES.chats[2].label, value: null, shown: <NoValue /> },
 ];
 
+/** As many days, each with what the day before it came to; the third has none of either part. */
+const daysOf = (count: number): Column[] =>
+  Array.from({ length: count }, (_, at) => ({
+    key: String(at),
+    day: addDays("2026-12-01", at),
+    parts: [
+      { key: "soft", tone: "soft", value: at === 2 ? 0 : 1800 + ((at * 370) % 1300) },
+      { key: "strong", tone: "strong", value: at === 2 ? 0 : 2600 + ((at * 910) % 2100) },
+    ],
+    was: 2400 + ((at * 530) % 3100),
+  }));
+
+const TONES_SHOWN = ["done", "quiet", "attention", "faint", "edge"] as const;
+const shares = TONES_SHOWN.map((tone, at) => ({ key: tone, tone, value: 14 - at * 3 }));
+const keyed = shares.map(({ key, tone, value }) => ({ key, tone, name: String(value) }));
+
 /** What a panel holds. */
-const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
+const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "ColumnChart", "ShareBar", "LineChart"];
 
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Photo", [
@@ -291,6 +311,22 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.rest, () => <BarChart label={PICTURES.reasons} bars={PICTURES.chats} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
     ["Nought, none and a long name", () => <BarChart label={PICTURES.reasons} bars={UNEVEN} />],
+  ]),
+  ...shown("ColumnChart", [
+    [STATES.rest, () => <ColumnChart columns={daysOf(7)} written={String} />],
+    ["Two months", () => <ColumnChart columns={daysOf(60)} written={String} />],
+  ]),
+  ...shown("ShareBar", [
+    [
+      STATES.rest,
+      () => (
+        <>
+          <ShareBar parts={shares} of={60} />
+          <Legend label={PICTURES.sources} items={keyed} />
+        </>
+      ),
+    ],
+    ["One part lit", () => <ShareBar parts={shares} lit={["attention"]} height={12} />],
   ]),
   ...shown("LineChart", [
     [STATES.rest, () => <LineChart {...PICTURES.went} />],

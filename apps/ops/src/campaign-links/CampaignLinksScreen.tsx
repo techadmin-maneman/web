@@ -14,9 +14,8 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { CellDetail, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, FigureOpener, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal, type FootRow } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -178,17 +177,14 @@ function People(props: { count: number; of: PeopleOpened; name: string; onOpen: 
   const { count, of, onOpen } = props;
   if (count === 0 || onOpen === null) return <>{quantity(count)}</>;
   return (
-    <TextButton
-      compact
-      tight="figure"
-      aria-label={props.name}
-      aria-haspopup="dialog"
-      onClick={() => {
+    <FigureOpener
+      label={props.name}
+      onOpen={() => {
         onOpen(of);
       }}
     >
       {quantity(count)}
-    </TextButton>
+    </FigureOpener>
   );
 }
 
