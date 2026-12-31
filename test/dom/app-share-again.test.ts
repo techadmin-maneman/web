@@ -9,6 +9,7 @@ import type { Refer } from "../../apps/app/src/api.ts";
 import { booking, refer } from "../../apps/app/src/content.ts";
 import { useShareFlow, type ShareFlow } from "../../apps/app/src/refer/share-flow.ts";
 import { SessionContext } from "../../apps/app/src/session.ts";
+import { contractChecked, olderApi } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 const calls = vi.hoisted(() => ({ refer: vi.fn(), photos: vi.fn(), storedCard: vi.fn(), makeCard: vi.fn() }));
@@ -132,11 +133,13 @@ it("sends the card as it now is at Try again, and none of theirs while the examp
   reads(invite("house", 3));
   // The example is slow to come: the words go alone until it has.
   let comes: (answer: Response) => void = () => undefined;
-  vi.stubGlobal("fetch", () => new Promise<Response>((answer) => (comes = answer)));
+  const example = () => new Promise<Response>((answer) => (comes = answer));
+  vi.stubGlobal("fetch", contractChecked("client", example));
   await back();
   expect(flow.card.kind).toBe("house");
   await act(() => flow.sharing(flow.shareFailed ?? "copyLink"));
-  comes(new Response("example"));
+  // A file of the app's own, no route of the API's.
+  comes(olderApi(new Response("example")));
   await answered();
   await answered();
   await act(() => flow.sharing(flow.shareFailed ?? "copyLink"));
