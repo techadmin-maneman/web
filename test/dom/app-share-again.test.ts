@@ -1,5 +1,5 @@
 // The share sheet's own card (apps/app/src/refer/share-flow.ts), read again as the preview is reached and as the app comes
-// back into view: one taken down, or no longer agreed to, is neither drawn nor sent after that read, by "Try again" either;
+// back into view: one taken down is neither drawn nor sent after that read, and nothing is while what takes its place is on its way;
 // and one whose making was not answered is said to be what the invite, read again, has.
 
 import { act, createElement, type ContextType } from "react";
@@ -96,7 +96,8 @@ it.each([
   ["not read", null, ["mine", "made", "card 3"]],
   ["made again", invite("personal", 4), ["mine", "made", "card 4"]],
   ["taken down", invite("house", 3), ["house", "house", "example"]],
-  ["no longer agreed to", invite("personal", 3, false), ["house", "house", "example"]],
+  ["no longer agreed to", invite("house", 3, false), ["house", "house", "example"]],
+  ["agreed to on an older notice", invite("personal", 3, false), ["mine", "made", "card 3"]],
 ])("sends what the invite now has: %s", async (_how, now, sent) => {
   reads(now);
   await reached();
@@ -107,7 +108,9 @@ it.each([
   ["as it was", OURS, ["mine", "made", "card 3"], false],
   ["not read", null, ["mine", "made", "card 3"], false],
   ["taken down", invite("house", 3), ["house", "house", "example"], true],
-  ["no longer agreed to", invite("personal", 3, false), ["house", "house", "example"], true],
+  ["no longer agreed to", invite("house", 3, false), ["house", "house", "example"], true],
+  ["agreed to on an older notice", invite("personal", 3, false), ["mine", "made", "card 3"], false],
+  ["made again", invite("personal", 4), ["mine", "made", "card 4"], true],
 ])("looks again as the app comes back into view: %s", async (_how, now, sent, changed) => {
   reads(OURS);
   await reached();
@@ -117,6 +120,8 @@ it.each([
 });
 
 it("says nothing of a share pressed again under the phone's own sheet, and says one refused", async () => {
+  reads(OURS);
+  await reached();
   refuses("InvalidStateError");
   await act(() => flow.sharing("otherApps"));
   expect(flow.shareFailed).toBeNull();
@@ -125,27 +130,41 @@ it("says nothing of a share pressed again under the phone's own sheet, and says 
   expect(flow.shareFailed).toBe("otherApps");
 });
 
-it("sends the card as it now is at Try again, and none of theirs while the example is on its way", async () => {
+it("sends nothing while the example is on its way, says no more of the share refused before it, then sends the example", async () => {
   reads(OURS);
   await reached();
   const handed = refuses("NotAllowedError");
   await act(() => flow.sharing("otherApps"));
+  expect(flow.shareFailed).toBe("otherApps");
   reads(invite("house", 3));
-  // The example is slow to come: the words go alone until it has.
   let comes: (answer: Response) => void = () => undefined;
   const example = () => new Promise<Response>((answer) => (comes = answer));
   vi.stubGlobal("fetch", contractChecked("client", example));
   await back();
-  expect(flow.card.kind).toBe("house");
-  await act(() => flow.sharing(flow.shareFailed ?? "copyLink"));
+  expect([flow.card.kind, flow.file, flow.shareFailed]).toEqual(["house", undefined, null]);
+  await act(() => flow.sharing("otherApps"));
+  await act(() => flow.sharing("copyLink"));
+  expect([handed.length, flow.shareFailed]).toEqual([1, null]);
   // A file of the app's own, no route of the API's.
   comes(olderApi(new Response("example")));
   await answered();
   await answered();
-  await act(() => flow.sharing(flow.shareFailed ?? "copyLink"));
+  await act(() => flow.sharing("otherApps"));
   const files: (string | undefined)[] = [];
   for (const data of handed) files.push(await data.files?.[0]?.text());
-  expect(files).toEqual(["card 3", undefined, "example"]);
+  expect(files).toEqual(["card 3", "example"]);
+});
+
+it("can still send the invite's words where the example does not come whole", async () => {
+  reads(invite("house", 3));
+  const cut = new Response("example");
+  vi.spyOn(cut, "blob").mockRejectedValue(new TypeError("network error"));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("client", () => Promise.resolve(olderApi(cut))),
+  );
+  await reached();
+  expect([flow.step, flow.card.kind, flow.file]).toEqual(["share", "house", null]);
 });
 
 const NONE = invite("house", 3);

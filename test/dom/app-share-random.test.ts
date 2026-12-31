@@ -1,7 +1,7 @@
 // The share sheet (apps/app/src/refer/share-flow.ts), in random orders of presses, of the app left and come back to, of what
 // another phone does to the invite, and of answers that come, are refused, or are lost before or after the API kept what was
 // asked. Whatever the order: the card drawn is the card sent, by a way pressed or by its "Try again"; theirs is sent only where
-// the sheet was last told that it stands, agreed to; the example only where it was told that theirs is down, or that it could
+// the sheet was last told that it stands, on whichever notice it was agreed to; the example only where it was told that theirs is down, or that it could
 // not be made; and a yes is sent by its own press alone.
 
 import { act, createElement, type ContextType } from "react";
@@ -46,6 +46,7 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(navigator, "canShare");
   Reflect.deleteProperty(navigator, "share");
+  Reflect.deleteProperty(navigator, "clipboard");
   vi.restoreAllMocks();
 });
 
@@ -59,7 +60,7 @@ async function live(seed: number): Promise<void> {
 
   // The invite as the API has it, and as the sheet was last told.
   const isTheirs = pick([true, false]);
-  let card: Card = { state: isTheirs ? "personal" : "house", version: 3, consented: isTheirs || pick([true, false]) };
+  let card: Card = { state: isTheirs ? "personal" : "house", version: 3, consented: pick([true, false]) };
   let told = card;
   let [yeses, presses] = [0, 0];
   const invite = () =>
@@ -75,6 +76,16 @@ async function live(seed: number): Promise<void> {
     value: (data?: ShareData) => {
       handed.push(data);
       return random() < 0.6 ? Promise.reject(new DOMException("no", "NotAllowedError")) : Promise.resolve();
+    },
+  });
+  const copied: string[] = [];
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: (words: string) => {
+        copied.push(words);
+        return random() < 0.4 ? Promise.reject(new DOMException("no", "NotAllowedError")) : Promise.resolve();
+      },
     },
   });
   /** A write: kept and answered, refused, or its answer lost before or after it is kept. */
@@ -152,6 +163,7 @@ async function live(seed: number): Promise<void> {
     },
     no: () => void flow.takeTheExample(),
     sent: () => void flow.sharing("otherApps"),
+    "link copied": () => void flow.sharing("copyLink"),
     "Try again": () => {
       if (flow.shareFailed !== null) void flow.sharing(flow.shareFailed);
     },
@@ -168,13 +180,14 @@ async function live(seed: number): Promise<void> {
     choice: ["theirs chosen", "the example chosen", "on to share", "on to share"],
     consent: ["yes", "yes", "no"],
     composing: [],
-    share: ["come back to", "sent", "Try again"],
+    share: ["come back to", "sent", "link copied", "Try again"],
   };
 
   for (let turn = 0; turn < 14; turn += 1) {
     const name = pick([...ON[flow.step], ...ON[flow.step], pick(Object.keys(elsewhere))]);
     names.push(name);
     handed.length = 0;
+    copied.length = 0;
     act(() => {
       (steps[name] ?? elsewhere[name])?.();
     });
@@ -186,6 +199,7 @@ async function live(seed: number): Promise<void> {
     expect(flow.step, `${at()}: left making`).not.toBe("composing");
     if (flow.step !== "share") continue;
 
+    for (const words of copied) expect(words, `${at()}: another link copied`).toBe(opened.link);
     const sent = await flow.file?.text();
     for (const data of handed) expect(await data?.files?.[0]?.text(), `${at()}: another card handed over`).toBe(sent);
     const url = flow.card.kind === "made" ? flow.card.url : null;
@@ -197,7 +211,7 @@ async function live(seed: number): Promise<void> {
       // Not read, it goes as the words alone.
       const named = sent === undefined ? drawn : cardUrl(CODE, Number(sent.replace("card ", "")));
       expect([sent, named], `${at()}: drawn as another is sent`).toContain(drawn);
-      expect(told, `${at()}: a card of theirs known to be gone`).toMatchObject({ state: "personal", consented: true });
+      expect(told, `${at()}: a card of theirs known to be gone`).toMatchObject({ state: "personal" });
     }
   }
 }

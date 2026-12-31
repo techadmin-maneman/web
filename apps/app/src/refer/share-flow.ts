@@ -75,11 +75,12 @@ function useFirstFitPair() {
   return { pair, missing };
 }
 
-/** Sending the invite: a way that failed, not one backed out of, says so, and tried again sends the card as it is then. */
-function useSending(link: string, file: File | null, message: string) {
+/** Sending the invite: a way that failed, not one backed out of, says so. Nothing is sent while `file` is on its way. */
+function useSending(link: string, file: File | null | undefined, message: string) {
   const [shareFailed, setShareFailed] = useState<keyof typeof ways | null>(null);
 
   async function sharing(way: keyof typeof ways) {
+    if (file === undefined) return;
     setShareFailed(null);
     await ways[way]().then(
       () => {
@@ -97,18 +98,15 @@ function useSending(link: string, file: File | null, message: string) {
     say({ words: refer.preview.copied });
   };
   const otherApps = async () => {
-    const shared = forOtherApps(navigator, file, message);
+    const shared = forOtherApps(navigator, file ?? null, message);
     if (shared === null) await copyLink();
     else await navigator.share(shared);
   };
   const ways = { copyLink, otherApps };
-  return { shareFailed, sharing };
+  return { shareFailed, setShareFailed, sharing };
 }
 
-/**
- * The invite as it stands, read again once the sheet has changed it: the preview must name the client, and show the
- * card, exactly as the invite now will.
- */
+/** The invite as it stands, read again once the sheet has changed it: the preview names and shows what the invite will. */
 function useInvite(opened: Refer) {
   const [state, setState] = useState(opened);
   const changed = useRef(false);
@@ -133,11 +131,10 @@ function useInvite(opened: Refer) {
   return { state, changed, changedInvite, keepInvite, isDown, isAgreed };
 }
 
-/** Whether the invite still sends this card of theirs: it stands, agreed to, and is the one the sheet has. */
+/** Whether the invite still sends this card of theirs: it stands, and is the one the sheet has. */
 const isStill = (now: Refer["card"], was: Refer["card"]) =>
-  now.state === "personal" && now.consented && was.state === "personal" && now.version === was.version;
+  now.state === "personal" && was.state === "personal" && now.version === was.version;
 
-/** Does `look` as the app comes back into view, while `isOn`. */
 function useOnReturn(isOn: boolean, look: () => void) {
   const latest = useRef(look);
   useEffect(() => {
@@ -187,17 +184,18 @@ export function useShareFlow(opened: Refer) {
   const [which, setWhich] = useState<Which>(state.card.state === "personal" ? "mine" : "house");
   const { pair, missing } = useFirstFitPair();
   const [made, setMade] = useMade();
-  // The card the share step sends, made ready before it shows.
-  const [file, setFile] = useState<File | null>(null);
+  // The card the share step sends, made ready before it shows: null, the words go alone; undefined, on its way.
+  const [file, setFile] = useState<File | null>();
   const [problem, setProblem] = useState<string | null>(null);
   // One card per intent: a second Allow would record the consent again and build the whole card again.
   const [busy, once] = useOneAtATime();
 
   const message = refer.preview.message(state.link, rewardOf(useSession().me));
+  const sending = useSending(state.link, file, message);
 
   /** The share step, once the card it sends is a file. */
   async function toShare(chosen: Which, line: string | null, now = state, own = made?.card ?? null) {
-    const sent = await cardToSend(chosen, now, own);
+    const sent = await cardToSend(chosen, now, own).catch(() => null);
     setFile(sent === null ? null : inviteFile(sent));
     setWhich(chosen);
     setProblem(line);
@@ -247,8 +245,8 @@ export function useShareFlow(opened: Refer) {
     });
 
   /**
-   * Their own card, read again before it is sent: one taken down, or not agreed to, gives way to the example, one made again
-   * to the newer, and at once: until that is ready the words go alone. Not read, or as it was, it stays, `reached` or up.
+   * Their own card, read again before it is sent. Another now, or none: that one, or the example, and nothing is sent until
+   * it is ready. Not read, or as it was, it stays, `reached` or up.
    */
   async function theirsNow(reached: boolean) {
     const fresh = await api.refer();
@@ -256,11 +254,11 @@ export function useShareFlow(opened: Refer) {
       if (reached) await toShare("mine", null);
       return;
     }
-    const { card } = fresh.body;
     keepInvite(fresh.body);
     setMade(null);
-    setFile(null);
-    await toShare(card.state === "personal" && card.consented ? "mine" : "house", null, fresh.body, null);
+    setFile(undefined);
+    sending.setShareFailed(null);
+    await toShare(fresh.body.card.state === "personal" ? "mine" : "house", null, fresh.body, null);
   }
   useOnReturn(step === "share" && which === "mine", () => void once(() => theirsNow(false)));
 
@@ -269,8 +267,6 @@ export function useShareFlow(opened: Refer) {
     else if (state.card.state === "personal") void once(() => theirsNow(true));
     else void makeTheirOwn(false);
   }
-
-  const sending = useSending(state.link, file, message);
 
   return {
     state,

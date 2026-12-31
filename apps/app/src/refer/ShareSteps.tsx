@@ -134,7 +134,7 @@ export function ShareStep({ flow }: StepProps) {
 export function Ways({ flow }: StepProps) {
   const { file, message } = flow;
   return (
-    <section className={styles.ways} aria-labelledby="share-via">
+    <section className={styles.ways} aria-labelledby="share-via" inert={file === undefined}>
       <h3 className={typeLook("secondary", classes(strong, styles.via))} id="share-via">
         {refer.preview.via}
       </h3>
@@ -147,7 +147,7 @@ export function Ways({ flow }: StepProps) {
         target="_blank"
         onClick={(event) => {
           // The card itself, captioned with the words, where the phone can send it; else the link.
-          const shared = withCard(navigator, file, message);
+          const shared = withCard(navigator, file ?? null, message);
           if (shared === null) {
             // WhatsApp opens on the words and the link: as far as the app can tell, sent.
             usage({ name: "invite_shared" });
