@@ -24,6 +24,7 @@
 
 /* Asked for, the box comes into view clear of the foot, not down on its edge; so does what a read came to. */
 .scanner input,
+.links,
 .note,
 .warn,
 .end {

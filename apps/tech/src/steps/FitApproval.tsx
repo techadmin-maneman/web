@@ -86,7 +86,7 @@ export function useFitAsk(
     /** What there is to upload before the client is asked, while the ask is on the phone; null otherwise. */
     unsent,
     sends,
-    // Another hair system paid for waits, dimmed, until ops give that payment back; the card then lets it go.
+    // Another hair system paid for waits until ops give that payment back; the card then lets it go.
     action: sends || standing === "other_paid" ? copy.send : undefined,
     send: async () => {
       if (product === null) return;
