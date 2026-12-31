@@ -3,7 +3,7 @@
 // what the chosen one takes and costs. The client agrees in their app, and its link goes then.
 // Each call is asked straight, with signal; with none, the rows stay as last read.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { takesAddOns } from "@rules/policy/add-ons.ts";
 import { Button } from "@maneman/ui/Button";
@@ -140,7 +140,7 @@ function AddedRow(props: {
             disabled={noNetwork}
             onClick={props.onRemove}
           >
-            <Icon d={ACTION_ICONS.trash} size="md" />
+            <Icon d={VERBS.delete} size="md" />
           </Button>
         </span>
       }

@@ -30,6 +30,11 @@ const phone = vi.hoisted(() => ({
   forgotten: [] as string[],
   isFull: false,
   tell: (): void => undefined,
+  keep: (kind: string): Promise<void> => {
+    if (phone.isFull) return Promise.reject(new Error("full"));
+    phone.events = [...phone.events, { job_id: "33333333-3333-4333-8333-333333333331", kind, state: "waiting" }];
+    return Promise.resolve();
+  },
 }));
 
 vi.mock("../../apps/tech/src/lib/useDay.ts", () => ({
@@ -52,12 +57,9 @@ vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
   correct: () => Promise.resolve(),
   putRightOn: (event: Queued) => event.kind,
   replay: () => Promise.resolve(),
-  queue: (kind: string) => {
-    if (phone.isFull) return Promise.reject(new Error("full"));
-    phone.events = [...phone.events, { job_id: ID, kind, state: "waiting" }];
-    return Promise.resolve();
-  },
+  queue: phone.keep,
 }));
+vi.mock("../../apps/tech/src/store/deliver-counts.ts", () => ({ giveCounts: () => phone.keep("consumables") }));
 vi.mock("../../apps/tech/src/store/jobs.ts", () => ({ keepClosed: () => Promise.resolve() }));
 vi.mock("../../apps/tech/src/steps/drafts.ts", () => ({
   forgetDraft: (key: string) => {
