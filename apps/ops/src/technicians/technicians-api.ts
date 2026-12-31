@@ -30,6 +30,10 @@ export const techniciansApi = {
   /** The phone's ID is the app's own, never a hardware serial, so it can stand in a path. */
   revokeDevice: (id: string, deviceId: string) =>
     client.post("/api/technicians/{id}/devices/{device}/revoke", { path: { id, device: deviceId } }),
+  /** Once they may sign in again, stopping a phone is a new stop, though the answer to the last was lost. */
+  letPhonesGo: (id: string) => {
+    client.letGo(urlOf("/api/technicians/{id}/devices", { id }, undefined));
+  },
   /** After a revoke stopped them signing in. */
   allowSignIn: (id: string) => client.post("/api/technicians/{id}/allow-sign-in", { path: { id } }),
   standingLeave: (id: string) => client.get("/api/technicians/{id}/leave", { path: { id } }),
