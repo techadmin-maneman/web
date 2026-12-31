@@ -87,9 +87,7 @@ test("a session that ends mid-use goes back to the login, says why, and returns 
   await expect(page.getByText(appCopy.empty.photos.lines[0])).toBeVisible();
 });
 
-test("logging out takes the API’s word for it: offline it waits, and a refusal keeps the client in", async ({
-  page,
-}) => {
+test("one press logs out, whatever the API says: offline the button waits, and a refusal is owed", async ({ page }) => {
   await sendCode(page, bookedNumber());
   await enter(page, CODE);
   await page.getByRole("link", { name: appCopy.titles.profile }).click();
@@ -104,9 +102,19 @@ test("logging out takes the API’s word for it: offline it waits, and a refusal
   await page.route("**/api/auth/logout", (route) =>
     route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } }),
   );
+  const refused = page.waitForResponse("**/api/auth/logout");
   await logOut.click();
-  await expect(page.getByRole("alert")).toHaveText(appCopy.profile.logoutFailed);
-  await expect(page.getByRole("link", { name: appCopy.profileMenu.account })).toBeVisible();
+  const login = page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title });
+  await expect(login).toBeVisible();
+  // The login waits for no answer: the press's own may come after it.
+  expect((await refused).status()).toBe(503);
+
+  // Opened again, it is sent again, and heard.
+  await page.unroute("**/api/auth/logout");
+  const heard = page.waitForResponse("**/api/auth/logout");
+  await page.reload();
+  await expect(login).toBeVisible();
+  expect((await heard).status()).toBe(204);
 });
 
 // Before the consultation, the site's try-on, whose look comes back to Photos; once consulted, not on Home.

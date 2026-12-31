@@ -10660,6 +10660,292 @@
    "added": "2026-12-30",
    "ref": "e2e/tech/unsent-sos.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M878",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "which of two answers on a phone is newer is told by a count that goes with each read, never by the phone's clock: tried with the clock fast and slow, put right while the app is open and while it is closed",
+   "source": "#1246 R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M879",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an answer whose headers come and whose body stalls holds back nothing after it: no queue of saves waits on it, no later read is given it by sharing its call, and what is kept is read whole first; the fake reads a body as the browser does",
+   "source": "#1246 R2",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M880",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "what is saved after a person's data was emptied at sign out: an answer still on its way, or a save still waiting its turn, puts none of it back, so the store is opened before the asking; the fake store loses what is put in one deleted since it was opened",
+   "source": "#1246 R3",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M881",
+   "class": "async",
+   "triggers": [
+    "async",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a write answered before what it is for has happened (an order made, not yet paid): what it changes is let go once that is confirmed, not at the write's answer, and Checkout closed unpaid leaves it as it was",
+   "source": "78c design read",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M882",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a read that must not wait on one that has stalled: Chromium holds a second GET of an address behind the first for 20 s unless it goes past the cache; tried against a server that holds the answer, never a Playwright route, as any route set turns that cache off",
+   "source": "78c, before its review",
+   "added": "2026-12-30",
+   "ref": "e2e/app/home-kept.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M883",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a screen that says signed out while the API may still hold the session: the log out is finished at the next opening, nothing of theirs is read from there, and the next person's sign in empties the phone; tried unsent, lost and answered 5xx, each closed, opened with no signal, then with one",
+   "source": "#1250-R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M884",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a 5xx to a write is no refusal: it may have been done, so nothing is undone on its word; and a read sent to find out says nothing on screen unless it knows, or it greys the button the person was told to press again",
+   "source": "#1250-R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M885",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write that lets go of what is kept reads it again itself, in the one place that lets go, never a caller at a time; and that read, drawn by no one, is not counted with those that are",
+   "source": "#1250-R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M886",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "what must not run for a signed-out person is allowed only while the session is in, never refused only while it is out: the states between, as the app opens, are neither",
+   "source": "#1250-R2",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M887",
+   "class": "tests",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a rule about who may be read for is one gate at the one place that asks, shut as the session ends, with every event that can ask fired at every state; a condition at each caller leaves the next caller out",
+   "source": "#1250-R3",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M888",
+   "class": "tests",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a test file that loads an app inside its cases loads it once at the top too: in CI, with coverage, the first load can outlast the first case's limit, and a case cut off runs on under all the rest",
+   "source": "#1250 CI",
+   "added": "2026-12-30",
+   "ref": "test/node/tooling/dom-fakes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M889",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "what the last person asked for and is answered once the next has signed in on the same page (a 401, their log out, tries still waiting) does nothing: each session has a number, read as the call goes and as it is answered",
+   "source": "#1250-R2, R3",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M890",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a press that signs out leaves a mark that nothing but a sign in takes back: a mark an answer can take back, or a log out in doubt, came back as a fault four times; what is owed to the API is sent apart from what the person sees",
+   "source": "78E-SIMPLE",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test",
+   "merged": [
+    "M875"
+   ]
+  },
+  {
+   "id": "M891",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a lock shared by an app's windows is waited for with a limit of the waiter's own, as the window that holds it may be asleep; what it guards is looked at again inside it, and it is held for one try, never across a wait",
+   "source": "78e design read",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test",
+   "merged": [
+    "M884"
+   ]
+  },
+  {
+   "id": "M892",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a page that looks whether another window changed what it shows (a mark, an entry): tried where the page has just changed it itself, before it is drawn again, or its own reason and path are overwritten by the other window's",
+   "source": "#1253 round 1, ui",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M893",
+   "class": "security",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "what a link opened the app with (a code, a number, a sign-in), kept for the life of the page: tried with somebody in already, then a log out, as the login drawn later uses it with no press",
+   "source": "#1253 round 1, security",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-sign-in-given-up.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M894",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "listeners changed with the state: what comes while the last state is being left (a wait before the next is drawn) is heard by nobody, so each state looks once as its listeners go on, and what is read of another window before a wait is read again after the last one",
+   "source": "#1253 round 2, security",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M896",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a check begun as a state is entered: what sets the same state again in the turn the check ends leaves the screen waiting for good, as the state did not change; and what is told while another part is drawn is never just ignored, as that part may show the last person's: do nothing only where the check is already on its way",
+   "source": "#1253 round 3, before the review and in it",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test",
+   "merged": [
+    "M895"
+   ]
+  },
+  {
+   "id": "M897",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a phone emptied for the next person before the call that makes them the one signed in: another window can keep the last one's data while it is on its way; empty it after the answer, and only then say that somebody is in",
+   "source": "#1253 design page, before the code",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M898",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an answer that changes who is in, or takes a mark off, is held to the mark it was asked under: what was pressed in another window meanwhile stands, so read the mark again after the last wait, in one breath with the write; and where the answer came too late or never, its cookie may have come all the same, so end the session, never just write nothing",
+   "source": "#1256 round 1, security and logic",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test"
   }
  ]
 }
