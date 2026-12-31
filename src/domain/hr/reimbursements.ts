@@ -8,7 +8,7 @@
 import type { ExpenseProvider, ExpenseReport } from "../../providers/expense/index.ts";
 import { HrRefused, type HrEmployee } from "../../providers/hr/index.ts";
 import type { HrContext } from "./employees.ts";
-import { lastDayOf, sendLine } from "./pay-lines.ts";
+import { lastDayOf, sendLine, type PayLine } from "./pay-lines.ts";
 import { taskOnce } from "./tasks.ts";
 
 /** The Frappe employee a report is owed to: by the Zoho Expense user on their record, then by company e-mail. */
@@ -28,8 +28,13 @@ async function sentBefore(db: D1Database, reports: readonly ExpenseReport[]): Pr
   return new Map(results.map((row) => [row.report_id, row.month]));
 }
 
-/** Each person's reports for the month, and the submitters no employee matched. */
-async function owedFor(context: HrContext, month: string, reports: readonly ExpenseReport[]) {
+/** The month's approved reports, each person's own among them, and the submitters no employee matched. */
+export async function expensesOwed(context: HrContext, expense: ExpenseProvider, month: string) {
+  const last = lastDayOf(month);
+  // Approved by the month's last day: asked of Zoho Expense, and held to here as well.
+  const reports = (await expense.approvedUnpaid(last)).filter(
+    (report) => report.approvedDate === null || report.approvedDate <= last,
+  );
   const sent = await sentBefore(context.db, reports);
   const owed = new Map<string, { employee: HrEmployee; reports: ExpenseReport[] }>();
   const unmatched = new Map<string, ExpenseReport>();
@@ -43,16 +48,27 @@ async function owedFor(context: HrContext, month: string, reports: readonly Expe
     const theirs = owed.get(employee.id) ?? { employee, reports: [] };
     owed.set(employee.id, { ...theirs, reports: [...theirs.reports, report] });
   }
-  return { owed, unmatched: [...unmatched.values()] };
+  return { reports, owed, unmatched: [...unmatched.values()] };
 }
 
-/** Sends the person's reports as one line while their slip is a draft, and records each as gone in the month. */
-async function reimburse(context: HrContext, employee: HrEmployee, month: string, reports: readonly ExpenseReport[]) {
-  const { db, hr, now } = context;
-  if (await hr.slipSubmitted(employee.id, month)) return 0;
+/** The person's reports as one line, while their slip is a draft. */
+export async function reimbursementLine(
+  { hr }: HrContext,
+  employee: HrEmployee,
+  month: string,
+  reports: readonly ExpenseReport[],
+): Promise<PayLine | null> {
+  if (await hr.slipSubmitted(employee.id, month)) return null;
   const paise = reports.reduce((sum, report) => sum + report.paise, 0);
   const marker = `reimbursement:${employee.id}:${month}`;
-  const line = { component: "Expense reimbursement" as const, rupees: paise / 100, month, marker };
+  return { component: "Expense reimbursement", rupees: paise / 100, month, marker };
+}
+
+/** Sends the person's reports as one line, and records each as gone in the month. */
+async function reimburse(context: HrContext, employee: HrEmployee, month: string, reports: readonly ExpenseReport[]) {
+  const { db, now } = context;
+  const line = await reimbursementLine(context, employee, month, reports);
+  if (line === null) return 0;
   const sent = await sendLine(context, { employeeId: employee.id, name: employee.name }, line);
   if (sent === "left") return 0;
   await db.batch(
@@ -127,12 +143,7 @@ export async function collectReimbursements(
   month: string,
 ): Promise<{ sent: number; refused: number; unmatched: string[] }> {
   const { db, now } = context;
-  const last = lastDayOf(month);
-  // Approved by the month's last day: asked of Zoho Expense, and held to here as well.
-  const approved = (await expense.approvedUnpaid(last)).filter(
-    (report) => report.approvedDate === null || report.approvedDate <= last,
-  );
-  const { owed, unmatched } = await owedFor(context, month, approved);
+  const { reports: approved, owed, unmatched } = await expensesOwed(context, expense, month);
   for (const report of unmatched) {
     const about = `${report.submitterName}'s approved expense reports wait for a Frappe employee`;
     const what = `${about}: set their Zoho Expense user on their Frappe record (${report.number}).`;

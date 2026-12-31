@@ -13,9 +13,8 @@ import type { ExpenseProvider } from "../../providers/expense/index.ts";
 import { HrRefused } from "../../providers/hr/index.ts";
 import { claimed } from "./claims.ts";
 import type { HrContext } from "./employees.ts";
-import { counted, lastDayOf, nextMonth, sendLine } from "./pay-lines.ts";
+import { lastDayOf, nextMonth, writeWorkedOut, type WorkedOut } from "./pay-lines.ts";
 import { collectReimbursements } from "./reimbursements.ts";
-import { taskOnce } from "./tasks.ts";
 
 /** A month's last send to payroll, as the Technician pay page shows it. */
 export interface PayrollSendRecord {
@@ -45,8 +44,14 @@ export async function payrollSent(db: D1Database, month: string): Promise<Payrol
 export interface PayrollSent {
   /** Lines Frappe took new or changed. */
   readonly sent: number;
-  /** People whose lines Frappe refused; tried again with the next send. */
+  /** Lines and reads Frappe refused, as the month's record counts them; tried again with the next send. */
   readonly refused: number;
+  /** Of those, the lines Frappe refused as they were written. */
+  readonly refusedOnly: number;
+  /** How many people Frappe would not read, whose lines were never tried. */
+  readonly unread: number;
+  /** Zoho Expense, or who its reports are owed to, could not be read, so none went. */
+  readonly expensesUnread: boolean;
   readonly withoutRate: readonly string[];
   readonly notInFrappe: readonly string[];
 }
@@ -54,7 +59,7 @@ export interface PayrollSent {
 const rupees = (paise: number): number => Math.round(paise) / 100;
 
 /** Each technician's pay at their rates, and the technicians with visits at no rate. */
-async function visitPayOf(db: D1Database, month: string) {
+export async function visitPayOf(db: D1Database, month: string) {
   const totals = new Map<string, { name: string; paise: number }>();
   const withoutRate = new Set<string>();
   for (const line of await payStatement(db, month)) {
@@ -68,7 +73,7 @@ async function visitPayOf(db: D1Database, month: string) {
   return { totals, withoutRate: [...withoutRate].sort() };
 }
 
-interface Person {
+export interface Person {
   /** The technician's ID, or the Care member's Frappe employee: what the line's marker names. */
   readonly key: string;
   readonly name: string;
@@ -76,28 +81,31 @@ interface Person {
 }
 
 /**
- * Sends the technician's visit pay: the month's own line, or once its slip is submitted, what it now stands above the
+ * The technician's visit pay: the month's own line, or once its slip is submitted, what it now stands above the
  * submitted figure as next month's arrear, none where it no longer does.
  */
-async function sendVisitPay(context: HrContext, person: Person, month: string, paise: number): Promise<number> {
-  const { hr } = context;
+export async function visitPayLine(
+  { hr }: HrContext,
+  person: Person,
+  month: string,
+  paise: number,
+): Promise<WorkedOut> {
   const marker = `visit-pay:${person.key}:${month}`;
   if (!(await hr.slipSubmitted(person.employeeId, month))) {
-    return counted(await sendLine(context, person, { component: "Visit pay", rupees: rupees(paise), month, marker }));
+    return { line: { component: "Visit pay", rupees: rupees(paise), month, marker }, tell: [] };
   }
   const submitted = await hr.payLine(person.employeeId, marker);
   if (submitted === null && (await hr.lineElsewhere(person.employeeId, marker))) {
     // Linked to another Frappe employee since the month was paid: its line stands on the one before, so none is arrear.
     const about = `${marker} stands on another Frappe employee than ${person.name}'s`;
     const what = `${about}: settle ${month}'s visit pay with that employee's payroll in Frappe.`;
-    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
-    return 0;
+    return { line: null, tell: [{ what, about }] };
   }
+  const tell: { what: string; about: string }[] = [];
   const rise = paise - Math.round((submitted ?? 0) * 100);
   if (rise < 0) {
     const about = `${person.name}'s visit pay for ${month} fell after its payroll was submitted`;
-    const what = `${about}, by Rs ${String(rupees(-rise))}. Recover it in Frappe.`;
-    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+    tell.push({ what: `${about}, by Rs ${String(rupees(-rise))}. Recover it in Frappe.`, about });
   }
   const arrear = { component: "Visit pay arrear" as const, rupees: rupees(Math.max(rise, 0)) };
   const arrearMarker = `visit-pay-arrear:${person.key}:${month}`;
@@ -107,15 +115,15 @@ async function sendVisitPay(context: HrContext, person: Person, month: string, p
     if (paid !== arrear.rupees) {
       const about = `${person.name}'s visit pay arrear for ${month} changed after ${nextMonth(month)}'s payroll was approved`;
       const what = `${about}: it is now Rs ${String(arrear.rupees)}, Rs ${String(paid)} was paid. Settle it in Frappe.`;
-      await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+      tell.push({ what, about });
     }
-    return 0;
+    return { line: null, tell };
   }
-  return counted(await sendLine(context, person, { ...arrear, month: nextMonth(month), marker: arrearMarker }));
+  return { line: { ...arrear, month: nextMonth(month), marker: arrearMarker }, tell };
 }
 
 /** The national holidays in the month the technician checked in at a door. */
-async function technicianWorked(db: D1Database, technicianId: string, holidays: readonly string[]) {
+export async function technicianWorked(db: D1Database, technicianId: string, holidays: readonly string[]) {
   const { results } = await db
     .prepare(
       `SELECT DISTINCT ${indiaDateSql("c.at")} AS day FROM appointments a JOIN checkins c ON c.appointment_id = a.id
@@ -131,7 +139,7 @@ async function technicianWorked(db: D1Database, technicianId: string, holidays: 
 }
 
 /** The national holidays in the month the Care member worked: not their day off, and not on leave. */
-async function careWorked(db: D1Database, email: string, holidays: readonly string[]) {
+export async function careWorked(db: D1Database, email: string, holidays: readonly string[]) {
   const { results: off } = await db
     .prepare("SELECT weekday FROM care_weekly_off WHERE email = ?1")
     .bind(email)
@@ -148,103 +156,151 @@ async function careWorked(db: D1Database, email: string, holidays: readonly stri
 }
 
 /** A day's base pay for each holiday worked, while the month's slip is a draft; none, taken back, for none worked. */
-async function sendHolidayPay(context: HrContext, person: Person, month: string, worked: number): Promise<number> {
-  const { hr } = context;
-  if (await hr.slipSubmitted(person.employeeId, month)) return 0;
+export async function holidayPayLine(
+  { hr }: HrContext,
+  person: Person,
+  month: string,
+  worked: number,
+): Promise<WorkedOut> {
+  if (await hr.slipSubmitted(person.employeeId, month)) return { line: null, tell: [] };
   const marker = `holiday-pay:${person.key}:${month}`;
-  if (worked === 0)
-    return counted(await sendLine(context, person, { component: "Holiday pay", rupees: 0, month, marker }));
+  if (worked === 0) return { line: { component: "Holiday pay", rupees: 0, month, marker }, tell: [] };
   const base = await hr.baseSalary(person.employeeId, lastDayOf(month));
   if (base === null) {
     const what = `${person.name} has no base salary in Frappe, so ${month}'s holiday pay was not sent.`;
-    await taskOnce(context.db, context.now, { what, city: null, department: "finance" });
-    return 0;
+    return { line: null, tell: [{ what }] };
   }
   const days = Number(lastDayOf(month).slice(8));
   const amount = Math.round(((base * 100) / days) * worked) / 100;
-  return counted(await sendLine(context, person, { component: "Holiday pay", rupees: amount, month, marker }));
+  return { line: { component: "Holiday pay", rupees: amount, month, marker }, tell: [] };
 }
 
-/** The person's Frappe employee, null where Frappe has none; "skipped" where it refused, counted as `each` counts. */
-async function knownEmployee<T>(tally: { refused: number }, read: () => Promise<T>): Promise<T | "skipped"> {
-  try {
-    return await read();
-  } catch (error) {
-    if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
-    return "skipped";
-  }
+/** Whether a refusal is staging's guard, which keeps real people out of its sends and refuses nobody's pay. */
+export const isStagingsGuard = (error: unknown): boolean => error instanceof HrRefused && error.reason === "not_test";
+
+/** The technicians with a Frappe employee, by name, each as payroll knows them. */
+export async function linkedTechnicians(db: D1Database): Promise<Person[]> {
+  const { results } = await db
+    .prepare("SELECT id, name, hr_employee FROM technicians WHERE hr_employee IS NOT NULL ORDER BY name")
+    .all<{ id: string; name: string; hr_employee: string }>();
+  return results.map((technician) => ({
+    key: technician.id,
+    name: technician.name,
+    employeeId: technician.hr_employee,
+  }));
 }
 
-/** Runs `send` for one person: a refusal is counted and the rest go on; staging's guard is no refusal. */
-async function each(tally: { sent: number; refused: number }, send: () => Promise<number>) {
-  try {
-    tally.sent += await send();
-  } catch (error) {
-    if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
-  }
+/** A Care member as payroll knows them: by their Frappe employee, never their e-mail, which a Test one may share. */
+export async function carePerson({ hr }: HrContext, email: string): Promise<Person | null> {
+  const employee = await hr.employeeByEmail(email);
+  return employee === null ? null : { key: employee.id, name: employee.name, employeeId: employee.id };
+}
+
+/** Counts a send as it goes. A failure is counted and the rest go on. */
+function tallying() {
+  const unread = new Set<string>();
+  let sent = 0;
+  let notRead = 0;
+  let refused = 0;
+  return {
+    /** What `work` reads for one person; "skipped" where Frappe would not answer, so nothing of it is written. */
+    async read<T>(who: string, work: () => Promise<T>): Promise<T | "skipped"> {
+      try {
+        return await work();
+      } catch (error) {
+        if (!isStagingsGuard(error)) {
+          unread.add(who);
+          notRead += 1;
+        }
+        return "skipped";
+      }
+    },
+    async write(work: () => Promise<number>): Promise<void> {
+      try {
+        sent += await work();
+      } catch (error) {
+        if (!isStagingsGuard(error)) refused += 1;
+      }
+    },
+    add(lines: number, failed: number) {
+      sent += lines;
+      refused += failed;
+    },
+    counted: () => ({ sent, refused: refused + notRead, refusedOnly: refused, unread: unread.size }),
+  };
+}
+
+interface Sender {
+  readonly by: string;
+  readonly expense: ExpenseProvider | null;
 }
 
 /**
  * Sends the month's visit pay, holiday pay and, where Zoho Expense is connected, its approved expense reports to Frappe,
- * and records the send for the Technician pay page; "busy" while another send of the month is under way.
+ * and records the send for the Technician pay page; "busy" while another send of the month is under way. `stop`, asked
+ * once the month is this send's alone, gives why nothing is to go, as where it is no longer what was agreed to.
  */
-export async function sendPayrollInputs(
+export async function sendPayrollInputs<Why extends string = never>(
   context: HrContext,
   month: string,
-  sender: { readonly by: string; readonly expense: ExpenseProvider | null },
-): Promise<PayrollSent | "busy"> {
-  return claimed(context.db, `send:${month}`, context.now, () => sendMonth(context, month, sender));
+  sender: Sender,
+  stop?: () => Promise<Why | null>,
+): Promise<PayrollSent | Why | "busy"> {
+  return claimed(context.db, `send:${month}`, context.now, async () => {
+    const why = (await stop?.()) ?? null;
+    return why ?? sendMonth(context, month, sender);
+  });
 }
 
-async function sendMonth(
-  context: HrContext,
-  month: string,
-  sender: { readonly by: string; readonly expense: ExpenseProvider | null },
-): Promise<PayrollSent> {
-  const { by, expense } = sender;
+async function sendMonth(context: HrContext, month: string, { by, expense }: Sender): Promise<PayrollSent> {
   const { db, hr, now } = context;
   const { totals, withoutRate } = await visitPayOf(db, month);
-  const { results: technicians } = await db
-    .prepare("SELECT id, name, hr_employee FROM technicians WHERE hr_employee IS NOT NULL ORDER BY name")
-    .all<{ id: string; name: string; hr_employee: string }>();
-  const linked = new Set(technicians.map((technician) => technician.id));
+  const technicians = await linkedTechnicians(db);
+  const linked = new Set(technicians.map((technician) => technician.key));
   const unlinked = [...totals].filter(([id]) => !linked.has(id)).map(([, total]) => total.name);
   const holidays = nationalHolidaysIn(month);
-  const tally = { sent: 0, refused: 0 };
+  const tally = tallying();
+  // Worked out just before it is written: a slip approved since the month was asked about is seen.
+  const pay = async (person: Person, work: () => Promise<WorkedOut>) => {
+    const worked = await tally.read(person.employeeId, work);
+    if (worked !== "skipped") await tally.write(() => writeWorkedOut(context, person, worked));
+  };
   // A technician whose Frappe employee is gone is no one payroll knows: named with those not in Frappe.
   const gone: string[] = [];
-  for (const technician of technicians) {
-    const person = { key: technician.id, name: technician.name, employeeId: technician.hr_employee };
-    const known = await knownEmployee(tally, () => hr.employee(technician.hr_employee));
+  for (const person of technicians) {
+    const known = await tally.read(person.employeeId, () => hr.employee(person.employeeId));
     if (known === "skipped") continue;
     if (known === null) {
-      gone.push(technician.name);
+      gone.push(person.name);
       continue;
     }
     // Every linked technician, so a figure come to nothing takes back the line sent before it.
-    await each(tally, () => sendVisitPay(context, person, month, totals.get(technician.id)?.paise ?? 0));
+    await pay(person, () => visitPayLine(context, person, month, totals.get(person.key)?.paise ?? 0));
     if (holidays.length === 0) continue;
-    await each(tally, async () =>
-      sendHolidayPay(context, person, month, (await technicianWorked(db, technician.id, holidays)).length),
+    await pay(person, async () =>
+      holidayPayLine(context, person, month, (await technicianWorked(db, person.key, holidays)).length),
     );
   }
-  const notInFrappe = [...unlinked, ...gone];
-  for (const member of holidays.length === 0 ? [] : await careTeam(db)) {
-    await each(tally, async () => {
-      const employee = await hr.employeeByEmail(member.email);
-      if (employee === null) return 0;
-      // Keyed by their Frappe employee, never their e-mail, which a Test employee on the shared site may share.
-      const person = { key: employee.id, name: employee.name, employeeId: employee.id };
-      return sendHolidayPay(context, person, month, (await careWorked(db, member.email, holidays)).length);
-    });
+  for (const { email } of holidays.length === 0 ? [] : await careTeam(db)) {
+    const person = await tally.read(email, () => carePerson(context, email));
+    if (person === "skipped" || person === null) continue;
+    await pay(person, async () =>
+      holidayPayLine(context, person, month, (await careWorked(db, email, holidays)).length),
+    );
   }
+  let expensesUnread = false;
   if (expense !== null) {
-    await each(tally, async () => {
+    try {
       const reimbursed = await collectReimbursements(context, expense, month);
-      tally.refused += reimbursed.refused;
-      return reimbursed.sent;
-    });
+      tally.add(reimbursed.sent, reimbursed.refused);
+    } catch (error) {
+      expensesUnread = !isStagingsGuard(error);
+    }
   }
+  const tallied = tally.counted();
+  // Expenses not read are one refusal in the record, as a person's lines are.
+  const counts = { ...tallied, refused: tallied.refused + (expensesUnread ? 1 : 0) };
+  const notInFrappe = [...unlinked, ...gone].sort();
   await db
     .prepare(
       `INSERT INTO hr_payroll_sends (month, sent_at, sent_by, lines_sent, without_rate, not_in_frappe, refused)
@@ -256,11 +312,11 @@ async function sendMonth(
       month,
       now.toISOString(),
       by,
-      tally.sent,
+      counts.sent,
       JSON.stringify(withoutRate),
-      JSON.stringify(notInFrappe.sort()),
-      tally.refused,
+      JSON.stringify(notInFrappe),
+      counts.refused,
     )
     .run();
-  return { ...tally, withoutRate, notInFrappe: notInFrappe.sort() };
+  return { ...counts, expensesUnread, withoutRate, notInFrappe };
 }

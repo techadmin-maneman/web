@@ -126,6 +126,11 @@ export const ERROR_CODES = [
   "in_training",
   // The technician has begun the visit, so a move would leave their work on another day or with another technician.
   "in_progress",
+  // A month's pay sent to payroll (src/routes/ops/technician-payroll.ts): the figures are no longer those agreed to, more
+  // people cannot be read than was said, or HR is not switched on here.
+  "pay_changed",
+  "pay_unread",
+  "hr_off",
   // The no-show wait has not run out yet (src/policy/no-show.ts), or a visit ops would close by hand is still to come.
   "too_early_to_close",
   // A visit ops would close by hand as a no-show has no check-in from its technician to stand on.
@@ -363,6 +368,9 @@ export const ERROR_STATUS = {
   not_trained: 409,
   in_training: 409,
   in_progress: 409,
+  pay_changed: 409,
+  pay_unread: 409,
+  hr_off: 503,
   too_early_to_close: 409,
   no_check_in: 409,
   too_early_to_arrive: 409,

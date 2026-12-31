@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, person } from "../ops/staff-fixtures.ts";
+import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
 
@@ -20,11 +21,11 @@ const consoleAs = (email: string, withHr = true): App => {
   return appFor("local", fakeDependencies({ access, hr: withHr ? hr : null }), {}, "ops");
 };
 
-const sendFor = (app: App, month: string) =>
+const sendFor = (app: App, month: string, agreed?: object) =>
   request(app, "/api/technician-pay/send-to-payroll", {
     method: "POST",
     headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
-    body: JSON.stringify({ month }),
+    body: JSON.stringify({ month, agreed }),
   });
 
 beforeEach(async () => {
@@ -70,6 +71,8 @@ describe("send to payroll", () => {
       without_rate: [],
       not_in_frappe: [],
       refused: 0,
+      unread: 0,
+      expenses_unread: false,
     });
     expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-08`)?.amount).toBe(500);
     const statement = await (
@@ -96,5 +99,37 @@ describe("send to payroll", () => {
     expect((await sendFor(consoleAs("finance@maneman.test"), "2026-13")).status).toBe(400);
     expect((await sendFor(consoleAs("finance@maneman.test", false), "2026-08")).status).toBe(503);
     expect(hr.payLines.size).toBe(0);
+  });
+
+  it("goes where the month is as it was asked, and not where the sum has moved or fewer can be read", async () => {
+    const finance = consoleAs("finance@maneman.test");
+    const question = await request(finance, "/api/technician-pay/payroll?month=2026-08");
+    expect(await question.json()).toEqual({
+      month: "2026-08",
+      people: 1,
+      total: 50_000,
+      holiday_pay: 0,
+      expenses: 0,
+      without_rate: [],
+      not_in_frappe: [],
+      unread: 0,
+      expenses_unread: false,
+    });
+    const agreed = { total: 50_000, unread: 0, expenses_unread: false };
+    const codeOf = async (answer: Response) => (await answer.json<{ error: { code: string } }>()).error.code;
+    expect(await codeOf(await sendFor(finance, "2026-08", { ...agreed, total: 40_000 }))).toBe("pay_changed");
+    hr.failNext("employee", new HrRefused("unavailable", "Frappe answered 502"));
+    expect(await codeOf(await sendFor(finance, "2026-08", agreed))).toBe("pay_unread");
+    expect(hr.payLines.size).toBe(0);
+    expect((await sendFor(finance, "2026-08", agreed)).status).toBe(200);
+    expect(hr.payLines.size).toBe(1);
+  });
+
+  it("is asked about by national Finance alone, and says where HR is off", async () => {
+    const path = "/api/technician-pay/payroll?month=2026-08";
+    expect((await request(consoleAs("finance.delhi@maneman.test"), path)).status).toBe(403);
+    const off = await request(consoleAs("finance@maneman.test", false), path);
+    expect(off.status).toBe(503);
+    expect(await off.json()).toMatchObject({ error: { code: "hr_off" } });
   });
 });

@@ -6,6 +6,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sendPayrollInputs } from "../../../src/domain/hr/payroll-inputs.ts";
+import { payrollToSend } from "../../../src/domain/hr/payroll-to-send.ts";
+import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
@@ -100,6 +102,9 @@ describe("visit pay", () => {
     expect(await send("2026-11")).toEqual({
       sent: 1,
       refused: 0,
+      refusedOnly: 0,
+      unread: 0,
+      expensesUnread: false,
       withoutRate: ["Sameer Bhatt"],
       notInFrappe: ["Anil Kumar"],
     });
@@ -328,5 +333,165 @@ describe("holiday pay", () => {
     hr.bases.set("HR-EMP-00002", 31_000);
     await send("2026-12");
     expect(hr.calls.filter((c) => c.method === "baseSalary")).toEqual([]);
+  });
+});
+
+describe("what a month's send would come to, asked before it", () => {
+  /** Two approved reports of Asha's, and whether Zoho Expense answers. */
+  const expensesOf = (answers = true): ExpenseProvider => ({
+    approvedUnpaid: () =>
+      answers
+        ? Promise.resolve(
+            [12_050, 20_000].map((paise, at) => ({
+              id: `r${String(at)}`,
+              number: `ER-0000${String(at)}`,
+              submitterId: "zx-asha",
+              submitterName: "Asha Rao",
+              submitterEmail: ASHA,
+              paise,
+              approvedDate: "2027-01-20",
+            })),
+          )
+        : Promise.reject(new Error("Zoho Expense answered 503")),
+    markReimbursed: () => Promise.resolve(),
+  });
+  const refusal = () => new HrRefused("unavailable", "Frappe answered 502");
+  const asked = (month: string, expense: ExpenseProvider | null = null) => payrollToSend(context(), month, expense);
+  /** The people and paise the lines in payroll come to. */
+  const written = () => {
+    const lines = [...hr.payLines.values()];
+    return {
+      people: new Set(lines.map((line) => line.employeeId)).size,
+      total: Math.round(lines.reduce((sum, line) => sum + line.amount * 100, 0)),
+    };
+  };
+  const rowsIn = async (table: string) =>
+    (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())?.n;
+
+  it("is the lines the send then writes, a person paid three ways counted once, and writes nothing itself", async () => {
+    const visit = await closed(IMRAN, "2027-01-26T05:00:00.000Z");
+    await aCheckin({ id: visit, technicianId: IMRAN }, { at: "2027-01-26T04:55:00.000Z" });
+    await closed(SAMEER, "2027-01-12T05:00:00.000Z", "first_fit");
+    await closed(ANIL, "2027-01-13T05:00:00.000Z");
+    hr.bases.set("HR-EMP-00002", 31_000);
+    hr.bases.set("HR-EMP-00007", 24_800);
+    const question = await asked("2027-01", expensesOf());
+    expect(question).toEqual({
+      people: 2,
+      total: 50_000 + 100_000 + 80_000 + 32_050,
+      holidayPay: 180_000,
+      expenses: 32_050,
+      withoutRate: ["Sameer Bhatt"],
+      notInFrappe: ["Anil Kumar"],
+      unread: 0,
+      expensesUnread: false,
+    });
+    expect(hr.payLines.size).toBe(0);
+    expect(await financeTasks()).toEqual([]);
+    expect(await rowsIn("hr_payroll_sends")).toBe(0);
+    expect(await rowsIn("hr_reimbursements")).toBe(0);
+    await sendPayrollInputs(context(), "2027-01", { by: "finance@maneman.test", expense: expensesOf() });
+    expect(written()).toEqual({ people: question.people, total: question.total });
+    // Sent before and unchanged, it is still what the month pays.
+    expect(await asked("2027-01", expensesOf())).toEqual(question);
+  });
+
+  it("is only the arrear once the slip is approved, and nothing for one who left before the line's month", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-11");
+    expect(await asked("2026-11")).toMatchObject({ people: 0, total: 0 });
+    await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    expect(await asked("2026-11")).toMatchObject({ people: 1, total: 50_000 });
+    hr.employees.set("HR-EMP-00002", anEmployee({ technicianId: IMRAN, relievingDate: "2026-11-20" }));
+    expect(await asked("2026-11")).toMatchObject({ people: 0, total: 0 });
+  });
+
+  it("leaves out a line that stands on another employee, as the send does", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.employees.set("HR-EMP-00012", anEmployee({ id: "HR-EMP-00012", technicianId: IMRAN }));
+    await env.DB.prepare("UPDATE technicians SET hr_employee = 'HR-EMP-00012' WHERE id = ?1").bind(IMRAN).run();
+    expect(await asked("2026-11")).toMatchObject({ people: 0, total: 0 });
+  });
+
+  it("says whom it could not read and that the expenses were not, with the rest still counted", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await env.DB.prepare(
+      "INSERT INTO visit_pay_rates (id, grade_id, city, visit_kind, amount, effective_from, set_by, set_at) VALUES (?1, ?2, NULL, 'first_fit', 70000, '2026-01-01', 'ops', ?3)",
+    )
+      .bind(crypto.randomUUID(), GRADE, NOW.toISOString())
+      .run();
+    await closed(SAMEER, "2026-11-11T05:00:00.000Z", "first_fit");
+    hr.failNext("employee", refusal());
+    const question = await asked("2026-11", expensesOf(false));
+    expect(question).toMatchObject({ people: 1, total: 70_000, unread: 1, expensesUnread: true });
+  });
+
+  it("keeps staging's guard out of both: a real person is neither paid nor unread", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    hr.failNext("employee", new HrRefused("not_test", "not a Test employee"));
+    expect(await asked("2026-11")).toMatchObject({ people: 0, total: 0, unread: 0 });
+  });
+
+  it("asks of no more than five people at once", async () => {
+    let open = 0;
+    let most = 0;
+    for (let nth = 0; nth < 12; nth += 1) {
+      const id = `44444444-4444-4444-8444-4444444445${String(nth).padStart(2, "0")}`;
+      hr.employees.set(`HR-EMP-1${String(nth)}`, anEmployee({ id: `HR-EMP-1${String(nth)}`, technicianId: id }));
+      await aTechnician({
+        id,
+        name: `Test technician ${String(nth)}`,
+        initials: "TT",
+        mobile_e164: `+9198100001${String(nth).padStart(2, "0")}`,
+        hr_employee: `HR-EMP-1${String(nth)}`,
+      });
+    }
+    for (let nth = 0; nth < 14; nth += 1) {
+      hr.during("employee", async () => {
+        open += 1;
+        most = Math.max(most, open);
+        await new Promise((done) => setTimeout(done, 1));
+        open -= 1;
+      });
+    }
+    await asked("2026-11");
+    expect(most).toBe(5);
+  });
+});
+
+describe("a send stopped, or met by a change", () => {
+  it("writes no line, task or record where what was agreed to no longer holds", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    const sender = { by: "finance@maneman.test", expense: null };
+    const stopped = await sendPayrollInputs(context(), "2026-11", sender, () => Promise.resolve("pay_changed"));
+    expect(stopped).toBe("pay_changed");
+    expect(hr.payLines.size).toBe(0);
+    expect(await env.DB.prepare("SELECT month FROM hr_payroll_sends").first()).toBeNull();
+    // The month is let go: the next send has it.
+    expect(await send("2026-11")).toMatchObject({ sent: 1 });
+  });
+
+  it("sees a slip approved while the others were being read, and sends the rise as arrear", async () => {
+    await closed(SAMEER, "2026-11-11T05:00:00.000Z");
+    await send("2026-11");
+    await closed(SAMEER, "2026-11-12T05:00:00.000Z");
+    // Approved as the technician before him is worked out, after the month was asked about.
+    const agreed = await payrollToSend(context(), "2026-11", null);
+    expect(agreed.total).toBe(100_000);
+    hr.during("withdrawPayLine", () => Promise.resolve(hr.submitted.add("HR-EMP-00009:2026-11")));
+    await send("2026-11");
+    expect(hr.payLines.get(`visit-pay:${SAMEER}:2026-11`)?.amount).toBe(500);
+    expect(hr.payLines.get(`visit-pay-arrear:${SAMEER}:2026-11`)?.amount).toBe(500);
+  });
+
+  it("tells those not read from those refused, and records them together", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await closed(SAMEER, "2026-11-11T05:00:00.000Z");
+    hr.failNext("employee", new HrRefused("unavailable", "Frappe answered 502"));
+    hr.failNext("sendPayLine", new HrRefused("validation", "Frappe would not take it"));
+    expect(await send("2026-11")).toMatchObject({ sent: 0, refused: 2, refusedOnly: 1, unread: 1 });
+    expect(await env.DB.prepare("SELECT refused FROM hr_payroll_sends").first()).toEqual({ refused: 2 });
   });
 });

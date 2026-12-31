@@ -11,6 +11,7 @@ import { CLIENT_ROUTES } from "./client-routes.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { alertArea, TASK_AREAS } from "./areas.ts";
 import { LINK_ROUTES } from "./link-routes.ts";
+import { PAY_ROUTES } from "./pay-routes.ts";
 import { WORDS_ROUTES } from "./words-routes.ts";
 export { NAMING_A_LINKS_PEOPLE } from "./link-routes.ts";
 import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, RULES, type RouteNeed } from "./route-need.ts";
@@ -190,15 +191,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/discount-codes/{id}/on": need("settings_prices", "manage"),
   "POST /api/discount-codes/{id}/delete": need("settings_prices", "manage"),
   "PATCH /api/discount-codes/{id}": need("settings_prices", "manage"),
-  "GET /api/technician-pay": inOwnPlaces("money", "view"),
-  "GET /api/technician-pay/statement": inOwnPlaces("money", "view"),
-  "POST /api/technician-pay/grades": need("money", "manage"),
-  "PATCH /api/technician-pay/grades/{id}": need("money", "manage"),
-  "POST /api/technician-pay/grades/{id}/delete": need("money", "manage"),
-  "POST /api/technician-pay/rates": inOwnPlaces("money", "manage"),
-  "POST /api/technician-pay/technicians/{id}": inOwnPlaces("money", "manage"),
-  // Every technician's pay at once, as payroll is run: national, as the grades are.
-  "POST /api/technician-pay/send-to-payroll": need("money", "manage"),
+  ...PAY_ROUTES,
   // Partners are paid nationally, from the payout tool (docs/decisions/0124-partner-statements.md).
   "GET /api/partner-statements": need("money", "view"),
   "POST /api/partner-statements/{id}/payouts": need("money", "manage"),

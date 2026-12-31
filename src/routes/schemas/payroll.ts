@@ -3,6 +3,28 @@
 
 import { z } from "@hono/zod-openapi";
 
+/** What a send could not read, so did not send. */
+export const NOT_READ = {
+  unread: z.number().int().openapi({ description: "How many people Frappe would not read." }),
+  expenses_unread: z
+    .boolean()
+    .openapi({ description: "The approved expense reports, or who they are owed to, could not be read." }),
+};
+
+export const PayrollToSendSchema = z
+  .object({
+    month: z.string(),
+    people: z.number().int().openapi({ description: "How many people the send pays." }),
+    total: z.number().int().openapi({ description: "Paise: visit pay, holiday pay and expenses together." }),
+    holiday_pay: z.number().int().openapi({ description: "Paise, of the total." }),
+    expenses: z.number().int().openapi({ description: "Paise, of the total." }),
+    without_rate: z.array(z.string()),
+    not_in_frappe: z.array(z.string()),
+    ...NOT_READ,
+  })
+  .strict()
+  .openapi("PayrollToSend", { description: "What a month's send to payroll would come to. Nothing is written." });
+
 export const PayrollSendSchema = z
   .object({
     sent_at: z.string().openapi({ description: "When it last went." }),

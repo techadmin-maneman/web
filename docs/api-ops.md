@@ -40599,33 +40599,15 @@ Request body:
 }
 ```
 
-### POST /api/technician-pay/send-to-payroll
+### GET /api/technician-pay/payroll
 
-Send a month's visit pay and holiday pay to Frappe HR's payroll
+Whom sending a month to payroll would pay, and how much
 
-Request body:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "month": {
-      "type": "string",
-      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
-    }
-  },
-  "required": [
-    "month"
-  ],
-  "additionalProperties": false
-}
-```
-
-**200**: The month as it now stands in payroll, and how many people Frappe refused
+**200**: The month as a send would now find it
 
 ```json
 {
-  "$ref": "#/components/schemas/PayrollSend"
+  "$ref": "#/components/schemas/PayrollToSend"
 }
 ```
 
@@ -40702,7 +40684,7 @@ Request body:
 }
 ```
 
-**409**: in_progress: another send of the month is under way
+**503**: hr_off: HR is not switched on here
 
 ```json
 {
@@ -40719,7 +40701,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "in_progress"
+                "hr_off"
               ]
             }
           },
@@ -40738,7 +40720,57 @@ Request body:
 }
 ```
 
-**503**: unavailable: HR is not switched on here
+### POST /api/technician-pay/send-to-payroll
+
+Send a month's visit pay and holiday pay to Frappe HR's payroll
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+    },
+    "agreed": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "unread": {
+          "type": "integer"
+        },
+        "expenses_unread": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "total",
+        "unread",
+        "expenses_unread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "month"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200**: The month as it now stands in payroll, how many people Frappe refused, and what could not be read
+
+```json
+{
+  "$ref": "#/components/schemas/PayrollSent"
+}
+```
+
+**400**: invalid_request: month is YYYY-MM
 
 ```json
 {
@@ -40755,7 +40787,118 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "unavailable"
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: in_progress: another send of the month is under way; pay_changed: the sum is not the one agreed to; pay_unread: more could not be read than was agreed to
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "in_progress",
+                "pay_changed",
+                "pay_unread"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: hr_off: HR is not switched on here
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "hr_off"
               ]
             }
           },
@@ -62474,6 +62617,9 @@ Request body:
             "not_trained",
             "in_training",
             "in_progress",
+            "pay_changed",
+            "pay_unread",
+            "hr_off",
             "too_early_to_close",
             "no_check_in",
             "too_early_to_arrive",
@@ -72662,6 +72808,9 @@ Request body:
             "not_trained",
             "in_training",
             "in_progress",
+            "pay_changed",
+            "pay_unread",
+            "hr_off",
             "too_early_to_close",
             "no_check_in",
             "too_early_to_arrive",
@@ -106417,6 +106566,127 @@ Request body:
   },
   "required": [
     "grade_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PayrollToSend
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "string"
+    },
+    "people": {
+      "type": "integer",
+      "description": "How many people the send pays."
+    },
+    "total": {
+      "type": "integer",
+      "description": "Paise: visit pay, holiday pay and expenses together."
+    },
+    "holiday_pay": {
+      "type": "integer",
+      "description": "Paise, of the total."
+    },
+    "expenses": {
+      "type": "integer",
+      "description": "Paise, of the total."
+    },
+    "without_rate": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "not_in_frappe": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unread": {
+      "type": "integer",
+      "description": "How many people Frappe would not read."
+    },
+    "expenses_unread": {
+      "type": "boolean",
+      "description": "The approved expense reports, or who they are owed to, could not be read."
+    }
+  },
+  "required": [
+    "month",
+    "people",
+    "total",
+    "holiday_pay",
+    "expenses",
+    "without_rate",
+    "not_in_frappe",
+    "unread",
+    "expenses_unread"
+  ],
+  "additionalProperties": false,
+  "description": "What a month's send to payroll would come to. Nothing is written."
+}
+```
+
+### PayrollSent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sent_at": {
+      "type": "string",
+      "description": "When it last went."
+    },
+    "sent_by": {
+      "type": "string",
+      "description": "Who sent it; cron for the send on the 1st."
+    },
+    "lines_sent": {
+      "type": "integer",
+      "description": "Lines Frappe took new or changed."
+    },
+    "without_rate": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Technicians with visits at no rate in force, whose pay for them was held back."
+    },
+    "not_in_frappe": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Technicians with pay and no Frappe employee, whose pay was held back."
+    },
+    "refused": {
+      "type": "integer",
+      "description": "People whose lines Frappe refused, sent again with the next send."
+    },
+    "unread": {
+      "type": "integer",
+      "description": "How many people Frappe would not read."
+    },
+    "expenses_unread": {
+      "type": "boolean",
+      "description": "The approved expense reports, or who they are owed to, could not be read."
+    }
+  },
+  "required": [
+    "sent_at",
+    "sent_by",
+    "lines_sent",
+    "without_rate",
+    "not_in_frappe",
+    "refused",
+    "unread",
+    "expenses_unread"
   ],
   "additionalProperties": false
 }
