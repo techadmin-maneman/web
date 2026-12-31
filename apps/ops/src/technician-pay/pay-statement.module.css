@@ -1,21 +1,5 @@
 /* What ./PayStatement.tsx alone draws. */
 
-/* A technician's lines, five columns in a drawer: half the room between them, so a long city and a large sum stand whole. */
-@media (min-width: 601px) {
-  .lines :is(th, td):not(:first-child) {
-    padding-left: var(--sp-4);
-  }
-
-  .lines :is(th, td):not(:last-child) {
-    padding-right: var(--sp-4);
-  }
-}
-
-/* No grade, so not paid: in the error's colour. */
-.noGrade {
-  color: var(--status-error);
-}
-
 /* Why an amount falls short, then the amount, on one line at a desk and in a phone's card alike. */
 .amount {
   display: inline-flex;
@@ -35,9 +19,5 @@
 @media (max-width: 600px) {
   .month {
     flex-basis: 100%;
-  }
-
-  .statement > :first-child {
-    padding-block: var(--sp-16);
   }
 }

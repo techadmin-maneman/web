@@ -184,7 +184,7 @@ function BeneathDate({ cells }: { readonly cells: readonly string[] }) {
     <>
       {client !== GAP && (
         <CellDetail once="third">
-          <span className={styles.beneathDate}>{client}</span>
+          <span className={styles.beneathWrap}>{client}</span>
         </CellDetail>
       )}
       <CellDetail once="third">
@@ -275,7 +275,7 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
   return (
     <>
       <TableScroll labelledBy="ledger-payments">
-        <Table className={styles.payments}>
+        <Table>
           <thead>
             <tr>
               <SortHeads view={view} />
