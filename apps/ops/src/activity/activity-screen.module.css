@@ -9,8 +9,9 @@
   gap: var(--sp-16);
 }
 
-/* Above a record's own entries, in from its panel's edges as they are. */
-.barWithin {
+/* A record's entries on their thread, and the bar above them: in from their panel's edges as its own lines are. */
+.barWithin,
+.thread {
   padding: var(--sp-16) var(--sp-20) 0;
 }
 
@@ -42,11 +43,6 @@
 /* A row's details' values that can run long: an e-mail address, a client ID. */
 .wraps {
   overflow-wrap: anywhere;
-}
-
-/* A record's thread of entries, in from its panel's edges as the record's own lines are. */
-.thread {
-  padding: var(--sp-16) var(--sp-20) 0;
 }
 
 /* The panel's own room beneath the last. */

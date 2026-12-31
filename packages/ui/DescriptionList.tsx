@@ -30,16 +30,24 @@ export function DescriptionList({
   size = "row",
   className,
   children,
+  ...name
 }: {
   readonly items?: readonly Description[];
   readonly size?: FactSize;
   readonly className?: string | undefined;
+  /** What the facts are of, read out: its own words, or the title that says so. */
+  readonly "aria-label"?: string | undefined;
+  readonly "aria-labelledby"?: string | undefined;
   /** Facts that come and go one by one, in place of `items`. */
   readonly children?: ReactNode;
 }) {
   // Ruled rows, as a table's: a panel they end runs to the last (./panel.module.css).
   return (
-    <dl className={classes(styles.facts, styles[size], className)} data-table={size === "close" ? undefined : ""}>
+    <dl
+      {...name}
+      className={classes(styles.facts, styles[size], className)}
+      data-table={size === "close" ? undefined : ""}
+    >
       <InList value>
         {items.map((item) => (
           <Fact key={item.term} {...item} />

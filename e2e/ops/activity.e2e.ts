@@ -120,7 +120,9 @@ for (const [place, words] of [
     const line = page.getByRole("region", { name: words }).getByRole("listitem").filter({ hasText: "Neha Kapoor" });
     const opener = line.getByRole("button");
     expect(await opener.evaluate((each) => getComputedStyle(each).textDecorationLine)).toBe("none");
-    await line.getByText(CONSOLE_CALLS["POST /api/clients/{id}/notes"].split("{name}")[0]?.trim() ?? "").click();
+    await line
+      .getByText((CONSOLE_CALLS["POST /api/clients/{id}/notes"] ?? "").split("{name}")[0]?.trim() ?? "")
+      .click();
     const details = page.getByRole("dialog", { name: activity.detailsTitle });
     await expect(details).toContainText("ops.lead@maneman.in");
     await page.keyboard.press("Escape");
