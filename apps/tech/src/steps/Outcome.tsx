@@ -91,24 +91,6 @@ function OneVisitClose({
   );
 }
 
-/** Ops' reasons in a card, one of which may be picked. */
-function ReasonList(props: {
-  options: Job["partial_reasons"];
-  picked: string | null;
-  isMissed: boolean;
-  onPick: (id: string) => void;
-}) {
-  return (
-    <Chips
-      title={copy.outcome.reason}
-      options={props.options}
-      isChosen={(id) => id === props.picked}
-      onChoose={props.onPick}
-      isMissed={props.isMissed}
-    />
-  );
-}
-
 /** The product a client chose, by name; null where they chose none, or decided against the fit. */
 function chosenName(job: Job, choice: ClientChoice | null): string | null {
   if (choice === null || !("product" in choice)) return null;
@@ -196,17 +178,12 @@ function useCloseNotes(
 }
 
 /** A consultation's question, asked at once, and with a yes, what the client picked on Options. */
-function GoingAhead(props: {
-  answer: boolean | null;
-  pickedName: string | null;
-  missed: string | null;
-  onAnswer: (value: boolean) => void;
-}) {
+function GoingAhead({ pickedName, ...asked }: Parameters<typeof GoingAheadRows>[0] & { pickedName: string | null }) {
   return (
     <Card>
-      <GoingAheadRows answer={props.answer} missed={props.missed} onAnswer={props.onAnswer} />
-      {props.answer === true && props.pickedName !== null && (
-        <p className={typeLook("body", shared.note)}>{copy.outcome.picked(theirs(props.pickedName))}</p>
+      <GoingAheadRows {...asked} />
+      {asked.answer === true && pickedName !== null && (
+        <p className={typeLook("body", shared.note)}>{copy.outcome.picked(theirs(pickedName))}</p>
       )}
     </Card>
   );
@@ -349,19 +326,21 @@ function Choosing({
         />
       )}
       {notGoingAhead && (
-        <ReasonList
+        <Chips
+          title={copy.outcome.reason}
           options={job.lost_reasons}
-          picked={is.lost}
-          onPick={is.setLost}
+          isChosen={(id) => id === is.lost}
+          onChoose={is.setLost}
           isMissed={missing.at("why") !== null}
         />
       )}
       {notGoingAhead && <CurrentPatch form={is.patch} missing={missing} onChange={is.setPatch} />}
       {choice === "partial" && (
-        <ReasonList
+        <Chips
+          title={copy.outcome.reason}
           options={job.partial_reasons}
-          picked={is.reason}
-          onPick={is.setReason}
+          isChosen={(id) => id === is.reason}
+          onChoose={is.setReason}
           isMissed={missing.at("reason") !== null}
         />
       )}

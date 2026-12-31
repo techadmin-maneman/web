@@ -50,13 +50,15 @@ export function servicedFormOf(sent: Serviced | undefined, recorded: Job["curren
 
 const monthNow = (): string => todayInIndia().slice(0, 7);
 
+/** Marks a box, its words being its own; null for one that is answered. */
+export const mark = (isWaiting: boolean): string | null => (isWaiting ? "" : null);
+
 /** What of it is still to give, each marked where it is asked; a month not one yet, or to come, is not given. */
 export function servicedNeeds(form: ServicedForm | null) {
-  const waits = (isWaiting: boolean) => (isWaiting ? "" : null);
   return {
-    brand: waits(form !== null && !form.brandUnknown && form.brand.trim() === ""),
-    type: waits(form !== null && form.kind === null),
-    month: waits(form !== null && !form.monthUnknown && (!MONTH.test(form.month) || form.month > monthNow())),
+    brand: mark(form !== null && !form.brandUnknown && form.brand.trim() === ""),
+    type: mark(form !== null && form.kind === null),
+    month: mark(form !== null && !form.monthUnknown && (!MONTH.test(form.month) || form.month > monthNow())),
   };
 }
 

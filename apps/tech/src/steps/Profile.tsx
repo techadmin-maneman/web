@@ -43,7 +43,7 @@ import { asksBirthYear } from "@rules/policy/hair-profile.ts";
 import { BASE, MatchFields } from "./MatchFields.tsx";
 import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields.tsx";
 import { useDraft, type Draft as DraftOf } from "./drafts.ts";
-import { ServicedPatch, servicedFormOf, servicedNeeds, servicedOf, type ServicedForm } from "./ServicedPatch.tsx";
+import { mark, ServicedPatch, servicedFormOf, servicedNeeds, servicedOf, type ServicedForm } from "./ServicedPatch.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
@@ -63,9 +63,6 @@ function isOutOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent
   const typed = typedFigures(form.figures);
   return keys.some((each) => typed[each] === "invalid");
 }
-
-/** Marks a box, its words being its own; null for one that is answered. */
-const mark = (isWaiting: boolean): string | null => (isWaiting ? "" : null);
 
 const yearNow = () => Number(todayInIndia().slice(0, 4));
 
