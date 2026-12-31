@@ -301,6 +301,29 @@ test("presses a one-digit figure in a finger's square, and the lines beside it o
   for (const down of [-20, 20]) await pressed(middle.x - 200, down, GREEN_VALLEY.name);
 });
 
+// A figure at the foot is one digit by itself, so its whole line answers, a finger's height less its neighbour's.
+test("opens those referred and those neither brought from anywhere on their line of a phone's foot", async ({
+  page,
+}) => {
+  await open(page, { width: 390, height: 844 }, PEOPLE);
+  for (const name of [copy.people.ofReferrals(2), copy.people.ofNeither(4)]) {
+    const line = page.locator("tfoot tr").filter({ has: figure(page, name) });
+    await line.scrollIntoViewIfNeeded();
+    const box = await line.boundingBox();
+    if (box === null) throw new Error("the line is not drawn");
+    expect(box.height).toBeGreaterThan(32);
+    for (const position of [
+      { x: 4, y: 4 },
+      { x: box.width - 4, y: box.height - 4 },
+    ]) {
+      await line.click({ position, force: true });
+      await expect(page.getByRole("dialog")).toHaveAccessibleName(name);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  }
+});
+
 // Whoever is on no link stands under the links' total, so that the rows add up to everyone.
 test("places everyone under the links, and opens those referred and those neither brought", async ({ page }) => {
   await open(page, { width: 1440, height: 900 }, PEOPLE);

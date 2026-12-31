@@ -176,3 +176,41 @@ test("stands a phone's cards as far from one side of a fold as from the other", 
   });
   expect(Math.abs(room.left - room.right)).toBeLessThanOrEqual(1);
 });
+
+test("keeps a foot's figures within its card on the smallest phone, in larger text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.clock.setFixedTime(NOW);
+  await answer(page, { "GET /api/growth/marketing": json(READ) });
+  await page.goto("/marketing");
+  const foot = page.getByRole("region", { name: marketing.brought.title, exact: true }).locator("tfoot");
+  await expect(foot).toBeVisible();
+  await page.evaluate(() => (document.documentElement.style.zoom = "1.3"));
+  const over = await foot.locator("tr").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const edge = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+      return [...row.querySelectorAll("td")].flatMap((cell) => {
+        const words = document.createRange();
+        words.selectNodeContents(cell);
+        const past = words.getBoundingClientRect().right - edge;
+        return past > 1 ? [`${cell.textContent}: ${past.toFixed(1)} px`] : [];
+      });
+    }),
+  );
+  expect(over).toEqual([]);
+
+  // With room for both on one line, the days before still go beneath, as the line over the cards says.
+  await page.evaluate(() => (document.documentElement.style.zoom = "1"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: marketing.brought.columns }).click();
+  await page.getByRole("dialog").getByRole("switch").click();
+  await page.keyboard.press("Escape");
+  const [figure, before] = await foot
+    .locator("td")
+    .first()
+    .evaluate((cell) => {
+      const words = document.createRange();
+      words.selectNode([...cell.childNodes].find((node) => node.nodeType === Node.TEXT_NODE) ?? cell);
+      return [words, cell.querySelector("span")].map((part) => part?.getBoundingClientRect());
+    });
+  expect(before?.top, "what the days before came to stands beneath").toBeGreaterThanOrEqual(figure?.bottom ?? Infinity);
+});

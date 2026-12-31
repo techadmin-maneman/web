@@ -702,6 +702,16 @@
     position: relative;
   }
 
+  /* At the foot a figure stands on a line by itself, which is its reach whole. */
+  .table[data-cards] tfoot tr.footRow:has(.figureOpener) {
+    position: relative;
+  }
+
+  .table[data-cards] tfoot tr.footRow td:has(.figureOpener) {
+    position: static;
+    background: none;
+  }
+
   /* And a finger's square about the figure, over a line above or beneath that opens nothing of its own. */
   .table[data-cards] tbody td .figureOpener:not(.openerMeta *) > span {
     position: relative;
@@ -731,7 +741,7 @@
   }
 
   /* A line of detail takes a line of its own, however short the value over it. */
-  .table[data-cards] tbody td > .openerMeta {
+  .table[data-cards] :is(tbody, tfoot) td > .openerMeta {
     flex-basis: 100%;
   }
 
@@ -807,13 +817,15 @@
 
   .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum) {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--sp-12);
+    justify-content: flex-end;
+    gap: var(--sp-4) var(--sp-12);
     padding: var(--sp-4) 0;
   }
 
   .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum)::before {
+    margin-right: auto;
     content: attr(data-label);
     font-weight: var(--weight-regular);
     color: var(--ui-text-muted);
