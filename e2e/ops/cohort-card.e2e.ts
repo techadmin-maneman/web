@@ -68,13 +68,20 @@ for (const width of [1440, 390])
     await expect(page.getByRole("dialog", { name: NAME })).toBeVisible();
   });
 
-test("keeps a cohort's key to two lines on a phone, all five ways in it", async ({ page }) => {
+// How many lines it takes is the drawn text's to say, which differs from one system to another; the gap is not.
+test("keeps the five ways of a cohort's key 12 px apart on a phone, so two lines hold them", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const times = { booked: 41, contacted: 23, not_contacted: 34, dont_contact: 6, lost: 12 };
   await answer(page, { "GET /api/lead-groups": json(leadGroups({ times })) });
   await page.goto("/cohorts");
   const parts = page.locator("td ul").first().getByRole("listitem");
   await expect(parts).toHaveCount(5);
-  const tops = await parts.evaluateAll((items) => items.map((each) => Math.round(each.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(2);
+  const gaps = await parts.evaluateAll((items) => {
+    const boxes = items.map((each) => each.getBoundingClientRect());
+    return boxes.flatMap((box, at) => {
+      const next = boxes[at + 1];
+      return next !== undefined && Math.abs(next.top - box.top) < 1 ? [Math.round(next.left - box.right)] : [];
+    });
+  });
+  expect(new Set(gaps)).toEqual(new Set([12]));
 });

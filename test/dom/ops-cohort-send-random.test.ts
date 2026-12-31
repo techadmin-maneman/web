@@ -35,6 +35,8 @@ let people: Someone[];
 let byKey: Map<string, ReturnType<typeof counted>>;
 let goes: (typeof WAYS)[number];
 let isCountLost: boolean;
+/** Where a test has counts hang: what lets each go, answered as things stood when it was asked. */
+let hung: (() => void)[] | null;
 
 const isIn = (whom: string, { status }: Someone) => whom === "both" || whom === status;
 const lost = () => Promise.reject(new TypeError("Failed to fetch"));
@@ -75,6 +77,12 @@ function answerTo(_url: string, init: RequestInit): Promise<Response> | Response
   if (!asked.confirm) {
     const count = byKey.get(key) ?? counted();
     if (key !== "") byKey.set(key, count);
+    if (hung !== null)
+      return new Promise((give) =>
+        hung?.push(() => {
+          give(Response.json(count));
+        }),
+      );
     return isCountLost ? lost() : Response.json(count);
   }
   if (goes === "never arrived") return lost();
@@ -141,6 +149,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", contractChecked("ops", answerTo));
   byKey = new Map();
   isCountLost = false;
+  hung = null;
   said = [];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -271,17 +280,9 @@ it("lets go of a send whose count hangs, and takes that count when it comes, unl
       wait(run, ms === READ_WAITS_MS ? 20 : ms)) as typeof window.setTimeout);
   people = FOUR();
   await openOn(1, messageTo(902));
-  const hung: (() => void)[] = [];
-  const answerAtOnce = globalThis.fetch;
-  const holdCounts = () => {
-    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-      const answer = await answerAtOnce(url, init);
-      if ((init.body as string).includes('"confirm":false')) await new Promise<void>((go) => hung.push(go));
-      return answer;
-    });
-  };
+  const first: (() => void)[] = [];
+  hung = first;
   goes = "failed part way";
-  holdCounts();
   await press(sendButton());
   await act(async () => {
     await new Promise((go) => wait(go, 40));
@@ -291,11 +292,11 @@ it("lets go of a send whose count hangs, and takes that count when it comes, unl
   expect(page.textContent).toContain(copy.reach(4, 4, 0));
 
   // The next fails too, its count had at once: the first's, come late, is of a time before it.
-  vi.stubGlobal("fetch", answerAtOnce);
+  hung = null;
   await press(sendButton());
   expect(page.textContent).toContain(copy.reach(0, 4, 0));
   await act(async () => {
-    hung.forEach((go) => {
+    first.forEach((go) => {
       go();
     });
     await answered();
