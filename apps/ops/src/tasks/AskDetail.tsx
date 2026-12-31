@@ -22,6 +22,7 @@ import { timeline } from "../content/timeline.ts";
 import { stageNamed } from "../content/try-ons.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { flowPath, mayFollow } from "../route.ts";
 import { answerAsk, LateNotice } from "./AskDecision.tsx";
@@ -110,7 +111,10 @@ interface Props extends Omit<AskStepProps, "lateBeneath"> {
 function Answers(step: AskStepProps) {
   const mayDecide = useMayDecide(step.task);
   const { stands } = step.asked;
-  if (stands !== null) return <LateNotice stands={stands} me={step.me} />;
+  // The buttons pressed are at the drawer's foot, and what came of them is said among its facts.
+  const [opened] = useState(stands);
+  const line = useInSight(stands === opened ? null : stands);
+  if (stands !== null) return <LateNotice stands={stands} me={step.me} line={line} />;
   if (!mayDecide) return <TaskBar />;
   return (
     <TaskBar

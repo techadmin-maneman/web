@@ -10,7 +10,7 @@ import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { callAsks as copy } from "../content/call-asks.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { staffName, whoWords } from "../lib/who.ts";
@@ -38,10 +38,12 @@ interface LateProps {
   readonly me: string | null;
 }
 
-/** Why it was too late, as the drawer says it. */
-export const LateNotice = ({ stands, me }: LateProps) => (
+/** Why it was too late, as the drawer says it; `line` where the drawer brings it into sight. */
+export const LateNotice = ({ stands, me, line }: LateProps & { readonly line?: Ref<HTMLSpanElement> }) => (
   <div role="status">
-    <Notice>{whyLate(stands, me, fullName)}</Notice>
+    <Notice>
+      <span ref={line}>{whyLate(stands, me, fullName)}</span>
+    </Notice>
   </div>
 );
 
