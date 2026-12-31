@@ -381,8 +381,9 @@ describe("a page open as the visit is refused", () => {
   it("the history that would not load names nobody, tried again too, and is not theirs once the card says", async () => {
     await loaded();
     let card = () => refusal(503, "unavailable");
-    vi.stubGlobal("fetch", (url: string) =>
-      Promise.resolve(url.endsWith("/client-history") ? refusal(404, "not_found") : card()),
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("tech", (url) => (url.endsWith("/client-history") ? refusal(404, "not_found") : card())),
     );
     const history = await open(ClientHistoryScreen, { id: JOB_ID });
     expect(history.says()).toContain(clientRecord.failed);

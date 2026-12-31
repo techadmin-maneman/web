@@ -9,6 +9,7 @@ import { api } from "../../apps/tech/src/api.ts";
 import { wipe } from "../../apps/tech/src/store/db.ts";
 import { keepDay, keepJob, keptDay, keptJob } from "../../apps/tech/src/store/jobs.ts";
 import { card, JOB_ID, jobsToday, NOTHING_DONE, todayInIndia } from "../../e2e/tech/fixtures.ts";
+import { contractChecked, spoiltOnItsWay } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 const TODAY = todayInIndia();
@@ -16,20 +17,26 @@ const THEIRS = card(TODAY, NOTHING_DONE);
 const CARD = "/api/tech/jobs/{id}";
 
 interface Answers {
-  readonly responses: Readonly<Record<string, { readonly description?: string }>>;
+  readonly responses: Readonly<Record<string, { readonly description?: string; readonly content?: unknown }>>;
 }
 const document = JSON.parse(readFileSync("docs/openapi-tech.json", "utf8")) as {
   paths: Record<string, Record<string, Answers>>;
 };
+/** The codes the document gives a refusal. */
+const codesOf = (refused: { readonly content?: unknown } | undefined): readonly string[] =>
+  (/"code":\{[^}]*"enum":(\[[^\]]*\])/.exec(JSON.stringify(refused?.content ?? null))?.[1] ?? "")
+    .split(/[^a-z_]+/)
+    .filter((code) => code !== "");
 /** Every call on a visit, with what the document says of each refusal; the card itself, which decides, apart. */
 const CALLS = Object.entries(document.paths)
   .filter(([path]) => path.startsWith(`${CARD}/`))
   .flatMap(([path, methods]) =>
     Object.entries(methods).map(([method, { responses }]) => ({
       name: `${method.toUpperCase()} ${path}`,
+      method: method.toUpperCase(),
       path: path.replace("{id}", JOB_ID).replace(/\{\w+\}/g, "x"),
       notFound: responses["404"]?.description,
-      conflict: responses["409"]?.description,
+      conflicts: codesOf(responses["409"]),
     })),
   );
 const NOT_FOUND = CALLS.filter(({ notFound }) => notFound !== undefined);
@@ -45,11 +52,14 @@ const failing = () => refusal(503, "unavailable");
 const fake = { call: notTheirs, card: failing, cardReads: 0 };
 beforeEach(async () => {
   Object.assign(fake, { call: notTheirs, card: failing, cardReads: 0 });
-  vi.stubGlobal("fetch", (url: string) => {
-    if (!url.endsWith(`/jobs/${JOB_ID}`)) return Promise.resolve(fake.call());
-    fake.cardReads += 1;
-    return Promise.resolve(fake.card());
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("tech", (url) => {
+      if (!url.endsWith(`/jobs/${JOB_ID}`)) return fake.call();
+      fake.cardReads += 1;
+      return fake.card();
+    }),
+  );
   await keepDay(TODAY, jobsToday(TODAY));
   await keepJob(THEIRS);
 });
@@ -64,9 +74,14 @@ async function turns(): Promise<void> {
 }
 
 /** The call made, whatever its method: what is heard goes by its path. */
-async function ask(path: string): Promise<void> {
+async function ask(path: string, method = "POST"): Promise<void> {
+  // The app's one call that takes any path is a write: it goes on by the method the document has for the path.
+  const checked = globalThis.fetch;
+  const sending = vi.spyOn(globalThis, "fetch");
+  sending.mockImplementationOnce((url, init) => checked(url, { ...init, method }));
   await api.send(path.replace("/api", ""), {}, { eventId: "e", startsAt: null });
   await turns();
+  sending.mockRestore();
 }
 
 /** Whether the phone holds the visit: its card and its row, which go together. */
@@ -78,48 +93,48 @@ async function isHeld(): Promise<boolean> {
 }
 
 it("finds the document's calls on a visit", () => {
+  expect(CALLS.filter(({ conflicts }) => conflicts.includes("superseded")).length).toBeGreaterThan(10);
   expect(NOT_FOUND.length).toBeGreaterThan(30);
   expect(NOT_FOUND.filter(({ notFound }) => ONLY_NOT_THEIRS.test(notFound ?? "")).length).toBeGreaterThan(15);
 });
 
 describe("a call on a visit answered “not found”", () => {
-  it.each(NOT_FOUND)("$name", async ({ path, notFound }) => {
+  it.each(NOT_FOUND)("$name", async ({ path, method, notFound }) => {
     if (ONLY_NOT_THEIRS.test(notFound ?? "")) {
-      await ask(path);
+      await ask(path, method);
       expect(await isHeld(), "it can only mean the visit is not theirs").toBe(false);
       expect(fake.cardReads).toBe(0);
       return;
     }
     fake.card = given;
-    await ask(path);
+    await ask(path, method);
     expect(await isHeld(), "the card is theirs").toBe(true);
     fake.card = failing;
-    await ask(path);
+    await ask(path, method);
     expect(await isHeld(), "the card did not answer").toBe(true);
     // Asked again with the next good answer, whatever it is to.
-    Object.assign(fake, { call: () => Response.json({}), card: notTheirs });
-    await ask("/api/tech/kit/tools/check");
+    Object.assign(fake, { call: () => new Response(null, { status: 204 }), card: notTheirs });
+    await ask("/api/tech/auth/logout");
     expect(await isHeld(), "the card is not theirs").toBe(false);
   });
 });
 
 describe("a call on a visit answered as changed", () => {
-  it.each(CALLS.filter(({ conflict }) => conflict !== undefined))("$name", async ({ path }) => {
+  it.each(CALLS.filter(({ conflicts }) => conflicts.length > 0))("$name", async ({ path, method, conflicts }) => {
     fake.card = given;
-    for (const code of ["already_closed", "piece_code"]) {
-      fake.call = () => refusal(409, code);
-      await ask(path);
+    for (const code of conflicts) {
+      fake.call = () => refusal(409, code, ["status", "time"]);
+      await ask(path, method);
     }
-    fake.call = () => refusal(409, "superseded", ["status", "time"]);
-    await ask(path);
-    fake.call = () => new Response(null, { status: 409 });
-    await ask(path);
-    expect(fake.cardReads).toBe(4);
+    fake.call = () => spoiltOnItsWay(409);
+    await ask(path, method);
+    expect(fake.cardReads).toBe(conflicts.length + 1);
     expect(await isHeld()).toBe(true);
+    if (!conflicts.includes("superseded")) return;
 
     fake.call = () => refusal(409, "superseded", ["technician"]);
-    await ask(path);
-    expect(fake.cardReads).toBe(4);
+    await ask(path, method);
+    expect(fake.cardReads).toBe(conflicts.length + 1);
     expect(await isHeld()).toBe(false);
   });
 
@@ -131,8 +146,12 @@ describe("a call on a visit answered as changed", () => {
 });
 
 describe("a refusal that names no visit", () => {
-  it.each(["/api/tech/photos/t", "/api/tech/pieces/lookup", "/api/tech/sos/s/position"])("%s", async (path) => {
-    await ask(path);
+  it.each([
+    ["/api/tech/photos/t", "PUT"],
+    ["/api/tech/pieces/lookup", "GET"],
+    ["/api/tech/sos/s/position", "POST"],
+  ])("%s", async (path, method) => {
+    await ask(path, method);
     expect(fake.cardReads).toBe(0);
     expect(await isHeld()).toBe(true);
   });
@@ -149,9 +168,9 @@ describe("a refusal that names no visit", () => {
   });
 
   it("nor does a page that is not the API's, in the card's place", async () => {
-    fake.card = () => new Response("sign in to the hotel's network", { status: 404 });
+    fake.card = () => spoiltOnItsWay(404);
     await api.job(JOB_ID);
-    await ask(`/api/tech/jobs/${JOB_ID}/client-history`);
+    await ask(`/api/tech/jobs/${JOB_ID}/client-history`, "GET");
     expect(await isHeld()).toBe(true);
   });
 });
@@ -160,14 +179,13 @@ describe("answers that crossed", () => {
   /** Each call waits until it is told, and is answered as it is then set. */
   function held(): (() => void)[] {
     const out: (() => void)[] = [];
-    vi.stubGlobal("fetch", (url: string) => {
-      const answer = url.endsWith(`/jobs/${JOB_ID}`) ? fake.card : fake.call;
-      return new Promise((resolve) => {
+    const wait = (url: string) =>
+      new Promise<Response>((resolve) => {
         out.push(() => {
-          resolve(answer());
+          resolve(url.endsWith(`/jobs/${JOB_ID}`) ? fake.card() : fake.call());
         });
       });
-    });
+    vi.stubGlobal("fetch", contractChecked("tech", wait));
     return out;
   }
   const next = async (out: (() => void)[]) => {
