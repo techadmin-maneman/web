@@ -11307,6 +11307,20 @@
    "added": "2026-12-31",
    "ref": "e2e/tech/steps-money.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M926",
+   "class": "async",
+   "triggers": [
+    "async",
+    "code"
+   ],
+   "check": "automated",
+   "text": "A body the phone kept is sent again only without what the API will always refuse: once refused for a line the card no longer offers, that line is left out as the step reopens and after a delete of the work, and one that landed is kept. Else every press is refused and the visit cannot close.",
+   "source": "logic FAIL on 1af3e3bdb (#1271)",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/tech-counts-kept.test.ts",
+   "automate": "test"
   }
  ]
 }
