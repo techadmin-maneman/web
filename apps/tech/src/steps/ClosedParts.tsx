@@ -25,26 +25,28 @@ import { changedAt } from "./own-patch-standing.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
+import shared from "./steps.module.css";
 import styles from "./close-out.module.css";
 
 const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops_call"];
 
 /**
  * The link of a one visit, or of a demo changed into a service: paid, or sent and not paid, with Resend and what sending
- * it again came to; a changed demo's not made yet, with Send; one the API said did not go, not sent; one closed, as
- * the job says or as sending it again found, says so and offers neither.
+ * it again came to; a changed demo's not made yet, with Send; one the API said did not go, not sent; one paid or
+ * closed, as the job says or as sending it again found, says so and offers neither.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const { noNetwork } = useSession();
   const came = useCame();
   /** What the presses came to, and whether the last one had a link to send, or asked for one not made yet. */
   const [tried, setTried] = useState({ sends: NONE_FAILED, made: false });
-  const [foundClosed, setFoundClosed] = useState(false);
+  const [found, setFound] = useState<"paid" | "closed" | null>(null);
   const [madeNow, setMadeNow] = useState(false);
   const [busy, once] = useOneAtATime();
-  const closed = link.closed || foundClosed;
+  const paid = link.paid || found === "paid";
+  const closed = link.closed || found === "closed";
   // Paid, or made and sent by the API itself since the press that failed: what that press came to is no matter any more.
-  const settled = link.paid || (link.url !== null && !tried.made);
+  const settled = paid || (link.url !== null && !tried.made);
   const sends = settled ? NONE_FAILED : tried.sends;
   const failed = (code: string, made: boolean, why: Problem) => {
     setTried((was) => ({ sends: afterFailure(made && !was.made ? NONE_FAILED : was.sends, code), made }));
@@ -71,18 +73,19 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
           requestId: null,
         });
       else setTried({ sends: NONE_FAILED, made: true });
-      setFoundClosed(outcome === "closed");
+      setFound(outcome === "paid" || outcome === "closed" ? outcome : null);
       // "resent": the cron made the link after this page read the job, so it was made all the same.
       if (outcome === "sent" || outcome === "resent") setMadeNow(true);
       // One found closed is said by its line, which stays.
       if (!linkNotSent(outcome) && outcome !== "closed" && words !== undefined) came.went(words);
     });
-  // Resend goes once sending it again finds the link closed, so the line saying so takes the keyboard it had.
+  // Resend goes once sending it again finds the link paid or closed, so the line saying so takes the
+  // keyboard it had.
   const line = useCallback(
-    (here: HTMLParagraphElement | null) => {
-      if (foundClosed) focusIfLost(here, { preventScroll: true });
+    (here: HTMLElement | null) => {
+      if (found !== null) focusIfLost(here, { preventScroll: true });
     },
-    [foundClosed],
+    [found],
   );
   const notMade = job.own_patch !== null && link.url === null && !madeNow;
   // One never sent before that may have gone just now claims neither.
@@ -91,15 +94,16 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   const sent = sends.notSent && !(notMade && sends.unsure) ? copy.advance.notSent : made;
   const unpaid = closed ? copy.payment.closed : sent;
   const again = notMade ? copy.payment.send : copy.payment.resend;
-  const state = link.paid ? copy.payment.paid : unpaid;
+  const state = paid ? copy.payment.paid : unpaid;
+  const look = classes(strong, shared.whole, paid ? styles.paid : styles.notPaid);
   return (
     <Card as="section" labelledBy="closed-payment">
       <SectionHead id="closed-payment" title={copy.payment.title} stands="plain" />
       <div className={styles.linkLine}>
-        <span className={typeLook("secondary", classes(strong, link.paid ? styles.paid : styles.notPaid))}>
+        <span className={typeLook("secondary", look)} ref={paid ? line : undefined}>
           {state}
         </span>
-        {!link.paid && !closed && (
+        {!paid && !closed && (
           <Button
             variant="secondary"
             size="control"
@@ -112,7 +116,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
           </Button>
         )}
       </div>
-      {closed && !link.paid && (
+      {closed && !paid && (
         <p className={typeLook("secondary", styles.said)} role="status" ref={line}>
           {copy.payment.said.closed}
         </p>

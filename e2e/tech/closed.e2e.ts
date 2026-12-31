@@ -66,6 +66,17 @@ test("Resend says a link that has closed has, and that ops can send a new one", 
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
 });
 
+test("Resend that finds the link paid says so on the card, and goes", async ({ page }) => {
+  const fake = await oneVisitClosed(page);
+  fake.resendOutcome = "paid";
+  const link = page.getByRole("region", { name: closeOut.payment.title });
+  await link.getByRole("button", { name: closeOut.payment.resend }).click();
+  await expect(went(page, closeOut.payment.said.paid)).toBeVisible();
+  await expect(link).not.toContainText(closeOut.payment.notPaid);
+  await expect(link.getByRole("button")).toHaveCount(0);
+  await expect(link.getByText(closeOut.payment.paid, { exact: true })).toBeFocused();
+});
+
 test("each answer is said again at the foot, one the same as the last among them, and none once the page is left", async ({
   page,
 }) => {

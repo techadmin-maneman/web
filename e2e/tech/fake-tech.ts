@@ -155,7 +155,7 @@ export interface Fake {
   /** Set to refuse the link texted again with this code: `rate_limited`, past three a day, is a 429; any other a 503. */
   resendRefused: string | null;
   /** What sending the link again comes to: resent, unless a test says otherwise. */
-  resendOutcome: "resent" | "sent" | "closed";
+  resendOutcome: "resent" | "sent" | "paid" | "closed";
   /** True once ops have closed the job by hand: a write answers `409 already_closed`. */
   closedByOps: boolean;
   /** Each position the phone sent (docs/decisions/0248-safety.md). */
