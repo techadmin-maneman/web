@@ -13,9 +13,11 @@
     gap: var(--sp-4);
   }
 
+  /* Its Change stands under the icon at its panel's head (./IconButton.tsx), whose square is the wider on a phone. */
   .acts {
     display: flex;
     gap: var(--sp-8);
+    margin-inline-end: calc((var(--icon-button-small) - var(--small-height)) / 2);
   }
 
   .boxes {
