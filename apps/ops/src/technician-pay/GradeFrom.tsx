@@ -108,7 +108,7 @@ export function GradeFromRow(props: {
               </option>
             ))}
           </Select>
-          <span className={typeLook("body", styles.starts)}>{copy.from}</span>
+          <span className={typeLook("secondary")}>{copy.from}</span>
           <DatePicker
             label={copy.from}
             min={pay.today}

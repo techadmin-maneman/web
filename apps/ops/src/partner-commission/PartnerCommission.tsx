@@ -10,7 +10,17 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  FIGURE,
+  givesWay,
+  RowActions,
+  RowHead,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -171,7 +181,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
   return (
     <>
       <tr>
-        <th scope="row" className={styles.name}>
+        <RowHead>
           {areaWhole(statement.name)}
           <CellDetail once={FITS} name={columns.fitted}>
             {statement.fitted}
@@ -182,7 +192,7 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
           <CellDetail once={PAID} name={columns.reference}>
             {reference}
           </CellDetail>
-        </th>
+        </RowHead>
         <td className={classes(FIGURE, givesWay(FITS))}>{statement.fitted}</td>
         <td className={FIGURE}>
           {amountOf(statement.earned)}
