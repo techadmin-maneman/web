@@ -243,9 +243,7 @@ test("a list refused with every task done opens on its last task, ready to send"
 });
 
 // A service visit's days to the next service (docs/decisions/0429-a-clients-own-service-interval.md).
-test("a service visit closes with its changed days to the next service, and waits on days outside 7 to the most", async ({
-  page,
-}) => {
+test("a service visit closes with its changed days to the next service, kept to 7 to the most", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.serviceEvery = { own: null, package: 30, most: 45 };
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);
@@ -253,20 +251,21 @@ test("a service visit closes with its changed days to the next service, and wait
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
   const days = page.getByRole("button", { name: steps.outcome.typeDays });
   await expect(days).toHaveText("30");
-  await expect(page.getByText(steps.outcome.packageUsual(addDays(todayInIndia(), 30)))).toBeVisible();
+  await expect(page.getByText(steps.outcome.packageUsual(addDays(todayInIndia(), 30)), { exact: true })).toBeVisible();
 
   for (let tap = 0; tap < 15; tap += 1) await page.getByRole("button", { name: steps.outcome.dayFewer }).click();
   await expect(days).toHaveText("15");
-  await expect(page.getByText(steps.outcome.wasDays(addDays(todayInIndia(), 15), 30))).toBeVisible();
+  await expect(page.getByText(steps.outcome.wasDays(addDays(todayInIndia(), 15), 30), { exact: true })).toBeVisible();
 
-  for (const typed of ["5", "46"]) {
-    await page.getByRole("button", { name: steps.outcome.typeDays }).click();
+  // Typed outside what they may be, they are the nearest that they may.
+  for (const [typed, taken] of [
+    ["5", "7"],
+    ["46", "45"],
+  ] as const) {
+    await days.click();
     await page.getByLabel(steps.outcome.typeDays).fill(typed);
     await page.getByLabel(steps.outcome.typeDays).press("Enter");
-    await expect(page.getByText(steps.outcome.daysBetween(7, 45))).toBeVisible();
-    await findsMissing(page);
-    // Read with the button the press goes to.
-    await expect(page.locator(":focus")).toHaveAccessibleDescription(new RegExp(steps.outcome.daysBetween(7, 45)));
+    await expect(days).toHaveText(taken);
   }
 
   await page.getByRole("button", { name: steps.outcome.typeDays }).click();
@@ -276,6 +275,21 @@ test("a service visit closes with its changed days to the next service, and wait
   await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", service_every_days: 15 });
 });
 
+test("days past the most, as a limit since lowered leaves them, are marked and hold the close", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.serviceEvery = { own: 60, package: 30, most: 45 };
+  startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  await expect(page.getByText(steps.outcome.daysBetween(7, 45), { exact: true })).toBeVisible();
+  await findsMissing(page);
+  // Read with the button the press goes to.
+  await expect(page.locator(":focus")).toHaveAccessibleDescription(new RegExp(steps.outcome.daysBetween(7, 45)));
+  await page.getByRole("button", { name: steps.outcome.dayFewer }).click();
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", service_every_days: 45 });
+});
+
 test("a service visit whose days are left as they were sends none", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.serviceEvery = { own: 21, package: 30, most: 45 };
@@ -283,7 +297,7 @@ test("a service visit whose days are left as they were sends none", async ({ pag
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
   await expect(page.getByRole("button", { name: steps.outcome.typeDays })).toHaveText("21");
-  await expect(page.getByText(steps.outcome.packageIs(addDays(todayInIndia(), 21), 30))).toBeVisible();
+  await expect(page.getByText(steps.outcome.packageIs(addDays(todayInIndia(), 21), 30), { exact: true })).toBeVisible();
   await stepAction(page).click();
   await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done" });
 });

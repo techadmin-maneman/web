@@ -11,14 +11,12 @@
 // Each count is said as it changes, and each stepper names the count it
 // changes, so a screen reader hears "Tape strips: 2" rather than nothing.
 
-import { IconButton } from "@maneman/ui/IconButton";
 import { ICONS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
 import { useMissing } from "@maneman/ui/useMissing";
 import { Button } from "@maneman/ui/Button";
-import { Field, NumberInput } from "@maneman/ui/Field";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { useId, useState } from "react";
+import { Stepper } from "@maneman/ui/Stepper";
+import { useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { steps as copy } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
@@ -29,7 +27,6 @@ import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
-import styles from "./consumables.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
 import { Chips, NoteCard } from "./ProfileFields.tsx";
@@ -40,61 +37,8 @@ type Offered = Job["consumables"][number];
 /** The stepper stops here, as the API does. */
 const MOST = 999;
 
-/** What one tap moves a measure by: solvent is used in fives of millilitres, tape strips one at a time. */
+/** What one tap moves a measure by, landing on its own figures: solvent goes in fives, tape strips one at a time. */
 const STEP_BY_UNIT: Readonly<Record<string, number>> = { ml: 5, g: 5 };
-
-/** One step on from a count, landing on the step's own figures: 12 ml goes up to 15 and down to 10. */
-function stepped(count: number, step: number, by: 1 | -1): number {
-  const next = by > 0 ? Math.floor(count / step) * step + step : Math.ceil(count / step) * step - step;
-  return Math.min(MOST, Math.max(0, next));
-}
-
-/** The count, which a tap turns into a box to type it in; what is typed counts once the box is left. */
-function Figure({ name, count, onChange }: { name: string; count: number; onChange: (count: number) => void }) {
-  const [typing, setTyping] = useState<string | null>(null);
-  const done = () => {
-    const typed = Number.parseInt(typing ?? "", 10);
-    if (Number.isFinite(typed)) onChange(Math.min(MOST, Math.max(0, typed)));
-    setTyping(null);
-  };
-  if (typing === null) {
-    return (
-      <Button
-        variant="secondary"
-        size="control"
-        className={shared.number}
-        aria-label={copy.consumables.type(theirs(name))}
-        onClick={() => {
-          setTyping(String(count));
-        }}
-      >
-        {count}
-      </Button>
-    );
-  }
-  return (
-    <Field label={copy.consumables.type(theirs(name))} labelHidden>
-      {(control) => (
-        <NumberInput
-          {...control}
-          autoFocus
-          className={shared.number}
-          inputMode="numeric"
-          min={0}
-          max={MOST}
-          value={typing}
-          onChange={(event) => {
-            setTyping(event.target.value);
-          }}
-          onBlur={done}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") done();
-          }}
-        />
-      )}
-    </Field>
-  );
-}
 
 /** What a refused step sent, by code, so the technician corrects it rather than counting again. */
 function sentBefore(refused: Queued | null): Map<string, number> | null {
@@ -108,7 +52,8 @@ function sentBefore(refused: Queued | null): Map<string, number> | null {
   );
 }
 
-function Stepper({
+/** One consumable: its name, what is expected and what the kit holds, and its count. */
+function Counted({
   consumable,
   count,
   onChange,
@@ -117,18 +62,14 @@ function Stepper({
   count: number;
   onChange: (count: number) => void;
 }) {
-  const said = useId();
   // The console's name, in the language now where the catalog holds it ("Tape strips").
-  const name = sayKnown(consumable.name);
+  const name = theirs(sayKnown(consumable.name));
   const { unit } = consumable;
   const step = STEP_BY_UNIT[unit] ?? 1;
-  const change = (by: 1 | -1) => {
-    onChange(stepped(count, step, by));
-  };
   return (
     <li className={shared.count}>
       <span className={shared.countLabel}>
-        {name}
+        {sayKnown(consumable.name)}
         <span className={typeLook("body", shared.countUnit)}>
           {copy.consumables.unit(consumable.unit, consumable.expected)}
         </span>
@@ -140,32 +81,17 @@ function Stepper({
           {copy.consumables.inKit(consumable.in_kit, consumable.unit)}
         </span>
       </span>
-      <span className={shared.stepper}>
-        <IconButton
-          edged
-          className={styles.step}
-          d={ICONS.minus}
-          label={copy.consumables.less(theirs(name), step, unit)}
-          aria-describedby={said}
-          onClick={() => {
-            change(-1);
-          }}
-        />
-        <Figure name={name} count={count} onChange={onChange} />
-        <IconButton
-          edged
-          className={styles.step}
-          d={ICONS.plus}
-          label={copy.consumables.more(theirs(name), step, unit)}
-          aria-describedby={said}
-          onClick={() => {
-            change(1);
-          }}
-        />
-        <VisuallyHidden id={said} role="status">
-          {copy.consumables.count(theirs(name), count)}
-        </VisuallyHidden>
-      </span>
+      <Stepper
+        value={count}
+        step={step}
+        max={MOST}
+        onChange={onChange}
+        onType={onChange}
+        typeLabel={copy.consumables.type(name)}
+        lessLabel={copy.consumables.less(name, step, unit)}
+        moreLabel={copy.consumables.more(name, step, unit)}
+        said={copy.consumables.count(name, count)}
+      />
     </li>
   );
 }
@@ -304,7 +230,7 @@ function Counting({
         <Card>
           <ul className={shared.list}>
             {listed.map((consumable) => (
-              <Stepper
+              <Counted
                 key={consumable.code}
                 consumable={consumable}
                 count={counts.get(consumable.code) ?? 0}
