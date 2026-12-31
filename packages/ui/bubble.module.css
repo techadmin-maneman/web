@@ -1,0 +1,68 @@
+/* One thing said in a chat (./Bubble.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* Each as wide as its words, to the list's widest; who said it and when beneath the bubble, under its edge. */
+  .said {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+    max-width: var(--bubble-measure, 80%);
+  }
+
+  .theirs {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+
+  .ours {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  .bubble {
+    padding: var(--sp-8) var(--sp-12);
+    border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-card);
+    background: var(--ui-raised);
+  }
+
+  /* What went by itself, told from what one of us wrote; its buttons beneath a hairline. */
+  .automatic {
+    background: var(--ui-tint);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4) var(--sp-16);
+    margin-top: var(--sp-8);
+    padding-top: var(--sp-8);
+    border-top: var(--hairline) solid var(--ui-line);
+    color: inherit;
+  }
+
+  /* Not a message, so no bubble: a rule at its left, who and when above it. */
+  .note {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0 var(--sp-2) var(--sp-12);
+    border-left: var(--rule-strong) solid var(--ui-line);
+    color: var(--ui-text-soft);
+  }
+
+  .words {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .failed {
+    color: var(--status-error);
+  }
+
+  .ours :is(.when, .failed) {
+    text-align: right;
+  }
+}

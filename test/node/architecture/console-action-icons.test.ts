@@ -22,7 +22,6 @@ const COMPONENT = /<([A-Z][A-Za-z]*)(?![A-Za-z])/g;
 /** The records' names and pieces of content in each file. */
 const NAMES: Readonly<Record<string, number>> = {
   "activity/Entries.tsx": 2,
-  "care/ChatPhoto.tsx": 1,
   "cohorts/LeadGroups.tsx": 2,
   "library/FileField.tsx": 1,
 };
@@ -112,6 +111,7 @@ const IN_WORDS: Readonly<Record<string, string>> = {
     "the page's main act once its draft was tried, and the same words until then",
   "call-kinds/KindTries.tsx callKinds.approve.button": "the same act, on the page of the kind's callers",
   "care/CareTeam.tsx copy.takeBack": "cancels a leave, where the hand takes a task",
+  "care/SendAgain.tsx copy.thread.sendAgain": "stands beneath a message, where the plane is the reply box's own Send",
   "clients/CustomOrders.tsx copy.refund":
     "opens the refund's question, its reason chosen above it: the row's own Refund is the icon",
   "deletion-requests/DeletionDecision.tsx copy.delete": "erases a person, where the bin deletes a thing",

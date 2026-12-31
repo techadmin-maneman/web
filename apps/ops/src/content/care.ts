@@ -76,7 +76,6 @@ export const care = {
     queued: "waiting to send",
     /** A photograph in a message (docs/decisions/0410-photos-in-the-chat.md): pressed, it opens whole in a tab of its own. */
     openPhoto: "Open the photo",
-    showPhoto: "Show the photo",
     photoFailed: "Couldn’t load the photo.",
     photoUnopened: "The photo didn’t open. Try again.",
     /** Beneath one they sent that is not ours to show yet, or never will be. */
@@ -88,6 +87,8 @@ export const care = {
     },
     close: "Close",
     notSent: "Not sent",
+    /** Beneath our newest reply where it did not go. */
+    sendAgain: "Send again",
     /** Beneath one whose sending was never answered. */
     unconfirmed: "May not have gone",
     /** "Not delivered · WhatsApp refused it (131047)". */

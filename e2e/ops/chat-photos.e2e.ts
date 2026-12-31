@@ -85,7 +85,7 @@ test("offers a photo that did not open again, and says of one on its way, or los
   );
   await expect(thread(page)).toContainText(copy.thread.photo.coming);
   await expect(thread(page)).toContainText(copy.thread.photo.lost);
-  const again = thread(page).getByRole("button", { name: copy.thread.showPhoto });
+  const again = thread(page).getByRole("button", { name: copy.thread.photoFailed });
   await expect(again).toHaveCount(1);
   up = true;
   await again.click();
@@ -302,7 +302,7 @@ test("says a photo did not load or open, keeping what it shows, and leaves the k
     "GET /api/conversations/{id}/photos/{photo_id}": (route) =>
       (answers === "up" ? jpeg(PICTURE) : fails(503, "unavailable"))(route),
   });
-  const again = thread(page).getByRole("button", { name: copy.thread.showPhoto });
+  const again = thread(page).getByRole("button", { name: copy.thread.photoFailed });
   await expect(thread(page)).toContainText(copy.thread.photoFailed);
   // Refused again, the button stays where the keyboard is.
   await again.focus();

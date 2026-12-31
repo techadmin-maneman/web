@@ -9,12 +9,25 @@
   container: chat / inline-size;
 }
 
+/* One inset down the chat: its head, what was said, and what stands at its foot. */
+.head,
+.none,
+.items,
+.never {
+  padding: var(--sp-16) var(--sp-20);
+}
+
+/* What was said, or that nothing was, on the page's own ground. */
+.scroll,
+.none {
+  background: var(--ui-ground);
+}
+
 .head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-12);
-  padding: var(--sp-16) var(--sp-20);
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
@@ -70,10 +83,6 @@
   display: inline-block;
 }
 
-.late {
-  color: var(--status-error);
-}
-
 /* A phone's head: how long they have waited and when our reply is due on a line of their own beneath the row. */
 @container chat (width < 30rem) {
   .head {
@@ -101,7 +110,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  background: var(--ui-ground);
 }
 
 /* A chat with nothing said yet: its line where the first message would stand, in the chat's own box, so it stands as
@@ -111,8 +119,6 @@
   --state-inset: 0;
 
   flex: 1;
-  padding: var(--sp-16) var(--sp-20);
-  background: var(--ui-ground);
 }
 
 .none p {
@@ -120,13 +126,12 @@
 }
 
 .items {
-  --local-bubble: 80%; /* a message's widest, so the two sides read as two */
+  --bubble-measure: min(var(--ops-measure), 80%); /* packages/ui/bubble.module.css */
 
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
   margin: 0;
-  padding: var(--sp-16) var(--sp-20);
   list-style: none;
 }
 
@@ -162,70 +167,10 @@
   }
 }
 
-/* What they said at the left and what we said at the right, each as wide as its words, to the same width at most;
-   who said it and when beneath the bubble, under its edge. */
-.theirs,
-.ours {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  max-width: min(var(--ops-measure), var(--local-bubble));
-}
-
-.theirs {
-  align-self: flex-start;
-  align-items: flex-start;
-}
-
-.ours {
-  align-self: flex-end;
-  align-items: flex-end;
-}
-
-.bubble {
-  padding: var(--sp-8) var(--sp-12);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
-  background: var(--ui-raised);
-}
-
-/* A note for the team: not a message, so no bubble; a rule at its left across the chat, who and when above it. */
-.note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-2) 0 var(--sp-2) var(--sp-12);
-  border-left: var(--rule-strong) solid var(--ui-line);
-  color: var(--ui-text-soft);
-}
-
-/* One of our automatic messages: tinted, so it is told from what one of us wrote; its buttons beneath a hairline. */
-.automatic {
-  background: var(--ui-tint);
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-4) var(--sp-16);
-  margin-top: var(--sp-8);
-  padding-top: var(--sp-8);
-  border-top: var(--hairline) solid var(--ui-line);
-  font-weight: var(--weight-medium);
-  color: inherit;
-}
-
-.text {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
+/* Our reply is overdue; a message did not go, or its photograph did not open. */
+.late,
 .failed {
   color: var(--status-error);
-}
-
-.ours :is(.when, .failed) {
-  text-align: right;
 }
 
 /* In the reply box's place, for a client who has never written: why there is none, and the way to call them. */
@@ -234,7 +179,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-12);
-  padding: var(--sp-16) var(--sp-20);
   border-top: var(--hairline) solid var(--ui-line);
 }
 
@@ -249,33 +193,15 @@
   /* Its own, width to height, set by ./ChatPhoto.tsx. */
   --shape: 1;
 
-  display: grid;
-  place-items: center;
+  display: block;
   width: calc(var(--sp-48) * 4);
   max-width: 100%;
   aspect-ratio: var(--shape);
-  border-radius: var(--radius-card);
-  background: var(--ui-tint);
 }
 
 .caption {
   display: block;
   margin-top: var(--sp-8);
-}
-
-.whole {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-
-.photo img {
-  display: block;
-  border-radius: inherit;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* The photograph picked for a reply (./Composer.tsx), over its words, with the way to take it out. */
@@ -287,27 +213,6 @@
 }
 
 .pickedRoom {
+  flex: none;
   width: var(--sp-64);
-  height: var(--sp-64);
-  border-radius: var(--radius-card);
-  background: var(--ui-tint);
-}
-
-.pickedRoom img {
-  display: block;
-  border-radius: inherit;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* In a photograph's place, that it did not load, over the way to try again. */
-.unshown {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: var(--sp-8);
-  text-align: center;
-  color: var(--ui-text-soft);
 }
