@@ -89,11 +89,11 @@ async function live(seed: number): Promise<void> {
   const review = () => {
     const mine = held;
     return renderHook(() => {
-      const { once, setProblem } = sheet.current();
+      const { once, say } = sheet.current();
       const onHold = (hold: Hold) => {
         if (mine === held && isOnReview()) [drawn, isUnread] = [hold, false];
       };
-      return useHoldCode(drawn, onHold, once, setProblem);
+      return useHoldCode(drawn, onHold, once, say);
     });
   };
   let code = review();

@@ -83,11 +83,13 @@ describe("what a press came to", () => {
     (from, to) => {
       for (const isLate of [false, true]) {
         const line = drawn(steps[from]);
-        const { setProblem } = line.current();
+        const { setProblem, say } = line.current();
         const says = () => {
-          act(() => {
-            setProblem("Not now.");
-          });
+          for (const each of [setProblem, say]) {
+            act(() => {
+              each("Not now.");
+            });
+          }
         };
         if (!isLate) says();
         expect(line.current().problem).toBe(isLate ? null : "Not now.");
@@ -115,19 +117,23 @@ describe("what a press came to", () => {
     line.unmount();
   });
 
-  it("gives way to a time that is over, until a press or what became of it", () => {
+  it("gives way, of a code, to a time that is over, until what became of it", () => {
     const line = drawn(pay(FIRST));
-    for (const [words, then] of [
-      [booking.checkingAgain, booking.checkingAgain],
-      ["Not now.", booking.checkingAgain],
-      [null, null],
-      ["Not now.", "Not now."],
-    ] as const) {
+    const says = (words: string) => {
+      act(() => {
+        line.current().say(words);
+      });
+      return line.current().problem;
+    };
+    const isNow = (words: string | null) => {
       act(() => {
         line.current().setProblem(words);
       });
-      expect(line.current().problem).toBe(then);
-    }
+    };
+    isNow(booking.checkingAgain);
+    expect(says("Not now.")).toBe(booking.checkingAgain);
+    isNow(null);
+    expect(says("Not now.")).toBe("Not now.");
     line.unmount();
   });
 });

@@ -353,7 +353,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [wanted, setWanted] = useState<Wanted | null>(() => (picking ? null : onlyOne(type, services, moving)));
   const [picked, setPicked] = useState(() => services.find((service) => service.tier === tier) ?? null);
   const [busy, once] = useOneAtATime();
-  const { problem, setProblem } = useProblem(step);
+  const { problem, setProblem, say } = useProblem(step);
   const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
   const { days, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 
@@ -421,7 +421,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           busy={busy}
           problem={problem}
           {...{ dismissedOn, leavingBy, looksAgain: pays.looksAgain, onPress: leaving.onPress }}
-          onSay={setProblem}
+          onSay={say}
           once={once}
           onPay={(hold) => void payFor(hold)}
           onHeld={(hold) => {

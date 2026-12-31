@@ -9,9 +9,9 @@ import type { Days } from "./useDays.ts";
 
 /**
  * What the last press came to, said over the sheet's button, and only where it was pressed: on the same hold and the same
- * step. `setProblem` is of the step it was drawn on, so what a press says once that has gone, though the same step has come
- * again, is said nowhere, and no way out has to clear it. Words give way to a time that is over, said until what became of
- * it is known.
+ * step. `setProblem` and `say` are of the step they were drawn on, so what a press says once that has gone, though the same
+ * step has come again, is said nowhere, and no way out has to clear it. `say` gives way to a time that is over, said until
+ * what became of it is known.
  */
 export function useProblem(step: Step) {
   const place = holdOf(step)?.id ?? step.kind;
@@ -20,12 +20,12 @@ export function useProblem(step: Step) {
   });
   if (now.place !== place) setNow({ place, visit: now.visit + 1, words: null });
   const setProblem = (words: string | null) => {
-    setNow((last) => {
-      const isElsewhere = last.visit !== now.visit;
-      return isElsewhere || (words !== null && last.words === booking.checkingAgain) ? last : { ...last, words };
-    });
+    setNow((last) => (last.visit === now.visit ? { ...last, words } : last));
   };
-  return { problem: now.words, setProblem };
+  const say = (words: string) => {
+    setNow((last) => (last.visit === now.visit && last.words !== booking.checkingAgain ? { ...last, words } : last));
+  };
+  return { problem: now.words, setProblem, say };
 }
 
 /**
