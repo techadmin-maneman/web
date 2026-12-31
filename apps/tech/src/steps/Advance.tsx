@@ -6,6 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { messageLook } from "@maneman/ui/InlineMessage";
+import { Card } from "@maneman/ui/Card";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Sheet } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
@@ -216,8 +217,8 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   const state = standing === "sent" && sends.notSent ? copy.notSent : known;
   const blocked = standing === "no_system" || standing === "unpriced";
   return (
-    <section className={styles.section} aria-labelledby="closed-advance">
-      <SectionHead id="closed-advance" title={copy.title} />
+    <Card as="section" labelledBy="closed-advance">
+      <SectionHead id="closed-advance" title={copy.title} stands="plain" />
       <div className={styles.linkLine}>
         <span className={typeLook("secondary", classes(strong, paid ? styles.paid : styles.notPaid))}>{state}</span>
         {button !== undefined && !blocked && (
@@ -239,6 +240,6 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
       {offer !== null && step !== null && (
         <AdvanceAsk step={step} offer={offer} who={who} onStep={setStep} onSend={send} />
       )}
-    </section>
+    </Card>
   );
 }

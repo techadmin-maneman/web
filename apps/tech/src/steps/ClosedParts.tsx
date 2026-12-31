@@ -97,8 +97,8 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   const again = notMade ? copy.payment.send : copy.payment.resend;
   const state = link.paid ? copy.payment.paid : unpaid;
   return (
-    <section className={styles.section} aria-labelledby="closed-payment">
-      <SectionHead id="closed-payment" title={copy.payment.title} />
+    <Card as="section" labelledBy="closed-payment">
+      <SectionHead id="closed-payment" title={copy.payment.title} stands="plain" />
       <div className={styles.linkLine}>
         <span className={typeLook("secondary", classes(strong, link.paid ? styles.paid : styles.notPaid))}>
           {state}
@@ -124,18 +124,14 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       >
         {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
-    </section>
+    </Card>
   );
 }
 
 /** The link of a demo changed into a service, while the visit is under way; nothing for any other visit. */
 export function ChangedLink({ job }: { job: Job }) {
   if (changedAt(job) === null || job.payment_link === null) return null;
-  return (
-    <Card>
-      <PaymentLink job={job} link={job.payment_link} />
-    </Card>
-  );
+  return <PaymentLink job={job} link={job.payment_link} />;
 }
 
 /**
@@ -169,8 +165,8 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
       } else setRefused({ requestId: answer.requestId });
     });
   return (
-    <section className={styles.section} aria-labelledby="closed-finish">
-      <SectionHead id="closed-finish" title={copy.finish.title} />
+    <Card as="section" labelledBy="closed-finish">
+      <SectionHead id="closed-finish" title={copy.finish.title} stands="plain" />
       <p className={typeLook("caption", styles.finishAsk)}>{copy.finish.ask}</p>
       <div className={styles.asks}>
         {ASKS.map((each) => (
@@ -191,7 +187,7 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
           </Refusal>
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -199,10 +195,11 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
 export function NextUp({ next, name }: { next: JobSummary; name: string }) {
   const meta = [kindName(next), next.sector, next.drive_minutes === null ? null : copy.next.drive(next.drive_minutes)];
   return (
-    <section className={styles.section} aria-labelledby="closed-next">
+    <Card as="section" labelledBy="closed-next">
       <SectionHead
         id="closed-next"
         title={copy.next.title}
+        stands="plain"
         end={
           next.leave_by === null ? undefined : (
             <span className={styles.leaveBy}>{copy.next.leaveBy(clock(next.leave_by))}</span>
@@ -213,24 +210,25 @@ export function NextUp({ next, name }: { next: JobSummary; name: string }) {
       <p className={typeLook("secondary", styles.note)}>
         {meta.filter((part) => part !== null && part !== "").join(" · ")}
       </p>
-    </section>
+    </Card>
   );
 }
 
 /** After the day's last job, as the prototype draws it: done for today, in gold, over tomorrow's first job. */
 export function DoneForToday({ first }: { first: JobSummary }) {
   return (
-    <section className={styles.section} aria-labelledby="closed-next">
+    <Card as="section" labelledBy="closed-next">
       <SectionHead
         id="closed-next"
         title={copy.next.title}
+        stands="plain"
         end={<span className={styles.leaveBy}>{copy.next.doneForToday}</span>}
       />
       <p className={typeLook("card", styles.nextWho)}>{copy.next.tomorrow(clock(first.starts_at))}</p>
       <p className={typeLook("secondary", styles.note)}>
         {[kindName(first), first.sector].filter((part) => part !== null && part !== "").join(" · ")}
       </p>
-    </section>
+    </Card>
   );
 }
 

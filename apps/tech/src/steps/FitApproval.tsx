@@ -15,9 +15,9 @@ import { useSession } from "../session.ts";
 import { dropOtherAsk } from "../store/fit-asks.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
+import { DoneLine } from "./DoneLine.tsx";
 import { fitStandingOf, holdsAsk, type FitStanding } from "./fit-approval-standing.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./fit-approval.module.css";
 
 /** How often the card is read again while the client is to pay. */
@@ -152,7 +152,7 @@ function StandingWords(props: { jobId: string; standing: FitStanding; unsent: st
         <AskWaiting jobId={jobId} title={copy.waiting} line={copy.waitingLine} unsent={unsent} isMissed={isMissed} />
       )}
       {(standing === "paid" || standing === "free") && (
-        <p className={typeLook("body", classes(strong, styles.done))}>{standing === "paid" ? copy.paid : copy.free}</p>
+        <DoneLine>{standing === "paid" ? copy.paid : copy.free}</DoneLine>
       )}
     </div>
   );

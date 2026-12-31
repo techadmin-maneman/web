@@ -31,7 +31,7 @@
   padding: 0 clamp(var(--sp-8), 50% - var(--fs-16) * 6.5, var(--screen-gutter));
 }
 
-/* A card's one row, as tall as the row: its own room is the card's. */
+/* A card's one row, or all of its rows with no head above them: their own room is the card's. */
 .rowAlone {
   margin-block: calc(-1 * var(--sp-16));
 }

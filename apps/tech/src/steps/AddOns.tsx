@@ -8,6 +8,7 @@ import { takesAddOns } from "@rules/policy/add-ons.ts";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
+import { StepMark } from "@maneman/ui/StepMark";
 import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -189,7 +190,7 @@ function AddedRow(props: {
   const pressed = usePressed(busy);
   return (
     <ListRow
-      icon={ICONS.tick}
+      mark={<StepMark state={addOn.agreed ? "done" : "todo"} />}
       title={addOn.name}
       meta={<LineKept line={copy.addedLine(priceOf(addOn.price), stateOf(addOn))} state={stateOf(addOn)} />}
       end={

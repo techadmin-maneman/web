@@ -7,6 +7,7 @@
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Card } from "@maneman/ui/Card";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -140,10 +141,10 @@ export function FitToday({ job }: { readonly job: Job }) {
   };
   if (ending !== null) {
     return (
-      <section className={styles.section} aria-labelledby="closed-fit-today">
-        <SectionHead id="closed-fit-today" title={copy.title} />
+      <Card as="section" labelledBy="closed-fit-today">
+        <SectionHead id="closed-fit-today" title={copy.title} stands="plain" />
         <Ended ending={ending} focus={ended} />
-      </section>
+      </Card>
     );
   }
   if (offer === null) return null;
@@ -156,8 +157,8 @@ export function FitToday({ job }: { readonly job: Job }) {
     </>
   );
   return (
-    <section className={styles.section} aria-labelledby="closed-fit-today">
-      <SectionHead id="closed-fit-today" title={copy.title} />
+    <Card as="section" labelledBy="closed-fit-today">
+      <SectionHead id="closed-fit-today" title={copy.title} stands="plain" />
       {offered}
       <Button
         variant="secondary"
@@ -182,6 +183,6 @@ export function FitToday({ job }: { readonly job: Job }) {
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }
