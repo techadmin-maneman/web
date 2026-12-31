@@ -10975,6 +10975,48 @@
    "added": "2026-12-31",
    "ref": "e2e/ops/technicians-kit.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M901",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a full-screen sheet with steps, left by its cross, Escape or Back while a press in it is on its way: what leaving undoes (a time let go) under what the press does (a booking). An exception to the held-sheet guard is read again when the sheet begins to send",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-review-presses.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M902",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a late answer about one record drawn over another, or bringing back a step that was left: the event names its record, and only a step on that record takes it",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/node/apps/app/app-booking-flow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M903",
+   "class": "ui",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two places that each hold what went wrong (the sheet's own problem, a control's refusal): any press clears both, so its own answer is what is said next, and once",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-review-presses.test.ts",
+   "automate": "test"
   }
  ]
 }
