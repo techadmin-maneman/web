@@ -24,7 +24,6 @@ import {
   keptLetGo,
   keptNames,
   keptToFix,
-  asLanded,
   landedSince,
   landings,
   type HeldJob,
@@ -96,36 +95,18 @@ async function keepAnswer(
 }
 
 /** The API's answer, asked for again where a write of one of its jobs landed while it was out: it may be from before. */
-async function sinceLandings<A>(
-  ask: () => Promise<A>,
-  jobsOf: (answer: A) => readonly string[],
-  /** Which stands, of the second answer and the first, asked for when `asked` writes had landed. */
-  either: (second: A, first: A, asked: number) => A = (second) => second,
-): Promise<A> {
+async function sinceLandings<A>(ask: () => Promise<A>, jobsOf: (answer: A) => readonly string[]): Promise<A> {
   const asked = landings();
   const answer = await ask();
   const before = landings() > asked && jobsOf(answer).some((id) => landedSince(asked, id));
-  if (!before) return answer;
-  return either(await sinceLandings(ask, jobsOf, either), answer, asked);
+  return before ? sinceLandings(ask, jobsOf) : answer;
 }
-
-type DayAnswer = Awaited<ReturnType<typeof api.jobs>>;
-
-/**
- * The day's first answer where the second is none: newer than the list the phone kept, but for the writes that landed
- * since, which are laid over it.
- */
-const eitherDay = (second: DayAnswer, first: DayAnswer, asked: number): DayAnswer =>
-  !second.ok && unreachable(second) && first.ok
-    ? { ...first, body: { ...first.body, jobs: asLanded(asked, first.body.jobs) } }
-    : second;
 
 export async function loadDay(date: string): Promise<KeptLoad<readonly JobSummary[]>> {
   const theirs = sameHands();
   const answer = await sinceLandings(
     () => api.jobs(date),
     (day) => (day.ok ? day.body.jobs.map((job) => job.id) : []),
-    eitherDay,
   );
   if (answer.ok) {
     const { jobs, settled, sent_back: sentBack } = answer.body;

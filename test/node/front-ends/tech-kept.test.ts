@@ -417,59 +417,44 @@ describe("a day’s jobs", () => {
     expect((await keptDay(TODAY))?.[0]?.minutes).toBeNull();
   });
 
-  it.each([
-    ["the signal goes", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["our end fails", () => Promise.resolve(Response.json({ error: { code: "unavailable" } }, { status: 503 }))],
-    ["our end is busy", () => Promise.resolve(Response.json({ error: { code: "rate_limited" } }, { status: 429 }))],
-  ])("overtaken by a write as it was answered, stands where %s before it is asked again", async (_why, second) => {
-    await keepDay(TODAY, [summary("a", TODAY), summary("given away", TODAY)], true);
-    let asked = 0;
-    vi.stubGlobal("fetch", async () => {
-      asked += 1;
-      if (asked > 1) return second();
-      await keepWhatLanded({ job_id: "a", kind: "check_in", body: null }, null, null);
-      return Response.json({ date: TODAY, jobs: [summary("a", TODAY)], settled: true, sent_back: [] });
-    });
-    const day = await loadDay(TODAY);
-    expect(asked).toBe(2);
-    expect(day).toMatchObject({ state: "loaded", fromPhone: false, value: [{ id: "a" }] });
-  });
+  const NO_ANSWER = [
+    ["with no signal", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["our end busy", () => Promise.resolve(Response.json({ error: { code: "rate_limited" } }, { status: 429 }))],
+    ["our end failing", () => Promise.resolve(Response.json({ error: { code: "unavailable" } }, { status: 503 }))],
+  ] as const;
+  const BEGUN = `${TODAY}T04:05:00.000Z`;
+  const LANDED = [
+    ["a close", "outcome", { started_at: BEGUN, outcome: "done" }],
+    ["a no-show", "no_show", { started_at: null, outcome: "no_show" }],
+    ["a check-in", "check_in", { started_at: null, outcome: null }],
+  ] as const;
 
-  it.each(["done", "no_show"] as const)(
-    "overtaken by a close as it was answered, and not answered again, says and keeps the visit closed: %s",
-    async (outcome) => {
-      const begun = `${TODAY}T04:05:00.000Z`;
-      const kept = [summary("a", TODAY), summary("b", TODAY)];
-      await keepDay(TODAY, kept, true);
+  // An answer asked for before a write landed says nothing of it, and nothing newer came.
+  it.each(
+    LANDED.flatMap(([what, ...landed]) => NO_ANSWER.map(([why, second]) => [what, why, ...landed, second] as const)),
+  )(
+    "overtaken by %s as it was answered, is the one the phone kept where it is asked again %s",
+    async (_what, _why, kind, state, second) => {
+      const jobs = [summary("a", TODAY), summary("b", TODAY)];
+      await keepDay(TODAY, jobs, true);
       let asked = 0;
       vi.stubGlobal("fetch", async () => {
         asked += 1;
-        if (asked > 1) throw new TypeError("Failed to fetch");
-        await keepWhatLanded({ job_id: "a", kind: "outcome", body: null }, { started_at: begun, outcome });
-        // The visit's photographs land after it, and say nothing of where it stands.
-        await keepWhatLanded({ job_id: "a", kind: "after_photos", body: null }, null);
-        return Response.json({ date: TODAY, jobs: kept, settled: true, sent_back: [] });
+        if (asked > 1) return second();
+        if (kind === "check_in") await keepArrival("a", arrival);
+        await keepWhatLanded({ job_id: "a", kind, body: null }, state);
+        return Response.json({ date: TODAY, jobs, settled: true, sent_back: [] });
       });
-      const closed = [
-        { id: "a", progress: { started_at: begun, outcome } },
-        { id: "b", progress: { outcome: null } },
+      const stands = [
+        { id: "a", progress: state },
+        { id: "b", progress: { started_at: null, outcome: null } },
       ];
-      expect(await loadDay(TODAY)).toMatchObject({ state: "loaded", value: closed });
-      expect(await keptDay(TODAY)).toMatchObject(closed);
+      expect(await loadDay(TODAY)).toMatchObject({ state: "loaded", fromPhone: true, value: stands });
+      expect(asked).toBe(2);
+      expect(await keptDay(TODAY)).toMatchObject(stands);
+      expect((await keptStates()).get("a")).toEqual({ ...state, arrived: kind === "check_in" });
     },
   );
-
-  it("takes the API's word of a visit over what landed before it was asked, as one opened again by ops", async () => {
-    await keepWhatLanded({ job_id: "a", kind: "outcome", body: null }, { started_at: null, outcome: "done" });
-    let asked = 0;
-    vi.stubGlobal("fetch", async () => {
-      asked += 1;
-      if (asked > 1) throw new TypeError("Failed to fetch");
-      await keepWhatLanded({ job_id: "a", kind: "check_in", body: null }, null);
-      return Response.json({ date: TODAY, jobs: [summary("a", TODAY)], settled: true, sent_back: [] });
-    });
-    expect(await loadDay(TODAY)).toMatchObject({ value: [{ id: "a", progress: { outcome: null } }] });
-  });
 });
 
 describe("a job’s card", () => {
