@@ -99,6 +99,8 @@ export type LetGo = Pick<JobSummary, "id" | "starts_at" | "type" | "one_visit" |
 export interface VisitCounts {
   readonly given?: CountsGiven;
   readonly sent?: CountsSent;
+  /** What the visit expected as counts were last given, by code: one expected since has not been asked about. */
+  readonly expected?: readonly string[];
 }
 
 /** Counts the technician gave, until the outbox has them. */
@@ -110,6 +112,8 @@ export interface CountsGiven {
   readonly starts_at: string;
   /** When ops sent the step back, as the card said; null for a step not sent back. */
   readonly again: string | null;
+  /** What the card then expected, by code. */
+  readonly expected: readonly string[];
 }
 
 interface CountsSent {
@@ -118,8 +122,10 @@ interface CountsSent {
   readonly at: number;
   /** Their step's place in the outbox. */
   readonly seq: number;
-  /** Deleted from the phone, so the API may or may not have them. */
+  /** To be sent again whatever they are: deleted from the phone, so the API may not have them, or more is expected. */
   readonly unsure?: true;
+  /** Deleted once the API had refused their items: one no longer offered may be one it does not know. */
+  readonly refused?: true;
   /** Answered as recorded before: when is not known. */
   readonly replayed?: true;
 }

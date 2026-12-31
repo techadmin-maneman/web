@@ -4,10 +4,12 @@
 
 import { ALREADY_CLOSED } from "../api.ts";
 import {
+  byCode,
   type Counts,
   dropGiven,
   isAskedAgain,
   isAsSent,
+  isItemRefused,
   keepDeleted,
   keepGiven,
   keptCounts,
@@ -126,11 +128,20 @@ export interface LastCounts {
   /** The last counts given, on their way or landed; null where this phone sent none. */
   readonly last: Counts | null;
   readonly landed: Counts | null;
+  /** The codes among `last` the API may not know, since it refused an item: one of them no longer offered is not sent. */
+  readonly doubted: readonly string[];
+  /** What the visit expected as they were given; null where this phone does not know. */
+  readonly expected: readonly string[] | null;
 }
 
 export async function lastCounts(jobId: string): Promise<LastCounts> {
   const step = stepsIn(await events(), jobId).at(-1);
-  const { given, sent } = (await keptCounts())[jobId] ?? {};
+  const { given, sent, expected = null } = (await keptCounts())[jobId] ?? {};
   const landed = sent?.body ?? null;
-  return { last: given?.body ?? (step?.body as Counts | undefined) ?? landed, landed };
+  const last = given?.body ?? (step?.body as Counts | undefined) ?? landed;
+  const isRefused = step === undefined ? sent?.refused === true : isItemRefused(step);
+  // One that landed is known to the API, and ops cannot delete it.
+  const known = byCode(sent?.unsure === true ? null : landed);
+  const doubted = isRefused ? [...byCode(last).keys()].filter((code) => !known.has(code)) : [];
+  return { last, landed, expected, doubted };
 }

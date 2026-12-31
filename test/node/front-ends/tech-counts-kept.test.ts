@@ -47,7 +47,17 @@ vi.mock("../../../apps/tech/src/store/db.ts", async (original) => {
 });
 
 const tape = (quantity: number): Counts => ({ items: [{ code: "tape", quantity }] });
-const give = (body: Counts, again: string | null = null) => giveCounts(VISIT, { body, starts_at: STARTS, again });
+const give = (body: Counts, again: string | null = null, expected: readonly string[] = ["tape"]) =>
+  giveCounts(VISIT, { body, starts_at: STARTS, again, expected });
+/** Tape, and an item ops may delete while nothing landed names it. */
+const withGlue = (quantity: number): Counts => ({ items: [...tape(quantity).items, { code: "glue", quantity: 1 }] });
+/** What the step opens on, less what it no longer sends (apps/tech/src/steps/Consumables.tsx): refused, and not offered. */
+async function goesAgain(offered: readonly string[]): Promise<Counts | null> {
+  const { last, doubted } = await lastCounts(VISIT);
+  if (last === null) return null;
+  const isGone = (code: string) => doubted.includes(code) && !offered.includes(code);
+  return { ...last, items: last.items.filter((item) => !("code" in item && isGone(item.code))) };
+}
 const steps = async () => (await events()).filter((event) => event.kind === "consumables");
 const bodies = async () => (await steps()).map((event) => event.body);
 const visit = async () => (await keptCounts())[VISIT];
@@ -73,7 +83,10 @@ async function sendAll(): Promise<void> {
   }
 }
 
-const refusal = (status: number, code: string) => ({ status, json: { error: { code, request_id: "r", fields: [] } } });
+const refusal = (status: number, code: string, fields: readonly string[] = []) => ({
+  status,
+  json: { error: { code, request_id: "r", fields } },
+});
 
 beforeEach(() => {
   vi.stubGlobal("document", { visibilityState: "hidden", querySelector: () => null });
@@ -108,7 +121,7 @@ describe("counts given at the consumables step", () => {
     await sendAll();
     expect(landed).toEqual([tape(2), tape(5)]);
     expect(await steps()).toEqual([]);
-    expect(await lastCounts(VISIT)).toEqual({ last: tape(5), landed: tape(5) });
+    expect(await lastCounts(VISIT)).toMatchObject({ last: tape(5), landed: tape(5) });
   });
 
   it("put back to the first's while it waits send nothing more", async () => {
@@ -223,6 +236,47 @@ describe("counts given at the consumables step", () => {
     expect((await visit())?.sent?.unsure).toBeUndefined();
   });
 
+  it("refused for an item doubt what never landed, after a delete too, and land without it", async () => {
+    const { landed, state } = kit();
+    state.online = true;
+    await give(tape(2));
+    await sendAll();
+    state.answer = refusal(400, "invalid_request", ["items"]);
+    await give(withGlue(3));
+    await sendAll();
+    expect((await lastCounts(VISIT)).doubted).toEqual(["glue"]);
+
+    await deleteWork(VISIT);
+    expect((await lastCounts(VISIT)).last).toEqual(withGlue(3));
+    expect((await lastCounts(VISIT)).doubted).toContain("glue");
+    state.answer = null;
+    await give(tape(3));
+    await sendAll();
+    expect(landed).toEqual([tape(2), tape(3)]);
+    expect((await lastCounts(VISIT)).doubted).toEqual([]);
+  });
+
+  it("refused for another reason, or not at all, doubt no item", async () => {
+    const { state } = kit();
+    await give(withGlue(2));
+    expect((await lastCounts(VISIT)).doubted).toEqual([]);
+    Object.assign(state, { online: true, answer: refusal(400, "invalid_request", ["short_reason"]) });
+    await sendAll();
+    expect((await lastCounts(VISIT)).doubted).toEqual([]);
+  });
+
+  it("go again unchanged where the visit expects more than it did, and only then", async () => {
+    const { landed, state } = kit();
+    state.online = true;
+    const short: Counts = { ...tape(1), short_reason: "not_needed" };
+    for (const expected of [["tape"], ["tape"], ["tape", "dye"], ["tape", "dye"], ["dye"]]) {
+      await give(short, null, expected);
+      await sendAll();
+    }
+    expect(landed).toEqual([short, short]);
+    expect((await lastCounts(VISIT)).expected).toEqual(["dye"]);
+  });
+
   it("leave what landed as it was where a delete takes no such step", async () => {
     const { state } = kit();
     state.online = true;
@@ -274,7 +328,7 @@ describe("counts given at the consumables step", () => {
     expect((await lastCounts(VISIT)).last).toEqual(tape(4));
     state.online = true;
     await replay();
-    expect(await lastCounts(VISIT)).toEqual({ last: tape(4), landed: tape(4) });
+    expect(await lastCounts(VISIT)).toMatchObject({ last: tape(4), landed: tape(4) });
   });
 
   it("of an older step never take a newer one's place", async () => {
@@ -290,7 +344,7 @@ describe("counts given at the consumables step", () => {
   });
 
   it("given since are not let go with the ones before them", async () => {
-    const given = { body: tape(2), starts_at: STARTS, again: null };
+    const given = { body: tape(2), starts_at: STARTS, again: null, expected: ["tape"] };
     await keepGiven(VISIT, { ...given, press: "first" }, sameHands());
     await keepGiven(VISIT, { ...given, press: "second" }, sameHands());
     await dropGiven(VISIT, { ...given, press: "first" }, sameHands());
@@ -357,15 +411,23 @@ const SEEDS = 60;
 const MOVES = 14;
 
 /** What each run reached, so a run that never gets to a case is seen. */
-const reached = { recorded: 0, replayed: 0, stopped: 0, "after the hour": 0, killed: 0, deleted: 0, "sent back": 0 };
+const reached = {
+  ...{ recorded: 0, replayed: 0, stopped: 0, "after the hour": 0, killed: 0, deleted: 0, "sent back": 0 },
+  "an item refused": 0,
+};
 
 /** The API as the kit sees it: one record an event ID, the last recorded what the kit stands at. */
 function ledger(random: () => number) {
   const recorded = new Set<string>();
-  const is = { calm: false, taken: null as Counts | null, closed: null as number | null, back: null as number | null };
+  const is = {
+    ...{ calm: false, taken: null as Counts | null, closed: null as number | null, back: null as number | null },
+    /** An item of the counts: recorded once, or deleted by ops, never both. */
+    glue: "offered" as "offered" | "recorded" | "deleted",
+  };
   vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) => {
     const say = (status: number, json: unknown) => Promise.resolve(Response.json(json, { status }));
-    const fails = (code: string, status: number) => say(status, { error: { code, request_id: "r", fields: [] } });
+    const fails = (code: string, status: number, fields: readonly string[] = []) =>
+      say(status, { error: { code, request_id: "r", fields } });
     if (!url.endsWith("/consumables")) return fails("internal_error", 500);
     const luck = is.calm ? 1 : random();
     if (luck < 0.2) return Promise.reject(new TypeError("Failed to fetch"));
@@ -378,6 +440,13 @@ function ledger(random: () => number) {
       if (is.back === null && is.closed !== null && Date.now() - is.closed > HOUR) {
         reached["after the hour"] += 1;
         return fails("already_closed", 409);
+      }
+      if ((init.body as string).includes("glue")) {
+        if (is.glue === "deleted") {
+          reached["an item refused"] += 1;
+          return fails("invalid_request", 400, ["items"]);
+        }
+        is.glue = "recorded";
       }
       reached.recorded += 1;
       recorded.add(id);
@@ -409,11 +478,17 @@ async function runOf(seed: number): Promise<void> {
     gave.last = counts;
   };
   const opened = async () => (await lastCounts(VISIT)).last;
+  const again = () => goesAgain(api.glue === "deleted" ? ["tape"] : ["tape", "glue"]);
   const moves: (() => Promise<unknown>)[] = [
     () => press(tape(1 + Math.floor(random() * 4))),
     () => press(tape(1 + Math.floor(random() * 4))),
+    () => press((api.glue === "deleted" ? tape : withGlue)(1 + Math.floor(random() * 4))),
     async () => {
-      const there = await opened();
+      if (api.glue === "offered") await press(withGlue(1 + Math.floor(random() * 4)));
+      if (api.glue === "offered") api.glue = "deleted";
+    },
+    async () => {
+      const there = await again();
       if (there !== null) await press(there);
     },
     replay,
@@ -483,9 +558,15 @@ async function runOf(seed: number): Promise<void> {
   // Opened, and Next pressed with nothing changed, once ops have sent the step back where the visit has closed.
   if (api.closed !== null) api.back = now;
   pass(1_000);
-  await press(there);
+  await press((await again()) ?? there);
   await quiet();
-  expect(api.taken).toEqual(there);
+  // Counts whose item was deleted since are refused once, which says so; the press after it lands.
+  if ((await steps()).some((event) => event.fields.includes("items"))) await press((await again()) ?? there);
+  await quiet();
+  expect(api.taken).toEqual(await opened());
+  expect(api.taken?.items).toEqual(
+    api.glue === "deleted" ? there.items.filter((item) => !("code" in item && item.code === "glue")) : there.items,
+  );
   expect(await steps()).toEqual([]);
 }
 

@@ -20,6 +20,10 @@ const visitsIn = (kept: DeviceRecord | null): Visits => (kept?.key === "counts" 
 
 export const keptCounts = async (): Promise<Visits> => visitsIn(await oneOfTheirs("device", "counts"));
 
+/** What a step sent, by code. */
+export const byCode = (counts: Counts | null): ReadonlyMap<string, number> =>
+  new Map((counts?.items ?? []).flatMap((item) => ("code" in item ? [[item.code, item.quantity]] : [])));
+
 /** A body's counts and reason, written one way whatever order its items were added in. */
 function inOneOrder(body: unknown): string {
   const { items, short_reason: reason } = (body ?? {}) as Partial<Counts>;
@@ -44,10 +48,17 @@ async function change(
   });
 }
 
-/** Keeps the last counts given, in the place of any before them, until the outbox has them. */
+/**
+ * Keeps the last counts given, in the place of any before them, until the outbox has them. Where the visit expects
+ * more than it did, the same counts and reason now answer for more, so they are to be sent again.
+ */
 export async function keepGiven(jobId: string, given: CountsGiven, theirs: () => boolean): Promise<void> {
   stillFor(theirs);
-  await change(jobId, theirs, (was) => ({ ...was, given }));
+  await change(jobId, theirs, (was) => {
+    const isMore = given.expected.some((code) => was.expected?.includes(code) === false);
+    const sent = was.sent !== undefined && isMore ? { sent: { ...was.sent, unsure: true as const } } : {};
+    return { ...was, ...sent, given, expected: given.expected };
+  });
   stillFor(theirs);
 }
 
@@ -74,6 +85,9 @@ export async function keepSent(
   });
 }
 
+/** Whether the API refused a step for an item it does not know, as one ops deleted; it does not say which. */
+export const isItemRefused = (step: Queued): boolean => step.state === "refused" && step.fields.includes("items");
+
 /**
  * The visit's unsent work is about to be deleted: counts given go with it. Where a step goes too, the API may or may
  * not have it, so the last counts are kept as unsure, and the next press sends them whatever they are.
@@ -83,7 +97,8 @@ export async function keepDeleted(jobId: string, step: Queued | undefined, their
   await change(jobId, theirs, ({ given, ...rest }) => {
     if (step === undefined) return given === undefined ? null : rest;
     const body = given?.body ?? (step.body as Counts);
-    return { sent: { body, at: apiNow(), seq: step.seq, unsure: true } };
+    const refused = isItemRefused(step) ? { refused: true as const } : {};
+    return { ...rest, sent: { body, at: apiNow(), seq: step.seq, unsure: true, ...refused } };
   });
   stillFor(theirs);
 }

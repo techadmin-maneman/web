@@ -21,6 +21,7 @@ const CARD = {
   id: ID,
   starts_at: "2026-11-12T04:30:00.000Z",
   steps: ["checklist", "consumables", "outcome"],
+  consumables: [],
   progress: { steps_done: [], outcome: null, started_at: null },
   sent_back: [],
 } as unknown as Job;

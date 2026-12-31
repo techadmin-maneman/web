@@ -2,9 +2,9 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { steps } from "../../apps/tech/src/content.ts";
-import { JOB_ID } from "./fixtures.ts";
-import { fakeTech } from "./fake-tech.ts";
+import { steps, visit } from "../../apps/tech/src/content.ts";
+import { card, CONSUMABLES, JOB_ID, todayInIndia } from "./fixtures.ts";
+import { fakeTech, type Fake } from "./fake-tech.ts";
 import { startedThrough, stepAction, writesTo } from "./steps-fixtures.ts";
 
 const copy = steps.consumables;
@@ -138,4 +138,83 @@ test("an item is added at one by one tap, which takes the focus to it; the cross
   await sheet.getByRole("button", { name: copy.addOne("Shampoo sachet") }).click();
   // Nothing is left to add.
   await expect(add).toHaveCount(0);
+});
+
+/** The job's card, its consumables as ops have them now. */
+async function offering(page: Page, fake: Fake): Promise<{ consumables: typeof CONSUMABLES }> {
+  const ops = { consumables: CONSUMABLES };
+  await page.route(`**/api/tech/jobs/${JOB_ID}`, (route) =>
+    route.fulfill({ json: { ...card(todayInIndia(), fake.progress), consumables: ops.consumables } }),
+  );
+  return ops;
+}
+
+test("an item ops deleted since is left out once the counts are refused for it, and the visit goes on", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist");
+  const ops = await offering(page, fake);
+  const refused: unknown[] = [];
+  await page.route(`**/api/tech/jobs/${JOB_ID}/consumables`, (route) => {
+    const body = route.request().postData() ?? "";
+    if (!body.includes("bonding_glue")) return route.fallback();
+    refused.push(body);
+    const error = { code: "invalid_request", request_id: "test", fields: ["items"] };
+    return route.fulfill({ status: 400, json: { error } });
+  });
+  await openedAgain(page);
+  await page.getByRole("button", { name: copy.add }).click();
+  await page.getByRole("button", { name: copy.addOne("Bonding glue") }).click();
+  ops.consumables = CONSUMABLES.filter((each) => each.code !== "bonding_glue");
+  await stepAction(page).click();
+  await expect.poll(() => refused).toHaveLength(1);
+
+  await openedAgain(page);
+  await expect(page.getByText(visit.refused)).toBeVisible();
+  await expect(tape(page)).toHaveText("4");
+  await expect(page.getByRole("button", { name: copy.type("Bonding glue") })).toHaveCount(0);
+  await stepAction(page).click();
+  await expect
+    .poll(() => writesTo(fake, "consumables").map((write) => write.body))
+    .toEqual([
+      {
+        items: [
+          { code: "tape_strips", quantity: 4 },
+          { code: "solvent", quantity: 10 },
+        ],
+      },
+    ]);
+  expect(refused).toHaveLength(1);
+});
+
+test("an item expected since the reason was given asks for it again, and the same one is sent", async ({ page }) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist");
+  const ops = await offering(page, fake);
+  const reason = page
+    .getByRole("button", { name: copy.shortReasons.ran_out })
+    .or(page.getByRole("radio", { name: copy.shortReasons.ran_out }));
+  await openedAgain(page);
+  await page.getByRole("button", { name: copy.less("Tape strips", 1, "strip") }).click();
+  await reason.click();
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "consumables")).toHaveLength(1);
+
+  // Nothing more is expected: the reason stands, and Next sends nothing.
+  await openedAgain(page);
+  await stepAction(page).click();
+  await expect(page).not.toHaveURL(/consumables$/);
+  expect(writesTo(fake, "consumables")).toHaveLength(1);
+
+  ops.consumables = CONSUMABLES.map((each) => (each.code === "bonding_glue" ? { ...each, expected: 5 } : each));
+  await openedAgain(page);
+  await expect(page.getByRole("button", { name: copy.type("Bonding glue") })).toHaveText("0");
+  await stepAction(page).click();
+  await expect(page).toHaveURL(/consumables$/);
+  await reason.click();
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "consumables")).toHaveLength(2);
+  const [first, second] = writesTo(fake, "consumables").map((write) => write.body);
+  expect(second).toEqual(first);
 });

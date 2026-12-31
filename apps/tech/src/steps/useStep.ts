@@ -114,7 +114,8 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
   const send = async (card: Job, body: EventBody<WrittenAs<K>>) => {
     if (step === "consumables") {
       const again = card.sent_back.find((one) => one.kind === step)?.sent_at ?? null;
-      await giveCounts(id, { body: body as EventBody<"consumables">, starts_at: card.starts_at, again });
+      const expected = card.consumables.filter((each) => each.expected > 0).map((each) => each.code);
+      await giveCounts(id, { body: body as EventBody<"consumables">, starts_at: card.starts_at, again, expected });
     } else if (refused === null) await queue(step as WrittenAs<K>, id, body, card.starts_at);
     else await correct(refused.seq, body);
   };

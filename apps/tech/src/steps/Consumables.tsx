@@ -34,7 +34,7 @@ import { useStep } from "./useStep.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
-import { type Counts, sameCounts } from "../store/counts.ts";
+import { byCode, type Counts, sameCounts } from "../store/counts.ts";
 import { lastCounts, type LastCounts } from "../store/deliver-counts.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
 import { Chips, NoteCard } from "./ProfileFields.tsx";
@@ -49,10 +49,6 @@ const MOST = 999;
 
 /** What one tap moves a measure by, landing on its own figures: solvent goes in fives, tape strips one at a time. */
 const STEP_BY_UNIT: Readonly<Record<string, number>> = { ml: 5, g: 5 };
-
-/** What a step sent, by code. */
-const byCode = (counts: Counts | null): ReadonlyMap<string, number> =>
-  new Map((counts?.items ?? []).flatMap((item) => ("code" in item ? [[item.code, item.quantity]] : [])));
 
 /** One consumable: its name, what is expected and what the kit holds, and its count. */
 function Counted({
@@ -102,15 +98,18 @@ function Counted({
 }
 
 /** What the steppers shown say was used, each one counted above none. */
-const usedOf = (shown: readonly string[], counts: ReadonlyMap<string, number>) =>
+const usedOf = (shown: readonly string[], countOf: (code: string) => number) =>
   shown.flatMap((code) => {
-    const quantity = counts.get(code) ?? 0;
+    const quantity = countOf(code);
     return quantity > 0 ? [{ code, quantity }] : [];
   });
 
-/** Whether the step owes a reason (src/policy/consumable-shortfall.ts), and the one picked, held to what is counted. */
-function useWhyShort(job: Job, items: Counts["items"], sent: ShortReason | null) {
-  const [picked, setPicked] = useState(sent);
+/**
+ * Whether the step owes a reason (src/policy/consumable-shortfall.ts), and the one picked, held to what is counted. The
+ * one sent before stands until something is short that was not expected then.
+ */
+function useWhyShort(job: Job, items: Counts["items"], { last, expected }: LastCounts) {
+  const [picked, setPicked] = useState<ShortReason | null>(null);
   const shortfall = shortfallOf({
     type: job.one_visit ? "first_fit" : (job.type ?? "service"),
     expected: job.consumables,
@@ -118,7 +117,8 @@ function useWhyShort(job: Job, items: Counts["items"], sent: ShortReason | null)
     total: items.reduce((sum, each) => sum + each.quantity, 0),
   });
   const owed = needsReason(shortfall);
-  const reason = owed ? picked : null;
+  const isNew = shortfall.short.some((each) => expected?.includes(each.code) === false);
+  const reason = owed ? (picked ?? (isNew ? null : (last?.short_reason ?? null))) : null;
   return { owed, short: shortfall.short.length > 0, reason, waiting: owed && reason === null, pick: setPicked };
 }
 
@@ -192,7 +192,7 @@ function useFocusOnAdded(offered: readonly Offered[]) {
 /** The step once the job is in hand: its steppers start from the job, so they are made with it. */
 function Counting({
   job,
-  before: { last, landed },
+  before: kept,
   refused,
   onFinish,
   onBack,
@@ -205,24 +205,26 @@ function Counting({
   onBack: () => void;
 }) {
   const offered = job.consumables;
+  const { last, landed, doubted } = kept;
   const before = byCode(last);
-  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(() =>
-    last === null ? new Map(offered.map((each) => [each.code, each.expected])) : before,
-  );
-  const [shown, setShown] = useState<readonly string[]>(() =>
-    offered.filter((each) => each.expected > 0 || (before.get(each.code) ?? 0) > 0).map((each) => each.code),
-  );
+  // Only what is changed or added here is held: the rest follows the card, which may be read again meanwhile.
+  const [counts, setCounts] = useState(NONE_TAKEN);
+  const [more, setMore] = useState<readonly string[]>([]);
+  const opensAt = last === null ? new Map(offered.map((each) => [each.code, each.expected])) : before;
+  const countOf = (code: string) => counts.get(code) ?? opensAt.get(code) ?? 0;
+  const standing = offered.filter((each) => each.expected > 0 || (before.get(each.code) ?? 0) > 0);
+  const shown = [...new Set([...standing.map((each) => each.code), ...more])];
 
   const { list, setAdded } = useFocusOnAdded(offered);
 
   const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
-  // Sent before and offered no more: it goes again as it was, or the kit would be given it back.
-  const unlisted = (last?.items ?? []).filter(
-    (item) => !("code" in item && offered.some((each) => each.code === item.code)),
-  );
-  const items = [...usedOf(shown, counts), ...unlisted];
-  const why = useWhyShort(job, items, last?.short_reason ?? null);
+  // Sent before and offered no more: it goes again as it was, or the kit would be given it back; but for one the API
+  // may have refused, as ops deleted it, which would be refused at every press.
+  const unlisted = (last?.items ?? []).filter((item) => !("code" in item && shown.includes(item.code)));
+  const isGone = (code: string) => doubted.includes(code) && !offered.some((each) => each.code === code);
+  const items = [...usedOf(shown, countOf), ...unlisted].filter((item) => !("code" in item && isGone(item.code)));
+  const why = useWhyShort(job, items, kept);
   const missing = useMissing({ why: why.waiting ? "" : null });
 
   const isDone = job.progress.steps_done.includes("consumables");
@@ -248,7 +250,7 @@ function Counting({
               <Counted
                 key={consumable.code}
                 consumable={consumable}
-                count={counts.get(consumable.code) ?? 0}
+                count={countOf(consumable.code)}
                 taken={taken.get(consumable.code) ?? 0}
                 onChange={(count) => {
                   setCounts(new Map(counts).set(consumable.code, count));
@@ -263,10 +265,9 @@ function Counting({
         <AddItem
           others={others}
           onPick={(code) => {
-            // Two quick taps on one item add it once.
-            setShown((was) => (was.includes(code) ? was : [...was, code]));
+            setMore((was) => [...was, code]);
             setAdded(code);
-            setCounts(new Map(counts).set(code, Math.max(1, counts.get(code) ?? 0)));
+            setCounts(new Map(counts).set(code, Math.max(1, countOf(code))));
           }}
         />
       )}
