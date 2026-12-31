@@ -5,7 +5,6 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { IconButton } from "@maneman/ui/IconButton";
 import { Note } from "@maneman/ui/Note";
 import { useLoad } from "@maneman/ui/useLoad";
 import { DISMISS } from "@maneman/ui/words";
@@ -83,12 +82,18 @@ export function OrderFoot(props: {
   return (
     <div className={styles.foot}>
       {can.steps.includes("cancel") && (
-        <IconButton size="small" d={VERBS.cancelOrder} label={copy.order.cancel} onClick={opens("cancel")} />
+        <Button variant="secondary" icon={VERBS.cancelOrder} onClick={opens("cancel")}>
+          {copy.order.cancel}
+        </Button>
       )}
       {can.steps.includes("close") && (
-        <IconButton size="small" d={VERBS.stop} label={copy.receive.close} onClick={opens("close")} />
+        <Button variant="secondary" icon={VERBS.stop} onClick={opens("close")}>
+          {copy.receive.close}
+        </Button>
       )}
-      <IconButton size="small" d={VERBS.print} label={copy.order.print} onClick={props.onPrint} />
+      <Button variant="secondary" icon={VERBS.print} onClick={props.onPrint}>
+        {copy.order.print}
+      </Button>
       {main !== null && (
         <div className={styles.main}>
           <Button key={main} variant="primary" onClick={opens(main)}>
