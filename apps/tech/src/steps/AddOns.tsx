@@ -24,7 +24,6 @@ import type { Problem } from "../frame/NotDone.tsx";
 import { useSession } from "../session.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import { AddSheet, priceOf } from "./AddOnSheet.tsx";
-import shared from "./steps.module.css";
 import own from "./add-ons.module.css";
 
 const copy = steps.addOns;
@@ -51,7 +50,7 @@ function LineKept({ line: said, state }: { readonly line: string; readonly state
   return (
     <>
       {before}
-      <span className={shared.whole}>{state}</span>
+      <span className={own.state}>{state}</span>
     </>
   );
 }
@@ -99,14 +98,14 @@ function sureBody(addOn: AddedAddOn): string {
   return paid ? copy.sure.paid(rupees(addOn.price)) : copy.sure.none;
 }
 
-/** One on the visit: where it stands, Resend while its link is out and not paid, and Remove. */
-function AddedRow(props: {
-  readonly addOn: AddedAddOn;
+interface Acts {
   readonly busy: boolean;
-  readonly onResend: () => void;
-  readonly onRemove: () => void;
-}) {
-  const { addOn, busy } = props;
+  readonly onResend: (addOn: AddedAddOn) => Promise<void>;
+  readonly onRemove: (addOn: AddedAddOn) => void;
+}
+
+/** One on the visit: where it stands, Resend while its link is out and not paid, and Remove. */
+function AddedRow({ addOn, busy, onResend, onRemove }: Acts & { readonly addOn: AddedAddOn }) {
   const { noNetwork } = useSession();
   const pressed = usePressed(busy);
   return (
@@ -124,7 +123,7 @@ function AddedRow(props: {
               inPair
               className={own.resend}
               aria-label={copy.resendOne(addOn.name)}
-              {...pressed("resend", props.onResend, noNetwork)}
+              {...pressed("resend", () => onResend(addOn), noNetwork)}
             >
               {copy.resend}
             </Button>
@@ -137,7 +136,9 @@ function AddedRow(props: {
             aria-label={copy.removeOne(addOn.name)}
             settling={busy}
             disabled={noNetwork}
-            onClick={props.onRemove}
+            onClick={() => {
+              onRemove(addOn);
+            }}
           >
             <Icon d={VERBS.delete} size="md" />
           </Button>
@@ -148,26 +149,11 @@ function AddedRow(props: {
 }
 
 /** Those on the visit, then the row that opens what it may still take. */
-function Rows(props: {
-  readonly read: Read;
-  readonly busy: boolean;
-  readonly onResend: (addOn: AddedAddOn) => Promise<void>;
-  readonly onRemove: (addOn: AddedAddOn) => void;
-  readonly onList: () => void;
-}) {
-  const { added, offered } = props.read;
+function Rows({ added, offered, onList, ...acts }: Acts & Read & { readonly onList: () => void }) {
   return (
     <ListRows label={copy.label}>
       {added.map((addOn) => (
-        <AddedRow
-          key={addOn.code}
-          addOn={addOn}
-          busy={props.busy}
-          onResend={() => void props.onResend(addOn)}
-          onRemove={() => {
-            props.onRemove(addOn);
-          }}
-        />
+        <AddedRow key={addOn.code} addOn={addOn} {...acts} />
       ))}
       {offered.length > 0 && (
         <ListRow
@@ -175,7 +161,7 @@ function Rows(props: {
           title={copy.add}
           meta={offered.map((offer) => offer.name).join(", ")}
           chevron
-          onClick={props.onList}
+          onClick={onList}
         />
       )}
     </ListRows>
@@ -216,17 +202,11 @@ function useCalls(jobId: string, readAgain: () => void) {
     once(async () => {
       came.begin();
       const answer = await api.resendAddOnLink(jobId, addOn.code);
-      const { said, failed } = closeOut.payment;
-      const words = answer.ok
-        ? (said as Partial<Record<string, string>>)[answer.body.outcome]
-        : (failed as Partial<Record<string, string>>)[answer.code];
+      const { said, failed }: Record<"said" | "failed", Partial<Record<string, string>>> = closeOut.payment;
+      const words = answer.ok ? said[answer.body.outcome] : failed[answer.code];
+      const requestId = answer.ok ? null : answer.requestId;
       if (answer.ok && !linkNotSent(answer.body.outcome) && words !== undefined) came.went(words);
-      else
-        came.failed({
-          code: addOn.code,
-          words: words ?? failed.unknown,
-          requestId: answer.ok ? null : answer.requestId,
-        });
+      else came.failed({ code: addOn.code, words: words ?? closeOut.payment.failed.unknown, requestId });
       if (answer.ok) readAgain();
     });
   return { busy, came, add, takeOff, resend };
@@ -313,7 +293,7 @@ function OnTheVisit({ job }: { readonly job: Job }) {
     <Card>
       <div className={own.rows} ref={rows}>
         <Rows
-          read={read}
+          {...read}
           busy={calls.busy}
           onResend={calls.resend}
           onRemove={setTaking}

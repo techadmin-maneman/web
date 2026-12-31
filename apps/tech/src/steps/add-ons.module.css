@@ -1,17 +1,27 @@
 .rows {
-  --row-words-least: calc(var(--fs-16) * 6.5); /* "sent · not paid" on its one line, or its buttons drop beneath */
+  --row-meta-width: min-content; /* its state, whole, and the room after it: with less, the buttons drop beneath */
+  --row-words-least: calc(var(--fs-16) * 8.75); /* and with less than its price's line */
 
+  container-type: inline-size;
   margin-block: calc(-1 * var(--sp-8));
 }
 
-/* A small phone whose text is drawn larger: the mark gives up room, so a state keeps its line in wider letters. */
-.rows > ul > li > * {
-  gap: clamp(var(--sp-4), 100% - 3 * var(--sp-64), var(--sp-12));
+.state {
+  composes: whole from "./steps.module.css";
+  margin-inline-end: var(--sp-16);
 }
 
-/* With no Resend beside it a row says a longer state, "waiting for the client". */
-.rows li:not(:has(.resend)) {
-  --row-words-least: calc(var(--fs-16) * 9.5);
+/* Too narrow for the longest state beside the mark: it has a line of the whole row, beneath both. */
+@container (width < 13rem) {
+  .rows li > :has(.state) {
+    gap: var(--sp-4);
+    align-items: start;
+  }
+
+  .state {
+    display: block;
+    margin-inline-start: calc(-1 * (var(--step-mark-size) + var(--sp-4)));
+  }
 }
 
 .ends {

@@ -1,5 +1,5 @@
 // Where money or a send stands, whole on one line on every phone, in both languages and at 130% text: "Sent · not" over
-// "paid" reads as paid. What stands beside it goes beneath, and it stays inside its card.
+// "paid" reads as paid. It shares its line only with 16 px to spare; else it has the line alone, inside its card.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -12,44 +12,57 @@ import { ago, holding, startedThrough } from "./steps-fixtures.ts";
 
 const { payment, advance } = closeOut;
 
-/** What is wrong with the words on the screen: missing, on two lines, past their card's room, or over a button. */
-const wrongWith = (page: Page, words: string): Promise<string[]> =>
-  page.evaluate((said) => {
-    const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
-    const wrong: string[] = [];
-    let found = 0;
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-      const from = node.textContent?.indexOf(said) ?? -1;
-      const holder = node.parentElement;
-      if (from < 0 || holder === null || !holder.checkVisibility() || holder.closest('[class*="hidden" i]') !== null)
-        continue;
-      found += 1;
-      const range = document.createRange();
-      range.setStart(node, from);
-      range.setEnd(node, from + said.length);
-      const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
-      if (lines !== 1) wrong.push(`on ${String(lines)} lines`);
-      let card: HTMLElement = holder;
-      while (card.parentElement !== null && getComputedStyle(card).borderTopLeftRadius === "0px")
-        card = card.parentElement;
-      const box = range.getBoundingClientRect();
-      const past = box.right - Math.min(card.getBoundingClientRect().right, window.innerWidth);
-      if (past > 0) wrong.push(`${String(Math.round(past))} px past its card`);
-      let column: HTMLElement = holder;
-      while (column.parentElement !== null && getComputedStyle(column).display === "inline")
-        column = column.parentElement;
-      const out = box.right - column.getBoundingClientRect().right;
-      if (out > 1) wrong.push(`${String(Math.round(out))} px past its column`);
-      for (const button of card.querySelectorAll("button")) {
-        if (button.contains(node)) continue;
-        const its = button.getBoundingClientRect();
-        const isOver =
-          its.left < box.right && its.right > box.left && its.top < box.bottom - 1 && its.bottom > box.top + 1;
-        if (isOver) wrong.push(`under "${button.getAttribute("aria-label") ?? button.textContent}"`);
+/** What is wrong with the words on the screen: missing, on two lines, past their card's room, over or near a button. */
+const wrongWith = (page: Page, words: string, spare: number): Promise<string[]> =>
+  page.evaluate(
+    ([said, least]) => {
+      const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+      const wrong: string[] = [];
+      let found = 0;
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const from = node.textContent?.indexOf(said) ?? -1;
+        const holder = node.parentElement;
+        if (from < 0 || holder === null || !holder.checkVisibility() || holder.closest('[class*="hidden" i]') !== null)
+          continue;
+        found += 1;
+        const range = document.createRange();
+        range.setStart(node, from);
+        range.setEnd(node, from + said.length);
+        const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+        if (lines !== 1) wrong.push(`on ${String(lines)} lines`);
+        let card: HTMLElement = holder;
+        while (card.parentElement !== null && getComputedStyle(card).borderTopLeftRadius === "0px")
+          card = card.parentElement;
+        const box = range.getBoundingClientRect();
+        const past = box.right - Math.min(card.getBoundingClientRect().right, window.innerWidth);
+        if (past > 0) wrong.push(`${String(Math.round(past))} px past its card`);
+        let column: HTMLElement = holder;
+        while (column.parentElement !== null && getComputedStyle(column).display === "inline")
+          column = column.parentElement;
+        const out = box.right - column.getBoundingClientRect().right;
+        if (out > 1) wrong.push(`${String(Math.round(out))} px past its column`);
+        for (const button of card.querySelectorAll("button")) {
+          if (button.contains(node)) continue;
+          const its = button.getBoundingClientRect();
+          const isOver =
+            its.left < box.right && its.right > box.left && its.top < box.bottom - 1 && its.bottom > box.top + 1;
+          if (isOver) wrong.push(`under "${button.getAttribute("aria-label") ?? button.textContent}"`);
+        }
+        let line: HTMLElement = holder;
+        while (line.parentElement !== null && line.parentElement !== card) line = line.parentElement;
+        const beside = [...line.querySelectorAll('button, [aria-hidden="true"]')]
+          .filter((each) => !each.contains(node))
+          .map((each) => each.getBoundingClientRect())
+          .filter((its) => its.width > 1 && its.top < box.bottom - 1 && its.bottom > box.top + 1);
+        const after = beside.map(({ left }) => left).filter((left) => left > box.left);
+        const room = Math.min(line.getBoundingClientRect().right, ...after) - box.right;
+        if (beside.length > 0 && room < least)
+          wrong.push(`shares its line with ${String(Math.round(room))} px to spare`);
       }
-    }
-    return found === 0 ? ["not on the screen"] : wrong;
-  }, words);
+      return found === 0 ? ["not on the screen"] : wrong;
+    },
+    [words, spare] as const,
+  );
 
 const TO_CLOSE: readonly Step[] = ["before_photos", "checklist", "consumables", "after_photos"];
 const LINK = { url: "https://rzp.io/i/made", paid: false, closed: false };
@@ -151,8 +164,9 @@ for (const language of ["en", "hi"] as const)
         for (const width of [320, 360, 390])
           for (const zoom of [1, 1.3]) {
             await page.setViewportSize({ width, height: 844 });
-            // As this machine draws the letters, then the state 8 px wider: another's fonts are wider than these.
-            for (const wider of [0, 8]) {
+            // As this machine draws the letters, then the state 8 and 24 px wider: another's fonts are wider than these.
+            // At 24 the letters have taken the 16 px to spare: whole and inside is what is asked.
+            for (const wider of [0, 8, 24]) {
               const spacing = `${String(wider / zoom / whole.length)}px`;
               await page.evaluate(
                 ([larger, apart]) => {
@@ -161,7 +175,7 @@ for (const language of ["en", "hi"] as const)
                 },
                 [String(zoom), spacing] as const,
               );
-              for (const what of await wrongWith(page, whole))
+              for (const what of await wrongWith(page, whole, wider === 24 ? 0 : 15.5))
                 wrong.push(
                   `${name}, ${String(width)} px at ${String(zoom * 100)}%, ${String(wider)} px wider: "${whole}" ${what}`,
                 );

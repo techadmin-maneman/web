@@ -319,9 +319,9 @@
     overflow-wrap: anywhere;
   }
 
-  /* The second line takes the width the title and the figure leave it, and never sets it. */
+  /* The second line takes the width the others leave it; at min-content, its longest piece fits or the end goes beneath. */
   .meta {
-    width: 0;
+    width: var(--row-meta-width);
     min-width: 100%;
     color: var(--ui-text-muted);
   }
