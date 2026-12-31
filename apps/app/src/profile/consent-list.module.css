@@ -1,19 +1,10 @@
-/* What ./ConsentList.tsx alone draws; what it shares is in ./profile.module.css. */
+/* What Privacy alone draws (./ConsentList.tsx, ./UsageLine.tsx, ./SwitchRow.tsx). */
 
-.line {
-  margin: 0 0 var(--sp-16);
-  color: var(--ui-text);
-}
-
-/* The photographs, then WhatsApp, each under its name, and a line on switching off beneath them. */
+/* The photographs, then WhatsApp, each named over its white card, and a line on switching off beneath them. */
 .groups {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-28);
-}
-
-.group {
-  padding-top: 0;
+  gap: var(--sp-12);
 }
 
 .intro {
@@ -24,4 +15,16 @@
 .footnote {
   margin: 0;
   color: var(--ui-text-muted);
+}
+
+/* Under a switch's own words, each on lines of its own. */
+.consequence {
+  display: block;
+  margin-top: var(--sp-8);
+  color: var(--ui-text);
+}
+
+.refused {
+  display: grid;
+  margin-top: var(--sp-8);
 }

@@ -22,6 +22,7 @@ import {
 import { caretIn, MobileInput } from "../../packages/ui/MobileInput.tsx";
 import { RadioWithFields } from "../../packages/ui/RadioWithFields.tsx";
 import { SearchInput } from "../../packages/ui/SearchInput.tsx";
+import { ListRow } from "../../packages/ui/ListRow.tsx";
 import { Switch } from "../../packages/ui/Switch.tsx";
 import { charactersLeft } from "../../packages/ui/words.ts";
 
@@ -397,6 +398,29 @@ describe("what is ticked, chosen or turned", () => {
     expect(turned()).toBe("true");
     pressWords("Reminders");
     expect(turned()).toBe("false");
+  });
+
+  it.each([
+    [true, "true"],
+    [false, "false"],
+  ])("a press on its row's second line turns a switch only where the whole row is its own (%s)", (wholeRow, after) => {
+    function Row() {
+      const [on, setOn] = useState(false);
+      const turn = () => {
+        setOn(!on);
+      };
+      const end = createElement(Switch, { checked: on, labelledBy: "row-name", wholeRow, onToggle: turn });
+      return createElement(ListRow, { title: createElement("span", { id: "row-name" }, "Alerts"), meta: "Daily", end });
+    }
+    act(() => {
+      root.render(createElement(Row));
+    });
+    pressWords("Daily");
+    expect(turned()).toBe(after);
+    act(() => {
+      page.querySelector<HTMLElement>('[role="switch"]')?.click();
+    });
+    expect(turned()).toBe(after === "true" ? "false" : "true");
   });
 
   it("a switch stays as it is where its words are chosen to be copied, or pressed again at once", () => {
