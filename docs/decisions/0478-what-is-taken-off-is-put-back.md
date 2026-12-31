@@ -56,7 +56,7 @@ question, and only typing it again brought one back.
 - A code a late move carried past its limits may be refused where it stood before.
 - For the minute of a release, a visit's code and Care leave go with no Undo where the API is the old one.
 - Several taken off together still ask first, and have no Undo.
-- An entry of spend is still taken off with no Undo: which of two entries counts one cost cannot be told from the times of two
+- An entry of spend asks first and has no Undo: which of two entries counts one cost cannot be told from the times of two
   requests.
 - Leave whose sending landed in Frappe with its answer lost has no link until the next pass. Taken back before that, it
   cancels nothing there, and Frappe keeps the application.
