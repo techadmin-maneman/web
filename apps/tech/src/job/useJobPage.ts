@@ -3,7 +3,7 @@
 
 import { useRef, useState } from "react";
 import type { Job } from "../api.ts";
-import { closed, done } from "../lib/progress.ts";
+import { closed, isBegun } from "../lib/progress.ts";
 import { useSos } from "../lib/sos.ts";
 import { type OnSheet, useStill } from "../lib/still.ts";
 import { type KeptLoad, useJob } from "../lib/useDay.ts";
@@ -44,12 +44,11 @@ function changeOf(drawn: Read, newest: Read): Change | null {
   if (newest.loaded.state !== "loaded") return "changed";
   const { value: was } = drawn.loaded;
   const { value: job } = newest.loaded;
-  // The page draws a visit called off as any other, and the API answers as if a word to its client had gone.
+  // The page draws a visit called off as any other, and no word to its client would go.
   const isOff = job.status === "cancelled" || job.status === "terminated";
   const isStoppedSince = isStopped(newest, job.id) && !isStopped(drawn, job.id);
   if (isOff || job.starts_at !== was.starts_at || closed(job, newest.queued) || isStoppedSince) return "changed";
-  const sent = done(job, newest.queued);
-  return sent.has("check_in") || sent.has("start") ? "begun" : null;
+  return isBegun(job, newest.queued) ? "begun" : null;
 }
 
 const UNREAD: Read = { loaded: { state: "loading" }, queued: [] };

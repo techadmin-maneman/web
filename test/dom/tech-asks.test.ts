@@ -9,8 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { closeOut, reschedule as copy } from "../../apps/tech/src/content.ts";
 import { stamp } from "../../apps/tech/src/lib/when.ts";
+import { SessionContext } from "../../apps/tech/src/session.ts";
 import { deviceRecord, wipe } from "../../apps/tech/src/store/db.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
 // The year its days are in, so that none of them is said with it.
@@ -75,6 +77,29 @@ describe("the technician's asks on the job", () => {
     draw(null);
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.textContent).toContain(copy.open);
+  });
+
+  it("holds the page only while its sheet is drawn: not once a fresher card says it was asked, or closed", () => {
+    openDialogsAsJsdomCan();
+    const session = { offline: false } as Parameters<typeof SessionContext.Provider>[0]["value"];
+    const holds: boolean[] = [];
+    const show = (now: Job) => {
+      const onSheet = (isOpen: boolean) => void holds.push(isOpen);
+      act(() => {
+        const asks = createElement(Reschedule, { job: now, sheets: { ...sheets, onSheet } });
+        root.render(createElement(SessionContext.Provider, { value: session }, asks));
+      });
+    };
+    const closed = { ...job(null), progress: { outcome: "done" } } as unknown as Job;
+    for (const fresher of [job({ asked_at: new Date().toISOString(), reason: "client_asked" }), closed]) {
+      show(job(null));
+      if (document.querySelector("dialog") === null) act(() => host.querySelector("button")?.click());
+      expect(document.querySelector("dialog")).not.toBeNull();
+      expect(holds.at(-1)).toBe(true);
+      show(fresher);
+      expect(document.querySelector("dialog")).toBeNull();
+      expect(holds.at(-1)).toBe(false);
+    }
   });
 
   it("keeps no way to finish the visit that was tapped before the phone was cleared", async () => {

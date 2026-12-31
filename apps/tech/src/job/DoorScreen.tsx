@@ -127,7 +127,7 @@ function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; k
   const { offline } = useSession();
   return (
     <Card as="section">
-      <p className={typeLook("secondary", classes(strong, styles.waitingFor))}>{copy.door.waitingFor(who)}</p>
+      <p className={typeLook("secondary", classes(strong, styles.standing))}>{copy.door.waitingFor(who)}</p>
       <p className={styles.timer}>
         <span className={styles.elapsed}>{countdown(wait.elapsed)}</span>
         <span className={typeLook("secondary", styles.of)}>{copy.door.of(job.no_show_wait_min)}</span>

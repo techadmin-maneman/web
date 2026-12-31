@@ -23,10 +23,8 @@ import {
   todayInIndia,
   CHALLENGE_ID,
   ME,
-  jobsToday,
+  DAYS,
   dayAfter,
-  jobsTomorrow,
-  jobsYesterday,
   dayBefore,
   ROHITS_PIECE,
   JOB_ID,
@@ -769,11 +767,11 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       // Tomorrow's list as it stands once the evening's lock has run; a later day's may still be given more.
       const settled = date <= dayAfter(today);
       if (date === dayBefore(today) && fake.yesterday) {
-        return reply(route, 200, { date, jobs: jobsYesterday(today), settled, sent_back });
+        return reply(route, 200, { date, jobs: DAYS.yesterday(today), settled, sent_back });
       }
       if (date === today) {
         const progress = { started_at: fake.progress.started_at, outcome: fake.progress.outcome };
-        const given = empty ? [] : jobsToday(date, fake.type, progress, fake.oneVisit);
+        const given = empty ? [] : DAYS.today(date, fake.type, progress, fake.oneVisit);
         const listed = given.filter(({ id }) => !fake.moved || id !== JOB_ID);
         const jobs = listed.map((job, at) =>
           at === 0 && !fake.moved && fake.firstMinutes !== null ? { ...job, minutes: fake.firstMinutes } : job,
@@ -781,7 +779,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
         return reply(route, 200, { date, jobs, settled, sent_back });
       }
       if (date === dayAfter(today) && fake.tomorrow) {
-        return reply(route, 200, { date, jobs: jobsTomorrow(today), settled, sent_back });
+        return reply(route, 200, { date, jobs: DAYS.tomorrow(today), settled, sent_back });
       }
       return reply(route, 200, { date, jobs: [], settled, sent_back });
     }

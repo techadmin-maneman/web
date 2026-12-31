@@ -274,17 +274,18 @@ export async function put<S extends StoreName>(name: S, value: Records[S]): Prom
 }
 
 /**
- * Adds a value the store keys itself, unless the index already holds one under `key`: both in one transaction, so two
+ * Adds a value to the outbox, which keys it itself, unless the index already holds one under `key`: both in one transaction, so two
  * screens adding the same thing at once keep one. Answers the key of the value kept, and whether it is the new one.
+ * With `inItsPlace` the one held goes and the new one is kept.
  */
 export async function addUnless(
-  name: "outbox",
   index: string,
   key: IDBValidKey,
   value: object,
+  inItsPlace = false,
 ): Promise<{ readonly key: number; readonly added: boolean }> {
   return write(
-    name,
+    "outbox",
     (target) =>
       new Promise((resolve, reject) => {
         const failed = (request: IDBRequest) => () => {
@@ -295,8 +296,12 @@ export async function addUnless(
         // The add is asked for in the lookup's own callback, while the transaction is certainly still open.
         found.onsuccess = () => {
           if (found.result !== undefined) {
-            resolve({ key: Number(found.result), added: false });
-            return;
+            if (!inItsPlace) {
+              resolve({ key: Number(found.result), added: false });
+              return;
+            }
+            const gone = target.delete(found.result);
+            gone.onerror = failed(gone);
           }
           const added = target.add(stamped(value));
           added.onerror = failed(added);

@@ -172,6 +172,10 @@
   color: var(--ui-text-soft);
 }
 
+.rowLast {
+  display: inline-block;
+}
+
 /* How long a job takes, at a size of its own, so it stands on one line beside the job. */
 .rowLength {
   font-size: var(--fs-14);

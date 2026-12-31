@@ -109,7 +109,9 @@ export function Reschedule({ job, sheets }: { readonly job: Job; readonly sheets
   const onCard = job.reschedule_asked;
   const [sent, setSent] = useState<Asked | null>(null);
   const [open, setOpen] = useState(false);
-  useHolds(open, sheets.onSheet);
+  const asked = onCard ?? sent;
+  const isClosed = job.progress.outcome !== null;
+  useHolds(open && asked === null && !isClosed, sheets.onSheet);
   const [reason, setReason] = useState<Reason | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();
@@ -129,7 +131,6 @@ export function Reschedule({ job, sheets }: { readonly job: Job; readonly sheets
   useEffect(() => {
     setSent(null);
   }, [onCard?.asked_at]);
-  const asked = onCard ?? sent;
   if (asked !== null) {
     return (
       <p className={typeLook("secondary", styles.asked)} role="status">
@@ -137,7 +138,7 @@ export function Reschedule({ job, sheets }: { readonly job: Job; readonly sheets
       </p>
     );
   }
-  if (job.progress.outcome !== null) return null;
+  if (isClosed) return null;
   return (
     <>
       <Button

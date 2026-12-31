@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import { isStoreSilent, onReadAgain, onStoreSilent } from "../store/failing.ts";
 import { landings } from "../store/jobs.ts";
 import { events, frames, onChange, type Frame, type Queued } from "../store/outbox.ts";
+import { onRefused } from "../store/refused.ts";
 
 interface Waiting {
   readonly events: readonly Queued[];
@@ -68,6 +69,8 @@ export function useOutboxSubscription(): Waiting {
     read();
     const stops = [
       onChange(read),
+      // A photograph of the door goes with a refused visit.
+      onRefused(read),
       onReadAgain(() => {
         if (reading === 0) read();
       }),

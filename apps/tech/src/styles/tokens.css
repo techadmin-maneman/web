@@ -12,7 +12,7 @@
   /* A figure's column in the kit's forecast, Need and Have; in em, so it grows with a larger text size. */
   --tech-column-figure: 4.5em;
   /* How an item stands there, "2 bottles short" on one line. */
-  --tech-column-status: 9em;
+  --tech-column-status: 8em;
   /* The narrowest of Call ops and WhatsApp ops side by side, "WhatsApp ops" on one line; in em, as it grows with text. */
   --tech-reach-ops: 10em;
   --tech-count-label: 7em; /* the least a consumable's name takes beside its stepper */

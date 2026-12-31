@@ -40,6 +40,17 @@ interface Ahead {
   readonly heard: Heard | undefined;
 }
 
+/** What a row's visit is. Its last words stand together, and part only where a small phone has no room for them on a line. */
+function What({ line }: { readonly line: string }) {
+  const last = line.lastIndexOf(" ") + 1;
+  return (
+    <span className={styles.rowLine}>
+      {line.slice(0, last)}
+      <span className={styles.rowLast}>{line.slice(last).replace(/\u00a0(?=\S+$)/, " ")}</span>
+    </span>
+  );
+}
+
 function Row(props: {
   readonly job: JobSummary;
   readonly state: RowState | null;
@@ -74,7 +85,7 @@ function Row(props: {
       title={<span className={closed ? styles.quiet : undefined}>{props.client ?? kindName(job)}</span>}
       meta={
         <>
-          <span className={styles.rowLine}>{formLine(what)}</span>
+          <What line={formLine(what)} />
           {last !== null && <span className={styles.rowLine}>{formLine(dotsKept(last))}</span>}
         </>
       }

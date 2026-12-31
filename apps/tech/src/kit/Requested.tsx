@@ -3,6 +3,8 @@
 
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { say, type Undo } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { skusFor, skusOf } from "@maneman/web-kit/figures";
@@ -13,9 +15,8 @@ import { kit as kitCopy } from "../content.ts";
 import { sayNow } from "../lang/index.ts";
 import { clock, stamp } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
+import { EndWord } from "./Lines.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 
 const copy = kitCopy.requested;
@@ -62,33 +63,32 @@ export function Requested(props: {
       else setProblem({ words: kitCopy.notDone, requestId: answer.requestId });
     });
   return (
-    <section className={styles.section} aria-labelledby="kit-requested">
-      <SectionHead id="kit-requested" title={copy.title} end={askedAt(asked.asked_at, props.today)} />
-      <ul className={styles.rows}>
+    <Card as="section" labelledBy="kit-requested">
+      <SectionHead stands="plain" id="kit-requested" title={copy.title} end={askedAt(asked.asked_at, props.today)} />
+      <ListRows>
         {asked.items.map((item) => (
-          <li key={item.code} className={styles.row}>
-            <div>
-              <p className={typeLook("secondary", classes(strong, styles.name))}>
-                <ItemName name={item.name} />
-              </p>
-              <p className={typeLook("secondary", styles.note)}>{sayNow(skusOf(skusFor(item.quantity, item), item))}</p>
-            </div>
-            <p className={typeLook("secondary", classes(strong, styles.amount))}>{copy.withOps}</p>
-          </li>
+          <ListRow
+            key={item.code}
+            wrap
+            title={<ItemName name={item.name} />}
+            meta={sayNow(skusOf(skusFor(item.quantity, item), item))}
+            end={<EndWord>{copy.withOps}</EndWord>}
+          />
         ))}
-      </ul>
+      </ListRows>
       <NotDone problem={problem} />
-      <Button
-        variant="secondary"
-        size="small"
-        inRow
-        className={styles.rest}
-        busy={busy}
-        disabled={offline}
-        onClick={() => void cancel()}
-      >
-        {offline ? kitCopy.needsSignal : copy.cancel}
-      </Button>
-    </section>
+      <div className={styles.buttons}>
+        <Button
+          variant="secondary"
+          size="control"
+          className={styles.pair}
+          busy={busy}
+          disabled={offline}
+          onClick={() => void cancel()}
+        >
+          {copy.cancel}
+        </Button>
+      </div>
+    </Card>
   );
 }

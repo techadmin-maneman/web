@@ -12,6 +12,7 @@ import { Said } from "./frame/Said.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
 import { me, update } from "./content.ts";
+import { useWordsSaid } from "./job/index.ts";
 import { kitPart } from "./kit/part.ts";
 import { notePage } from "./lib/opened-from.ts";
 import { routeOf, type Route } from "./route.ts";
@@ -136,6 +137,7 @@ sayPartsIn(() => me.incentives.failed);
 /** The screens, each reading the session and the one account of the outbox its caller keeps (./App.tsx). */
 export function SignedIn({ path }: { readonly path: string }) {
   useEveryScreen();
+  useWordsSaid();
   const session = useSession();
   const route = routeOf(path);
   notePage(path);

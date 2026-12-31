@@ -49,10 +49,13 @@ const APART: Readonly<Record<string, string>> = {
   "ScreenHead.tsx IconButton page, Safety.tsx IconButton control":
     "the head's size is its title's: its arrow and the shield at its end are both 48 px",
   "BulkActions.tsx Button control, SelectionBar.tsx Button small": "the same bar",
+  "Arriving.tsx Button action, Arriving.tsx Button control":
+    "Receive all, or the rest to come, is on a line of its own beneath Scan and Report missing",
   "TellClient.tsx ButtonLink action, TellClient.tsx Button action, Reschedule.tsx Button control":
     "Ask ops to reschedule is on a line of its own beneath the three tiles",
   "PayLink.tsx ButtonLink control, AddOnCards.tsx Button action":
     "never together: an add-on is agreed to, then paid for in its place",
+  "Tools.tsx Button action, Tools.tsx Button control": "Missing is on its tool's row, above the check's two buttons",
 };
 
 describe("the buttons of one row", () => {

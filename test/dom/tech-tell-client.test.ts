@@ -9,33 +9,46 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { job as copy } from "../../apps/tech/src/content.ts";
 import type { SheetNews } from "../../apps/tech/src/job/useJobPage.ts";
+import { clearing } from "../../apps/tech/src/store/db.ts";
+import type { Queued } from "../../apps/tech/src/store/outbox.ts";
+import { wordAnswered } from "../../apps/tech/src/store/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 openDialogsAsJsdomCan();
 
+/** The word pressed, until the API has answered it. */
+let last: Queued | null = null;
 const queued: { kind: string; jobId: string; body: unknown }[] = [];
 /** What the phone has still to answer, where a test holds it. */
 let kept: Promise<unknown> = Promise.resolve({});
 /** Whether the API sends the word to the client. */
 let isSent = true;
+const STARTS_AT = "2030-07-01T05:00:00.000Z";
 
 vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
-  queue: (kind: string, jobId: string, body: unknown) => {
+  queue: (kind: string, jobId: string, body: unknown, starts_at: string) => {
     queued.push({ kind, jobId, body });
-    return kept.then(() => ({ id: "word", job_id: jobId, kind, body, queued_at: Date.now() }));
+    const word = { id: "word", job_id: jobId, kind, body, starts_at, queued_at: Date.now() } as unknown as Queued;
+    return kept.then(() => {
+      last = word;
+      return word;
+    });
   },
-  replay: () => Promise.resolve({ stopped: null }),
+  replay: () => {
+    if (last !== null) wordAnswered(last, isSent);
+    last = null;
+    return Promise.resolve({ stopped: null });
+  },
   events: () => Promise.resolve([]),
-  wordSent: () => isSent,
-  onChange: () => () => undefined,
 }));
 
 const { TellClient } = await import("../../apps/tech/src/job/TellClient.tsx");
 
 const JOB = {
   id: "22222222-2222-4222-8222-222222222221",
+  starts_at: STARTS_AT,
   address: null,
   client: { name: "Rohit Malhotra", mobile: "+919810000001", note: null, whatsapp: true },
   progress: { checked_in_at: null, started_at: null, outcome: null },
@@ -47,6 +60,7 @@ let root: Root;
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   queued.length = 0;
+  clearing();
   kept = Promise.resolve({});
   isSent = true;
   page = document.createElement("div");
@@ -103,10 +117,31 @@ describe("telling the client from the card", () => {
     expect(plain(page.textContent)).toContain("Sent: on my way, 30 min");
 
     await press(copy.messageShort);
+    expect(document.querySelector("dialog")?.textContent).not.toContain("Sent at");
+    await pressInSheet(copy.tell.minute(30));
     const onTheWay = [...document.querySelectorAll<HTMLButtonElement>("dialog button")].find((each) =>
       each.textContent.trim().startsWith("Sent at"),
     );
     expect(onTheWay?.hasAttribute("disabled")).toBe(true);
+
+    // The visit moved to another start: nothing sent of the old one is said of it.
+    draw({ ...JOB, starts_at: "2030-07-02T05:00:00.000Z" });
+    expect(page.textContent).not.toContain("Sent");
+  });
+
+  it("says the latest word that went, wherever it was pressed", () => {
+    draw(JOB);
+    const word = { id: "w", job_id: JOB.id, kind: "update", starts_at: STARTS_AT, queued_at: Date.now() };
+    for (const [preset, minutes] of [
+      ["running_late", 20],
+      ["on_the_way", 45],
+    ]) {
+      act(() => {
+        wordAnswered({ ...word, body: { preset, minutes } } as unknown as Queued, true);
+      });
+    }
+    expect(plain(page.textContent)).toContain("Sent: on my way, 45 min");
+    expect(plain(page.textContent)).not.toContain("late");
   });
 
   it("marks nothing as sent where the API sent the client none", async () => {
