@@ -197,7 +197,6 @@ export function registerOpsCareRota(app: App): void {
   app.openapi(restoreRoute, async (c) => {
     const { id } = c.req.valid("param");
     const leave = c.req.valid("json");
-    if (!(await onTheTeam(c, leave.email))) return refuse(c, "not_changeable");
     const back = await restoreLeave(c.env.DB, { ...changeOf(c), ...leave, id });
     if (back !== "restored") return refuse(c, back);
     await pushLeaveSoon(c, "care", id);

@@ -4,9 +4,9 @@
 
 import type { HrLeaveType } from "../../providers/hr/index.ts";
 import { coversOf, isOff, type OffDays } from "../../policy/care-cover.ts";
-import { auditStatement, type AuditAction, type AuditActor } from "../platform/audit.ts";
-import { putBack, type PutBack } from "../platform/put-back.ts";
-import { careTeam } from "./care-people.ts";
+import { auditStatement, type AuditAction, type AuditActor, type AuditEntry } from "../platform/audit.ts";
+import { auditIfChanged, putBack, type PutBack } from "../platform/put-back.ts";
+import { careTeam, onCareTeam } from "./care-people.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 
 interface Leave {
@@ -239,31 +239,38 @@ export interface LeaveGone {
   readonly leave_type: HrLeaveType | null;
 }
 
-/** Leave taken back, as it was; null for leave we do not have. */
+/** Leave taken back, as it was; null for leave we do not have, or that somebody else has just taken back. */
 export async function deleteLeave(db: D1Database, change: Change & { readonly id: string }): Promise<LeaveGone | null> {
   const leave = await db
     .prepare(`SELECT email, from_date AS "from", to_date AS "to", leave_type FROM care_leave WHERE id = ?1`)
     .bind(change.id)
     .first<LeaveGone>();
   if (leave === null) return null;
-  await db.batch([
+  const entry: AuditEntry = {
+    surface: "ops",
+    actor: change.actor,
+    action: "care_leave.delete",
+    subject: { kind: "staff", id: leave.email },
+    requestId: change.requestId,
+    detail: { leave: change.id, from: leave.from, to: leave.to },
+  };
+  const [gone] = await db.batch([
     db.prepare("DELETE FROM care_leave WHERE id = ?1").bind(change.id),
+    auditIfChanged(db, entry, change.now),
     // What Frappe HR holds of it waits to be cancelled there (src/domain/hr/leave-push.ts).
     db
-      .prepare("UPDATE hr_leave_links SET cancel_queued_at = ?2 WHERE leave_kind = 'care' AND leave_id = ?1")
+      .prepare(
+        `UPDATE hr_leave_links SET cancel_queued_at = ?2
+         WHERE leave_kind = 'care' AND leave_id = ?1 AND changes() > 0`,
+      )
       .bind(change.id, change.now.toISOString()),
-    audited(db, change, {
-      action: "care_leave.delete",
-      email: leave.email,
-      detail: { leave: change.id, from: leave.from, to: leave.to },
-    }),
   ]);
-  return leave;
+  return (gone?.meta.changes ?? 0) > 0 ? leave : null;
 }
 
 /**
  * Leave taken back written again under its own ID, and queued for Frappe HR. Its row is gone, so it is written only as
- * the entry of its taking back has it: that ID, for that person, on those days.
+ * the entry of its taking back has it: that ID, for that person, on those days; and only for somebody on the Care team.
  */
 export const restoreLeave = (
   db: D1Database,
@@ -278,7 +285,8 @@ export const restoreLeave = (
     update: db
       .prepare(
         `INSERT INTO care_leave (id, email, from_date, to_date, set_by, set_at, leave_type, hr_queued_at)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6 WHERE ${taken}`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6
+         WHERE ${taken} AND EXISTS (SELECT 1 FROM staff s WHERE s.email = ?2 AND s.active = 1 AND ${onCareTeam("s.email")})`,
       )
       .bind(id, email, from, to, change.actor.id, change.now.toISOString(), change.leave_type),
     takenOff: db.prepare(`SELECT 1 WHERE ${taken}`).bind(id, email, from, to),
