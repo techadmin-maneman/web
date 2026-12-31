@@ -302,10 +302,15 @@ describe("their referral card", () => {
     expect(await liveCard(env.DB, env.REFERRAL_CARDS, "AM2222")).toBeNull();
     await letGo();
     expect(await files()).toEqual(["cards/AM1111/v1.jpg"]);
-    expect(await rows("SELECT code, card_state, card_key FROM referral_codes ORDER BY code")).toEqual([
-      { code: "AM1111", card_state: "personal", card_key: "cards/AM1111/v1.jpg" },
-      { code: "AM2222", card_state: "house", card_key: null },
-    ]);
+    const left = [
+      { code: "AM1111", card_state: "personal", card_version: 1, card_key: "cards/AM1111/v1.jpg" },
+      { code: "AM2222", card_state: "house", card_version: 2, card_key: null },
+    ];
+    const cards = () => rows("SELECT code, card_state, card_version, card_key FROM referral_codes ORDER BY code");
+    expect(await cards()).toEqual(left);
+    // Run again each hour, it changes nothing more.
+    await letGo();
+    expect(await cards()).toEqual(left);
   });
 
   it("is deleted on the next pass where the bucket was down on the first", async () => {

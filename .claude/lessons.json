@@ -11379,6 +11379,84 @@
   },
   {
    "id": "M931",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a try again that holds what it first sent: it sends what stands and is drawn now",
+   "source": "PR 1269, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-found.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M932",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write nobody could say was kept, followed to the next press: the other choice undoes it first, and a random run holds what is drawn to the server, not to what the screen was told",
+   "source": "PR 1269, round 2",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M933",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a return to the app, or any second ask, that comes while the screen is busy: kept, and looked at once it is free, never dropped",
+   "source": "PR 1269, round 2",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M934",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page behind a sheet that reads again as the sheet closes: it stays drawn meanwhile, and the keyboard is back on what opened the sheet",
+   "source": "PR 1273, own pictures",
+   "added": "2026-12-31",
+   "ref": "e2e/app/refer.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M935",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a failure said on the first draw, before the read it speaks of has begun: watched for in what was drawn and taken out again",
+   "source": "PR 1273, own pictures",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-found.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M936",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a button that waits on a read, once that read has failed: drawn as not to be used, never spinning or looking live, as nothing is on its way",
+   "source": "PR 1273, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-found.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M937",
    "class": "layout",
    "triggers": [
     "ui",
@@ -11393,7 +11471,7 @@
    "automate": "test"
   },
   {
-   "id": "M932",
+   "id": "M938",
    "class": "async",
    "triggers": [
     "async",
@@ -11407,7 +11485,7 @@
    "automate": "test"
   },
   {
-   "id": "M933",
+   "id": "M939",
    "class": "async",
    "triggers": [
     "async",
@@ -11421,7 +11499,7 @@
    "automate": "test"
   },
   {
-   "id": "M934",
+   "id": "M940",
    "class": "async",
    "triggers": [
     "async",

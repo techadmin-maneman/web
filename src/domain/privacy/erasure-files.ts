@@ -2,6 +2,7 @@
 // of their invoices and receipts, their Care chats' photographs and archives and their referral card, each before the row that names
 // it; and, by the cron, what a failed run left.
 
+import { cardsOf } from "../../config/referral-cards.ts";
 import type { Logger } from "../../log.ts";
 import { deleteArchivedChats } from "../care/chat-archive.ts";
 import { deletePhotosOfPerson } from "../care/chat-photos.ts";
@@ -117,16 +118,16 @@ async function deleteVisitPhotos(env: ErasureEnv, personId: string): Promise<voi
 
 async function deleteReferralCards(env: ErasureEnv, records: readonly string[]): Promise<void> {
   const { results: cards } = await env.DB.prepare(
-    `SELECT code, card_key FROM referral_codes
-     WHERE person_id IN (SELECT value FROM json_each(?1)) AND card_key IS NOT NULL`,
+    "SELECT code FROM referral_codes WHERE person_id IN (SELECT value FROM json_each(?1))",
   )
     .bind(JSON.stringify(records))
-    .all<{ code: string; card_key: string }>();
+    .all<{ code: string }>();
   if (cards.length === 0) return;
-  await deleteCounted(
+  // Every file of the code's, one no row names included.
+  await deleteUnder(
     env.DB,
     env.REFERRAL_CARDS,
-    cards.map((card) => card.card_key),
+    cards.map((card) => cardsOf(card.code)),
   );
   await env.DB.prepare("UPDATE referral_codes SET card_key = NULL WHERE code IN (SELECT value FROM json_each(?1))")
     .bind(JSON.stringify(cards.map((card) => card.code)))

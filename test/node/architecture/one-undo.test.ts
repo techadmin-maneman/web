@@ -104,6 +104,7 @@ const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/app/src/home/fit-answers.ts": "reads Home as a payment lands",
   "apps/app/src/lib/tries.ts": "waits before Home is read again, or a log out still owed sent again",
   "apps/app/src/photos/PhotoCompare.tsx": "takes away a photograph that has faded",
+  "apps/app/src/refer/stands.ts": "reads the invite again while its preview stays in view",
 };
 
 /** What only closes, marked where it is drawn, and the two that ask before typed words are lost. */

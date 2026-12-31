@@ -12,10 +12,8 @@
    * WhatsApp's own colours, never ours: only where a board draws a message as WhatsApp will show it, so the
    * client or ops see what the other side will. Nowhere else.
    */
-  --wa-bubble: #dff7c9; /* the client app's preview of an invite, in the chat's sent bubble */
-  --wa-preview: #f6ffeb; /* and the link's preview inside it */
   --wa-bubble-width: 310px; /* the widest a bubble is drawn */
-  --wa-dark: #1f2c33; /* the ops console's preview of a message we are about to send, in the dark theme */
+  --wa-dark: #1f2c33; /* the preview of a message about to be sent, in the dark theme */
   --wa-dark-text: #e9edef; /* and the words in it */
 
   /* The apps' sizes (docs/prompts/phase2-frontend.md, "Layout and targets"). */

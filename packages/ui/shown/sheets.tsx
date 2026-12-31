@@ -224,6 +224,7 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     sheet({ children: <LongBodyReached /> }),
   ),
   opening("Sheet", "No foot", "sheet-no-foot", () => sheet({ foot: undefined })),
+  opening("Sheet", "Whole screen", "sheet-whole", () => sheet({ whole: true })),
   opening("SheetPanel", "Its own head", "sheet-panel", () => (
     <Sheet labelledBy="library-sheet" onClose={nothing}>
       <SheetPanel>

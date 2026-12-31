@@ -7,3 +7,6 @@ export const RULE_WIDTH = 2;
 
 /** Each photograph's half: the width either side of the rule. */
 export const HALF_WIDTH = (CARD_WIDTH - RULE_WIDTH) / 2;
+
+/** Where a code's cards are kept. */
+export const cardsOf = (code: string): string => `cards/${code}/`;
