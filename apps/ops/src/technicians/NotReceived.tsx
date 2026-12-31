@@ -20,6 +20,7 @@ import { tools as toolWords } from "../content/tools.ts";
 import { kitsApi, type TechnicianItems } from "../kit-templates/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
+import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useIsPhone } from "../lib/media.ts";
 import type { Emptied, Props } from "./KitPanels.tsx";
 import styles from "./technician-kit.module.css";
@@ -154,7 +155,7 @@ export function NotReceived(props: Props & Emptied & { readonly items: readonly 
   const [asked, setAsked] = useState<{ readonly item: NotReceivedItem; readonly outcome: Outcome } | null>(null);
   const maySettle = useAccess().mayCall("POST /api/technicians/{id}/kit/not-received/{transfer}");
   const settle = async ({ item, outcome }: NonNullable<typeof asked>) => {
-    const answer = await kitsApi.settle(technician.id, item.transfer_id, outcome);
+    const answer = heardOfAdd(await kitsApi.settle(technician.id, item.transfer_id, outcome));
     if (!answer.ok) return errorText(copy.settleErrors, answer);
     setAsked(null);
     props.onKit(answer.body, outcome === "lost" ? copy.lostSaid : copy.backSaid);
