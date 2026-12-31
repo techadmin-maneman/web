@@ -43,10 +43,6 @@
   list-style: none;
 }
 
-.teamForm {
-  flex-basis: 100%;
-}
-
 /* The days in columns, a tick and its short name each. */
 .days {
   display: grid;

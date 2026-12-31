@@ -412,6 +412,8 @@ export const care = {
     moveAll: "Move all clients",
     moveAllLabel: (email: string) => keptWhole(`Move every client of ${email}`),
     moveAllTo: "Move every client to",
+    /** On that box, where the one picked has left. It keeps the step open, where what `changed` names redraws the page. */
+    moveAllLeft: "No longer on the team.",
     move: "Move",
     dayOff: "Day off",
     /** Beside who is off: "covered by ravi@maneman.in". */
