@@ -10193,6 +10193,7 @@ Request body:
             "other_city",
             "not_trained",
             "in_training",
+            "switched_off",
             "in_progress",
             "too_early_to_close",
             "no_check_in",
