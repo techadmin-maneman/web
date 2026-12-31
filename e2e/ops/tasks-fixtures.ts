@@ -30,9 +30,9 @@ export function keptBoard(board: Board) {
   };
   const read: Answer = (route) => json(now)(route);
   const owned: Answer = (route) => {
-    const owner = route.request().postDataJSON() as { owner: string };
-    change(route, owner);
-    return json(owner)(route);
+    const { owner } = route.request().postDataJSON() as { owner: string };
+    change(route, { owner });
+    return json({ owner })(route);
   };
   /** Closed, done or put off: it leaves the board. */
   const gone =
@@ -76,10 +76,10 @@ export async function detail(page: Page, heading: string) {
   return page.getByRole("dialog", { name: heading });
 }
 
-/** The drawer a task is closed in, over its own. */
+/** The step of its drawer a task is closed in. */
 export const closing = (page: Page) => page.getByRole("dialog", { name: tasks.close.confirm });
 
-/** The drawer a task is given to someone in, over its own. */
+/** The step of its drawer a task is given to someone in. */
 export const assigning = (page: Page) => page.getByRole("dialog", { name: tasks.owner.title });
 
 /** The kinds of task listed, each once: the first line of each row's name. */

@@ -261,7 +261,7 @@ const SAY_IT_FAILED = [
   "purchasing.ts purchasing.letterhead.errors",
   // Read with the services' own, which have the words (apps/ops/src/prices/own-figures.ts).
   "settings.ts settings.services.addOns.errors",
-  ...["tasks.ts tasks.leave.errors", "tasks.ts needsAHand.errors"],
+  "tasks.ts needsAHand.errors",
 ];
 
 /** Lists of refusals of calls that only look: with no answer each is offline, as a read is, and changed nothing. */

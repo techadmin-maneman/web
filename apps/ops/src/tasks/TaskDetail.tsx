@@ -1,6 +1,5 @@
-// A task's drawer, opened from its row on Tasks (./TasksScreen.tsx): what it is, whom it is about and whose it is; all
-// else done on it here, the payment link, UPI, the call about a move, leave, items and a claim's photographs; at its foot,
-// taking it, giving it to someone or closing it, beside the step that settles it.
+// A task's drawer, opened from its row on Tasks (./TasksScreen.tsx): what it is, whom it is about and whose it is, with
+// what its kind adds (./TaskSteps.tsx); all that is done with it stands in the one bar at its foot (./TaskBar.tsx).
 
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -18,24 +17,15 @@ import { rupees } from "@maneman/web-kit/money";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { PanelLoading } from "@maneman/ui/States";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import { BookFromTask } from "./BookFromTask.tsx";
-import { DecideLink } from "./DecideLink.tsx";
-import { CallAboutMove } from "./CallAboutMove.tsx";
-import { CallClient } from "./CallClient.tsx";
-import { LeaveDecision } from "./LeaveDecision.tsx";
-import { RemedyDecision } from "./RemedyDecision.tsx";
-import { PaymentLinkActions } from "./PaymentLinkActions.tsx";
+import { useMayDecideLeave } from "./LeaveDecision.tsx";
 import { headSubOf } from "./task-subs.ts";
 import type { Asked } from "./AskStep.tsx";
-import { TaskActions } from "./TaskActions.tsx";
-import { UpiPaymentAction } from "./UpiPaymentAction.tsx";
-import { SnoozeButton } from "./Snooze.tsx";
-import { isWrittenTask } from "@rules/policy/tasks.ts";
-import { StaffTaskDone } from "./StaffTaskDone.tsx";
+import { useOwnerActs } from "./TaskActions.tsx";
+import { snoozeAct } from "./Snooze.tsx";
+import { TaskBar, TaskBarPlace } from "./TaskBar.tsx";
+import { TaskSteps } from "./TaskSteps.tsx";
+import { LEAVE_KINDS } from "../content/leave-kinds.ts";
 import shared from "./tasks.module.css";
-
-/** An item request's decision, loaded when one is first opened, so Today's first load leaves kits out. */
-const RequestDecision = lazyScreen(() => import("../kit-templates/index.ts").then((module) => module.RequestDecision));
 
 /** A claim's photographs, loaded when a claim is first opened, so Today's first load leaves Care's section out. */
 const ReportPhotos = lazyScreen(() => import("../care/index.ts").then((module) => module.ReportPhotos));
@@ -122,6 +112,7 @@ function Facts({
   between?: readonly { readonly term: string; readonly details: ReactNode }[];
 }) {
   const { term, details } = aboutOf(task, subject);
+  const mayDecideLeave = useMayDecideLeave();
   const who = task.person === null ? details : <OpsLink to={taskClientPath(group, task.person.id)}>{details}</OpsLink>;
   return (
     <DescriptionList
@@ -130,6 +121,10 @@ function Facts({
         { term: tasks.columns.what, details: tasks.groups[group] },
         { term, details: who },
         ...(task.facts.group === "kit_request" ? [{ term: tasks.about.why, details: whyAsked(task.facts) }] : []),
+        // One who decides it has it in a box.
+        ...(task.facts.group === "leave_request" && task.facts.leave_type !== null && !mayDecideLeave
+          ? [{ term: LEAVE_KINDS.label, details: LEAVE_KINDS.names[task.facts.leave_type] }]
+          : []),
         ...refundLines(task),
         ...between,
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
@@ -144,7 +139,14 @@ function WhatOf(props: Omit<Props, "now" | "onDismiss"> & { onDecided: () => voi
   const { task, subject } = facts;
   if (task.facts.group !== "call_this_number") return <Facts {...facts} owner={acting.owner} />;
   return (
-    <Suspense fallback={<PanelLoading />}>
+    <Suspense
+      fallback={
+        <>
+          <PanelLoading />
+          <TaskBar />
+        </>
+      }
+    >
       <AskDetail
         {...{ task, subject, onDecided }}
         facts={task.facts}
@@ -160,11 +162,21 @@ function WhatOf(props: Omit<Props, "now" | "onDismiss"> & { onDecided: () => voi
 export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Props) {
   const titleId = useId();
   // A task done here leaves the list: the drawer shuts first, so the list behind it can take the keyboard.
-  const done = () => {
+  const leaves = (then: () => void) => {
     onDismiss();
-    requestAnimationFrame(acting.onClosed);
+    requestAnimationFrame(then);
   };
-  const settling = { ...acting, onClosed: done };
+  const done = () => {
+    leaves(acting.onClosed);
+  };
+  const { mayOwn } = acting;
+  const own = useOwnerActs({ ...acting, group, task, subject, onClosed: done });
+  const snooze = snoozeAct(group, task, (until) => {
+    leaves(() => {
+      if (acting.onSnoozed === undefined) acting.onClosed();
+      else acting.onSnoozed(until);
+    });
+  });
   return createPortal(
     <Drawer
       titleId={titleId}
@@ -172,59 +184,19 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
       sub={headSubOf(task, now)}
       aside={<Left due={task.due} now={now} />}
       onClose={onDismiss}
-      foot={
-        // Pressed too late, there is nothing left to do with it.
-        acting.asked.stands !== null ? undefined : (
-          <div className={shared.foot}>
-            <div className={shared.footOwner}>
-              <TaskActions group={group} task={task} subject={subject} {...settling} />
-            </div>
-            <div className={shared.footStep}>
-              <SnoozeButton
-                group={group}
-                task={task}
-                mayAct={acting.mayOwn && acting.snoozable}
-                onSnoozed={(until) => {
-                  onDismiss();
-                  requestAnimationFrame(() => {
-                    if (acting.onSnoozed === undefined) acting.onClosed();
-                    else acting.onSnoozed(until);
-                  });
-                }}
-              />
-              {isWrittenTask(group) && acting.mayOwn && <StaffTaskDone task={task} onDone={done} primary />}
-              <DecideLink group={group} task={task} subject={subject} primary />
-              <BookFromTask task={task} subject={subject} primary onBooked={done} />
-              <CallClient task={task} subject={subject} primary />
-            </div>
-          </div>
-        )
-      }
     >
-      <div className={shared.detail}>
-        <WhatOf {...{ group, task, subject, acting }} onDecided={done} />
-        {(group === "upi_due" || group === "payment_owed") && (
-          <div className={shared.acts}>
-            {group === "payment_owed" && <PaymentLinkActions task={task} subject={subject} />}
-            <UpiPaymentAction task={task} subject={subject} onRecorded={done} />
-          </div>
-        )}
-        <CallAboutMove group={group} task={task} subject={subject} onTold={done} />
-        <LeaveDecision group={group} task={task} onDecided={done} />
-        <RemedyDecision task={task} onDecided={done} />
-        {task.facts.group === "kit_request" && (
-          <div className={shared.request}>
-            <Suspense fallback={<PanelLoading count={task.facts.items.length} />}>
-              <RequestDecision requestId={task.id} request={task.facts} onDecided={done} />
+      <TaskBarPlace subject={subject} left={[...own.acts, ...(mayOwn && acting.snoozable ? [snooze] : [])]}>
+        <div className={shared.detail}>
+          <WhatOf {...{ group, task, subject, acting }} onDecided={done} />
+          {group !== "call_this_number" && <TaskSteps {...{ group, task, subject }} mayAct={mayOwn} onDone={done} />}
+          {task.facts.group === "fit_guarantee_claim" && task.facts.conversation_id !== null && (
+            <Suspense fallback={null}>
+              <ReportPhotos conversationId={task.facts.conversation_id} only={task.facts.references} />
             </Suspense>
-          </div>
-        )}
-        {task.facts.group === "fit_guarantee_claim" && task.facts.conversation_id !== null && (
-          <Suspense fallback={null}>
-            <ReportPhotos conversationId={task.facts.conversation_id} only={task.facts.references} />
-          </Suspense>
-        )}
-      </div>
+          )}
+        </div>
+        {own.under}
+      </TaskBarPlace>
     </Drawer>,
     document.body,
   );

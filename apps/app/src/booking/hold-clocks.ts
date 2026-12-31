@@ -34,7 +34,12 @@ export function useHoldLapse(hold: Hold | null, lapse: (hold: Hold) => void): vo
       lapsed = true;
       onLapse(hold);
     };
-    const timer = window.setTimeout(check, Math.max(0, deadline - apiNow()));
+    // A timer may ring a moment before the clock reads the deadline: it is set again for what is left.
+    const atEnd = () => {
+      check();
+      if (!lapsed) timer = window.setTimeout(atEnd, Math.max(0, deadline - apiNow()));
+    };
+    let timer = window.setTimeout(atEnd, Math.max(0, deadline - apiNow()));
     const every = window.setInterval(check, LAPSE_CHECK_MS);
     document.addEventListener("visibilitychange", check);
     return () => {

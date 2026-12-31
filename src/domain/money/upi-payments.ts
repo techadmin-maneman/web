@@ -69,16 +69,17 @@ export async function recordUpiPayment(
   const razorpayPaymentId = `${UPI_MARK}${asked.utr}`;
   // A custom order's payment recorded by hand under the same reference is the same money too.
   const byHand = `${MANUAL_MARK}${asked.utr}`;
-  const used = await db
-    .prepare("SELECT 1 FROM payments WHERE razorpay_payment_id IN (?1, ?2)")
-    .bind(razorpayPaymentId, byHand)
-    .first();
-  if (used !== null) return { kind: "reference_used" };
+  const isUsed = async () =>
+    (await db
+      .prepare("SELECT 1 FROM payments WHERE razorpay_payment_id IN (?1, ?2)")
+      .bind(razorpayPaymentId, byHand)
+      .first()) !== null;
+  if (await isUsed()) return { kind: "reference_used" };
 
   const paymentId = crypto.randomUUID();
   const at = written.now.toISOString();
-  // Each write after the payment holds only where it was written: one recorded by hand under the same reference a
-  // moment before, past the look above, leaves this one unwritten.
+  // Each write after the payment holds only where it was written: one recorded a moment before, past the looks above,
+  // for this visit or by hand under the same reference, leaves this one unwritten.
   const recorded = await db
     .batch([
       db
@@ -86,7 +87,9 @@ export async function recordUpiPayment(
           `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, method, status,
            captured_at, created_at, updated_at, kind, amount_ex_gst, gst_percent)
          SELECT ?1, ?2, ?3, ?4, ?5, 'INR', 'upi', 'captured', ?6, ?6, ?6, 'visit', ?7, ?8
-         WHERE NOT EXISTS (SELECT 1 FROM payments WHERE razorpay_payment_id = ?9)`,
+         WHERE NOT EXISTS (SELECT 1 FROM payments WHERE razorpay_payment_id = ?9)
+           AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = ?3 AND ${visitOwnPayment("p")}
+             AND ${statusIn("p.status", PAYMENT_HELD)})`,
         )
         .bind(
           paymentId,
@@ -132,7 +135,8 @@ export async function recordUpiPayment(
       if (failedUniqueOn(error, "payments", "razorpay_payment_id")) return null;
       throw error;
     });
-  if (recorded === null || recorded[0]?.meta.changes !== 1) return { kind: "reference_used" };
+  if (recorded === null) return { kind: "reference_used" };
+  if (recorded[0]?.meta.changes !== 1) return { kind: (await isUsed()) ? "reference_used" : "already_paid" };
   return { kind: "recorded", paymentId };
 }
 

@@ -4,18 +4,23 @@
 // so (docs/decisions/0282-tasks-chosen-together.md).
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { useAsksFirst } from "@maneman/ui/leave-first";
 import { PickList } from "@maneman/ui/PickList";
 import { Popover } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { say } from "@maneman/ui/say";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
-import { isChanged } from "@maneman/ui/words";
+import { isChanged, tables } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useState } from "react";
@@ -26,7 +31,6 @@ import type { Acting } from "./TaskDetail.tsx";
 import { keyOf } from "./TaskTable.tsx";
 import type { Row } from "./task-views.ts";
 import { tasksApi } from "./tasks-api.ts";
-import styles from "./task-actions.module.css";
 
 const copy = tasks.bulk;
 
@@ -58,7 +62,7 @@ async function eachOf(chosen: readonly Chosen[], change: (one: Chosen) => Promis
 const ownedBy =
   (owner: string) =>
   async ({ row, acting }: Chosen) => {
-    const answer = await tasksApi.setTaskOwner(row.group, row.task.id, owner);
+    const answer = await tasksApi.setTaskOwner(row.group, row.task.id, owner, acting.owner);
     if (!answer.ok) return answer;
     acting.onOwner(answer.body.owner);
     return { ok: true } as const;
@@ -83,73 +87,108 @@ function saidOf(
 ): { readonly text: string; readonly why: string | null } {
   const done = answers.filter((answer) => answer.ok).length;
   const refusals = answers.flatMap((answer) => (answer.ok ? [] : [answer]));
-  const refused = refusals.find((answer) => answer.code === "not_found") ?? refusals[0];
-  if (refused === undefined) return { text: copy.done(done), why: null };
-  const why = errorText(closing ? tasks.close.errors : tasks.owner.errors, refused);
+  const whys = refusals.map((answer) => errorText(closing ? tasks.close.errors : tasks.owner.errors, answer));
+  const why = whys.find(isChanged) ?? whys[0];
+  if (why === undefined) return { text: copy.done(done), why: null };
   return { text: copy.partly(done, refusals.length, why), why };
 }
 
 /** Whether what a panel chose is on its way, or something chosen beside it is. */
 type Sending = Pick<Pressed, "busy" | "settling">;
 
-/** One reason for every task chosen, where all are of one group that closes: asked for in the panel Close opens. */
-function CloseAll({
-  chosen,
-  busy,
-  settling,
-  onClose,
-}: Sending & {
-  chosen: readonly Chosen[];
-  onClose: (why: string) => void;
-}) {
+interface CloseProps extends Sending {
+  readonly words: ReturnType<typeof closeWords>;
+  readonly count: number;
+  readonly onSend: (why: string) => Promise<void>;
+  readonly onLeave: () => void;
+}
+
+/** The reason, asked about before it is left; the tasks stay chosen where it is. */
+function CloseForm({ words, count, busy, settling, onSend, onLeave }: CloseProps) {
   const [reason, setReason] = useState("");
+  const box = useFocusOnMount<HTMLInputElement>();
+  const first = useAsksFirst("changing", busy, false);
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
+  const send = missing.press(() => {
+    // What the bar has on its way ends first; the drawer and its reason wait for it.
+    if (busy || settling) return;
+    void onSend(reason.trim()).then(onLeave);
+  });
+  return (
+    <form {...first.listens} onSubmit={send}>
+      <Field label={words.label} error={missing.at("reason")}>
+        {(control) => (
+          <TextInput
+            {...control}
+            ref={box}
+            disabled={busy}
+            maxLength={REASON_MAX_CHARS}
+            value={reason}
+            onChange={(event) => {
+              setReason(event.currentTarget.value);
+            }}
+          />
+        )}
+      </Field>
+      <ActionBar
+        cancel={
+          <CancelButton
+            disabled={busy}
+            onClick={() => {
+              first.ask(onLeave);
+            }}
+          />
+        }
+      >
+        <Button type="submit" variant="primary" busy={busy} settling={settling}>
+          {copy.close(count)}
+        </Button>
+      </ActionBar>
+      {first.question}
+    </form>
+  );
+}
+
+/** The right drawer it is asked in, held open until every task is answered. */
+const CloseDrawer = (props: CloseProps) => (
+  <Drawer title={props.words.open} sub={tables.chosen(props.count)} busy={props.busy} onClose={props.onLeave}>
+    <CloseForm {...props} />
+  </Drawer>
+);
+
+/** One reason for every task chosen, where all are of one group that closes. */
+function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: (why: string) => Promise<void> }) {
+  const { chosen, busy, settling, onSend } = props;
+  const [isOpen, setIsOpen] = useState(false);
   const [first] = chosen;
   const group = first === undefined ? null : closableAs(first.row.group);
   const one = chosen.every(({ row, acting }) => acting.closable && row.group === first?.row.group);
   if (group === null || !one || CLOSED_ALONE.has(group)) return null;
   const words = closeWords(group);
-  const held = busy || settling;
   return (
-    <Popover
-      look="field"
-      align="start"
-      icon={VERBS.done}
-      label={words.open}
-      button={words.open}
-      busy={busy}
-      settling={settling}
-    >
-      {(close) => (
-        <form
-          className={styles.closeAll}
-          onSubmit={missing.press(() => {
-            // What the bar has on its way ends first; the panel and its reason wait for it.
-            if (held) return;
-            close();
-            onClose(reason.trim());
-          })}
-        >
-          <Field label={words.label} error={missing.at("reason")}>
-            {(control) => (
-              <TextInput
-                {...control}
-                // The panel opens to be typed in.
-                autoFocus
-                maxLength={REASON_MAX_CHARS}
-                value={reason}
-                onChange={(event) => {
-                  setReason(event.currentTarget.value);
-                }}
-              />
-            )}
-          </Field>
-          <Button type="submit" variant="primary" settling={held}>
-            {copy.close(chosen.length)}
-          </Button>
-        </form>
+    <>
+      <Button
+        icon={VERBS.done}
+        variant="secondary"
+        size="control"
+        aria-haspopup="dialog"
+        busy={busy}
+        settling={settling}
+        onClick={() => {
+          setIsOpen(true);
+        }}
+      >
+        {words.open}
+      </Button>
+      {isOpen && (
+        <CloseDrawer
+          {...{ words, onSend, busy, settling, count: chosen.length }}
+          onLeave={() => {
+            setIsOpen(false);
+          }}
+        />
       )}
-    </Popover>
+    </>
   );
 }
 
@@ -253,9 +292,11 @@ export function BulkActions({
       <CloseAll
         chosen={chosen}
         {...sending("close")}
-        onClose={(why) => {
-          pressed("close", () => void run(chosen, closedFor(why), true)).onClick();
-        }}
+        onSend={(why) =>
+          new Promise((answered) => {
+            pressed("close", () => void run(chosen, closedFor(why), true).then(answered)).onClick();
+          })
+        }
       />
     </SelectionBar>
   );

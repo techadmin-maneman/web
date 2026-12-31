@@ -10482,7 +10482,25 @@ export interface paths {
                         });
                     };
                 };
-                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept */
+                /** @description internal_error: nothing was sent, as what became of it could not be kept */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "internal_error";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -26453,6 +26471,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: it is no longer whose `was` says; nothing is changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "superseded";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -53448,6 +53484,8 @@ export interface components {
         TaskOwnerChange: {
             /** @description A member of staff who has used the console in the last 90 days, by their Access e-mail: one's own to take the task, another's to give it to them; null to hand it back. */
             owner: string | null;
+            /** @description Whose it was on the page, null for nobody's: the change is made only while it still is. */
+            was?: string | null;
         };
         TaskClosing: {
             /** @description Why no follow-up is booked, in ops' words: kept with the closing, blanked if the client is erased, and not kept at all for an erasure finished in the CRM. */

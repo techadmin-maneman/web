@@ -7,7 +7,7 @@ import { axeViolations } from "../a11y.ts";
 import { fails, json, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { CLOSABLE, keptBoard, open, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { LEAVING, tables } from "../../packages/ui/words.ts";
 
 const PEOPLE = ["Manish Tandon", "Arjun Sood", "Kabir Anand"] as const;
 
@@ -324,7 +324,7 @@ test("assigns every row shown to one person, and closes them all with one reason
   expect(owners).toEqual(["anil@maneman.in", "anil@maneman.in", "anil@maneman.in"]);
 
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  // Close asks why in its panel, ready to type in; pressed without it, nothing closes and the box is marked.
+  // Close asks why in the right drawer, ready to type in; pressed without it, nothing closes and the box is marked.
   await page.getByRole("button", { name: opsCopy.tasks.close.open }).click();
   await expect(page.getByLabel(opsCopy.tasks.close.label)).toBeFocused();
   await page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) }).click();
@@ -332,11 +332,14 @@ test("assigns every row shown to one person, and closes them all with one reason
   await expect(page.getByLabel(opsCopy.tasks.close.label)).toBeFocused();
   expect(reasons).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);
-  // Closed and opened again, it keeps what was typed.
+  // Left, nothing closes and the tasks stay chosen.
   await page.getByLabel(opsCopy.tasks.close.label).fill("Moved away; no more visits.");
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: LEAVING.yes }).click();
   await expect(page.getByLabel(opsCopy.tasks.close.label)).toHaveCount(0);
+  await expect(page.getByText(tables.chosen(3))).toBeVisible();
   await page.getByRole("button", { name: opsCopy.tasks.close.open }).click();
+  await page.getByLabel(opsCopy.tasks.close.label).fill("Moved away; no more visits.");
   await page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) }).click();
   await expect(rows(page)).toHaveCount(0);
   expect(reasons).toEqual(Array.from({ length: 3 }, () => ({ reason: "Moved away; no more visits." })));

@@ -337,7 +337,7 @@ export const tasks = {
     call: (mobile: string) => keptWhole(`Call ${mobile}`),
     told: "Mark told by phone",
     recording: "Recording…",
-    failed: FAILED,
+    errors: { not_permitted: NOT_PERMITTED, offline: OFFLINE, unconfirmed: UNCONFIRMED, unknown: FAILED },
   },
   /** More were waiting than one look reads. */
   truncated: "Counts may be incomplete.",
@@ -599,6 +599,7 @@ export const tasks = {
       not_permitted: NOT_PERMITTED,
       superseded: changed("Already decided."),
       offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
       unknown: FAILED,
     },
   },
@@ -636,6 +637,7 @@ export const tasks = {
     errors: {
       not_permitted: NOT_PERMITTED,
       not_found: changed("Already handled."),
+      superseded: changed("Someone changed this first."),
       invalid_request: "That person hasn’t used the console recently.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

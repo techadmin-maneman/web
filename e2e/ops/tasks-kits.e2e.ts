@@ -116,15 +116,16 @@ test("lists a technician's asks, for items and to move a visit, and declines the
   await expect(drawer.getByRole("row", { name: /^Solvent/ })).toHaveText("Solvent2 bottles40 ml5 bottles");
   const decline = drawer.getByRole("button", { name: kits.decline.open });
   await decline.click();
-  await expect(drawer.getByLabel(kits.decline.reason)).toBeFocused();
-  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
+  const why = page.getByRole("dialog", { name: kits.decline.title });
+  await expect(why.getByLabel(kits.decline.reason)).toBeFocused();
+  await why.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(decline).toBeFocused();
   await decline.click();
-  await drawer.getByRole("button", { name: kits.decline.confirm }).click();
-  await expect(drawer.getByLabel(kits.decline.reason)).toBeFocused();
+  await why.getByRole("button", { name: kits.decline.confirm }).click();
+  await expect(why.getByLabel(kits.decline.reason)).toBeFocused();
   expect(declined).toEqual([]);
-  await drawer.getByLabel(kits.decline.reason).fill("You have enough for the week");
-  await drawer.getByRole("button", { name: kits.decline.confirm }).click();
+  await why.getByLabel(kits.decline.reason).fill("You have enough for the week");
+  await why.getByRole("button", { name: kits.decline.confirm }).click();
   await expect
     .poll(() => declined)
     .toEqual([
@@ -193,10 +194,11 @@ test("sends the items a technician asked for from the task, less what the wareho
   });
   const drawer = await detail(page, "Imran Qureshi");
   await drawer.getByRole("button", { name: kits.tab.send }).click();
-  await expect(drawer.getByText(kits.send.toSend(6))).toBeVisible();
-  await expect(drawer.getByLabel(kits.send.from)).toBeFocused();
+  const sending = page.getByRole("dialog", { name: kits.send.title("Imran Qureshi") });
+  await expect(sending.getByText(kits.send.toSend(6))).toBeVisible();
+  await expect(sending.getByLabel(kits.send.from)).toBeFocused();
   const sent = page.waitForRequest((request) => request.url().endsWith("/kit/deliveries"));
-  await drawer.getByRole("button", { name: kits.send.send }).click();
+  await sending.getByRole("button", { name: kits.send.send }).click();
   expect((await sent).postDataJSON()).toMatchObject({ kind: "items", request_id: asked.id, from: "central" });
 });
 

@@ -1,24 +1,4 @@
-/* What ./BulkActions.tsx, ./CloseTask.tsx and ./NewTask.tsx draw; what they share is in ./tasks.module.css. */
-
-/* Why every task chosen closes, and the button that closes them (./BulkActions.tsx), on one line in the panel. */
-.closeAll {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--sp-8);
-  padding: var(--sp-8) var(--sp-12);
-}
-
-.closeAll > :first-child {
-  width: calc(var(--ops-field) * 1.5);
-  min-width: 0;
-}
-
-/* On a narrow window, the panel ends inside it. */
-@media (max-width: 760px) {
-  .closeAll > :first-child {
-    width: var(--ops-field);
-  }
-}
+/* What ./CloseTask.tsx and ./NewTask.tsx draw; what they share is in ./tasks.module.css. */
 
 .reason {
   min-height: var(--sp-48);

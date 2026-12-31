@@ -11,11 +11,12 @@ import { BookingSheet } from "../../apps/app/src/booking/BookingSheet.tsx";
 import type { BookingEvent } from "../../apps/app/src/booking/flow.ts";
 import { booking, missing } from "../../apps/app/src/content.ts";
 import { SessionContext } from "../../apps/app/src/session.ts";
+import { UNREAD_MS } from "../../packages/ui/standing.ts";
 import { holdOf } from "./app-holds.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { historySettled, openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
-import { answered } from "./render-hook.ts";
+import { answered as turned } from "./render-hook.ts";
 
 const ADDRESS = {
   ...{ line1: "Flat 4B, Sea Breeze", line2: null, locality: "Bandra West", city: "Mumbai", pincode: "400050" },
@@ -103,6 +104,18 @@ const order =
       { status: 201 },
     );
 
+/** Time on the test's own clock, which a hold's count runs on, and what it brings drawn. */
+const passes = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const ownClock = () => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+};
+const answered = async () => {
+  await (vi.isFakeTimers() ? passes(0) : turned());
+};
+/** What is left of a count that ends soon, once the sheet has been up long enough to take a press. */
+const LEFT_MS = 400;
+const endsSoon = () => new Date(Date.now() + UNREAD_MS + LEFT_MS).toISOString();
+
 let page: HTMLDivElement;
 let root: Root;
 let sent: string[];
@@ -137,6 +150,7 @@ beforeEach(() => {
   root = createRoot(page);
 });
 afterEach(async () => {
+  vi.useRealTimers();
   act(() => {
     root.unmount();
   });
@@ -161,7 +175,7 @@ async function review(hold: Hold) {
   });
   tell({ kind: "answered", picking: false, addressMissing: false });
   tell({ kind: "held", hold });
-  await answered();
+  await (vi.isFakeTimers() ? passes(UNREAD_MS) : answered());
 }
 
 function sheet(): HTMLDialogElement {
@@ -299,23 +313,23 @@ describe("a press on Review says its own answer, once, and no more of the last o
 });
 
 describe("a time over that is still being asked about", () => {
+  beforeEach(ownClock);
+
   it("goes on saying so, whatever is pressed: the next look is what answers", async () => {
-    const soon = holdOf({ ...FREE, expires_at: new Date(Date.now() + 400).toISOString() });
+    const soon = holdOf({ ...FREE, expires_at: endsSoon() });
     await review(soon);
     tick();
     await press(pay.confirm, lost, as(soon));
     answers = [as(soon)];
-    await vi.waitFor(async () => {
-      await answered();
-      expect(said()).toEqual([booking.checkingAgain]);
-    });
+    await passes(LEFT_MS);
+    expect(said()).toEqual([booking.checkingAgain]);
     tick();
     expect(said()).toEqual([booking.checkingAgain]);
   });
 
-  /** Checkout closed with nothing paid, and the count at its end over an API that answers so. */
+  /** Checkout closed with nothing paid, and the count run to its end over an API that answers so. */
   async function runsOut(first: Answer) {
-    const soon = holdOf({ expires_at: new Date(Date.now() + 400).toISOString() });
+    const soon = holdOf({ expires_at: endsSoon() });
     await review(soon);
     tick();
     await press(payIt(soon), order(soon));
@@ -325,48 +339,37 @@ describe("a time over that is still being asked about", () => {
     await answered();
     expect(sheet().textContent).toContain(pay.holding);
     answers = [first, as({ ...soon, state: "expired" })];
+    await passes(LEFT_MS);
   }
-  const becomes = (words: string) =>
-    vi.waitFor(
-      async () => {
-        await answered();
-        expect(sheet().textContent).toContain(words);
-      },
-      { timeout: 4_500 },
-    );
 
   // A phone's clock may be a moment ahead of the API's, which holds the time still.
   it("says the time is released at once, where a payment was not made and the API still holds it", async () => {
     await runsOut(as(holdOf()));
-    await vi.waitFor(async () => {
-      await answered();
-      expect(sheet().textContent).toContain(booking.expired.title);
-    });
+    expect(sheet().textContent).toContain(booking.expired.title);
     expect(sent.filter((each) => each.startsWith("GET"))).toHaveLength(1);
   });
 
   it.each([
     ["is lost", true],
     ["is slow to come", false],
-  ])(
-    "says it is asking, and counts no more, where the API's answer %s; then what became of it",
-    async (_, isLost) => {
-      let comes: (response: Response) => void = () => undefined;
-      const slow = new Promise<Response>((resolve) => {
-        comes = resolve;
-      });
-      await runsOut(isLost ? lost : () => slow);
-      await becomes(booking.checkingAgain);
-      // The count is drawn anew each second.
-      await vi.waitFor(() => {
-        expect(sheet().textContent).not.toContain(pay.holding);
-      });
-      comes(Response.json(holdOf({ state: "expired" })));
-      await becomes(booking.expired.title);
-      expect(said()).toEqual([`${booking.expired.title}${booking.expired.line}`]);
-    },
-    12_000,
-  );
+  ])("says it is asking, and counts no more, where the API's answer %s; then what became of it", async (_, isLost) => {
+    let comes: (response: Response) => void = () => undefined;
+    const slow = new Promise<Response>((resolve) => {
+      comes = resolve;
+    });
+    await runsOut(isLost ? lost : () => slow);
+    // A slow look goes unsaid for three seconds.
+    if (!isLost) await passes(3_000);
+    expect(sheet().textContent).toContain(booking.checkingAgain);
+    // The count is drawn anew each quarter of a second.
+    await passes(250);
+    expect(sheet().textContent).not.toContain(pay.holding);
+    comes(Response.json(holdOf({ state: "expired" })));
+    // A lost one is asked for again in three seconds.
+    await passes(isLost ? 3_000 : 0);
+    expect(sheet().textContent).toContain(booking.expired.title);
+    expect(said()).toEqual([`${booking.expired.title}${booking.expired.line}`]);
+  });
 });
 
 describe("while a press is on its way", () => {
@@ -638,15 +641,14 @@ describe("while a press is on its way", () => {
   });
 
   it("a code coming off as the count itself ends, refused for it: said nowhere", async () => {
-    const soon = { ...CODED, expires_at: new Date(Date.now() + 400).toISOString() };
+    ownClock();
+    const soon = { ...CODED, expires_at: endsSoon() };
     const over = as({ ...soon, state: "expired" });
     await review(soon);
     const { later, lets } = waits(refused("hold_expired", 409));
     await press(booking.priceTable.removeCode, later, over, gone, over);
-    await vi.waitFor(async () => {
-      await answered();
-      expect(sheet().textContent).toContain(booking.expired.title);
-    });
+    await passes(LEFT_MS);
+    expect(sheet().textContent).toContain(booking.expired.title);
     await lets();
     await answered();
     for (const [, events] of ON) events.forEach(tell);

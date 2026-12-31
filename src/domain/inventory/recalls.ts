@@ -4,7 +4,7 @@
 // Each client wearing it is told, and Care calls them until the replacement is booked. Where its stock is and who
 // wears it are read from the ledger and the pieces.
 
-import { auditStatement } from "../platform/audit.ts";
+import { auditStatement, auditStatementWhen } from "../platform/audit.ts";
 import { isPlaceWithin, type Place, placesWithin } from "./stock-places.ts";
 import type { Written } from "./stock.ts";
 import { queueRecallNotices } from "../messages/queued-messages.ts";
@@ -213,7 +213,8 @@ export async function raiseRecall(
     db
       .prepare(
         `INSERT INTO recalls (id, number, lot_id, reason, raised_by, raised_at)
-         SELECT ?1, COALESCE(MAX(number), 0) + 1, ?2, ?3, ?4, ?5 FROM recalls`,
+         SELECT ?1, (SELECT COALESCE(MAX(number), 0) + 1 FROM recalls), l.id, ?3, ?4, ?5
+         FROM stock_lots l WHERE l.id = ?2 AND l.recalled_at IS NULL`,
       )
       .bind(id, input.lotId, input.reason, written.actor.id, at),
     db.prepare("UPDATE stock_lots SET recalled_at = ?2 WHERE id = ?1 AND recalled_at IS NULL").bind(input.lotId, at),
@@ -222,7 +223,7 @@ export async function raiseRecall(
         `INSERT INTO recall_pieces (recall_id, piece_id, due_before)
          SELECT ?1, p.id, p.replacement_due_at FROM stock_units u JOIN pieces p ON p.piece_code = u.code
          WHERE u.lot_id = ?2 AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
-           AND p.replaced_at IS NULL`,
+           AND p.replaced_at IS NULL AND EXISTS (SELECT 1 FROM recalls WHERE id = ?1)`,
       )
       .bind(id, input.lotId),
     db
@@ -232,7 +233,7 @@ export async function raiseRecall(
            AND (replacement_due_at IS NULL OR replacement_due_at > ?2)`,
       )
       .bind(id, input.today),
-    auditStatement(
+    auditStatementWhen(
       db,
       {
         surface: "ops",
@@ -243,11 +244,15 @@ export async function raiseRecall(
         detail: { lot_id: input.lotId },
       },
       written.now,
+      { sql: "EXISTS (SELECT 1 FROM recalls WHERE id = ?10)", binds: [id] },
     ),
     queueRecallNotices(db, id, at),
   ];
   try {
-    const told = (await db.batch<{ id: string }>(writes)).at(-1)?.results ?? [];
+    const answers = await db.batch<{ id: string }>(writes);
+    // Recalled since the look above, and closed again: the lot's one recall is that one.
+    if (answers[0]?.meta.changes !== 1) return refusal("invalid_request", ["lot_id"]);
+    const told = answers.at(-1)?.results ?? [];
     return { ok: true, id, messageIds: told.map((message) => message.id) };
   } catch (error) {
     if (failedUniqueOn(error, "recalls", "lot_id")) return refusal("invalid_request", ["lot_id"]);

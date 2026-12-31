@@ -11,7 +11,7 @@ import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabList, TabPanel } from "@maneman/ui/Tabs";
-import { IconButton } from "@maneman/ui/IconButton";
+import { Button } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -77,14 +77,11 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
     <>
       {props.truncated && <p className={typeLook("body", styles.note)}>{tasks.truncated}</p>}
       {(props.lapsed > 0 || props.shown) && (
-        <p className={typeLook("body", styles.note)}>
-          {props.shown ? null : <>{tasks.lapsed(props.lapsed)} </>}
-          <IconButton
-            size="small"
-            d={props.shown ? VERBS.hide : VERBS.show}
-            label={props.shown ? tasks.hideLapsed : tasks.showLapsed}
-            onClick={props.onToggle}
-          />
+        <p className={typeLook("body", styles.lapsed)}>
+          {!props.shown && tasks.lapsed(props.lapsed)}
+          <Button words variant="secondary" size="small" onClick={props.onToggle}>
+            {props.shown ? tasks.hideLapsed : tasks.showLapsed}
+          </Button>
         </p>
       )}
     </>
@@ -139,14 +136,16 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   if (found <= SHOWN_FIRST) return null;
   return (
     <p className={styles.more}>
-      <IconButton
-        size="small"
-        d={all ? VERBS.showFewer : VERBS.showMore}
-        label={all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
+      <Button
+        variant="secondary"
+        size="control"
+        icon={all ? VERBS.showFewer : VERBS.showMore}
         onClick={() => {
           onToggle(!all);
         }}
-      />
+      >
+        {all ? tasks.fewer : tasks.more(found - SHOWN_FIRST)}
+      </Button>
     </p>
   );
 }

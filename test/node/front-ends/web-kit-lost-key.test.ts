@@ -47,3 +47,29 @@ it("said by the API itself to be unconfirmed, a write goes with its first key", 
   expect(keys).toHaveLength(3);
   expect(new Set(keys).size).toBe(1);
 });
+
+/** What three presses of one reply are told, and the keys they go with: a colleague signs in here after the first. */
+async function afterAColleague(lost: boolean) {
+  const keys: (string | null)[] = [];
+  vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+    keys.push(new Headers(init.headers).get("Idempotency-Key"));
+    if (lost && keys.length === 1) return Promise.reject(new TypeError("lost"));
+    return Promise.resolve(Response.json({ error: { code: "idempotency_key_reused", fields: [] } }, { status: 422 }));
+  });
+  const client = createClient({ keyWrites: true });
+  const told: string[] = [];
+  for (let press = 0; press < 3; press += 1) {
+    const answer = await client.request("POST", "/api/conversations/a/replies", { json: { text: "Hello" } });
+    told.push(answer.ok ? "done" : answer.code);
+  }
+  return { told, keys: new Set(keys).size };
+}
+
+it("lost, then said to be someone else's key, a write may have been done, and never goes with a new one", async () => {
+  expect(await afterAColleague(true)).toEqual({ told: ["unconfirmed", "unconfirmed", "unconfirmed"], keys: 1 });
+});
+
+it("never lost, a write whose key is someone else's is told so, and goes with a new one", async () => {
+  const used = "idempotency_key_reused";
+  expect(await afterAColleague(false)).toEqual({ told: [used, used, used], keys: 3 });
+});
