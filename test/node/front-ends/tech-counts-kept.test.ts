@@ -5,6 +5,8 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type Counts,
+  byCode,
+  countsOn,
   dropGiven,
   forgetOldCounts,
   keepGiven,
@@ -13,9 +15,10 @@ import {
 } from "../../../apps/tech/src/store/counts.ts";
 import { deviceRecord, sameHands, wipe } from "../../../apps/tech/src/store/db.ts";
 import { deleteWork, deliverCounts, giveCounts, lastCounts } from "../../../apps/tech/src/store/deliver-counts.ts";
-import { events, onChange, queue, replay, sendAgain } from "../../../apps/tech/src/store/outbox.ts";
+import { events, queue, replay, sendAgain } from "../../../apps/tech/src/store/outbox.ts";
 import { leaveSignedOut, settleSetAside } from "../../../apps/tech/src/store/set-aside.ts";
 import { settleFirst } from "../../../apps/tech/src/store/settled.ts";
+import { HOUR, numbers, throughSeeds } from "./tech-counts-fixtures.ts";
 import { accepted, api } from "./tech-outbox-replay-fixtures.ts";
 
 const VISIT = "visit-a";
@@ -51,12 +54,11 @@ const give = (body: Counts, again: string | null = null, expected: readonly stri
   giveCounts(VISIT, { body, starts_at: STARTS, again, expected });
 /** Tape, and an item ops may delete while nothing landed names it. */
 const withGlue = (quantity: number): Counts => ({ items: [...tape(quantity).items, { code: "glue", quantity: 1 }] });
-/** What the step opens on, less what it no longer sends (apps/tech/src/steps/Consumables.tsx): refused, and not offered. */
+/** What the step sends, opened on a card that offers these and Next pressed; null where it was never sent. */
 async function goesAgain(offered: readonly string[]): Promise<Counts | null> {
-  const { last, doubted } = await lastCounts(VISIT);
-  if (last === null) return null;
-  const isGone = (code: string) => doubted.includes(code) && !offered.includes(code);
-  return { ...last, items: last.items.filter((item) => !("code" in item && isGone(item.code))) };
+  const kept = await lastCounts(VISIT);
+  const card = offered.map((code) => ({ code, expected: 0 }));
+  return kept.last === null ? null : { ...kept.last, items: countsOn(card, kept, new Map()).items };
 }
 const steps = async () => (await events()).filter((event) => event.kind === "consumables");
 const bodies = async () => (await steps()).map((event) => event.body);
@@ -256,6 +258,41 @@ describe("counts given at the consumables step", () => {
     expect((await lastCounts(VISIT)).doubted).toEqual([]);
   });
 
+  it("refused for a deleted item beside a retired one leave out the one the API names, after a delete too", async () => {
+    const { landed, state } = kit();
+    Object.assign(state, { online: true, answer: refusal(400, "invalid_request", ["items", "items.dye"]) });
+    await give({ items: [...withGlue(2).items, { code: "dye", quantity: 1 }] });
+    await sendAll();
+    expect(await goesAgain(["tape"])).toEqual(withGlue(2));
+    await deleteWork(VISIT);
+    expect(await goesAgain(["tape"])).toEqual(withGlue(2));
+
+    state.answer = null;
+    await give((await goesAgain(["tape"])) ?? tape(0));
+    await sendAll();
+    expect(landed).toEqual([withGlue(2)]);
+  });
+
+  it.each([
+    ["the work deleted since", ["tape"], true],
+    ["more expected since", ["tape", "dye"], false],
+  ])("that landed stay on the list of an API that names none, with %s", async (_what, expected, isDeleted) => {
+    const { landed, state } = kit();
+    state.online = true;
+    await give(withGlue(2));
+    await sendAll();
+    state.answer = refusal(400, "invalid_request", ["items"]);
+    await give({ items: [...withGlue(2).items, { code: "dye", quantity: 1 }] }, null, expected);
+    await sendAll();
+    if (isDeleted) await deleteWork(VISIT);
+    expect(await goesAgain(["tape"])).toEqual(withGlue(2));
+
+    state.answer = null;
+    await give((await goesAgain(["tape"])) ?? tape(0));
+    await sendAll();
+    expect(landed.at(-1)).toEqual(withGlue(2));
+  });
+
   it("refused for another reason, or not at all, doubt no item", async () => {
     const { state } = kit();
     await give(withGlue(2));
@@ -333,8 +370,10 @@ describe("counts given at the consumables step", () => {
 
   it("of an older step never take a newer one's place", async () => {
     await keepSent({ job_id: VISIT, seq: 5, body: tape(5) }, false, sameHands());
-    await keepSent({ job_id: VISIT, seq: 4, body: tape(4) }, false, sameHands());
+    await keepSent({ job_id: VISIT, seq: 4, body: withGlue(4) }, false, sameHands());
     expect((await visit())?.sent).toMatchObject({ body: tape(5), seq: 5 });
+    // It landed all the same, so the API knows its items.
+    expect((await visit())?.known).toEqual(["tape", "glue"]);
   });
 
   it("answered twice stand as their first answer said", async () => {
@@ -377,6 +416,41 @@ describe("counts given at the consumables step", () => {
   });
 });
 
+describe("counts typed at the open step, its card read again under them", () => {
+  const card = (expected: Readonly<Record<string, number>>) =>
+    Object.entries(expected).map(([code, each]) => ({ code, expected: each }));
+  const goes = (...[offered, kept, typed]: Parameters<typeof countsOn>) =>
+    Object.fromEntries(byCode({ items: countsOn(offered, kept, typed).items }));
+
+  it("stand where the visit expects none of the item any more", () => {
+    const first = { last: null, doubted: [] };
+    const typed = new Map([["dye", 2]]);
+    expect(goes(card({ tape: 2, dye: 1 }), first, typed)).toEqual({ tape: 2, dye: 2 });
+    expect(goes(card({ tape: 2, dye: 0 }), first, typed)).toEqual({ tape: 2, dye: 2 });
+  });
+
+  it.each([
+    [2, { tape: 2, glue: 2 }],
+    [0, { tape: 2 }],
+  ])("stand at %i where the item is retired, and what was sent before does not come back", (count, sent) => {
+    const kept = { last: withGlue(2), doubted: [] };
+    expect(goes(card({ tape: 2 }), kept, new Map([["glue", count]]))).toEqual(sent);
+    expect(goes(card({ tape: 2 }), kept, new Map())).toEqual({ tape: 2, glue: 1 });
+  });
+
+  it("go no more only where the item is in doubt and off the card", () => {
+    const kept = { last: withGlue(2), doubted: ["glue"] };
+    const typed = new Map([["glue", 3]]);
+    expect(goes(card({ tape: 2 }), kept, typed)).toEqual({ tape: 2 });
+    expect(goes(card({ tape: 2, glue: 0 }), kept, typed)).toEqual({ tape: 2, glue: 3 });
+  });
+
+  it("keep an item just added below those the card opened with", () => {
+    const offered = card({ dye: 0, tape: 2 });
+    expect(countsOn(offered, { last: null, doubted: [] }, new Map([["dye", 1]])).shown).toEqual(["tape", "dye"]);
+  });
+});
+
 describe("how long counts are kept", () => {
   it("thirty days from their landing, longer while sent back, and always while unsent", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(STARTS) });
@@ -395,18 +469,6 @@ describe("how long counts are kept", () => {
   });
 });
 
-/** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
-function numbers(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const HOUR = 60 * 60 * 1000;
 const SEEDS = 60;
 const MOVES = 14;
 
@@ -420,6 +482,8 @@ const reached = {
 function ledger(random: () => number) {
   const recorded = new Set<string>();
   const is = {
+    /** Whether a refusal names the item, as an API before that did not. */
+    names: random() < 0.5,
     ...{ calm: false, taken: null as Counts | null, closed: null as number | null, back: null as number | null },
     /** An item of the counts: recorded once, or deleted by ops, never both. */
     glue: "offered" as "offered" | "recorded" | "deleted",
@@ -444,7 +508,7 @@ function ledger(random: () => number) {
       if ((init.body as string).includes("glue")) {
         if (is.glue === "deleted") {
           reached["an item refused"] += 1;
-          return fails("invalid_request", 400, ["items"]);
+          return fails("invalid_request", 400, is.names ? ["items", "items.glue"] : ["items"]);
         }
         is.glue = "recorded";
       }
@@ -572,21 +636,6 @@ async function runOf(seed: number): Promise<void> {
 
 describe("counts through seeded runs of presses, rounds, deletes, send-backs and an app killed between writes", () => {
   it("end as the last landed, or open the step on them and go at its next press", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    for (let seed = 1; seed <= SEEDS; seed += 1) {
-      const stop = onChange(() => {
-        deliverCounts().catch(() => undefined);
-      });
-      try {
-        await runOf(seed);
-      } catch (error) {
-        throw new Error(`seed ${String(seed)}`, { cause: error });
-      } finally {
-        stop();
-        phone.refuses = null;
-        await wipe();
-      }
-    }
-    for (const [what, times] of Object.entries(reached)) expect(times, what).toBeGreaterThan(0);
+    await throughSeeds(SEEDS, runOf, reached);
   }, 60_000);
 });

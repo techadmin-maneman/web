@@ -5,7 +5,7 @@ import { expect, test } from "../support.ts";
 import { steps, visit } from "../../apps/tech/src/content.ts";
 import { card, CONSUMABLES, JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { startedThrough, stepAction, writesTo } from "./steps-fixtures.ts";
+import { startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
 const copy = steps.consumables;
 
@@ -54,6 +54,7 @@ async function openedAgain(page: Page): Promise<void> {
 
 const tape = (page: Page) => page.getByRole("button", { name: copy.type("Tape strips") });
 const solvent = (page: Page) => page.getByRole("button", { name: copy.type("Solvent") });
+const glue = (page: Page) => page.getByRole("button", { name: copy.type("Bonding glue") });
 const oneMore = (page: Page) => page.getByRole("button", { name: copy.more("Tape strips", 1, "strip") }).click();
 
 test("counts opened again are the ones sent, and looking at them sends nothing", async ({ page }) => {
@@ -126,14 +127,13 @@ test("an item is added at one by one tap, which takes the focus to it; the cross
   await expect(sheet.getByRole("listitem")).toHaveCount(2);
   await sheet.getByRole("button", { name: steps.addOns.dismiss }).click();
   await expect(sheet).toHaveCount(0);
-  const glue = page.getByRole("button", { name: copy.type("Bonding glue") });
-  await expect(glue).toHaveCount(0);
+  await expect(glue(page)).toHaveCount(0);
 
   await add.click();
   await sheet.getByRole("button", { name: copy.addOne("Bonding glue") }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(glue).toHaveText("1");
-  await expect(glue).toBeFocused();
+  await expect(glue(page)).toHaveText("1");
+  await expect(glue(page)).toBeFocused();
   await add.click();
   await sheet.getByRole("button", { name: copy.addOne("Shampoo sachet") }).click();
   // Nothing is left to add.
@@ -149,31 +149,130 @@ async function offering(page: Page, fake: Fake): Promise<{ consumables: typeof C
   return ops;
 }
 
+const WITHOUT_GLUE = CONSUMABLES.filter((each) => each.code !== "bonding_glue");
+
+/** Glue put on the list, as one more item used. */
+async function addGlue(page: Page): Promise<void> {
+  await page.getByRole("button", { name: copy.add }).click();
+  await page.getByRole("button", { name: copy.addOne("Bonding glue") }).click();
+}
+
+/** Counts with glue are refused, as by an API that no longer has it; what was, one after another. */
+async function glueRefused(page: Page, fake: Fake, fields: readonly string[]): Promise<unknown[]> {
+  const refused: unknown[] = [];
+  await page.route(`**/api/tech/jobs/${JOB_ID}/consumables`, (route) => {
+    const body = route.request().postData() ?? "";
+    if (!fake.online || !body.includes("bonding_glue")) return route.fallback();
+    refused.push(body);
+    const error = { code: "invalid_request", request_id: "test", fields };
+    return route.fulfill({ status: 400, json: { error } });
+  });
+  return refused;
+}
+
+/** Signal comes back with the step open: what waited goes, and the card is read again. */
+async function backOnline(page: Page, fake: Fake): Promise<void> {
+  fake.online = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+}
+
+/** What the last counts sent say, by code. */
+const lastSent = (fake: Fake) => {
+  const { items } = writesTo(fake, "consumables").at(-1)?.body as { items: { code: string; quantity: number }[] };
+  return Object.fromEntries(items.map((item) => [item.code, item.quantity]));
+};
+
+test("a count typed stands as the card is read again and expects none of the item", async ({ page }) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos");
+  const ops = await offering(page, fake);
+  ops.consumables = CONSUMABLES.map((each) => (each.code === "bonding_glue" ? { ...each, expected: 1 } : each));
+  await page.goto(`/jobs/${JOB_ID}/checklist`);
+  await throughTheTasks(page);
+  fake.online = false;
+  await stepAction(page).click();
+  await page.getByRole("button", { name: copy.more("Bonding glue", 5, "ml") }).click();
+  await expect(glue(page)).toHaveText("5");
+
+  ops.consumables = CONSUMABLES.map((each) => (each.code === "tape_strips" ? { ...each, in_kit: 3 } : each));
+  await backOnline(page, fake);
+  await expect(page.getByText(copy.inKit(3, "strip"))).toBeVisible();
+  await expect(glue(page)).toHaveText("5");
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "consumables")).toHaveLength(1);
+  expect(lastSent(fake)).toEqual({ tape_strips: 4, solvent: 10, bonding_glue: 5 });
+});
+
+for (const [typed, sent] of [
+  [2, { bonding_glue: 2 }],
+  [0, {}],
+] as const) {
+  test(`a count sent before and typed again as ${String(typed)} goes so, its item retired meanwhile`, async ({
+    page,
+  }) => {
+    const fake = await fakeTech(page);
+    startedThrough(fake, "before_photos", "checklist");
+    const ops = await offering(page, fake);
+    await openedAgain(page);
+    await addGlue(page);
+    fake.online = false;
+    await stepAction(page).click();
+    await expect(page).not.toHaveURL(/consumables$/);
+    await openedAgain(page);
+    await glue(page).click();
+    await page.getByLabel(copy.type("Bonding glue")).fill(String(typed));
+    await page.getByLabel(copy.type("Bonding glue")).press("Enter");
+
+    ops.consumables = WITHOUT_GLUE;
+    await backOnline(page, fake);
+    await expect(glue(page)).toHaveCount(0);
+    await stepAction(page).click();
+    await expect.poll(() => writesTo(fake, "consumables")).toHaveLength(2);
+    expect(lastSent(fake)).toEqual({ tape_strips: 4, solvent: 10, ...sent });
+  });
+}
+
+test("counts refused for a deleted item with the step open go on without it at the next press", async ({ page }) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist");
+  const ops = await offering(page, fake);
+  // An API that names no item.
+  const refused = await glueRefused(page, fake, ["items"]);
+  await openedAgain(page);
+  await addGlue(page);
+  fake.online = false;
+  await stepAction(page).click();
+  await expect(page).not.toHaveURL(/consumables$/);
+  await openedAgain(page);
+  await expect(glue(page)).toHaveText("1");
+
+  ops.consumables = WITHOUT_GLUE;
+  await backOnline(page, fake);
+  await expect(page.getByText(visit.refused)).toBeVisible();
+  await expect(glue(page)).toHaveCount(0);
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "consumables")).toHaveLength(1);
+  expect(lastSent(fake)).toEqual({ tape_strips: 4, solvent: 10 });
+  expect(refused).toHaveLength(1);
+});
+
 test("an item ops deleted since is left out once the counts are refused for it, and the visit goes on", async ({
   page,
 }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos", "checklist");
   const ops = await offering(page, fake);
-  const refused: unknown[] = [];
-  await page.route(`**/api/tech/jobs/${JOB_ID}/consumables`, (route) => {
-    const body = route.request().postData() ?? "";
-    if (!body.includes("bonding_glue")) return route.fallback();
-    refused.push(body);
-    const error = { code: "invalid_request", request_id: "test", fields: ["items"] };
-    return route.fulfill({ status: 400, json: { error } });
-  });
+  const refused = await glueRefused(page, fake, ["items", "items.bonding_glue"]);
   await openedAgain(page);
-  await page.getByRole("button", { name: copy.add }).click();
-  await page.getByRole("button", { name: copy.addOne("Bonding glue") }).click();
-  ops.consumables = CONSUMABLES.filter((each) => each.code !== "bonding_glue");
+  await addGlue(page);
+  ops.consumables = WITHOUT_GLUE;
   await stepAction(page).click();
   await expect.poll(() => refused).toHaveLength(1);
 
   await openedAgain(page);
   await expect(page.getByText(visit.refused)).toBeVisible();
   await expect(tape(page)).toHaveText("4");
-  await expect(page.getByRole("button", { name: copy.type("Bonding glue") })).toHaveCount(0);
+  await expect(glue(page)).toHaveCount(0);
   await stepAction(page).click();
   await expect
     .poll(() => writesTo(fake, "consumables").map((write) => write.body))
@@ -209,7 +308,7 @@ test("an item expected since the reason was given asks for it again, and the sam
 
   ops.consumables = CONSUMABLES.map((each) => (each.code === "bonding_glue" ? { ...each, expected: 5 } : each));
   await openedAgain(page);
-  await expect(page.getByRole("button", { name: copy.type("Bonding glue") })).toHaveText("0");
+  await expect(glue(page)).toHaveText("0");
   await stepAction(page).click();
   await expect(page).toHaveURL(/consumables$/);
   await reason.click();

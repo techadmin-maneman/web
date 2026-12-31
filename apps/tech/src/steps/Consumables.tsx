@@ -11,8 +11,7 @@
 // Each count is said as it changes, and each stepper names the count it
 // changes, so a screen reader hears "Tape strips: 2" rather than nothing.
 //
-// Opened again it stands at the last counts this phone gave (../store/counts.ts), since the kit moves by the difference
-// between what is sent and what was sent before.
+// Opened again it stands at the last counts this phone gave (../store/counts.ts).
 
 import { ICONS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
@@ -34,7 +33,7 @@ import { useStep } from "./useStep.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
-import { byCode, type Counts, sameCounts } from "../store/counts.ts";
+import { byCode, type Counts, countsOn, sameCounts } from "../store/counts.ts";
 import { lastCounts, type LastCounts } from "../store/deliver-counts.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
 import { Chips, NoteCard } from "./ProfileFields.tsx";
@@ -97,17 +96,7 @@ function Counted({
   );
 }
 
-/** What the steppers shown say was used, each one counted above none. */
-const usedOf = (shown: readonly string[], countOf: (code: string) => number) =>
-  shown.flatMap((code) => {
-    const quantity = countOf(code);
-    return quantity > 0 ? [{ code, quantity }] : [];
-  });
-
-/**
- * Whether the step owes a reason (src/policy/consumable-shortfall.ts), and the one picked, held to what is counted. The
- * one sent before stands until something is short that was not expected then.
- */
+/** The reason the step owes (src/policy/consumable-shortfall.ts): as picked, or as sent before if nothing new is short. */
 function useWhyShort(job: Job, items: Counts["items"], { last, expected }: LastCounts) {
   const [picked, setPicked] = useState<ShortReason | null>(null);
   const shortfall = shortfallOf({
@@ -205,25 +194,15 @@ function Counting({
   onBack: () => void;
 }) {
   const offered = job.consumables;
-  const { last, landed, doubted } = kept;
-  const before = byCode(last);
+  const { last, landed } = kept;
   // Only what is changed or added here is held: the rest follows the card, which may be read again meanwhile.
   const [counts, setCounts] = useState(NONE_TAKEN);
-  const [more, setMore] = useState<readonly string[]>([]);
-  const opensAt = last === null ? new Map(offered.map((each) => [each.code, each.expected])) : before;
-  const countOf = (code: string) => counts.get(code) ?? opensAt.get(code) ?? 0;
-  const standing = offered.filter((each) => each.expected > 0 || (before.get(each.code) ?? 0) > 0);
-  const shown = [...new Set([...standing.map((each) => each.code), ...more])];
+  const { shown, countOf, items } = countsOn(offered, kept, counts);
 
   const { list, setAdded } = useFocusOnAdded(offered);
 
   const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
-  // Sent before and offered no more: it goes again as it was, or the kit would be given it back; but for one the API
-  // may have refused, as ops deleted it, which would be refused at every press.
-  const unlisted = (last?.items ?? []).filter((item) => !("code" in item && shown.includes(item.code)));
-  const isGone = (code: string) => doubted.includes(code) && !offered.some((each) => each.code === code);
-  const items = [...usedOf(shown, countOf), ...unlisted].filter((item) => !("code" in item && isGone(item.code)));
   const why = useWhyShort(job, items, kept);
   const missing = useMissing({ why: why.waiting ? "" : null });
 
@@ -265,7 +244,6 @@ function Counting({
         <AddItem
           others={others}
           onPick={(code) => {
-            setMore((was) => [...was, code]);
             setAdded(code);
             setCounts(new Map(counts).set(code, Math.max(1, countOf(code))));
           }}
@@ -278,7 +256,9 @@ function Counting({
 
 export function Consumables({ id }: { id: string }) {
   const { loaded, retry, refused, queued, finish, back } = useStep(id, "consumables");
-  const [before, readAgain] = useAsync(useCallback(() => lastCounts(id), [id]));
+  const read = useCallback(() => lastCounts(id), [id]);
+  // Read again as a step waiting is refused under the open screen, which says what goes no more.
+  const [before, readAgain] = useAsync(read, refused?.id);
 
   if (loaded.state === "loading" || before.state === "pending") return <ScreenLoading />;
   if (loaded.state === "failed") {

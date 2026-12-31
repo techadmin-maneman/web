@@ -101,6 +101,8 @@ export interface VisitCounts {
   readonly sent?: CountsSent;
   /** What the visit expected as counts were last given, by code: one expected since has not been asked about. */
   readonly expected?: readonly string[];
+  /** Every code that ever landed: the API knows it, and ops cannot delete it. */
+  readonly known?: readonly string[];
 }
 
 /** Counts the technician gave, until the outbox has them. */
@@ -108,11 +110,9 @@ export interface CountsGiven {
   /** The press that gave them, so only these are let go. */
   readonly press: string;
   readonly body: EventBody<"consumables">;
-  /** The visit's start as its card said. */
   readonly starts_at: string;
   /** When ops sent the step back, as the card said; null for a step not sent back. */
   readonly again: string | null;
-  /** What the card then expected, by code. */
   readonly expected: readonly string[];
 }
 
@@ -120,12 +120,11 @@ interface CountsSent {
   readonly body: EventBody<"consumables">;
   /** When the phone heard they had landed, or the technician deleted them, by the API's clock. */
   readonly at: number;
-  /** Their step's place in the outbox. */
   readonly seq: number;
   /** To be sent again whatever they are: deleted from the phone, so the API may not have them, or more is expected. */
   readonly unsure?: true;
-  /** Deleted once the API had refused their items: one no longer offered may be one it does not know. */
-  readonly refused?: true;
+  /** Deleted once the API had refused them for items: the codes it may not know (`doubtedIn`). */
+  readonly doubted?: readonly string[];
   /** Answered as recorded before: when is not known. */
   readonly replayed?: true;
 }

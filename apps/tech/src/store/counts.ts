@@ -67,26 +67,51 @@ export async function dropGiven(jobId: string, { press }: CountsGiven, theirs: (
   await change(jobId, theirs, ({ given, ...rest }) => (given?.press === press ? rest : null));
 }
 
-/**
- * Keeps the counts that landed. An older step's never take a newer one's place, and a step answered a second time
- * leaves what its first answer kept.
- */
-export async function keepSent(
-  { job_id: jobId, seq, body }: { readonly job_id: string; readonly seq: number; readonly body: unknown },
-  isReplay: boolean,
-  theirs: () => boolean,
-): Promise<void> {
-  await change(jobId, theirs, (was) => {
+type Landed = Pick<Queued, "job_id" | "seq"> & { readonly body: unknown };
+
+/** Keeps the counts that landed: an older step's never in a newer one's place, nor a second answer in its first's. */
+export async function keepSent(step: Landed, isReplay: boolean, theirs: () => boolean): Promise<void> {
+  const { seq, body } = step;
+  await change(step.job_id, theirs, (was) => {
     const { sent } = was;
-    if ((sent?.seq ?? 0) > seq) return null;
+    const known = [...new Set([...(was.known ?? []), ...byCode(body as Counts).keys()])];
+    if ((sent?.seq ?? 0) > seq) return { ...was, known };
     const isKept = sent?.seq === seq && sent.unsure !== true && sameCounts(sent.body, body);
     if (isReplay && isKept) return null;
-    return { ...was, sent: { body: body as Counts, at: apiNow(), seq, ...(isReplay ? { replayed: true } : {}) } };
+    const replayed = isReplay ? { replayed: true as const } : {};
+    return { ...was, known, sent: { body: body as Counts, at: apiNow(), seq, ...replayed } };
   });
 }
 
-/** Whether the API refused a step for an item it does not know, as one ops deleted; it does not say which. */
-export const isItemRefused = (step: Queued): boolean => step.state === "refused" && step.fields.includes("items");
+/**
+ * The codes the API may not know once it has refused a step for its items, as ops deleted them: those it names, as
+ * "items.glue"; from an API that names none, every one of the last counts that never landed.
+ */
+export function doubtedIn(step: Queued, last: Counts, known: readonly string[] = []): readonly string[] {
+  if (step.state !== "refused" || !step.fields.includes("items")) return [];
+  const named = step.fields.filter((field) => field.startsWith("items.")).map((field) => field.slice("items.".length));
+  return named.length > 0 ? named : [...byCode(last).keys()].filter((code) => !known.includes(code));
+}
+
+/**
+ * The step on the card as it reads now: the codes with a row, each one's count, and what Next sends. What was typed, or
+ * sent before, goes though its item has left the card, or the kit would be given it back; but for one in doubt.
+ */
+export function countsOn(
+  offered: readonly { readonly code: string; readonly expected: number }[],
+  { last, doubted }: { readonly last: Counts | null; readonly doubted: readonly string[] },
+  typed: ReadonlyMap<string, number>,
+) {
+  const opensAt = last === null ? new Map(offered.map((each) => [each.code, each.expected])) : byCode(last);
+  const countOf = (code: string) => typed.get(code) ?? opensAt.get(code) ?? 0;
+  const standing = offered.filter((each) => each.expected > 0 || opensAt.get(each.code)).map((each) => each.code);
+  const shown = [...new Set([...standing, ...typed.keys()])];
+  const isGone = (code: string) => doubted.includes(code) && !offered.some((each) => each.code === code);
+  const unlisted = (last?.items ?? []).filter((item) => !("code" in item && shown.includes(item.code)));
+  const lines = [...shown.map((code) => ({ code, quantity: countOf(code) })), ...unlisted];
+  const items = lines.filter((item) => item.quantity > 0 && !("code" in item && isGone(item.code)));
+  return { shown, countOf, items };
+}
 
 /**
  * The visit's unsent work is about to be deleted: counts given go with it. Where a step goes too, the API may or may
@@ -97,8 +122,8 @@ export async function keepDeleted(jobId: string, step: Queued | undefined, their
   await change(jobId, theirs, ({ given, ...rest }) => {
     if (step === undefined) return given === undefined ? null : rest;
     const body = given?.body ?? (step.body as Counts);
-    const refused = isItemRefused(step) ? { refused: true as const } : {};
-    return { ...rest, sent: { body, at: apiNow(), seq: step.seq, unsure: true, ...refused } };
+    const doubted = doubtedIn(step, body, rest.known);
+    return { ...rest, sent: { body, at: apiNow(), seq: step.seq, unsure: true, doubted } };
   });
   stillFor(theirs);
 }
