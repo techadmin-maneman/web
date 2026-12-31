@@ -11511,6 +11511,34 @@
    "added": "2026-12-31",
    "ref": "test/worker/field/consumable-shortfall.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M941",
+   "class": "midnight-in-india",
+   "triggers": [
+    "india-day",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "A test takes today's year, month or day from India's (yearInIndia, todayInIndia), never from the machine, which is a day behind until 5:30 am; and a day it expects in words is written by the app's own plainDay, or under a clock set to that day, since this year's days are said without their year.",
+   "source": "CI on 598e61680 (#1271)",
+   "added": "2026-12-31",
+   "ref": "test/node/architecture/indias-day.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M942",
+   "class": "timing",
+   "triggers": [
+    "tests",
+    "async"
+   ],
+   "check": "automated",
+   "text": "A test that opens a page with a part refused waits for the app's own one reload (load-or-reload.ts) before it opens the next: the refusal is on screen before that reload, and a page opened over it is interrupted.",
+   "source": "CI on 598e61680 (#1271)",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/offline.e2e.ts",
+   "automate": "test"
   }
  ]
 }
