@@ -1,5 +1,5 @@
-// What stands over the dispatch board (./DispatchScreen.tsx): the drawer a block opened, the panel a change to its
-// visit opened, a day's routes, and a call the last action left to make. A change replaces the drawer it was asked from.
+// What stands over the dispatch board (./DispatchScreen.tsx): the drawer a block opened and the change to its visit
+// it is a step into, a day's routes, and a call the last action left to make.
 
 import { say } from "@maneman/ui/say";
 import { useMemo, useReducer } from "react";
@@ -26,12 +26,9 @@ const NOTHING: Over = { opened: null, changing: null, routesOn: null, notice: nu
 function next(over: Over, step: Step): Over {
   switch (step.kind) {
     case "open":
-      return { ...over, opened: step.job };
+      return { ...over, opened: step.job, changing: null };
     case "change":
-      // The panel takes the drawer's place, and the line the board said before it goes.
-      return step.changing === null
-        ? { ...over, changing: null }
-        : { ...over, opened: null, notice: null, changing: step.changing };
+      return { ...over, changing: step.changing };
     case "routes":
       return { ...over, routesOn: step.date };
     case "notice":

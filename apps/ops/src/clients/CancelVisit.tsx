@@ -8,7 +8,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
-import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import form from "@maneman/ui/forms.module.css";
@@ -206,7 +206,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
   );
 }
 
-/** The panel ops cancel one client's visit in. It closes once the visit is, and the message says what goes back. */
+/** Where ops cancel one client's visit: a step of the drawer it stands in, else a drawer of its own. It closes once the visit is, and the message says what goes back. */
 export function CancelVisit({
   visitId,
   name,
@@ -217,10 +217,10 @@ export function CancelVisit({
   onClose: (cancelled: boolean) => void;
 }) {
   return (
-    <Drawer
+    <DrawerStep
       titleId="cancel-visit-title"
       title={copy.title(name)}
-      onClose={() => {
+      onBack={() => {
         onClose(false);
       }}
     >
@@ -231,6 +231,6 @@ export function CancelVisit({
           onClose(true);
         }}
       />
-    </Drawer>
+    </DrawerStep>
   );
 }

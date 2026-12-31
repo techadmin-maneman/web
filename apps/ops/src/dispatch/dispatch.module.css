@@ -5,35 +5,21 @@
   flex-shrink: 0;
 }
 
-/* A move the client has not heard of, behind the amber rule the no-show queue gives what needs doing. */
-.untold {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-8);
+/* What waits on the client, under the visit's facts. */
+.notice {
   margin-top: var(--sp-16);
-  padding-left: var(--sp-16);
-  border-left: var(--rule-strong) solid var(--status-warning);
 }
 
 .untoldLine {
   margin: 0;
 }
 
-/* The visit panel's foot: cancelling at its left, the steps at its right, the primary last. */
-.drawerActions {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: var(--sp-8);
-  align-items: center;
-}
-
-.drawerSteps {
+/* The foot's icons, at its left, its main act keeping the right. */
+.footIcons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-8);
-  margin-left: auto;
+  margin-right: auto;
 }
 
 /* The ways to the client, beneath the panel's head. */
@@ -56,45 +42,17 @@
   font-weight: var(--weight-medium);
 }
 
-.storySteps {
-  margin: 0 0 var(--sp-8);
-  padding: 0;
-  list-style: none;
-}
-
-.storyStep {
-  display: flex;
-  gap: var(--sp-12);
-  padding: var(--sp-4) 0;
-}
-
-.storyTime {
-  min-width: var(--sp-64);
-  color: var(--ui-text-muted);
-}
-
-/* A step's words, with why it was sent back and its Send back beneath them. */
+/* Beneath a step: who took it, with why it was sent back and its Send back. */
 .storyWhat {
   display: flex;
   flex-direction: column;
-  flex: 1;
   align-items: flex-start;
   gap: var(--sp-8);
-  min-width: 0;
-}
-
-/* Why it goes back, as wide as the step. */
-.storyWhat > form {
-  width: 100%;
-}
-
-.storyBy,
-.storyNone {
-  color: var(--ui-text-muted);
 }
 
 .storyNone {
   margin: 0;
+  color: var(--ui-text-muted);
 }
 
 /* A drive longer than the gap before its visit. */

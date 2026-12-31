@@ -7,7 +7,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
-import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -61,7 +61,7 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
   );
 }
 
-/** The panel ops let a technician check in from. It closes once they may, and the message says so. */
+/** The step of the visit's drawer ops let its technician check in from. It closes once they may, and the message says so. */
 export function LetIn({
   visitId,
   technician,
@@ -72,10 +72,10 @@ export function LetIn({
   onClose: (letIn: boolean) => void;
 }) {
   return (
-    <Drawer
+    <DrawerStep
       titleId="let-in-title"
       title={copy.title(technician)}
-      onClose={() => {
+      onBack={() => {
         onClose(false);
       }}
     >
@@ -86,6 +86,6 @@ export function LetIn({
           onClose(true);
         }}
       />
-    </Drawer>
+    </DrawerStep>
   );
 }

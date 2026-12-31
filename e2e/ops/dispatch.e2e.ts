@@ -281,13 +281,19 @@ test("lets the technician check in to a visit today past the geofence, with a re
     .getByRole("button", { name: opsCopy.dispatch.drawer.letIn })
     .click();
 
+  // A step of the visit's own drawer: Back shows the visit, the keyboard on what opened the step.
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   const panel = page.getByRole("dialog", { name: "Allow Imran Qureshi to check in" });
+  await panel.getByRole("button", { name: DISMISS.back }).click();
+  const visit = page.getByRole("dialog", { name: "Rohit Malhotra" });
+  await expect(visit.getByRole("button", { name: opsCopy.dispatch.drawer.letIn })).toBeFocused();
+  await visit.getByRole("button", { name: opsCopy.dispatch.drawer.letIn }).click();
   const confirm = panel.getByRole("button", { name: opsCopy.dispatch.drawer.letIn });
   await confirm.click();
   expect(sent).toEqual([]);
   await panel.getByRole("textbox", { name: opsCopy.dispatch.letIn.reason }).fill("The pin is at the society gate");
   await confirm.click();
-  await expect(panel).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText(opsCopy.dispatch.letIn.done("Imran Qureshi"));
   expect(sent).toEqual([{ reason: "The pin is at the society gate" }]);
 });
@@ -386,9 +392,9 @@ test("tells what happened on a visit in its drawer, step by step, and opens its 
     .getByRole("dialog", { name: "Rohit Malhotra" })
     .getByRole("region", { name: opsCopy.dispatch.drawer.story.title });
   await expect(story.getByRole("listitem")).toHaveText([
-    "9:02 am" + (opsCopy.dispatch.drawer.story.steps.check_in ?? "") + " · Imran Qureshi",
-    "9:10 am" + (opsCopy.dispatch.drawer.story.steps.before_photos ?? "") + " · Imran Qureshi",
-    "10:30 am" + opsCopy.dispatch.drawer.story.step("Closed", "done") + " · Imran Qureshi",
+    "9:02 am" + (opsCopy.dispatch.drawer.story.steps.check_in ?? "") + "Imran Qureshi",
+    "9:10 am" + (opsCopy.dispatch.drawer.story.steps.before_photos ?? "") + "Imran Qureshi",
+    "10:30 am" + opsCopy.dispatch.drawer.story.step("Closed", "done") + "Imran Qureshi",
   ]);
   const fit = opsCopy.dispatch.drawer.story.fitApproval;
   await expect(story.getByText(`${fit.sent("Mane Man Natural")} · ${fit.paid("9:25 am")}`)).toBeVisible();
@@ -463,19 +469,20 @@ test("sends a landed step back to the technician with what to fix, and says so b
     },
   });
   await press(page, ROHIT_BLOCK);
-  const story = page
-    .getByRole("dialog", { name: "Rohit Malhotra" })
-    .getByRole("region", { name: opsCopy.dispatch.drawer.story.title });
+  const drawer = page.getByRole("dialog");
+  const story = drawer.getByRole("region", { name: opsCopy.dispatch.drawer.story.title });
   const words = opsCopy.dispatch.drawer.story.sendBack;
   await story.getByRole("button", { name: words.action }).click();
-  const confirm = story.getByRole("button", { name: words.confirm });
+  await expect(drawer).toHaveAccessibleName(words.action);
+  await expect(story).toBeHidden();
+  const confirm = drawer.getByRole("button", { name: words.confirm });
   await confirm.click();
-  await expect(story.getByRole("textbox", { name: words.reason })).toBeFocused();
+  await expect(drawer.getByRole("textbox", { name: words.reason })).toBeFocused();
   expect(sent).toEqual([]);
   // Beside its Cancel, not over it.
-  const cancel = await story.getByRole("button", { name: DISMISS.cancel }).boundingBox();
+  const cancel = await drawer.getByRole("button", { name: DISMISS.cancel }).boundingBox();
   expect(cancel?.y).toBe((await confirm.boundingBox())?.y);
-  await story.getByRole("textbox", { name: words.reason }).fill("Front is blurred");
+  await drawer.getByRole("textbox", { name: words.reason }).fill("Front is blurred");
   await confirm.click();
 
   await expect(story.getByText(words.sent("Front is blurred"))).toBeVisible();

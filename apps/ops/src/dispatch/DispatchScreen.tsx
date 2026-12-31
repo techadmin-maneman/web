@@ -85,6 +85,7 @@ function BoardOverlays(props: {
             void drawer.withdraw(proposalId, name).then(drawer.restore);
           }}
           onChange={set.changing}
+          step={changing !== null && <ChangePanel changing={changing} onClose={(done) => void onChanged(done)} />}
         />
       )}
       {routesOn !== null && (
@@ -96,7 +97,6 @@ function BoardOverlays(props: {
           }}
         />
       )}
-      {changing !== null && <ChangePanel changing={changing} onClose={(done) => void onChanged(done)} />}
       {picking !== null && (
         <MovePicker
           job={picking.job}
@@ -345,9 +345,9 @@ export function DispatchScreen() {
   const asking = useAsked();
   const { asked, query, find, view, kind } = asking;
   const [over, set] = useOver();
-  const { opened, changing, notice } = over;
+  const { opened, notice } = over;
   const [move, setMove] = useState<Move | null>(null);
-  const data = useBoard(query, move !== null || opened !== null || changing !== null);
+  const data = useBoard(query, move !== null || opened !== null);
   const { loaded, fresh, refresh, retry } = data;
   const board = loaded.state === "loaded" ? loaded.value : null;
   const access = useAccess();
@@ -385,13 +385,11 @@ export function DispatchScreen() {
     restore();
   }, [restore, set]);
 
-  /** The panel closed: a visit cancelled or closed leaves the board as it was read, so it is read again. */
+  /** The step closed: Back leaves its drawer open, and a visit cancelled or closed closes both and reads the board again. */
   const changed = async (done: boolean) => {
     set.changing(null);
-    if (!done) {
-      restore();
-      return;
-    }
+    if (!done) return;
+    set.opened(null);
     opener.current = null;
     await refresh();
     area.current?.focus();

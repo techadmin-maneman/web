@@ -1,6 +1,7 @@
 // The drawer of the job open on the dispatch board (./DispatchScreen.tsx): a tray job's, or a block's, with the
 // actions the person's access reaches.
 
+import type { ReactNode } from "react";
 import type { BoardRow } from "../api.ts";
 import type { Target } from "./job.ts";
 import type { Access } from "../lib/access.ts";
@@ -44,17 +45,7 @@ function OpenedTray(props: {
   );
 }
 
-export function OpenedDrawer({
-  opened,
-  access,
-  onClose,
-  onTake,
-  onAssignTo,
-  technicians,
-  onTold,
-  onWithdraw,
-  onChange,
-}: {
+interface Props {
   opened: Job;
   access: Access;
   onClose: () => void;
@@ -67,7 +58,22 @@ export function OpenedDrawer({
   /** Takes back a move to another day the client was asked to confirm. */
   onWithdraw: (proposalId: string, name: string) => void;
   onChange: (changing: Changing) => void;
-}) {
+  /** The change under way to the visit opened, which its drawer shows as a step. */
+  step: ReactNode;
+}
+
+export function OpenedDrawer({
+  opened,
+  access,
+  onClose,
+  onTake,
+  onAssignTo,
+  technicians,
+  onTold,
+  onWithdraw,
+  onChange,
+  step,
+}: Props) {
   const mayMove = access.mayCall("POST /api/dispatch/move");
   if (opened.kind === "unassigned") {
     return (
@@ -84,6 +90,7 @@ export function OpenedDrawer({
   return (
     <BlockDrawer
       job={opened}
+      step={step}
       onClose={onClose}
       onMove={
         mayMove

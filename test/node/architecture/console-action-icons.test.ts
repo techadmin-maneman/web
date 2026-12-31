@@ -67,7 +67,6 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
     "tasks/TaskActions.tsx": 'opens("close")',
   },
   assign: {
-    "dispatch/TrayDrawer.tsx": "copy.assign",
     "tasks/BulkActions.tsx": "copy.assignTo",
     "tasks/TaskActions.tsx": 'opens("give")',
   },
@@ -118,6 +117,8 @@ const IN_WORDS: Readonly<Record<string, string>> = {
   "deletion-requests/DeletionsScreen.tsx copy.delete": "erases a person, where the bin deletes a thing",
   "deletion-requests/DeletionDecision.tsx copy.reject": "keeps the account, where the crossed circle declines an ask",
   "deletion-requests/DeletionsScreen.tsx copy.reject": "keeps the account, where the crossed circle declines an ask",
+  "dispatch/Suggestions.tsx copy.assign(picked.technician.name)":
+    "names the one chosen above it, where the hand gives a task",
   "dispatch/VisitStory.tsx copy.sendBack.action":
     "sends a visit back to its technician, where the plane sends a message",
   "items/Retirement.tsx copy.retire": "the last press of the retiring, its day chosen above it",
