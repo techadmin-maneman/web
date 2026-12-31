@@ -1,7 +1,11 @@
 /* What Privacy alone draws (./ConsentList.tsx, ./UsageLine.tsx, ./SwitchRow.tsx). */
 
-/* The photographs, then WhatsApp, each named over its white card, and a line on switching off beneath them. */
+/* The photographs, then WhatsApp, each named over its white card, and a line on switching off beneath them. A switch
+   keeps its place at its row's end, and the words wrap beside it. */
 .groups {
+  --row-said-wrap: nowrap;
+  --row-words-least: 0;
+
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);

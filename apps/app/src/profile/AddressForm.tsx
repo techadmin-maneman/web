@@ -75,12 +75,14 @@ function WhyNot({ said, why }: Problem) {
     <div id={ERROR_ID}>
       <Refusal said={said}>
         {why === "not_served" && (
-          <ButtonLink variant="secondary" size="control" href={WAITLIST_URL}>
+          <ButtonLink variant="secondary" size="control" className={styles.wayOn} href={WAITLIST_URL}>
             {copy.waitlist}
           </ButtonLink>
         )}
         {why === "visit_booked" && (
-          <WhatsAppButton href={whatsappWith(messages.moveCity)}>{copy.message}</WhatsAppButton>
+          <WhatsAppButton className={styles.wayOn} href={whatsappWith(messages.moveCity)}>
+            {copy.message}
+          </WhatsAppButton>
         )}
       </Refusal>
     </div>

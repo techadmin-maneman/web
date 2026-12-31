@@ -13,7 +13,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
-  padding: var(--sp-8) var(--screen-gutter) var(--sp-28);
+  padding: var(--sp-4) var(--screen-gutter) var(--sp-28);
 }
 
 /* The client's initials on navy, their name and number beside, set in from the card beneath. */

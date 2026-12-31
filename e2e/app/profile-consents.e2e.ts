@@ -224,6 +224,8 @@ test("starts one number change, and checks the codes once, however often each is
 });
 
 test("saves the address once when Save is tapped twice", async ({ page }) => {
+  // The narrowest phone, where the spinner takes a line above the words.
+  await page.setViewportSize({ width: 320, height: 640 });
   await loggedIn(page, "address");
   const search = page.getByRole("combobox", { name: appCopy.profile.form.building.label });
   await search.fill("Sunrise");
@@ -237,8 +239,12 @@ test("saves the address once when Save is tapped twice", async ({ page }) => {
   // resolution against a session that was meant to close once (ADR 0054).
   const held = await holdOpen(page, "**/api/profile/address");
   const save = page.getByRole("button", { name: appCopy.profile.form.save });
+  const height = async () => (await save.boundingBox())?.height;
+  const rests = await height();
   await save.click();
   const busy = await save.getAttribute("aria-busy");
+  await expect(save.locator("[class*=spinner]")).toBeVisible();
+  expect(await height()).toBe(rests);
   await save.click({ force: true });
 
   await expect(page.getByText("Flat 1203, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();

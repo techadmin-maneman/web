@@ -7,3 +7,8 @@
 .form .formField {
   margin-top: 0;
 }
+
+/* The way on from a refusal, under its words. */
+.wayOn {
+  margin-top: var(--sp-12);
+}

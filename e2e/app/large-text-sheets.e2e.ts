@@ -207,6 +207,18 @@ for (const size of SIZES) {
     await page.getByRole("switch", { name: profile.purposes.whatsapp_visits }).click();
     await expect(page.getByRole("alert")).toHaveText(profile.switchFailed);
     await holds(page, size, "privacy");
+    const beneath = await page.getByRole("switch").evaluateAll((all, zoom) => {
+      document.documentElement.style.zoom = String(zoom);
+      const under = all.filter((each) => {
+        // The name, in the title, in the words.
+        const name = document.getElementById(each.getAttribute("aria-labelledby") ?? "");
+        const end = name?.parentElement?.parentElement?.getBoundingClientRect().bottom ?? 0;
+        return each.getBoundingClientRect().top >= end;
+      });
+      document.documentElement.style.zoom = "";
+      return under.length;
+    }, size.zoom);
+    expect(beneath, "switches under their words, not beside them").toBe(0);
   });
 
   test(`the visit's day on Home holds at ${named(size)}, at every stage`, async ({ page }) => {
