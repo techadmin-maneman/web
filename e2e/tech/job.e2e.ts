@@ -77,9 +77,10 @@ test("sends the client an update from the Message sheet, once, and says what wen
   await page.getByRole("button", { name: techCopy.job.message("Rohit") }).click();
 
   const sheet = page.getByRole("dialog", { name: techCopy.job.tell.title("Rohit") });
-  await sheet.getByRole("button", { name: techCopy.job.tell.minute(30) }).click();
+  await sheet.getByRole("radio", { name: techCopy.job.tell.minute(30) }).click();
   await sheet.getByRole("button", { name: techCopy.job.tell.onTheWay(30) }).click();
-  await expect(page.getByText(techCopy.job.tell.sent(techCopy.job.tell.onTheWay(30)))).toBeVisible();
+  const sent = page.getByText(techCopy.job.tell.sent(techCopy.job.tell.onTheWay(30)));
+  await expect(page.locator("main p").and(sent)).toBeVisible();
   await expect.poll(() => fake.writes.filter((write) => write.path.endsWith("/updates")).length).toBe(1);
   expect(fake.writes.find((write) => write.path.endsWith("/updates"))?.body).toEqual({
     preset: "on_the_way",
@@ -109,7 +110,7 @@ test("sends Navigate to the typed address when it was saved without a pin, and s
     "href",
     "https://www.google.com/maps/dir/?api=1&destination=Tower%20C%2C%2014th%20floor%2C%20Sector%2065%2C%20Gurgaon%20122018",
   );
-  await expect(page.getByRole("img", { name: techCopy.job.map.noPin })).toBeVisible();
+  await expect(page.getByText(techCopy.job.noPin, { exact: true })).toBeVisible();
 });
 
 test("shows the flat, floor, tower, building and landmark, the way in with Copy, and the client's note", async ({
@@ -330,6 +331,26 @@ test("checks in at the door, and records the time and the distance", async ({ pa
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("says how far they checked in clear of Close as no-show, on a phone 390 by 844", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fake = await fakeTech(page);
+  fake.startsAt = new Date(Date.now() - 10 * 60_000).toISOString();
+  await atTheDoor(page);
+  await page.goto(`/jobs/${JOB_ID}`);
+  await foot(page).click();
+  const said = page.getByText(door.arrived("40 m"), { exact: true });
+  await expect(said).toBeVisible();
+  const close = page.getByRole("button", { name: door.close });
+  // Measured once the message has risen to its place.
+  await said.evaluate((words) =>
+    Promise.all((words.closest('[class*="message"]') ?? words).getAnimations().map(({ finished }) => finished)),
+  );
+  const top = await said.evaluate((words) => words.closest('[class*="message"]')?.getBoundingClientRect().top ?? 0);
+  const button = await close.boundingBox();
+  expect(button).not.toBeNull();
+  expect(top).toBeGreaterThanOrEqual((button?.y ?? 0) + (button?.height ?? 0));
+});
+
 test("refuses a check-in from away, and says how far, with Try again and no way to close a no-show", async ({
   page,
 }) => {
@@ -350,7 +371,11 @@ test("refuses a check-in from away, and says how far, with Try again and no way 
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("keeps Close as no-show off until the wait has run, and says what it waits on", async ({ page }) => {
+/** What the door still needs, marked as missing. */
+const marked = (page: Page) => page.locator("li[data-missing]");
+const question = (page: Page) => page.getByRole("dialog", { name: techCopy.notHome.confirm.title });
+
+test("keeps Close as no-show off until the wait has run, then goes to what is missing", async ({ page }) => {
   const fake = await fakeTech(page);
   // Booked to start ten minutes ago, so the wait runs from the check-in, whatever time of day the test runs.
   fake.startsAt = new Date(Date.now() - 10 * 60_000).toISOString();
@@ -359,13 +384,18 @@ test("keeps Close as no-show off until the wait has run, and says what it waits 
 
   const close = page.getByRole("button", { name: door.close });
   await expect(close).toBeDisabled();
-  await expect(page.getByText(door.waitFirst)).toBeVisible();
   await expect(foot(page)).toHaveText(techCopy.job.start);
 
   // The wait's end is said, not only drawn; then the call and the photograph are what is missing.
   await expect(page.getByRole("status").filter({ hasText: door.over })).toBeAttached({ timeout: 15_000 });
-  await expect(page.getByText(door.evidenceFirst)).toBeVisible();
-  await expect(close).toBeDisabled();
+  await expect(close).toBeEnabled();
+  await expect(marked(page)).toHaveCount(0);
+  await close.click();
+  await expect(marked(page)).toHaveCount(2);
+  await expect(page.getByRole("link", { name: door.call("Rohit") })).toBeFocused();
+  await expect(question(page)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(fake.writes.filter((write) => write.path.endsWith("/no-show"))).toEqual([]);
 });
 
 const starts = (fake: Fake) => fake.writes.filter((write) => write.path.endsWith("/start"));
@@ -448,25 +478,33 @@ test("a second tap on At the door starts no visit on the screen it opens", async
   expect(starts(fake)).toEqual([]);
 });
 
-test("keeps Close as no-show off with the call alone, and keeps the call through a reload", async ({ page }) => {
+test("asks nothing of a no-show with the call alone, goes to the photograph, and keeps the call through a reload", async ({
+  page,
+}) => {
   const fake = await fakeTech(page);
   fake.waitLeftMs = 1_000;
   await arrive(page);
   const close = page.getByRole("button", { name: door.close });
-  await expect(page.getByText(door.evidenceFirst)).toBeVisible({ timeout: 10_000 });
+  await expect(close).toBeEnabled({ timeout: 10_000 });
+  await close.click();
+  await expect(marked(page)).toHaveCount(2);
 
+  // The row's mark goes as the call is made, and the other's stays.
   await page.getByRole("link", { name: door.call("Rohit") }).dispatchEvent("click");
   await expect(page.getByText(door.called, { exact: true })).toBeVisible();
-  await expect(close).toBeDisabled();
-  await expect(page.getByText(door.evidenceFirst)).toBeVisible();
+  await expect(marked(page)).toHaveText([new RegExp(door.photo)]);
+  await close.click();
+  await expect(page.getByRole("button", { name: door.take, exact: true })).toBeFocused();
+  await expect(question(page)).toHaveCount(0);
 
   // The call is kept on the phone: a reload still has it, and the photograph alone is now what is missing.
   await page.reload();
   await expect(page.getByText(door.called, { exact: true })).toBeVisible();
-  await expect(close).toBeDisabled();
+  await close.click();
+  await expect(marked(page)).toHaveText([new RegExp(door.photo)]);
 });
 
-test("keeps Close as no-show off with the photograph alone", async ({ page }) => {
+test("asks nothing of a no-show with the photograph alone, and goes to the call", async ({ page }) => {
   const fake = await fakeTech(page);
   fake.waitLeftMs = 1_000;
   await arrive(page);
@@ -475,8 +513,22 @@ test("keeps Close as no-show off with the photograph alone", async ({ page }) =>
   await expect(shutter).toBeEnabled({ timeout: 10_000 });
   await shutter.click();
   await expect(page.getByText(/^Taken \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible();
-  await expect(page.getByText(door.evidenceFirst)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: door.close })).toBeDisabled();
+  await page.getByRole("button", { name: door.close }).click({ timeout: 10_000 });
+  await expect(marked(page)).toHaveText([new RegExp(door.call("Rohit"))]);
+  await expect(question(page)).toHaveCount(0);
+});
+
+test("greys Close as no-show while the phone has no network, and wakes it as one comes", async ({ page, context }) => {
+  const fake = await fakeTech(page);
+  fake.waitLeftMs = 1_000;
+  await arrive(page);
+  await gatherEvidence(page);
+  const close = page.getByRole("button", { name: door.close });
+  await expect(close).toBeEnabled({ timeout: 10_000 });
+  await context.setOffline(true);
+  await expect(close).toBeDisabled();
+  await context.setOffline(false);
+  await expect(close).toBeEnabled();
 });
 
 test("asks before closing as a no-show, since ops decide on the charge", async ({ page }) => {
@@ -571,6 +623,42 @@ test("a no-show the API refuses as early stays open at the door, and never reads
   await expect(page.getByText(/uploads? failed$/)).toHaveCount(0);
 });
 
+test("a no-show answered Yes on a visit ops have moved closes nothing, and says so", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.waitLeftMs = 1_000;
+  await arrive(page);
+  await gatherEvidence(page);
+  const close = page.getByRole("button", { name: door.close });
+  await expect(close).toBeEnabled({ timeout: 10_000 });
+  await close.click();
+  const question = page.getByRole("dialog", { name: techCopy.notHome.confirm.title });
+  await expect(question).toBeVisible();
+  fake.movedTo = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+  await question.getByRole("button", { name: techCopy.notHome.confirm.yes }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/done$`));
+  await expect(page.getByText(techCopy.closeOut.notClosed)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Ops moved this job to " })).toBeVisible();
+  expect(fake.writes.filter((write) => write.path.endsWith("/no-show"))).toHaveLength(0);
+});
+
+test("holds the job and the door within a phone's width in Hindi, with the text at 130%", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("mm-tech-language", "hi");
+  });
+  const fake = await fakeTech(page);
+  fake.waitLeftMs = 60_000;
+  await atTheDoor(page);
+  const sizes = [360, 390].map((width) => ({ width, zoom: 1.3 }));
+  await page.goto(`/jobs/${JOB_ID}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const size of sizes) await holds(page, size, `the job at ${named(size)}`);
+  await foot(page).click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/door$`));
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  for (const size of sizes) await holds(page, size, `the door at ${named(size)}`);
+});
+
 test("a phone that lost its copy of the check-in still counts the wait at the door", async ({ page }) => {
   const fake = await fakeTech(page);
   // Checked in on another store — the browser, before the app was installed — a minute and more ago.
@@ -587,7 +675,6 @@ test("a phone that lost its copy of the check-in still counts the wait at the do
 
   await expect(page.getByText(/^No signal/)).toHaveCount(0);
   await expect(page.getByText("15:00")).toBeVisible();
-  await expect(page.getByText(door.evidenceFirst)).toBeVisible();
 
   // The call is kept though the phone holds no check-in of its own, and with the photograph the close opens.
   await gatherEvidence(page);
