@@ -18,8 +18,8 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-.product:last-child {
-  border-bottom-width: var(--choice-rule-last);
+[role="radiogroup"] .product:last-child {
+  border-bottom: 0;
 }
 
 .name {
