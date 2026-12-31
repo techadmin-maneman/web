@@ -179,3 +179,8 @@
   --button-text: var(--fs-15);
   --control-pad: var(--sp-4);
 }
+
+/* Why a write did not go through, beneath what asked for it. */
+.problem {
+  margin-top: var(--sp-8);
+}

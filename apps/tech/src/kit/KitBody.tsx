@@ -22,7 +22,7 @@ import { Arriving } from "./Arriving.tsx";
 import { DeliverySection } from "./Deliveries.tsx";
 import { Forecast } from "./Forecast.tsx";
 import { EndWord, Lines } from "./Lines.tsx";
-import { inQuestion, type Problem } from "./NotDone.tsx";
+import { inQuestion, type Problem } from "../frame/NotDone.tsx";
 import { Requested } from "./Requested.tsx";
 import { Tools } from "./Tools.tsx";
 import { ItemName } from "./ItemName.tsx";

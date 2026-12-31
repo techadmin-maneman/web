@@ -16,6 +16,7 @@ import { dropOtherAsk } from "../store/fit-asks.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
 import { DoneLine } from "./DoneLine.tsx";
+import { Refused, useCame } from "./Refused.tsx";
 import { fitStandingOf, holdsAsk, type FitStanding } from "./fit-approval-standing.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./fit-approval.module.css";
@@ -102,16 +103,20 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
   const { offline } = useSession();
   const [busy, once] = useOneAtATime();
   const [said, setSaid] = useState<string | null>(null);
+  const came = useCame();
   const words = busy ? copy.checking : copy.check;
   const check = () =>
     once(async () => {
       setSaid(null);
+      came.begin();
       const answer = await api.checkFitPayment(job.id);
       if (answer.ok) {
         setSaid(answer.body.state === "paid" || answer.body.state === "free" ? null : copy.notPaid);
         readAgain();
-      } else if (answer.code === "rate_limited") setSaid(copy.failed.rate_limited);
-      else setSaid(answer.code === "offline" ? copy.failed.offline : copy.failed.unknown);
+        return;
+      }
+      const words = (copy.failed as Partial<Record<string, string>>)[answer.code];
+      came.failed({ words: words ?? copy.failed.unknown, requestId: answer.requestId });
     });
   return (
     <>
@@ -130,6 +135,7 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
           {said}
         </p>
       )}
+      <Refused problem={came.problem} />
     </>
   );
 }

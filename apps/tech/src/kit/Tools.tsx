@@ -13,7 +13,7 @@ import { api, type Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
 import { ItemName } from "./ItemName.tsx";
 import { EndWord } from "./Lines.tsx";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { NotDone, type Problem } from "../frame/NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";

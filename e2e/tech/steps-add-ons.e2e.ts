@@ -10,7 +10,7 @@ import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import { addedOf, DYE, fakeAddOns, SCALP, type Added, type AddOns, type Offered } from "./fake-add-ons.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID } from "./fixtures.ts";
-import { errorColour, startedThrough } from "./steps-fixtures.ts";
+import { startedThrough } from "./steps-fixtures.ts";
 
 const copy = steps.addOns;
 const facts = steps.serviceInstead;
@@ -212,19 +212,18 @@ test("those on the visit say where each stands, with Resend while a link is out"
   ]);
 });
 
-test("a link that did not go looks like an error, until one does", async ({ page }) => {
+test("a link that did not go is refused beside its row, until one does", async ({ page }) => {
   const link = { url: "https://rzp.io/rzp/scalp1", sent: true, paid: false };
   const { state } = await onThePlan(page, [], [{ ...addedOf(SCALP), agreed: true, link }]);
-  const said = page.getByRole("status").filter({ hasText: /./ });
+  const refused = page.getByRole("alert");
   state.resent = "not_texted";
   await page.getByRole("button", { name: copy.resendOne(SCALP.name) }).click();
-  await expect(said).toHaveText(closeOut.payment.said.not_texted);
-  await expect(said).toHaveCSS("color", await errorColour(said));
+  await expect(refused).toContainText(closeOut.payment.said.not_texted);
 
   state.resent = "resent";
   await page.getByRole("button", { name: copy.resendOne(SCALP.name) }).click();
-  await expect(said).toHaveText(closeOut.payment.said.resent);
-  await expect(said).not.toHaveCSS("color", await errorColour(said));
+  await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.resent })).toBeVisible();
+  await expect(refused).toHaveCount(0);
 });
 
 test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130% text, and "not paid" and "incl. GST" each on one line', async ({

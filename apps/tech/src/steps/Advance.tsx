@@ -5,7 +5,6 @@
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
-import { messageLook } from "@maneman/ui/InlineMessage";
 import { Card } from "@maneman/ui/Card";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Sheet } from "@maneman/ui/Sheet";
@@ -18,6 +17,7 @@ import { api, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
 import { afterFailure, NONE_FAILED } from "../lib/link-outcome.ts";
 import { strong, typeLook } from "@maneman/ui/type";
+import { Refused, useCame } from "./Refused.tsx";
 import sheetLook from "./cannot-service.module.css";
 import styles from "./close-out.module.css";
 
@@ -78,8 +78,8 @@ function AdvanceSheet(props: { offer: Offer; onSend: () => void; onClose: () => 
   );
 }
 
-/** The state's words, or why none can be sent, in the Payment link's colours. */
-const lineOf = (standing: Standing): string => {
+/** The state's words, or why none can be sent, in the Payment link's colours; none for one this build does not know. */
+const lineOf = (standing: Standing): string | undefined => {
   if (standing === "paid") return closeOut.payment.paid;
   if (standing === "sent") return closeOut.payment.notPaid;
   if (standing === "closed") return closeOut.payment.closed;
@@ -87,37 +87,6 @@ const lineOf = (standing: Standing): string => {
   if (standing === "not_sent") return copy.notSent;
   return copy[standing];
 };
-
-/**
- * Here before anything is said, so a screen reader hears each answer, the same words again included; words the state's
- * line already shows are heard and not shown twice.
- */
-function SaidLine({
-  said,
-  shown,
-  wrong,
-}: {
-  said: { readonly words: string; readonly time: number } | null;
-  shown: string | null;
-  wrong: boolean;
-}) {
-  const quiet = said !== null && said.words === shown;
-  return (
-    <p
-      className={
-        wrong ? messageLook({ tone: "error" }) : classes(typeLook("secondary", styles.said), quiet && styles.quiet)
-      }
-      role="status"
-    >
-      {said !== null &&
-        (quiet ? (
-          <VisuallyHidden key={said.time}>{said.words}</VisuallyHidden>
-        ) : (
-          <span key={said.time}>{said.words}</span>
-        ))}
-    </p>
-  );
-}
 
 /** The sheet, then its one question, as Change to a service asks. */
 function AdvanceAsk(props: {
@@ -159,34 +128,45 @@ const buttonOf: Partial<Record<Standing, string>> = {
   sent: closeOut.payment.resend,
 };
 
-export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance; who: string }) {
+/** The advance's two calls, each asked once at a time, and what they came to. */
+function useAdvance(job: Job, advance: Advance) {
   const [card, setCard] = useState(advance);
   const [standing, setStanding] = useState<Standing>(advance.state);
   const [step, setStep] = useState<"offer" | "sure" | null>(null);
-  const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  const came = useCame();
+  /** What sending found, which the state's line shows: heard, and not shown twice. */
+  const [heard, setHeard] = useState<string | null>(null);
   const [sends, setSends] = useState(NONE_FAILED);
   const [busy, once] = useOneAtATime();
-  const offer = offerOf(card);
-  const say = (words: string) => {
-    setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
-  };
-  const failed = (code: string) => {
+  const failed = (code: string, requestId: string | null) => {
     setSends((was) => afterFailure(was, code));
-    say((copy.failed as Partial<Record<string, string>>)[code] ?? copy.failed.unknown);
+    const words = (copy.failed as Partial<Record<string, string>>)[code];
+    came.failed({ words: words ?? copy.failed.unknown, requestId });
+  };
+  const pressed = () => {
+    came.begin();
+    setHeard(null);
   };
   const send = async () => {
     await once(async () => {
+      pressed();
       const answer = await api.sendAdvance(job.id);
       setStep(null);
       if (!answer.ok) {
-        failed(answer.code);
+        failed(answer.code, answer.requestId);
+        return;
+      }
+      const { outcome } = answer.body;
+      const found = outcome === "open" ? "held" : outcome;
+      const words = lineOf(found);
+      if (words === undefined) {
+        failed("unknown", null);
         return;
       }
       setSends(NONE_FAILED);
-      const { outcome } = answer.body;
-      const standing = outcome === "open" ? "held" : outcome;
-      setStanding(standing);
-      say(outcome === "sent" ? copy.said.sent : lineOf(standing));
+      setStanding(found);
+      if (outcome === "sent") came.went(copy.said.sent);
+      else setHeard(words);
     });
     // What came of it is said on the page, a refusal too: a link that may have gone is not sent again from here.
     return null;
@@ -200,15 +180,26 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   };
   const resend = () =>
     once(async () => {
+      pressed();
       const answer = await api.resendAdvance(job.id);
       if (!answer.ok) {
-        failed(answer.code);
+        failed(answer.code, answer.requestId);
+        return;
+      }
+      const outcome: string = answer.body.outcome;
+      if (outcome !== "resent" && outcome !== "not_open") {
+        failed("unknown", null);
         return;
       }
       setSends(NONE_FAILED);
-      say(answer.body.outcome === "resent" ? copy.said.resent : copy.said.not_open);
-      if (answer.body.outcome === "not_open") await readAgain();
+      came.went(copy.said[outcome]);
+      if (outcome === "not_open") await readAgain();
     });
+  return { offer: offerOf(card), standing, step, setStep, problem: came.problem, heard, sends, busy, send, resend };
+}
+
+export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance; who: string }) {
+  const { offer, standing, step, setStep, problem, heard, sends, busy, send, resend } = useAdvance(job, advance);
   // Texting an open link again needs none of the figures; sending one does.
   const button = standing === "sent" || offer !== null ? buttonOf[standing] : undefined;
   const paid = standing === "paid";
@@ -236,7 +227,10 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
           </Button>
         )}
       </div>
-      <SaidLine said={said} shown={state} wrong={sends.wrong} />
+      <VisuallyHidden as="p" role="status">
+        {heard}
+      </VisuallyHidden>
+      <Refused problem={problem} />
       {offer !== null && step !== null && (
         <AdvanceAsk step={step} offer={offer} who={who} onStep={setStep} onSend={send} />
       )}

@@ -10,7 +10,6 @@ import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Icon } from "@maneman/ui/Icon";
 import { StepMark } from "@maneman/ui/StepMark";
-import { messageLook } from "@maneman/ui/InlineMessage";
 import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -21,8 +20,9 @@ import { useEffect, useRef, useState } from "react";
 import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "../api.ts";
 import { closeOut, steps } from "../content.ts";
 import { linkNotSent } from "../lib/link-outcome.ts";
-import { typeLook } from "@maneman/ui/type";
-import { AddSheet, priceOf, type Failed } from "./AddOnSheet.tsx";
+import type { Problem } from "../frame/NotDone.tsx";
+import { Refused, useCame } from "./Refused.tsx";
+import { AddSheet, priceOf } from "./AddOnSheet.tsx";
 import own from "./add-ons.module.css";
 
 const copy = steps.addOns;
@@ -31,6 +31,8 @@ interface Read {
   readonly offered: readonly AddOnOffer[];
   readonly added: readonly AddedAddOn[];
 }
+
+type Failed = keyof typeof copy.failed;
 
 const failedOf = (answer: { readonly status: number; readonly code: string }): Failed => {
   if (answer.code === "offline") return "offline";
@@ -182,20 +184,15 @@ function Rows(props: {
 
 /** The three calls, each asked once at a time: what adding came to, and what taking off or texting again said. */
 function useCalls(jobId: string, readAgain: () => void) {
-  const [problem, setProblem] = useState<Failed | null>(null);
-  const [said, setSaid] = useState<{ readonly words: string; readonly time: number; readonly wrong: boolean } | null>(
-    null,
-  );
+  /** Why the last press did not go, and of which add-on. */
+  const came = useCame<Problem & { readonly code: string }>();
   const [busy, once] = useOneAtATime();
-  const say = (words: string, wrong: boolean) => {
-    setSaid((last) => ({ words, wrong, time: (last?.time ?? 0) + 1 }));
-  };
   const add = (offer: AddOnOffer, added: () => void) =>
     once(async () => {
-      setProblem(null);
+      came.begin();
       const answer = await api.addAddOn(jobId, offer.code);
       if (!answer.ok) {
-        setProblem(failedOf(answer));
+        came.failed({ code: offer.code, words: copy.failed[failedOf(answer)], requestId: answer.requestId });
         // Refused as no longer offered: the list is read again, so it offers it no more.
         if (!unreachable(answer)) readAgain();
         return;
@@ -205,28 +202,34 @@ function useCalls(jobId: string, readAgain: () => void) {
     });
   /** Null once it is off, or why it is not. */
   const takeOff = async (addOn: AddedAddOn): Promise<string | null> => {
-    const came: { refused: string | null } = { refused: null };
+    const answered: { refused: string | null } = { refused: null };
     await once(async () => {
+      came.begin();
       const answer = await api.removeAddOn(jobId, addOn.code);
-      if (answer.ok) say(copy.takenOff(addOn.name), false);
-      else came.refused = copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"];
+      if (answer.ok) came.went(copy.takenOff(addOn.name));
+      else answered.refused = copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"];
       readAgain();
     });
-    return came.refused;
+    return answered.refused;
   };
   const resend = (addOn: AddedAddOn) =>
     once(async () => {
+      came.begin();
       const answer = await api.resendAddOnLink(jobId, addOn.code);
-      const payment = closeOut.payment;
-      if (answer.ok) {
-        const { outcome } = answer.body;
-        const words = (payment.said as Partial<Record<string, string>>)[outcome] ?? payment.failed.unknown;
-        say(words, linkNotSent(outcome));
-        readAgain();
-      } else if (answer.code === "rate_limited") say(payment.failed.rate_limited, true);
-      else say(answer.code === "offline" ? payment.failed.offline : payment.failed.unknown, true);
+      const { said, failed } = closeOut.payment;
+      const words = answer.ok
+        ? (said as Partial<Record<string, string>>)[answer.body.outcome]
+        : (failed as Partial<Record<string, string>>)[answer.code];
+      if (answer.ok && !linkNotSent(answer.body.outcome) && words !== undefined) came.went(words);
+      else
+        came.failed({
+          code: addOn.code,
+          words: words ?? failed.unknown,
+          requestId: answer.ok ? null : answer.requestId,
+        });
+      if (answer.ok) readAgain();
     });
-  return { busy, problem, setProblem, said, add, takeOff, resend };
+  return { busy, came, add, takeOff, resend };
 }
 
 /** Remove, asked once as the change of a demo is: for good, and what goes back or closes. */
@@ -299,10 +302,12 @@ function OnTheVisit({ job }: { readonly job: Job }) {
   if (sheet === "list" && read?.offered.length === 0) setSheet(null);
   // Kept while a sheet is open, so a refusal read again with nothing left stays said until it is closed.
   if (read === null || (read.offered.length === 0 && read.added.length === 0 && sheet === null)) return null;
+  // Said until its link is paid, or it is off the visit.
+  const unsent = read.added.some((each) => each.code === calls.came.problem?.code && mayResend(each));
   const close = () => {
     changed.current = true;
     setSheet(null);
-    calls.setProblem(null);
+    calls.came.begin();
   };
   return (
     <Card>
@@ -316,23 +321,17 @@ function OnTheVisit({ job }: { readonly job: Job }) {
             setSheet("list");
           }}
         />
-        {/* Here before anything is said, so a screen reader hears each answer; new words each time, so a repeat is heard. */}
-        <p
-          className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : typeLook("secondary", own.said)}
-          role="status"
-        >
-          {calls.said !== null && <span key={calls.said.time}>{calls.said.words}</span>}
-        </p>
+        <Refused problem={unsent ? calls.came.problem : null} />
         {sheet !== null && (
           <AddSheet
             job={job}
             offered={read.offered}
             picked={sheet === "list" ? null : sheet}
-            problem={calls.problem}
+            problem={calls.came.problem}
             busy={calls.busy}
             onPick={(offer) => {
               setSheet(offer ?? "list");
-              calls.setProblem(null);
+              calls.came.begin();
             }}
             onAdd={(offer) =>
               void calls.add(offer, () => {

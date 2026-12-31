@@ -9,6 +9,7 @@ import type { Job } from "../../apps/tech/src/api.ts";
 import { closeOut } from "../../apps/tech/src/content.ts";
 import { AdvanceLink } from "../../apps/tech/src/steps/Advance.tsx";
 import { PaymentLink } from "../../apps/tech/src/steps/ClosedParts.tsx";
+import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -40,6 +41,7 @@ let answers: (() => Promise<Response>)[];
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
+  hearSaid();
   answers = [];
   vi.stubGlobal(
     "fetch",
@@ -58,6 +60,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  forgetSaid();
   vi.unstubAllGlobals();
 });
 
@@ -82,7 +85,9 @@ const press = async (name: string) => {
   });
 };
 const state = () => page.querySelector("span")?.textContent;
-const said = () => page.querySelector('[role="status"]')?.textContent;
+/** Why it did not go, beside the button; then what went, at the window's foot. */
+const said = () => page.querySelector('[role="alert"] > div')?.firstChild?.textContent ?? "";
+const atTheFoot = () => saidNow()?.words;
 
 describe.each([
   ["a payment link", () => paymentLink()],
@@ -112,7 +117,7 @@ describe.each([
     await press(payment.resend);
     expect(state()).toBe(advance.notSent);
     await press(payment.resend);
-    expect([state(), said()]).toEqual([payment.notPaid, payment.said.resent]);
+    expect([state(), said(), atTheFoot()]).toEqual([payment.notPaid, "", payment.said.resent]);
   });
 
   it("keeps its state at the day's limit where the last text went", async () => {

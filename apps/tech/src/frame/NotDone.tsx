@@ -1,9 +1,9 @@
-// Why a write from the kit did not go through, with the API's reference to quote to ops where it gave one.
+// Why a write asked straight of the API did not go through, with the API's reference to quote to ops where it gave one.
 
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { Refusal } from "@maneman/ui/Refusal";
 import { reference } from "../content.ts";
-import styles from "./kit.module.css";
+import styles from "./frame.module.css";
 
 /** Why a write did not go through; `requestId` is the API's, to quote to ops, and null when the phone said it. */
 export interface Problem {

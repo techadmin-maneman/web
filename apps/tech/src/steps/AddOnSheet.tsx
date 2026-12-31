@@ -3,7 +3,6 @@
 
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
@@ -11,13 +10,13 @@ import { rupees } from "@maneman/web-kit/money";
 import type { AddOnOffer, Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { apiDate, clock } from "../lib/when.ts";
+import type { Problem } from "../frame/NotDone.tsx";
+import { Refused } from "./Refused.tsx";
 import styles from "./cannot-service.module.css";
 import own from "./add-ons.module.css";
 
 const copy = steps.addOns;
 const facts = steps.serviceInstead;
-
-export type Failed = keyof typeof copy.failed;
 
 /** The next visit's time where the offer would run into it; none from an API before it said so. */
 const nextOf = (offer: AddOnOffer): string | null => (typeof offer.next_at === "string" ? clock(offer.next_at) : null);
@@ -32,7 +31,7 @@ function doneBy(job: Job, minutes: number): string {
 }
 
 /** What the one picked takes and costs, and why it was not added. */
-function OfferFacts(props: { readonly job: Job; readonly offer: AddOnOffer; readonly problem: Failed | null }) {
+function OfferFacts(props: { readonly job: Job; readonly offer: AddOnOffer; readonly problem: Problem | null }) {
   const { job, offer, problem } = props;
   return (
     <>
@@ -48,7 +47,7 @@ function OfferFacts(props: { readonly job: Job; readonly offer: AddOnOffer; read
         )}
       </DescriptionList>
       {offer.late && <ProblemCard title={copy.late(nextOf(offer))} />}
-      {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
+      <Refused problem={problem} />
     </>
   );
 }
@@ -58,7 +57,7 @@ export function AddSheet(props: {
   readonly job: Job;
   readonly offered: readonly AddOnOffer[];
   readonly picked: AddOnOffer | null;
-  readonly problem: Failed | null;
+  readonly problem: Problem | null;
   readonly busy: boolean;
   /** Null for Back to the list. */
   readonly onPick: (offer: AddOnOffer | null) => void;

@@ -231,7 +231,7 @@ test.describe("its payment link", () => {
     const fake = await onTheChanged(page, {}, ["before_photos"], "plan");
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
     await link(page).getByRole("button", { name: closeOut.payment.resend }).click();
-    await expect(link(page)).toContainText(closeOut.payment.said.resent);
+    await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.resent })).toBeVisible();
     startedThrough(fake, "before_photos", "checklist", "consumables", "profile", "after_photos");
     await page.goto(`/jobs/${JOB_ID}/outcome`);
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
@@ -259,7 +259,7 @@ test.describe("its payment link", () => {
     await expect(link(page)).toContainText(closeOut.payment.notMade);
     fake.resendOutcome = "sent";
     await link(page).getByRole("button", { name: closeOut.payment.send, exact: true }).click();
-    await expect(link(page)).toContainText(closeOut.payment.said.sent);
+    await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.sent })).toBeVisible();
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
     await expect(link(page).getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
   });
@@ -268,7 +268,7 @@ test.describe("its payment link", () => {
     const fake = await onTheChanged(page, { paymentLink: { ...LINK, url: null } }, ["before_photos"], "plan");
     fake.resendOutcome = "resent";
     await link(page).getByRole("button", { name: closeOut.payment.send, exact: true }).click();
-    await expect(link(page)).toContainText(closeOut.payment.said.resent);
+    await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.resent })).toBeVisible();
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
     await expect(link(page)).not.toContainText(closeOut.payment.notMade);
     await expect(link(page).getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
