@@ -91,7 +91,7 @@ export function OrderFoot(props: {
       <IconButton size="small" d={VERBS.print} label={copy.order.print} onClick={props.onPrint} />
       {main !== null && (
         <div className={styles.main}>
-          <Button key={main} variant="primary" size="small" onClick={opens(main)}>
+          <Button key={main} variant="primary" onClick={opens(main)}>
             {mainWords(main, order)}
           </Button>
         </div>

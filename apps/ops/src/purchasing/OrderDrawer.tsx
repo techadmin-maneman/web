@@ -21,6 +21,7 @@ import { unread, useLoad } from "@maneman/ui/useLoad";
 import { useAccess } from "../lib/access.ts";
 import { inTime, mayBeIn } from "../lib/may-be-in.ts";
 import { lineName, totalWords } from "./order-words.ts";
+import styles from "./purchasing.module.css";
 import { AskStep, hasMovedOn, OrderFoot, useCan, type Asks, type Step } from "./OrderActs.tsx";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiptList } from "./ReceiptList.tsx";
@@ -298,7 +299,7 @@ function OpenOrder(props: OpenProps) {
       <ReceiptList orders={orders} order={order} />
       {/* No Refusal: one that says the order has changed reads the whole page again, and this drawer with it. */}
       {refused !== null && (
-        <Notice tone="bad" live>
+        <Notice tone="bad" live className={styles.refused}>
           {refused}
         </Notice>
       )}
