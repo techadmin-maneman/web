@@ -254,7 +254,14 @@ test("books the replacement free from a recall, as a step of its drawer, and Bac
     "GET /api/recalls": json({ recalls: [RECALL], lots: [] }),
     "GET /api/recalls/{id}": (route) => json({ ...RECALL, held: [], worn, clients: worn.length })(route),
     [BOOK]: json(
-      { ...LINK_SENT, outcome: "booked", visit_id: "visit-1", pays: "nothing", price: FREE, link: null },
+      {
+        ...LINK_SENT,
+        outcome: "booked",
+        visit_id: "33000000-0000-4000-8000-000000000011",
+        pays: "nothing",
+        price: FREE,
+        link: null,
+      },
       201,
     ),
     "GET /api/quality/failures": json(RATES),
