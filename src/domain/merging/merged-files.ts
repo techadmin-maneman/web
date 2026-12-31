@@ -4,13 +4,13 @@
 // which finds whatever was left.
 
 import type { Pair } from "../clients/merged-people.ts";
-import { revokeCard, revokeUnconsentedCard } from "../referrals/referral-cards.ts";
+import { revokeCardLeft, revokeUnconsentedCard } from "../referrals/referral-cards.ts";
 import { letMergedLooksGo } from "../try-on/kept-try-ons.ts";
 
 export type FilesEnv = Pick<Env, "DB" | "RESULTS" | "CLIENT_PHOTOS" | "REFERRAL_CARDS">;
 
 export async function letMergedFilesGo(env: FilesEnv, { kept, merged }: Pair, now: Date): Promise<void> {
-  await revokeCard(env.DB, env.REFERRAL_CARDS, merged, now);
+  await revokeCardLeft(env.DB, env.REFERRAL_CARDS, merged, now);
   await revokeUnconsentedCard(env.DB, env.REFERRAL_CARDS, kept, now);
   await letMergedLooksGo(env, kept);
 }

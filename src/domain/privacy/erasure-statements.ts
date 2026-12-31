@@ -89,10 +89,11 @@ export function personalDataStatements(db: D1Database, personId: string, at: str
     // Waiting for a pincode needs the person's number; an invite they sent stays, with the house card
     // (docs/decisions/0048-referrals.md). The card's file is deleted after the batch.
     db.prepare("DELETE FROM waitlist_entries WHERE person_id = ?1").bind(personId),
+    // The version rises with no card standing too, so one still being made is not kept (../referrals/referral-cards.ts).
     db
       .prepare(
         `UPDATE referral_codes SET card_state = 'house', card_version = card_version + 1, updated_at = ?2
-         WHERE person_id = ?1 AND card_state = 'personal'`,
+         WHERE person_id = ?1`,
       )
       .bind(personId, at),
     ...appPersonalData(db, personId),

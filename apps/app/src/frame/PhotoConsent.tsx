@@ -10,6 +10,7 @@ import { Sheet } from "@maneman/ui/Sheet";
 import { typeLook } from "@maneman/ui/type";
 import { usePressed } from "@maneman/ui/usePressed";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
+import type { ReactNode } from "react";
 import { booking, profile } from "../content.ts";
 import { noticeUrl } from "../lib/notices.ts";
 import styles from "./photo-consent.module.css";
@@ -23,6 +24,10 @@ export function PhotoConsent(props: {
   readonly refused: string | null;
   readonly onNo: () => void;
   readonly onYes: () => void;
+  /** The cross, Escape, Back and a tap outside, where they are not the No. */
+  readonly onLeave?: () => void;
+  /** Beneath the line: how the yes is coming along. */
+  readonly children?: ReactNode;
 }) {
   const pressed = usePressed(props.busy);
   return (
@@ -30,7 +35,7 @@ export function PhotoConsent(props: {
       title={props.title}
       closeLabel={booking.close}
       held={props.busy}
-      onClose={props.onNo}
+      onClose={props.onLeave ?? props.onNo}
       foot={
         <ActionBar
           cancel={
@@ -52,6 +57,7 @@ export function PhotoConsent(props: {
           more={CLIENT_WORDS.noticeMore}
         />
       </p>
+      {props.children}
       {props.refused !== null && <Refusal said={props.refused} className={styles.refused} />}
     </Sheet>
   );

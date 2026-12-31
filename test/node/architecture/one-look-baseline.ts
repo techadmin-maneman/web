@@ -14,7 +14,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/photos": 6,
   "apps/app/src/profile": 43,
   "apps/app/src/questions": 4,
-  "apps/app/src/refer": 67,
+  "apps/app/src/refer": 26,
   "apps/app/src/visits": 8,
   "apps/ops/src/activity": 5,
   "apps/ops/src/areas": 33,
@@ -84,7 +84,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/login": 2,
   "apps/app/src/payments": 8,
   "apps/app/src/profile": 6,
-  "apps/app/src/refer": 12,
+  "apps/app/src/refer": 3,
   "apps/ops/src/activity": 2,
   "apps/ops/src/areas": 3,
   "apps/ops/src/call-kinds": 2,
@@ -141,7 +141,6 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // The titles of sheets and of what a screen says when it holds nothing, until those screens are drawn again.
   "apps/app/src/booking/steps/outcome-steps.module.css": ["--fs-22", "--fs-30"],
   "apps/app/src/home/home.module.css": ["--fs-22"],
-  "apps/app/src/refer/refer.module.css": ["--fs-22"],
   "apps/ops/src/flows/flow-screen.module.css": ["--fs-30"],
   // How many wait, inside a pill 18 px high on an icon's corner.
   "packages/ui/icon-button.module.css": ["--fs-11"],

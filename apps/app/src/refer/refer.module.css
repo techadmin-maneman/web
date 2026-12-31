@@ -1,4 +1,4 @@
-/* Refer: the invite, the card sheet, and who has been fitted. */
+/* Refer: the invite, the share sheet, and who has been fitted. */
 
 .tracker {
   display: flex;
@@ -7,12 +7,7 @@
   padding: var(--sp-4) var(--sp-16) var(--sp-28);
 }
 
-/* The share sheet's words alone. Weightless, so a class's own margin always wins over it; the library's own do not. */
-:where(.tracker .onWhite, .dialog) :where(p, ul) {
-  margin: 0;
-}
-
-/* The screens' buttons (packages/ui/Button.tsx): Share and each sheet's action, across the column. */
+/* The screens' buttons (packages/ui/Button.tsx): Share and each screen's action, across the column. */
 .share,
 .primary {
   gap: var(--sp-12);
@@ -21,6 +16,11 @@
 
 .friends {
   margin-block: calc(-1 * var(--sp-8));
+}
+
+/* The tracker's own refusal, over the button that switches the photo card off. */
+.notOff {
+  margin-bottom: var(--sp-12);
 }
 
 .shareSmall {
@@ -47,113 +47,20 @@
   gap: var(--sp-8);
 }
 
-/* The share sheet's own white, over a page that is grey; it takes no room there. */
-.onWhite {
-  display: contents;
-}
-
-/* The share failure's panel on the preview. */
-.failed {
-  padding: var(--sp-20);
-  border-radius: var(--radius-card);
-  border: var(--hairline) solid var(--ui-line);
-  background: var(--ui-raised);
-  color: var(--ui-text);
-  --focus-colour: var(--ui-strong);
-}
-
-.refused {
-  margin-top: var(--sp-16);
-}
-
-/* The tracker's own refusal, over the button that switches the photo card off. */
-.notOff {
-  margin-bottom: var(--sp-12);
-}
-
-/* The share sheet's card choice and preview (packages/ui/Sheet.tsx), each a screen of its own, as tall as the phone's. */
-.dialog {
-  height: 100%;
-  max-height: 100%;
-}
-
-/* The preview's way out, in the screen's corner. */
-.cross {
-  align-self: flex-end;
-  margin-right: var(--sp-8);
-}
-
-.screen {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--ui-ground);
-  color: var(--ui-text);
-  --focus-colour: var(--ui-strong);
-}
-
-.screenHead {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--sp-16);
-  min-height: var(--btn-lg);
-  padding: 0 var(--sp-20);
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
-.close {
-  margin-right: calc(-1 * var(--sp-12));
-  color: var(--ui-text);
-}
-
-/* A title of two lines makes the bar taller, never out of it. */
-.screenTitle {
-  flex: 1;
+.via {
   margin: 0;
-  padding: var(--sp-8) 0;
-  font-size: var(--fs-22);
-  line-height: var(--lh-130);
-  font-weight: var(--weight-semibold);
-  text-wrap: balance;
 }
 
-.screenBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--sp-16);
-  padding: var(--sp-24) var(--sp-20);
-  overflow-y: auto;
-}
-
-.choices {
+/* What a step of the share sheet holds, one under another. */
+.step {
   display: flex;
   flex-direction: column;
   gap: var(--sp-16);
 }
 
-/* Each card drawn from edge to edge, its name and its dot on the line beneath. */
-.choice {
-  flex-wrap: wrap;
-  row-gap: var(--sp-16);
-}
-
-.choice > .card {
-  width: calc(100% + 2 * var(--sp-16));
-  max-width: none;
-  margin: calc(-1 * var(--sp-16)) calc(-1 * var(--sp-16)) 0;
-}
-
-.screenBody > .primary,
-.screenBody > .refused {
-  flex-shrink: 0;
-  margin-top: auto;
-}
-
-.screenBody > .refused + .primary {
-  margin-top: 0;
+.composing {
+  margin-top: var(--sp-16);
+  color: var(--ui-text-muted);
 }
 
 /* The card, drawn at 1200:630 as the design draws it. */
@@ -162,6 +69,7 @@
   display: flex;
   width: 100%;
   aspect-ratio: 1200 / 630;
+  overflow: hidden; /* to the corners of what holds it */
   background: var(--share-card-ground);
 }
 
@@ -205,102 +113,4 @@ img.card {
 
 .lockupWordmark {
   fill: var(--share-card-name);
-}
-
-/* The lines the photographs need agreed to, the irreversible one last. */
-
-.line {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-16);
-  padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
-.composing {
-  margin-top: var(--sp-16);
-}
-
-.composing {
-  color: var(--ui-text-muted);
-}
-
-.stack .outline {
-  width: 100%;
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-12);
-}
-
-/* On the dark ground, exactly as the friend will receive it, and the ways to send it. */
-.inkScreen {
-  background: var(--share-ground);
-  color: var(--ui-text);
-  --focus-colour: var(--ui-text);
-}
-
-.inkScreen .screenBody {
-  gap: var(--sp-20);
-  padding-top: 0;
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--ui-text-muted);
-}
-
-.bubble {
-  max-width: var(--wa-bubble-width);
-  padding: var(--sp-8);
-  border-radius: var(--radius-control);
-  background: var(--wa-bubble);
-  color: var(--ui-text);
-}
-
-.bubbleText {
-  padding: var(--sp-8) var(--sp-12);
-}
-
-.bubble .bubbleLine,
-.bubble .bubbleDomain {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
-.bubble .bubbleLine {
-  margin-top: var(--sp-4);
-  line-height: var(--lh-145);
-}
-
-.bubble .bubbleDomain {
-  margin-top: var(--sp-4);
-}
-
-.bubble .bubbleMessage {
-  padding: var(--sp-8) var(--sp-4) var(--sp-2);
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
-  overflow-wrap: anywhere;
-}
-
-.failed p + p {
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
-}
-
-.retry {
-  margin-top: var(--sp-16);
-}
-
-.via {
-  margin-top: auto;
-  padding-top: var(--sp-20);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
-.via .eyebrow {
-  margin-bottom: var(--sp-16);
 }

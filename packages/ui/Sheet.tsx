@@ -11,6 +11,8 @@
 //
 //   <Sheet title={copy.title} closeLabel={copy.close} onClose={close} foot={<Button ...>{copy.next}</Button>}>
 //
+// One that is a screen of its own is `whole`: as tall as the phone's, with no handle, as there is no page to drag it off.
+//
 // A sheet that draws its own head gives `labelledBy` instead of a title, and holds a SheetPanel or a screen of its own.
 
 import { ICONS } from "@maneman/brand/icons";
@@ -86,7 +88,7 @@ function Framed(props: {
   readonly backLabel: string;
   readonly held: boolean;
   readonly foot: ReactNode;
-  readonly drag: DragHandlers;
+  readonly drag: DragHandlers | null;
   readonly onCross: () => void;
   readonly children: ReactNode;
 }) {
@@ -132,6 +134,7 @@ export function Sheet({
   backLabel = DISMISS.back,
   foot,
   className,
+  whole = false,
   busy = false,
   held = false,
   outsideTapCloses = true,
@@ -150,6 +153,8 @@ export function Sheet({
   readonly foot?: ReactNode;
   /** The caller's own class for the frame: a screen's height, say. */
   readonly className?: string | undefined;
+  /** A screen of its own, as tall as the phone's. */
+  readonly whole?: boolean;
   /** Working on what was asked, as a card being made: said to a screen reader. */
   readonly busy?: boolean;
   /** Its answer on its way: it stays until that is done, so what comes of it is seen. */
@@ -196,7 +201,7 @@ export function Sheet({
     <dialog
       ref={dialog}
       tabIndex={-1}
-      className={classes(PANEL.moving, styles.frame, className)}
+      className={classes(PANEL.moving, styles.frame, whole && styles.whole, className)}
       aria-labelledby={labelledBy ?? titleId}
       aria-busy={busy ? true : undefined}
       {...{ ...listens, ...read }}
@@ -206,14 +211,8 @@ export function Sheet({
           <Dragging value={outsideTapCloses ? drag : null}>{children}</Dragging>
         ) : (
           <Framed
-            titleId={titleId}
-            title={title}
-            closeLabel={closeLabel}
-            onBack={onBack}
-            backLabel={backLabel}
-            held={held}
-            foot={foot}
-            drag={drag}
+            {...{ titleId, title, closeLabel, onBack, backLabel, held, foot }}
+            drag={whole ? null : drag}
             onCross={crossOnly ? () => onClose?.() : way}
           >
             {children}

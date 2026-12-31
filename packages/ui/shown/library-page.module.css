@@ -198,6 +198,13 @@
   height: auto;
 }
 
+.linkPicture {
+  display: block;
+  width: 100%;
+  height: var(--sp-64);
+  object-fit: cover;
+}
+
 /* A dialog's frame is its caller's. */
 .dialog {
   padding: var(--sp-24);
