@@ -7,9 +7,10 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AUTO_REPLY } from "../../../src/domain/care/after-hours.ts";
 import type { App } from "../../../src/http/context.ts";
+import { numberFoundWrongSql } from "../../../src/lib/asked-not.ts";
 import { captureLogs, eraseByMobile, fakeQueue, markDatabase, request } from "../helpers.ts";
 import { aVisit } from "../fixtures/visits.ts";
-import { listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const CARE = "care@maneman.test";
@@ -174,5 +175,81 @@ describe("a lead lost", () => {
     expect(await rows("SELECT lost_reason, lost_objection FROM person_attribution")).toEqual([
       { lost_reason: "not_suited", lost_objection: null },
     ]);
+  });
+});
+
+describe("staff's note of a wrong number", () => {
+  const lose = (reason: string | null) => post(care(), `/api/clients/${KNOWN}/lost`, { lost_reason: reason });
+  const takeOff = (notedAt: string, app = care()) =>
+    post(app, `/api/clients/${KNOWN}/number-wrong/take-off`, { noted_at: notedAt });
+  const noted = async () => ((await read()) as { number_wrong_at: string | null }).number_wrong_at;
+  const kept = () => env.DB.prepare("SELECT number_wrong_at FROM person_attribution").first<string>("number_wrong_at");
+  const logged = () => rows("SELECT subject_id FROM audit_log WHERE action = 'client.wrong_number_taken_off'");
+
+  /** Noted, and their lead lost no more by a write that left the note, as a merge does. */
+  async function aNote(): Promise<string> {
+    await lose("wrong_number");
+    await env.DB.prepare("UPDATE person_attribution SET lost_reason = NULL, lost_at = NULL").run();
+    const at = await noted();
+    if (at === null) throw new Error("the note is given");
+    return at;
+  }
+
+  it("is taken off once, however often it is asked, and logged once", async () => {
+    const at = await aNote();
+    const both = await Promise.all([takeOff(at), takeOff(at)]);
+    expect(both.map(({ status }) => status).sort()).toEqual([204, 404]);
+    expect(await noted()).toBeNull();
+    expect(await logged()).toEqual([{ subject_id: KNOWN }]);
+  });
+
+  it("stays where it was noted again since it was read", async () => {
+    const at = await aNote();
+    const later = "2027-01-04T06:00:00.000Z";
+    await env.DB.prepare("UPDATE person_attribution SET number_wrong_at = ?1").bind(later).run();
+    expect((await takeOff(at)).status).toBe(404);
+    expect(await kept()).toBe(later);
+    expect(await logged()).toEqual([]);
+  });
+
+  it("is neither given nor taken off while their lead is lost for it, and is where it is lost for another reason", async () => {
+    await lose("wrong_number");
+    const at = await kept();
+    expect(await noted()).toBeNull();
+    expect((await takeOff(at ?? "")).status).toBe(404);
+    expect(await kept()).toBe(at);
+
+    await env.DB.prepare("UPDATE person_attribution SET lost_reason = 'price'").run();
+    expect(await noted()).toBe(at);
+    expect((await takeOff(at ?? "")).status).toBe(204);
+  });
+
+  it("goes while a call of ours that found the number wrong still stops messages", async () => {
+    const isWrong = () =>
+      env.DB.prepare(`SELECT ${numberFoundWrongSql("?1")} AS wrong`)
+        .bind(KNOWN)
+        .first("wrong");
+    const at = await aNote();
+    await env.DB.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+         placed_at, ended_at, result, seconds, created_at)
+       VALUES ('rung', ?1, 'credits', 'first', 1, 'ended', 1, 1, ?2, 'bolna', ?2, ?2, 'wrong_number', 8, ?2)`,
+    )
+      .bind(KNOWN, at)
+      .run();
+    expect((await takeOff(at)).status).toBe(204);
+    expect(await noted()).toBeNull();
+    expect(await isWrong()).toBe(1);
+    await env.DB.prepare("DELETE FROM calls").run();
+    expect(await isWrong()).toBe(0);
+  });
+
+  it("is left alone by who may not mark a lead lost", async () => {
+    const at = await aNote();
+    const viewer = "viewer@maneman.test";
+    await listStaff(viewer, ["customer_care:view:national"]);
+    await enforce();
+    expect((await takeOff(at, opsAs(person(viewer)))).status).toBe(403);
+    expect(await kept()).toBe(at);
   });
 });

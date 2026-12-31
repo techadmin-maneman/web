@@ -312,7 +312,13 @@ export function Thread({
           <Note>{thread.empty}</Note>
         </div>
       ) : (
-        <ThreadItems chat={asItStands} items={items} them={themOf(asItStands)} label={label} />
+        <ThreadItems
+          chat={asItStands}
+          items={items}
+          them={themOf(asItStands)}
+          label={label}
+          again={mayAct && answerable ? { onThread: applied, onRead: answered } : null}
+        />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}

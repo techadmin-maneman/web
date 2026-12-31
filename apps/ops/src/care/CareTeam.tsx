@@ -6,7 +6,6 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { Checkbox, Field, Select } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
@@ -21,7 +20,6 @@ import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useContext, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Fact } from "@maneman/ui/DescriptionList";
@@ -33,7 +31,7 @@ import { settingsPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
-import { Refused, RefusedPress } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi, type CareMember } from "./care-api.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -213,70 +211,137 @@ function ShiftSwitch(props: { me: CareMember; onDone: () => void }) {
   );
 }
 
-/** Every client of one member, moved to another on the team. */
-function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDone: () => Promise<void> }) {
-  const others = props.team.filter((each) => each.on_team && each.email !== props.member.email);
-  const [asking, setAsking] = useState(false);
-  const [to, setTo] = useState(others[0]?.email ?? "");
-  const missing = useMissing({ to: to === "" ? "" : null });
-  const { busy, failure, send } = useSend(() => {
-    setAsking(false);
-    say({ words: SAID.saved });
-    void props.onDone();
-  });
-  if (!asking) {
-    return (
-      <Button
-        icon={VERBS.transfer}
-        variant="secondary"
-        size="small"
-        aria-label={copy.moveAllLabel(props.member.email)}
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
-        {copy.moveAll}
-      </Button>
-    );
-  }
+/** Every client of one member, moved to another on the team: a step of their record. */
+function MoveAll(props: {
+  member: CareMember;
+  team: readonly CareMember[];
+  onBack: () => void;
+  reread: () => Promise<void>;
+}) {
+  const { member, onBack } = props;
+  const others = props.team.filter((each) => each.on_team && each.email !== member.email);
+  const [picked, setPicked] = useState("");
+  // The first where none is picked, or the one picked has left the team since: always the one the box shows.
+  const to = (others.find((each) => each.email === picked) ?? others[0])?.email ?? "";
   return (
-    <div className={styles.teamForm}>
-      <div className={form.fields}>
-        <Field label={copy.moveAllTo} className={form.wide} error={missing.at("to")}>
-          {(control) => (
-            <Select
-              {...control}
-              width="choice"
-              value={to}
-              onChange={(event) => {
-                setTo(event.target.value);
-              }}
-            >
-              {others.map((each) => (
-                <option key={each.email} value={each.email}>
-                  {each.email}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </div>
-      <Refused failed={failure} errors={copy.errors} />
-      <div className={form.actions} data-panel-foot="">
-        <CancelButton
-          onClick={() => {
-            setAsking(false);
+    <DrawerStep title={copy.moveAll} onBack={onBack}>
+      <AddForm
+        title={copy.moveAllLabel(member.email)}
+        words={{ add: copy.move }}
+        icon={null}
+        // Its box is a person, where leave's of the same name is a day; with nobody to move them to it is marked alone.
+        errors={{ ...copy.errors, to: to === "" ? "" : copy.moveAllLeft }}
+        boxes={["to"]}
+        missing={to === "" ? "to" : null}
+        asks="changing"
+        send={() => careApi.moveAllClients(member.email, to)}
+        onAdded={async () => {
+          onBack();
+          say({ words: SAID.saved });
+          await props.reread();
+        }}
+        onCancel={onBack}
+      >
+        <div className={form.fields}>
+          <Field label={copy.moveAllTo} className={form.wide} box="to">
+            {(control) => (
+              <Select
+                {...control}
+                width="choice"
+                value={to}
+                onChange={(event) => {
+                  setPicked(event.target.value);
+                }}
+              >
+                {others.map((each) => (
+                  <option key={each.email} value={each.email}>
+                    {each.email}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </div>
+      </AddForm>
+    </DrawerStep>
+  );
+}
+
+/** What is done from a member's record, each a step of its drawer: leave added, and their clients moved to another. */
+function RecordSteps(props: {
+  member: CareMember;
+  team: readonly CareMember[];
+  mayManage: boolean;
+  mayChange: boolean;
+  reread: () => Promise<void>;
+}) {
+  const { member, mayManage, mayChange, reread } = props;
+  const [adding, setAdding] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const held = useContext(Held);
+  // Of somebody who has left the team too: their clients are why they are still listed.
+  const mayMove = mayManage && member.clients > 0;
+  return (
+    <>
+      {mayChange && adding && (
+        <DrawerStep
+          title={copy.addLeave}
+          onBack={() => {
+            setAdding(false);
           }}
-        />
-        <Button
-          variant="primary"
-          busy={busy}
-          onClick={missing.press(() => send(() => careApi.moveAllClients(props.member.email, to)))}
         >
-          {copy.move}
-        </Button>
+          <AddLeave
+            member={member}
+            onDone={async (added) => {
+              setAdding(false);
+              if (!added) return;
+              say({ words: SAID.added });
+              await reread();
+            }}
+          />
+        </DrawerStep>
+      )}
+      {mayMove && moving && (
+        <MoveAll
+          member={member}
+          team={props.team}
+          onBack={() => {
+            setMoving(false);
+          }}
+          reread={reread}
+        />
+      )}
+      <div className={form.recordFoot}>
+        {mayChange && (
+          <Button
+            disabled={held}
+            icon={VERBS.leave}
+            variant="secondary"
+            size="small"
+            aria-label={copy.addLeaveLabel(member.email)}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {copy.addLeave}
+          </Button>
+        )}
+        {mayMove && (
+          <Button
+            disabled={held}
+            icon={VERBS.transfer}
+            variant="secondary"
+            size="small"
+            aria-label={copy.moveAllLabel(member.email)}
+            onClick={() => {
+              setMoving(true);
+            }}
+          >
+            {copy.moveAll}
+          </Button>
+        )}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -288,8 +353,6 @@ function MemberRecord(props: {
   reread: () => Promise<void>;
 }) {
   const { member, mayManage, reread } = props;
-  const [adding, setAdding] = useState(false);
-  const held = useContext(Held);
   const mayChange = mayManage && member.on_team;
   return (
     <>
@@ -319,41 +382,7 @@ function MemberRecord(props: {
         <Fact term={copy.columns.today} details={todayOf(member)} />
         <Fact term={copy.columns.alerts} details={<AlertsOf member={member} />} />
       </div>
-      {mayChange && adding && (
-        <DrawerStep
-          title={copy.addLeave}
-          onBack={() => {
-            setAdding(false);
-          }}
-        >
-          <AddLeave
-            member={member}
-            onDone={async (added) => {
-              setAdding(false);
-              if (!added) return;
-              say({ words: SAID.added });
-              await reread();
-            }}
-          />
-        </DrawerStep>
-      )}
-      <div className={form.recordFoot}>
-        {mayChange && (
-          <Button
-            disabled={held}
-            icon={VERBS.leave}
-            variant="secondary"
-            size="small"
-            aria-label={copy.addLeaveLabel(member.email)}
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            {copy.addLeave}
-          </Button>
-        )}
-        {mayManage && member.clients > 0 && <MoveAll member={member} team={props.team} onDone={reread} />}
-      </div>
+      <RecordSteps {...props} mayChange={mayChange} />
     </>
   );
 }

@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { deleteLeave, restoreLeave } from "../../../src/domain/care/cover.ts";
 import type { App } from "../../../src/http/context.ts";
 import { markDatabase, captureLogs, NOW, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -161,12 +162,51 @@ describe("days off", () => {
       const refused = await post(lead, `/api/care-team/leave/${at}/restore`, { ...leave, ...change });
       expect(refused.status, JSON.stringify(change)).toBe(404);
     }
+    const noKind = await post(lead, `/api/care-team/leave/${id}/restore`, { ...leave, leave_type: "holiday" });
+    expect(noKind.status).toBe(400);
     await env.DB.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(RAVI).run();
     const left = await post(lead, `/api/care-team/leave/${id}/restore`, leave);
     expect(left.status).toBe(409);
     expect(await left.json()).toMatchObject({ error: { code: "not_changeable" } });
     const restored = "SELECT 1 FROM audit_log WHERE action = 'care_leave.restore' UNION ALL SELECT 1 FROM care_leave";
     expect((await env.DB.prepare(restored).all()).results).toEqual([]);
+  });
+
+  it("taken back by two people at once go once, and are logged once", async () => {
+    const lead = opsAs(person(LEAD));
+    const { id } = await (
+      await post(lead, "/api/care-team/leave", { email: RAVI, from: "2026-09-21", to: "2026-09-23" })
+    ).json<{ id: string }>();
+    // Both have read the leave as standing before either takes it.
+    let waiting = 0;
+    const { promise: read, resolve: bothRead } = Promise.withResolvers<undefined>();
+    const db = new Proxy(env.DB, {
+      get: (target, name) =>
+        name === "batch"
+          ? async (statements: D1PreparedStatement[]) => {
+              waiting += 1;
+              if (waiting === 2) bothRead(undefined);
+              await read;
+              return target.batch(statements);
+            }
+          : (Reflect.get(target, name) as (...args: unknown[]) => unknown).bind(target),
+    });
+    const change = { actor: { kind: "staff", id: LEAD }, now: NOW, requestId: "r", id } as const;
+    const gone = await Promise.all([deleteLeave(db, change), deleteLeave(db, change)]);
+    expect(gone.filter((each) => each !== null)).toHaveLength(1);
+    const logged = await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'care_leave.delete'").all();
+    expect(logged.results).toHaveLength(1);
+  });
+
+  it("are not put back for someone who leaves the team after they are read to be on it", async () => {
+    const { id, leave } = await leaveGone(opsAs(person(LEAD)));
+    const back = { email: RAVI, from: leave.from as string, to: leave.to as string, leave_type: "sick" } as const;
+    const change = { ...back, actor: { kind: "staff", id: LEAD }, now: NOW, requestId: "r", id } as const;
+    await env.DB.prepare("UPDATE staff SET active = 0 WHERE email = ?1").bind(RAVI).run();
+    expect(await restoreLeave(env.DB, change)).toBe("not_changeable");
+    expect(await env.DB.prepare("SELECT 1 FROM care_leave").first()).toBeNull();
+    await env.DB.prepare("UPDATE staff SET active = 1 WHERE email = ?1").bind(RAVI).run();
+    expect(await restoreLeave(env.DB, change)).toBe("restored");
   });
 
   it("are a manager's to put back, once the Staff list is enforced", async () => {

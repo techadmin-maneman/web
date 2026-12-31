@@ -2,7 +2,7 @@
 // 0131-care-people.md): its threads; replying, noting and closing in one; and each client's Care person. Each is made
 // with the console's client (../api.ts).
 
-import type { Sent, Success } from "@maneman/web-kit/api";
+import { urlOf, type Sent, type Success } from "@maneman/web-kit/api";
 import { client, type Answer } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 import type { Days } from "../lib/days-asked.ts";
@@ -60,6 +60,12 @@ export const careApi = {
     client.post("/api/conversations/{id}/replies", {
       path: { id },
       body: photoId === undefined ? { text } : { text, photo_id: photoId },
+    }),
+  /** Our own reply of `at` sent again, by a key of its own: whoever asks, in any window, it goes once. */
+  replyAgain: (id: string, { text, at }: { readonly text: string; readonly at: string }) =>
+    client.request<ChatThread>("POST", urlOf("/api/conversations/{id}/replies", { id }, undefined), {
+      json: { text },
+      headers: { "Idempotency-Key": `again-${id}-${at}` },
     }),
   noteChat: (id: string, text: string) =>
     client.post("/api/conversations/{id}/notes", { path: { id }, body: { text } }),

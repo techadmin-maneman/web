@@ -107,6 +107,7 @@ export const WRITES: ReadonlyMap<string, Write> = new Map([
   ...always("client.erase", "clientsApi.eraseClient"),
   ...always("client.second-number", "clientsApi.removeSecondNumber"),
   ...always("client.stop-sharing", "clientsApi.stopSharing"),
+  ...always("client.wrong-number", "clientsApi.takeOffWrongNumber"),
   ...always("cohort.send", "cohortsApi.send leadGroupsApi.send"),
   ...always("custom-order.cancel", "clientsApi.cancelCustomOrder"),
   ...always("custom-order.record-payment", "clientsApi.recordCustomOrderPayment"),

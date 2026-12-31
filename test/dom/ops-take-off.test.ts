@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { putBack, saveFresh, type Partners, type Stock } from "../../apps/ops/src/api.ts";
 import { CityPrices } from "../../apps/ops/src/cities/CityPrices.tsx";
 import type { Cities } from "../../apps/ops/src/cities/types.ts";
+import type { ClientAttribution } from "../../apps/ops/src/clients/clients-api.ts";
 import { FoundUs } from "../../apps/ops/src/clients/FoundUs.tsx";
 import { cities as citiesCopy } from "../../apps/ops/src/content/cities.ts";
 import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
@@ -114,8 +115,9 @@ const NEVER = {
   ...{ heard_from: null, heard_from_other: null, heard_from_at: null, sharing_stopped_at: null, became_lead_at: null },
   ...{ first_reply_at: null, qualified_at: null, attended_at: null, fitted_at: null, lost_reason: null },
   ...{ lost_reason_label: null, lost_objection: null, lost_at: null, last_touch_channel: null, last_touch: null },
+  number_wrong_at: null,
 };
-const found = (isOn: boolean) => ({
+const found = (isOn: boolean): ClientAttribution => ({
   ...NEVER,
   ...{ attributed_channel: null, first_touch: null, touches: 0 },
   tag: isOn

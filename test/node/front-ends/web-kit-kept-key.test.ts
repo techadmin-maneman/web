@@ -53,6 +53,29 @@ it.each([
   expect([sentAgain === lost, later === lost]).toEqual([true, false]);
 });
 
+it("keeps a call's own key from another's, and another's from it, its answer heard or lost", async () => {
+  const keys: (string | null)[] = [];
+  let isLost = true;
+  vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+    keys.push(new Headers(init.headers).get("Idempotency-Key"));
+    return isLost ? Promise.reject(new TypeError("lost")) : Promise.resolve(Response.json({ challenge_id: "c" }));
+  });
+  const api = createClient<Paths, "not_found">({ keyWrites: true });
+  const press = (headers?: Record<string, string>) =>
+    api.request("POST", "/api/x", { json: { text: "a" }, ...(headers === undefined ? {} : { headers }) });
+  const own = { "Idempotency-Key": "a key of its own" };
+  expect(await press(own)).toMatchObject({ code: "unconfirmed" });
+  await press();
+  await press(own);
+  isLost = false;
+  await press(own);
+  await press();
+  await press();
+  const [, lost, , , sentAgain, later] = keys;
+  expect(keys.filter((key) => key === own["Idempotency-Key"])).toHaveLength(3);
+  expect([lost === own["Idempotency-Key"], sentAgain === lost, later === lost]).toEqual([false, true, false]);
+});
+
 it("sends no key with a call that only looks, so one asked again after a lost answer is answered as things stand", async () => {
   const keys: (string | null)[] = [];
   vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {

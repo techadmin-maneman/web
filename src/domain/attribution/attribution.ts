@@ -8,6 +8,7 @@ import { reachedAtSql } from "./person-link.ts";
 import { signalsLetGoStatements } from "./retarget-signals.ts";
 import { clientChannel, type ChannelCode, type TouchCode, type TouchVia } from "../../policy/channels.ts";
 import type { HeardFrom } from "../../policy/heard-from.ts";
+import { WRONG_NUMBER } from "../../policy/leads.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
 interface TouchRow {
@@ -201,6 +202,8 @@ export interface ClientAttribution {
   readonly lost_reason: string | null;
   readonly lost_objection: string | null;
   readonly lost_at: string | null;
+  /** When staff noted their number as somebody else's; null where their lead is lost for it, which says so itself. */
+  readonly number_wrong_at: string | null;
 }
 
 const SHOWN = `SELECT t.at, t.via, t.channel, t.utm_source, t.utm_medium, t.utm_campaign, t.landing_path, t.referrer,
@@ -214,6 +217,7 @@ export async function clientAttribution(db: D1Database, personId: string): Promi
       `SELECT pa.first_touch_id, pa.last_touch_id, pa.attributed_channel,
          pa.last_touch_channel, pa.heard_from, pa.heard_from_other, pa.heard_from_at, pa.sharing_stopped_at,
          pa.lost_reason, pa.lost_objection, pa.lost_at,
+         iif(pa.lost_reason IS '${WRONG_NUMBER}', NULL, pa.number_wrong_at) AS number_wrong_at,
          (SELECT COUNT(*) FROM touches t WHERE t.person_id = ?1) AS touches,
          (SELECT json_object('link_id', l.id, 'link_name', l.name, 'channel', pa.tagged_channel,
             'by', pa.tagged_by, 'at', pa.tagged_at, 'reached_at', ${reachedAtSql("p", "pa")}) FROM campaign_links l WHERE l.id = pa.tagged_link_id) AS tag

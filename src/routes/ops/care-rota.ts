@@ -93,6 +93,7 @@ const restoreRoute = opsRoute({
   request: { params: z.object({ id: z.uuid() }), body: { required: true, ...json(LeaveGoneSchema) } },
   responses: {
     204: { description: "Back" },
+    400: errorResponse("invalid_request"),
     404: errorResponse("not_found: no such leave was taken back, or it is back already"),
     409: errorResponse("not_changeable: they are no longer one of the Care team"),
   },
@@ -197,7 +198,6 @@ export function registerOpsCareRota(app: App): void {
   app.openapi(restoreRoute, async (c) => {
     const { id } = c.req.valid("param");
     const leave = c.req.valid("json");
-    if (!(await onTheTeam(c, leave.email))) return refuse(c, "not_changeable");
     const back = await restoreLeave(c.env.DB, { ...changeOf(c), ...leave, id });
     if (back !== "restored") return refuse(c, back);
     await pushLeaveSoon(c, "care", id);

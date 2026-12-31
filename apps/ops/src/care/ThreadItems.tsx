@@ -2,12 +2,12 @@
 // and the buttons they pressed at the left; at the right our replies, and our automatic messages in full, with their
 // buttons and how far each got, and the photographs either sent (./ChatPhoto.tsx); notes for the team, and the calls they made to us, across. Opened at the newest, and kept there as more comes.
 
-import { classes } from "@maneman/ui/classes";
+import { Bubble } from "@maneman/ui/Bubble";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, dottedWhole, keptWhole, messageWhole } from "@maneman/web-kit/kept-whole";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { isSeveralPhotos } from "@rules/policy/chat-photos.ts";
 import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
 import { care as copy } from "../content/care.ts";
@@ -15,6 +15,7 @@ import { messageKindName } from "../lib/message-kind.ts";
 import { CalledUs } from "./CalledUs.tsx";
 import type { Conversation, ThreadItem } from "./care-api.ts";
 import { ChatPhoto } from "./ChatPhoto.tsx";
+import { failedReply, SendAgain } from "./SendAgain.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./thread.module.css";
 
@@ -32,22 +33,12 @@ const reached = (item: Pick<Auto, "delivered_at" | "read_at">) => [
 ];
 
 /** One of our automatic messages, as it went; by its name alone where its words were never kept. */
-function Automatic({ item }: { readonly item: Auto }) {
-  return (
-    <li className={styles.ours}>
-      {item.text !== null && (
-        <span className={classes(styles.bubble, styles.automatic)}>
-          <span className={styles.text}>{messageWhole(item.text)}</span>
-          {item.buttons.length > 0 && (
-            <span className={typeLook("secondary", styles.buttons)}>
-              {item.buttons.map((words) => (
-                <span key={words}>{words}</span>
-              ))}
-            </span>
-          )}
-        </span>
-      )}
-      <span className={typeLook("secondary", styles.when)}>
+const Automatic = ({ item }: { readonly item: Auto }) => (
+  <Bubble
+    kind="automatic"
+    buttons={item.buttons}
+    when={
+      <>
         {dotted(
           thread.automatic,
           messageKindName(item.message),
@@ -57,13 +48,15 @@ function Automatic({ item }: { readonly item: Auto }) {
         {item.state === "failed" && (
           <>
             {"\u00a0·\u00a0"}
-            <span className={typeLook("secondary", styles.failed)}>{thread.notDelivered}</span>
+            <span className={styles.failed}>{thread.notDelivered}</span>
           </>
         )}
-      </span>
-    </li>
-  );
-}
+      </>
+    }
+  >
+    {item.text === null ? null : messageWhole(item.text)}
+  </Bubble>
+);
 
 /** The words beneath a photograph; nothing for one with none. */
 const Caption = ({ words }: { readonly words: string | null }) =>
@@ -75,63 +68,71 @@ const AUTHORS: Readonly<Record<string, string>> = {
   [IN_INSTAGRAM]: copy.instagram.answeredThere,
 };
 
-/** The chat a message is in: its photographs are read by its ID, and what did not come with one is on Instagram. */
-type Chat = Pick<Conversation, "id" | "instagram" | "person">;
-
 /** Beside a photograph's time: that it has not come, or that the others sent with it are on Instagram. */
-function photoNote({ photo, text }: Said, { instagram }: Chat): string | null {
+function photoNote({ photo, text }: Said, { instagram }: Conversation): string | null {
   if (photo === null) return null;
   if (photo.state !== "kept") return thread.photo[photo.state];
   return instagram !== null && isSeveralPhotos(text ?? "") ? thread.photo.others : null;
 }
 
+/** Why a reply of ours did not go, or that it may not have; null for one that went, and for theirs. */
+function whyNot(item: Said): string | null {
+  if (item.kind !== "out") return null;
+  if (item.delivery === "unconfirmed") return thread.unconfirmed;
+  if (item.delivery !== "failed") return null;
+  return item.refusal === null ? thread.notSent : thread.refused(item.refusal.code);
+}
+
 /** What someone wrote: the client, or the member of staff whose reply it was. */
-function Message({ item, them, chat }: { readonly item: Said; readonly them: string; readonly chat: Chat }) {
+function Message(props: {
+  readonly item: Said;
+  readonly them: string;
+  readonly chat: Conversation;
+  readonly again: ReactNode;
+}) {
+  const { item, them, chat } = props;
   const from = AUTHORS[item.author] ?? item.author;
   const { photo } = item;
   const shown = photo?.state === "kept" ? photo : null;
   return (
-    <li className={item.kind === "in" ? styles.theirs : styles.ours}>
-      <span className={classes(styles.bubble, styles.text)}>
-        {shown !== null && <ChatPhoto key={shown.id} chat={chat.id} photo={shown} />}
-        {shown === null ? (item.text ?? thread.erased) : <Caption words={item.text} />}
-      </span>
-      <span className={typeLook("secondary", styles.when)}>
-        {dotted(
-          item.kind === "in" ? them : from,
-          dottedWhole(timeOf(item), ...(item.kind === "out" ? reached(item) : []), photoNote(item, chat)),
-        )}
-      </span>
-      {item.kind === "out" && item.delivery === "unconfirmed" && (
-        <span className={typeLook("secondary", styles.failed)}>{thread.unconfirmed}</span>
+    <Bubble
+      kind={item.kind === "in" ? "theirs" : "ours"}
+      when={dotted(
+        item.kind === "in" ? them : from,
+        dottedWhole(timeOf(item), ...(item.kind === "out" ? reached(item) : []), photoNote(item, chat)),
       )}
-      {item.kind === "out" && item.delivery === "failed" && (
-        <span className={typeLook("secondary", styles.failed)}>
-          {item.refusal === null ? thread.notSent : thread.refused(item.refusal.code)}
-        </span>
-      )}
-    </li>
+      failed={whyNot(item)}
+      action={props.again}
+    >
+      {shown !== null && <ChatPhoto key={shown.id} chat={chat.id} photo={shown} />}
+      {shown === null ? (item.text ?? thread.erased) : <Caption words={item.text} />}
+    </Bubble>
   );
 }
 
-function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: string; readonly chat: Chat }) {
+function Item(props: {
+  readonly item: ThreadItem;
+  readonly them: string;
+  readonly chat: Conversation;
+  /** The way to send it again, on our newest reply where it did not go. */
+  readonly again: ReactNode;
+}) {
+  const { item, them, chat } = props;
   if (item.kind === "auto") return <Automatic item={item} />;
   if (item.kind === "call_to_us") return <CalledUs call={item} person={chat.person} />;
   if (item.kind === "press")
     return (
-      <li className={styles.theirs}>
-        <span className={classes(styles.bubble, styles.text)}>{item.text ?? thread.erased}</span>
-        <span className={typeLook("secondary", styles.when)}>{dotted(them, thread.button, timeOf(item))}</span>
-      </li>
+      <Bubble kind="theirs" when={dotted(them, thread.button, timeOf(item))}>
+        {item.text ?? thread.erased}
+      </Bubble>
     );
   if (item.kind === "note")
     return (
-      <li className={typeLook("secondary", styles.note)}>
-        <span className={typeLook("secondary", styles.when)}>{dotted(thread.note, item.author, timeOf(item))}</span>
-        <span className={styles.text}>{item.text === null ? thread.erased : keptWhole(item.text)}</span>
-      </li>
+      <Bubble kind="note" when={dotted(thread.note, item.author, timeOf(item))}>
+        {item.text === null ? thread.erased : keptWhole(item.text)}
+      </Bubble>
     );
-  return <Message item={item} them={them} chat={chat} />;
+  return <Message item={item} them={them} chat={chat} again={props.again} />;
 }
 
 /** What tells an item from another of its kind at the same moment. */
@@ -198,14 +199,18 @@ function useNewest(items: readonly ThreadItem[]) {
 }
 
 export function ThreadItems(props: {
-  readonly chat: Chat;
+  readonly chat: Conversation;
   readonly items: readonly ThreadItem[];
   /** Beneath what the client wrote: their first name. */
   readonly them: string;
   /** The box's name, read out. */
   readonly label: string;
+  /** What hears of a reply sent again, where one could be written here now; null where none could. */
+  readonly again: Pick<Parameters<typeof SendAgain>[0], "onThread" | "onRead"> | null;
 }) {
-  const { box, onScroll } = useNewest(props.items);
+  const { chat, items, again } = props;
+  const failed = again === null ? null : failedReply(items);
+  const { box, onScroll } = useNewest(items);
   return (
     <div
       ref={box}
@@ -218,11 +223,22 @@ export function ThreadItems(props: {
       onScroll={onScroll}
     >
       <ol className={styles.items}>
-        {byDay(props.items).map(([day, said]) => (
+        {byDay(items).map(([day, said]) => (
           <Fragment key={day}>
             <li className={typeLook("secondary", styles.day)}>{dayWords(day)}</li>
             {said.map((item) => (
-              <Item key={keyOf(item)} item={item} them={props.them} chat={props.chat} />
+              <Item
+                key={keyOf(item)}
+                item={item}
+                them={props.them}
+                chat={chat}
+                again={
+                  again !== null &&
+                  failed !== null &&
+                  item.kind === "out" &&
+                  item.at === failed.at && <SendAgain chat={chat} reply={failed} {...again} />
+                }
+              />
             ))}
           </Fragment>
         ))}

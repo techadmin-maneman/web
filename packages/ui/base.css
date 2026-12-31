@@ -90,6 +90,7 @@
     --banner-navy: var(--ink); /* a line across the window (./Banner.tsx), lifted off the page in the console's dark */
     --box-edge: initial; /* a box's edge where its place has one of its own, as the console's bar has none */
     --panel-width: initial; /* a menu's width, where its button's place gives one (./Popover.tsx) */
+    --bubble-measure: initial; /* the widest one thing said in a chat may be, where its list gives one (./Bubble.tsx) */
     /* A line of steps (./Progress.tsx): those done and the one now in the titles' ink and those to come on a rule's
        grey, unless a look draws its own. Unset where they read another role. */
     --progress-now: initial;

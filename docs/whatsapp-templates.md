@@ -79,6 +79,9 @@ category, buttons and samples, and `--language hi` the seven that are in Hindi t
 | `no_show_waived_paid_v2`, `no_show_waived_refund_v2`, `no_show_waived_credit_back_v2`, `no_show_waived_credit_gone_v2` | the same, `_v1`             |          |
 | `no_show_waived_credit_v3`                                                                                             | `no_show_waived_credit_v2`  |          |
 
+`tryon_result_v2` and `consultation_booked_v2` have since been taken over, by two of [the four filed as
+utility](#the-four-filed-as-utility).
+
 The five: `own_patch_welcome_v1` and `own_patch_nudge_v1` (marketing), `own_patch_booked_v1`, `own_patch_reminder_v1` and
 `own_patch_care_v1` (utility), in English alone. Who gets each is
 [ADR 0425](decisions/0425-clients-who-wear-their-own-hair-patch.md)'s.

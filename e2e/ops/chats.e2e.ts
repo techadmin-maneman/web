@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, json, type OpsReply } from "./answer.ts";
 import { ARJUN, automatic, calledUs, chats, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
 import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
@@ -263,3 +263,26 @@ for (const size of [DESK, PHONE])
       `/clients/${chat.person?.id ?? ""}/timeline`,
     );
   });
+
+test("sends a reply that did not go again from beneath it, by a button lighter than the chat, and keeps the keyboard there", async ({
+  page,
+}) => {
+  const failed = { ...wrote("2026-09-21T05:20:00.000Z", "Yes, 4 pm is free."), ...REFUSED_REPLY };
+  const went = { ...failed, at: "2026-09-21T05:31:00.000Z", delivery: "sent", refusal: null } as const;
+  const chat = changedBy(threadOf(ARJUN, [failed]), threadOf(ARJUN, [failed, went]));
+  await answer(page, {
+    "GET /api/conversations": json(chats([ARJUN])),
+    "GET /api/conversations/{id}": chat.read,
+    "POST /api/conversations/{id}/replies": chat.write,
+  });
+  await page.goto(`/messages#chat-${ARJUN.id}`);
+  const box = page.getByRole("group", { name: copy.thread.title("Arjun Mehta") });
+  const again = box.getByRole("button", { name: copy.thread.sendAgain });
+  const ground = (at: Locator) => at.evaluate((each) => getComputedStyle(each).backgroundColor);
+  await expect(again).toBeVisible();
+  expect(await ground(again)).not.toBe(await ground(box));
+  await again.press("Enter");
+  await expect(page.getByText(copy.compose.sent)).toBeVisible();
+  await expect(again).toHaveCount(0);
+  await expect(box).toBeFocused();
+});
