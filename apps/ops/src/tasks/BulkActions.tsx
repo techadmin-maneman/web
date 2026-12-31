@@ -95,17 +95,22 @@ function saidOf(
 type Sending = Pick<Pressed, "busy" | "settling">;
 
 /** The reason, in the right drawer, held open until every task is answered; the tasks stay chosen where it is left. */
-function CloseDrawer(props: {
-  readonly words: ReturnType<typeof closeWords>;
-  readonly count: number;
-  readonly busy: boolean;
-  readonly onSend: (why: string) => Promise<void>;
-  readonly onLeave: () => void;
-}) {
-  const { words, busy, onLeave } = props;
+function CloseDrawer(
+  props: Sending & {
+    readonly words: ReturnType<typeof closeWords>;
+    readonly count: number;
+    readonly onSend: (why: string) => Promise<void>;
+    readonly onLeave: () => void;
+  },
+) {
+  const { words, busy, settling, onLeave } = props;
   const [reason, setReason] = useState("");
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
-  const send = missing.press(() => void props.onSend(reason.trim()).then(onLeave));
+  const send = missing.press(() => {
+    // What the bar has on its way ends first; the drawer and its reason wait for it.
+    if (busy || settling) return;
+    void props.onSend(reason.trim()).then(onLeave);
+  });
   return (
     <Drawer title={words.open} sub={tables.chosen(props.count)} busy={busy} onClose={onLeave}>
       <form onSubmit={send}>
@@ -125,7 +130,7 @@ function CloseDrawer(props: {
           )}
         </Field>
         <ActionBar cancel={<CancelButton disabled={busy} onClick={onLeave} />}>
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button type="submit" variant="primary" busy={busy} settling={settling}>
             {copy.close(props.count)}
           </Button>
         </ActionBar>
@@ -150,6 +155,7 @@ function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: (why: st
         variant="secondary"
         size="control"
         aria-haspopup="dialog"
+        busy={busy}
         settling={settling}
         onClick={() => {
           setIsOpen(true);
@@ -159,7 +165,7 @@ function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: (why: st
       </Button>
       {isOpen && (
         <CloseDrawer
-          {...{ words, onSend, count: chosen.length, busy: busy || settling }}
+          {...{ words, onSend, busy, settling, count: chosen.length }}
           onLeave={() => {
             setIsOpen(false);
           }}
@@ -266,7 +272,15 @@ export function BulkActions({
           }}
         />
       )}
-      <CloseAll chosen={chosen} {...sending("close")} onSend={(why) => run(chosen, closedFor(why), true)} />
+      <CloseAll
+        chosen={chosen}
+        {...sending("close")}
+        onSend={(why) =>
+          new Promise((answered) => {
+            pressed("close", () => void run(chosen, closedFor(why), true).then(answered)).onClick();
+          })
+        }
+      />
     </SelectionBar>
   );
 }
