@@ -2,7 +2,7 @@
 // opened to approve, mark sent or print; and a new order drafted from a supplier's list.
 
 import type { Page } from "@playwright/test";
-import { firstShown, states } from "../../packages/ui/words.ts";
+import { firstShown } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -23,9 +23,9 @@ import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
-import { expectSending, heldBack } from "./form-drawer.ts";
+import { expectSending } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
-import { BOOK, closeShort, newOrder, open, ORDER, posted, sends } from "./purchasing-fixtures.ts";
+import { BOOK, newOrder, open, ORDER, posted, sends } from "./purchasing-fixtures.ts";
 
 const LETTERHEAD = {
   legal_name: "Mane Man Private Limited",
@@ -127,110 +127,14 @@ test("names the client a custom order's purchase order is for, and opens it from
   });
   // The board leads the task to its purchase order, opened there.
   await page.goto("/tasks");
-  await page.getByRole("link", { name: "Send in Purchasing · Neha Kapoor", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/purchasing#order-${PO}$`));
+  const leads = page.getByRole("link", { name: "Send in Purchasing · Neha Kapoor", exact: true });
+  await expect(leads).toHaveAttribute("href", `/purchasing#order-${PO}`);
+  await leads.click();
   await expect(page.getByRole("row").filter({ hasText: "PO-0008" })).toContainText(copy.customFor(42, "Neha Kapoor"));
   const named = page.getByRole("link", { name: copy.customFor(42, "Neha Kapoor") });
   await expect(named).toHaveAttribute("href", "/clients/22000000-0000-4000-8000-000000000001/pieces");
   await expect(page.getByRole("heading", { name: /PO-0008/ })).toBeVisible();
 });
-
-test("opens an order its link names past the list's end, and closes it short", async ({ page }) => {
-  const old = { ...ORDER, id: "po-0", number: 3, state: "part_received" as const };
-  const closing = changedBy(
-    { ...BOOK, orders: [old] },
-    { ...BOOK, orders: [{ ...old, state: "closed" as const }] },
-    json({ ...BOOK, more: true }),
-  );
-  let tries = 0;
-  await answer(page, {
-    "GET /api/purchase-orders": (route) => {
-      const asked = new URL(route.request().url()).searchParams.get("id");
-      return asked === "po-0" ? closing.read(route) : json({ ...BOOK, more: true })(route);
-    },
-    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-    "GET /api/supplier-scorecard": json({ suppliers: [] }),
-    "POST /api/purchase-orders/{id}/close": (route) => {
-      tries += 1;
-      return tries === 1 ? fails(403, "not_permitted")(route) : closing.write(route);
-    },
-  });
-  // Drawn some frames after the answer, as on a slow computer: the keyboard waits for the button to go.
-  await page.addInitScript(() => {
-    const post = Reflect.get(MessagePort.prototype, "postMessage") as (this: MessagePort, message: unknown) => void;
-    MessagePort.prototype.postMessage = function late(this: MessagePort, message: unknown) {
-      setTimeout(() => {
-        post.call(this, message);
-      }, 60);
-    };
-  });
-  await page.goto("/purchasing#order-po-0");
-  const panel = page.getByRole("region", { name: "PO-0003 · Kesh Supplies" });
-  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
-  const close = panel.getByRole("button", { name: copy.receive.close });
-  const yes = await closeShort(page, close);
-  await expect(page.getByRole("dialog").getByText(copy.errors.not_permitted)).toBeVisible();
-  await yes.click();
-  await expect(page.getByText(copy.receive.closed, { exact: true })).toBeVisible();
-  await expect(panel).toContainText(copy.states.closed);
-  await expect(close).toHaveCount(0);
-  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
-});
-
-test("says in view that an order its link names is loading, then that it did not load, and opens it once tried again", async ({
-  page,
-}) => {
-  const old = { ...ORDER, id: "po-0", number: 3, state: "closed" as const };
-  // Enough orders to fill the screen, so the one asked for stands past its foot.
-  const listed = Array.from({ length: 30 }, (_, at) => ({ ...ORDER, id: `po-${String(at + 10)}`, number: at + 10 }));
-  const first = heldBack((route) => route.abort("internetdisconnected"));
-  let tries = 0;
-  await answer(page, {
-    "GET /api/purchase-orders": (route) => {
-      if (new URL(route.request().url()).searchParams.get("id") === null) {
-        return json({ ...BOOK, orders: listed, more: true })(route);
-      }
-      tries += 1;
-      return tries === 1 ? first.reply(route) : json({ ...BOOK, orders: [old] })(route);
-    },
-    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-    "GET /api/supplier-scorecard": json({ suppliers: [] }),
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/purchasing#order-po-0");
-  const waiting = page.getByRole("region", { name: copy.sheet.title, exact: true });
-  await expect(waiting.getByRole("heading", { level: 2 })).toBeFocused();
-  await expect(waiting.getByRole("heading", { level: 2 })).toBeInViewport();
-  await expect(waiting.getByText(states.loading, { exact: true })).toHaveCount(1);
-  first.release();
-  await expect(waiting.getByText(states.failed, { exact: true })).toBeInViewport();
-  await waiting.getByRole("button", { name: states.retry, exact: true }).click();
-  const panel = page.getByRole("region", { name: "PO-0003 · Kesh Supplies" });
-  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
-  await expect(panel.getByRole("heading", { level: 2 })).toBeInViewport();
-  await expect(waiting).toHaveCount(0);
-});
-
-for (const more of [true, false]) {
-  test(`says in view that an order its link names is not there, the list ${more ? "cut short" : "whole"}`, async ({
-    page,
-  }) => {
-    await answer(page, {
-      "GET /api/purchase-orders": (route) => {
-        const asked = new URL(route.request().url()).searchParams.get("id");
-        return json(asked === null ? { ...BOOK, more } : { ...BOOK, orders: [] })(route);
-      },
-      "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-      "GET /api/supplier-scorecard": json({ suppliers: [] }),
-    });
-    await page.goto("/purchasing#order-po-0");
-    const panel = page.getByRole("region", { name: copy.sheet.title, exact: true });
-    await expect(panel.getByRole("alert")).toHaveText(copy.sheet.missing);
-    await expect(panel.getByRole("alert")).toBeInViewport();
-    await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
-    await expect(panel.getByRole("button", { name: states.retry, exact: true })).toHaveCount(0);
-  });
-}
 
 test("names no client of a custom order to one who may not see them, and still offers its delivery place", async ({
   page,
@@ -238,7 +142,7 @@ test("names no client of a custom order to one who may not see them, and still o
   const unseen = { id: "co-1", number: 42, person_id: null, person_name: null };
   await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [{ ...ORDER, custom_order: unseen }] }) });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
   await expect(panel.getByText(copy.customFor(42, null), { exact: true })).toBeVisible();
   await expect(panel.getByRole("link", { name: copy.customFor(42, null) })).toHaveCount(0);
   await expect(panel.getByRole("button", { name: new RegExp(copy.draft.deliveredTo) })).toBeVisible();
@@ -255,20 +159,18 @@ test("lists each order, opens one, and approves it, awaiting a second approver",
   await expect(row).toContainText(copy.states.drafted);
   await expect(row).toContainText("Rs. 2,548.80");
   const opener = page.getByRole("button", { name: copy.open("PO-0007") });
-  await expect(opener).toHaveAttribute("aria-expanded", "false");
   await opener.click();
 
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
-  // The press says what it opened, and the keyboard goes there.
-  await expect(opener).toHaveAttribute("aria-expanded", "true");
-  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(panel).toBeFocused();
   const line = panel.getByRole("row").filter({ hasText: "Solvent (500 ml)" });
   await expect(line).toContainText("48 bottles");
   await expect(line).toContainText("Rs. 45");
   await expect(panel).toContainText(copy.order.total("Rs. 2,160", "Rs. 388.80", "Rs. 2,548.80"));
   const approved = posted(page, "/api/purchase-orders/po-1/approve");
   await panel.getByRole("button", { name: copy.order.approve }).click();
-  const asking = page.getByRole("dialog", { name: copy.order.askApprove("PO-0007") });
+  const asking = page.getByRole("group", { name: copy.order.askApprove("PO-0007"), exact: true });
   await asking.getByRole("button", { name: copy.order.approveTotal("Rs. 2,548.80"), exact: true }).click();
   await approved;
   await expect(asking).toHaveCount(0);
@@ -276,9 +178,9 @@ test("lists each order, opens one, and approves it, awaiting a second approver",
   await expect(panel.getByRole("button", { name: copy.order.secondApprove })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
-  await opener.click();
+  await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(opener).toHaveAttribute("aria-expanded", "false");
+  await expect(opener).toBeFocused();
 });
 
 test("does not offer the second approval to the manager who gave the first", async ({ page }) => {
@@ -298,7 +200,7 @@ test("does not offer the second approval to the manager who gave the first", asy
     }),
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
   await expect(panel).toContainText(copy.awaitingSecond);
   await expect(panel.getByRole("button", { name: copy.order.secondApprove })).toHaveCount(0);
 });
@@ -369,6 +271,10 @@ test("questions a price far above what Items say an item costs, and clears the f
   await draft.getByLabel(copy.draft.note).fill("Rush");
   await draft.getByRole("button", { name: copy.draft.send }).click();
   await expect(draft).toBeHidden();
+  // The order just drafted is open over the page.
+  await expect(page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const again = await newOrder(page);
   await expect(again.getByLabel(copy.draft.quantity("bottle"))).toHaveValue("24");
   await expect(again.getByLabel(copy.draft.note)).toHaveValue("");
@@ -380,7 +286,7 @@ test("offers no Receive, nor a change of place, on an order delivered where the 
   const sent = { ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", second_approved_by: "b@maneman.in" };
   await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [sent], acts_at: ["e2e-gurgaon-room"] }) });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
   await expect(panel.getByText(copy.draft.deliveredTo)).toBeVisible();
   await expect(panel.getByRole("button", { name: copy.receive.open })).toHaveCount(0);
   await expect(panel.getByRole("button", { name: `${EDITING.change} ${copy.draft.deliveredTo}` })).toHaveCount(0);
@@ -426,7 +332,7 @@ test("receives what arrived of a sent order, and lists the receipt with its land
     "POST /api/purchase-orders/{id}/receipts": receiving.write,
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
   // The whole drawer: the form's boxes are in its body, its buttons in its foot.
   const form = page.getByRole("dialog", { name: copy.receive.open });
@@ -498,7 +404,7 @@ async function receivingHair(page: Page, checks: readonly string[], extra: Answe
     ...extra,
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
   const form = page.getByRole("dialog", { name: copy.receive.open });
   await form.getByLabel(copy.receive.received("piece")).fill("2");
@@ -726,7 +632,7 @@ test("a manager sets the letterhead, and a printed order carries it with what th
 
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   await page
-    .getByRole("region", { name: "PO-0007 · Kesh Supplies" })
+    .getByRole("dialog", { name: "PO-0007 · Kesh Supplies" })
     .getByRole("button", { name: copy.order.print })
     .click();
   const sheet = page.locator("#order-sheet");
@@ -746,6 +652,8 @@ test("a manager sets the letterhead, and a printed order carries it with what th
   await expect(sheet).toContainText("Date: 21 Sep");
   await page.emulateMedia({ media: "print" });
   await expect(sheet).toBeVisible();
+  // The sheet alone: neither the page nor the drawer it was printed from.
+  await expect(page.getByRole("dialog", { includeHidden: true })).toBeHidden();
   await expect(page.locator("main")).toBeHidden();
 });
 

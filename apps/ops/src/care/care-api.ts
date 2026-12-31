@@ -61,6 +61,10 @@ export const careApi = {
       path: { id },
       body: photoId === undefined ? { text } : { text, photo_id: photoId },
     }),
+  /** Lets go the key of a reply written in the box, once the chat shows it. */
+  letGoReply: (id: string, text: string, photoId: string | null) => {
+    client.letGo(urlOf("/api/conversations/{id}/replies", { id }, undefined), { text, photo_id: photoId });
+  },
   /** Our own reply of `at` sent again, by a key of its own: whoever asks, in any window, it goes once. */
   replyAgain: (id: string, { text, at }: { readonly text: string; readonly at: string }) =>
     client.request<ChatThread>("POST", urlOf("/api/conversations/{id}/replies", { id }, undefined), {

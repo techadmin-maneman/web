@@ -35,6 +35,8 @@ let people: Someone[];
 let byKey: Map<string, ReturnType<typeof counted>>;
 let goes: (typeof WAYS)[number];
 let isCountLost: boolean;
+/** What the last send was answered with, or null where it was refused or its answer lost. */
+let heard: ReturnType<typeof counted> | null;
 /** Where a test has counts hang: what lets each go, answered as things stood when it was asked. */
 let hung: (() => void)[] | null;
 
@@ -85,6 +87,7 @@ function answerTo(_url: string, init: RequestInit): Promise<Response> | Response
       );
     return isCountLost ? lost() : Response.json(count);
   }
+  heard = null;
   if (goes === "never arrived") return lost();
   let answer = byKey.get(key);
   if (answer === undefined) {
@@ -97,7 +100,9 @@ function answerTo(_url: string, init: RequestInit): Promise<Response> | Response
     answer = written.answer;
     byKey.set(key, answer);
   }
-  return goes === "answer lost" ? lost() : Response.json(answer);
+  if (goes === "answer lost") return lost();
+  heard = answer;
+  return Response.json(answer);
 }
 
 /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
@@ -120,8 +125,8 @@ function Check({ message }: { message: CohortMessage<"cohort_app_v1"> }) {
   const sending = useOneAtATime();
   return createElement(CohortSend<"cohort_app_v1">, {
     ...{ message, sending, asked: ASKED },
-    onSent: (words) => {
-      said.push(words);
+    onSent: (words, isAnyLeft) => {
+      if (!isAnyLeft) said.push(words);
     },
     onBack: () => undefined,
   });
@@ -149,6 +154,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", contractChecked("ops", answerTo));
   byKey = new Map();
   isCountLost = false;
+  heard = null;
   hung = null;
   said = [];
   page = document.body.appendChild(document.createElement("div"));
@@ -171,6 +177,8 @@ const messageTo = (cohort: number): CohortMessage<"cohort_app_v1"> => ({
 });
 
 const seen = new Set<string>();
+/** How many presses left the check open for someone still to be sent it. */
+let stayed = 0;
 
 it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to each once, seed %i", async (seed) => {
   const next = numbers(seed);
@@ -191,6 +199,8 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
   let told = counted();
   let whom: WhomChosen = "both";
   let failed: keyof typeof copy.errors | null = null;
+  /** What the check says went, where it stayed for those left. */
+  let went: string | null = null;
   const steps: string[] = [];
   for (let step = 0; step < 16; step += 1) {
     const chance = next();
@@ -215,9 +225,15 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
       await press(sendButton());
       if (isOpen) {
         seen.add(`${goes}, count ${isCountLost ? "lost" : "had"}`);
-        const isNobody = goes === "answered" && !isSent();
+        const now = counted();
+        const left = PARTS.some((part) => (whom === "both" || whom === part) && now[part].sending > 0);
+        const stays = heard !== null && !isCountLost && left;
+        went = stays && heard !== null ? copy.done(heard.not_contacted.sending + heard.contacted.sending) : null;
+        if (stays) stayed += 1;
+        expect(isSent(), `seed ${String(seed)}: ${steps.join("; ")}: closed`).toBe(heard !== null && !stays);
+        const isNobody = goes === "answered" && heard === null;
         if (isNobody) expect(people.map((each) => each.had)).toEqual(had);
-        if (!isSent()) failed = isNobody ? "nobody_to_send" : "unconfirmed";
+        if (!isSent()) failed = stays ? null : isNobody ? "nobody_to_send" : "unconfirmed";
         if (!isSent() && !isCountLost) told = counted();
       }
       isCountLost = false;
@@ -225,11 +241,11 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
     const where = () => `seed ${String(seed)}: ${steps.join("; ")}`;
     expect(Math.max(...people.map((each) => each.had)), where()).toBeLessThanOrEqual(1);
     if (isSent()) {
-      const went = [...byKey.values()]
+      const answers = [...byKey.values()]
         .filter(({ sent }) => sent)
         .map(({ not_contacted: first, contacted: rest }) => copy.done(first.sending + rest.sending));
       expect(said, where()).toHaveLength(1);
-      expect(went, where()).toContain(said[0]);
+      expect(answers, where()).toContain(said[0]);
       steps.push("opened again");
       await open();
       [told, whom, failed] = [counted(), "both", null];
@@ -238,6 +254,7 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
     const sum = (of: "sending" | "members" | "to_call") => chosen.reduce((all, part) => all + part[of], 0);
     expect(page.textContent, where()).toContain(copy.reach(sum("sending"), sum("members"), sum("to_call")));
     expect(sendButton()?.disabled, where()).toBe(sum("sending") === 0);
+    if (went !== null) expect(page.textContent, where()).toContain(went);
     for (const code of ["unconfirmed", "nobody_to_send"] as const)
       expect(page.textContent.includes(copy.errors[code]), `${where()}: says ${code}`).toBe(failed === code);
   }
@@ -246,6 +263,7 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
 it("met every way a press can go, its count had and lost", () => {
   const ways = WAYS.flatMap((way) => [`${way}, count had`, `${way}, count lost`]);
   expect([...seen].sort()).toEqual(ways.sort());
+  expect(stayed).toBeGreaterThan(0);
 });
 
 const FOUR: () => Someone[] = () =>
@@ -269,6 +287,23 @@ it("counts those who joined since, though the count after a lost send was lost w
   await openOn(2, message);
   expect(page.textContent).toContain(copy.reach(4, 8, 0));
   expect(sendButton()?.disabled).toBe(false);
+});
+
+it("stays for whoever joined since a send whose answer was lost, says what went, and sends to them alone", async () => {
+  people = FOUR();
+  await openOn(1, messageTo(903));
+  [goes, isCountLost] = ["answer lost", true];
+  await press(sendButton());
+  people.push({ status: "not_contacted", onWhatsApp: true, had: 0 });
+  [goes, isCountLost] = ["answered", false];
+  await press(sendButton());
+  expect(said).toEqual([]);
+  expect(page.querySelector('[role="status"]')?.textContent).toContain(copy.done(4));
+  expect(people.map((each) => each.had)).toEqual([1, 1, 1, 1, 0]);
+
+  await press(sendButton());
+  expect(said).toEqual([copy.done(1)]);
+  expect(people.map((each) => each.had)).toEqual([1, 1, 1, 1, 1]);
 });
 
 it("lets go of a send whose count hangs, and takes that count when it comes, unless a newer one has", async () => {

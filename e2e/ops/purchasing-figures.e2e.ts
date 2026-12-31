@@ -130,7 +130,7 @@ test("shows the orders, the one just drafted open, where it was drafted over the
   const draft = await newOrder(page);
   await draft.getByRole("button", { name: copy.draft.send }).click();
   await expect(draft).toBeHidden();
-  await expect(page.getByRole("region", { name: `${copy.number(4)} · Kesh Supplies` })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: `${copy.number(4)} · Kesh Supplies` })).toBeVisible();
   await expect(page).toHaveURL(/\/purchasing$/);
   await expect(listed(page)).toHaveCount(4);
 });

@@ -17,6 +17,7 @@ import { inForce } from "@rules/config/template-versions.ts";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL } from "../content/common.ts";
 import { cohorts as words } from "../content/cohorts.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { inTime } from "../lib/may-be-in.ts";
 import { REACHED_STATUSES } from "@rules/policy/lead-groups.ts";
 import type { Asked } from "./CohortDrawer.tsx";
@@ -90,6 +91,12 @@ const linesOf = ({ sending, members, to_call: toCall, had_it: hadIt }: ReturnTyp
   ...(hadIt > 0 ? [copy.hadIt(hadIt)] : []),
 ];
 
+/** Whether a template would still go to any of those chosen, by a count that came. */
+function reachesAny(each: ReadonlyMap<CohortTemplate, Answer> | null, template: CohortTemplate, whom: WhomChosen) {
+  const answer = each?.get(template);
+  return answer !== undefined && !("code" in answer) && figuresFor(answer, whom).sending > 0;
+}
+
 /** How many there are of each part, alike whichever template was asked about; null where the API would send none. */
 function countsOf(each: ReadonlyMap<CohortTemplate, Answer>) {
   for (const answer of each.values()) {
@@ -141,11 +148,16 @@ function usePreview<Template extends CohortTemplate>(message: CohortMessage<Temp
       setPreview({ state: "asking" });
       setAttempt((count) => count + 1);
     },
-    /** The counts stay as they are where they cannot be had again. One slow to come gives way to any asked for since. */
+    /**
+     * The counts stay as they are, and null is given, where they cannot be had again. One slow to come gives way to any
+     * asked for since.
+     */
     countAgain: async () => {
       const nth = (lastCount.current += 1);
       const counted = await askEach(message, among);
-      if (counted.state === "asked" && nth === lastCount.current) setPreview(counted);
+      if (counted.state !== "asked" || nth !== lastCount.current) return null;
+      setPreview(counted);
+      return counted.each;
     },
   };
 }
@@ -175,6 +187,24 @@ function Templates<Template extends CohortTemplate>(props: {
   );
 }
 
+/** What the last press sent, where the check stayed after it, and how many the next would reach: said as it changes. */
+function Reach(props: {
+  readonly went: { readonly said: string } | null;
+  readonly figures: ReturnType<typeof figuresFor> | null;
+}) {
+  const line = useInSight(props.went);
+  return (
+    <div role="status">
+      {props.went !== null && (
+        <CheckLine>
+          <span ref={line}>{props.went.said}</span>
+        </CheckLine>
+      )}
+      {props.figures !== null && linesOf(props.figures).map((line) => <CheckLine key={line}>{line}</CheckLine>)}
+    </div>
+  );
+}
+
 export function CohortSend<Template extends CohortTemplate>(props: {
   /** The same one while its cohort is open: another is asked about anew. */
   readonly message: CohortMessage<Template>;
@@ -182,7 +212,8 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   readonly asked: Asked;
   /** Whether it is being sent, and what sends it, once at a time (useOneAtATime): its drawer stays open meanwhile. */
   readonly sending: readonly [boolean, (work: () => Promise<void>) => Promise<void>];
-  readonly onSent: (said: string) => void;
+  /** What went, in words, and whether it still reaches someone: the check then stays, and asks of them. */
+  readonly onSent: (said: string, isAnyLeft: boolean) => void;
   readonly onBack: () => void;
 }) {
   const { message, onSent, onBack } = props;
@@ -192,6 +223,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   const [template, setTemplate] = useState<Template>(message.templates[0]);
   const [picked, setPicked] = useState<WhomChosen | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  const [went, setWent] = useState<{ readonly said: string } | null>(null);
   const chosen = preview.state === "asked" ? preview.each.get(template) : undefined;
   if (preview.state !== "asked" || chosen === undefined) {
     return <Asking preview={preview} onRetry={askAgain} onBack={onBack} />;
@@ -203,11 +235,16 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   const send = () =>
     once(async () => {
       setRefused(null);
+      setWent(null);
       // Held from here: counted again with no one left of them, it never turns to people nobody chose.
       setPicked(whom);
       const answer = await message.send(template, { confirm: true, whom, ...amongOf(among) });
       if (answer.ok) {
-        onSent(copy.done(figuresFor(answer.body, whom).sending));
+        const done = copy.done(figuresFor(answer.body, whom).sending);
+        // It may be an earlier send's answer, given again: whoever has joined since is still to be sent it.
+        const isAnyLeft = reachesAny(await inTime(countAgain()), template, whom);
+        if (isAnyLeft) setWent({ said: done });
+        onSent(done, isAnyLeft);
         return;
       }
       setRefused(answer.code);
@@ -250,10 +287,8 @@ export function CohortSend<Template extends CohortTemplate>(props: {
           />
         )}
         <MessagePreview>{messageOf(template)}</MessagePreview>
-        {/* Under the choices, so picking one never moves them, and said as it changes. */}
-        <div role="status">
-          {figures !== null && linesOf(figures).map((line) => <CheckLine key={line}>{line}</CheckLine>)}
-        </div>
+        {/* Under the choices, so picking one never moves them. */}
+        <Reach went={went} figures={figures} />
         {"code" in chosen && <Refusal className={form.error} said={errorText(copy.errors, chosen)} />}
       </CheckPanel>
     </>

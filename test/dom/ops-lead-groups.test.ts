@@ -18,11 +18,10 @@ import { DISMISS, review, states } from "../../packages/ui/words.ts";
 import { dotted, keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { COHORT_STATUSES, LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
 import {
-  afterSend,
   callsOf,
   lead,
   leadGroups,
-  sendAnswer,
+  sendTo as sendToPeople,
   standingOf,
   type SendAsked,
 } from "../../e2e/ops/fixtures/cohorts.ts";
@@ -98,6 +97,8 @@ let page: HTMLDivElement;
 let root: Root;
 /** Everyone who came, each in their cohort: a message sent changes where they stand. */
 let people: readonly Lead[];
+/** Who was sent each message. */
+let had: Map<string, readonly string[]>;
 let before: LeadGroupList["before"];
 /** An answer in place of the one the people give, undefined for none. */
 let answers: Record<string, unknown>;
@@ -131,12 +132,10 @@ function sendTo(id: string, init: RequestInit): Response {
   if (asked.confirm && refusal !== null) {
     return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 });
   }
-  const answer = sendAnswer(inCohort(id), asked);
-  if (asked.confirm) {
-    const left = new Map(afterSend(inCohort(id), asked, NOW.toISOString()).map((each) => [each.id, each]));
-    people = people.map((each) => left.get(each.id) ?? each);
-  }
-  return Response.json(answer);
+  const { reply, after } = sendToPeople(inCohort(id), asked, had, NOW.toISOString());
+  const left = new Map(after.map((each) => [each.id, each]));
+  people = people.map((each) => left.get(each.id) ?? each);
+  return Response.json(reply);
 }
 
 /** What the API says of the people as they now stand, undefined for what it does not answer. */
@@ -154,6 +153,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   openDialogsAsJsdomCan();
   people = [...PEOPLE, AWAY, MET];
+  had = new Map();
   before = DAYS_BEFORE;
   answers = { "/api/cohorts": { cohorts: [] } };
   [reads, sends, refusal] = [[], [], null];
@@ -501,6 +501,7 @@ describe("a row's own buttons", () => {
 });
 
 describe("their WhatsApp message", () => {
+  const confirmed = () => sends.filter(({ confirm }) => confirm);
   const ASKED = {
     cohort: "times",
     template: "cohort_consultation_v1",
@@ -523,7 +524,7 @@ describe("their WhatsApp message", () => {
     expect(sends).toEqual([{ ...ASKED, whom: "both", confirm: false }]);
 
     await press(buttonIn(drawer(), review.send));
-    expect(sends.at(-1)).toEqual({ ...ASKED, whom: "not_contacted", confirm: true });
+    expect(confirmed()).toEqual([{ ...ASKED, whom: "not_contacted", confirm: true }]);
     expect(drawer()?.textContent).toContain(copy.send.done(1));
     expect(namesIn(drawer())).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
@@ -537,7 +538,7 @@ describe("their WhatsApp message", () => {
     expect(drawer()?.textContent).not.toContain(copy.send.question);
     expect(chosen()).toContain(copy.statuses.not_contacted);
     await press(buttonIn(drawer(), review.send));
-    expect(sends.at(-1)).toEqual({ ...ASKED, cohort: "not_contacted", whom: "not_contacted", confirm: true });
+    expect(confirmed()).toEqual([{ ...ASKED, cohort: "not_contacted", whom: "not_contacted", confirm: true }]);
   });
 
   it("gives each choice's figures as it is picked, with nothing more asked", async () => {
@@ -550,7 +551,7 @@ describe("their WhatsApp message", () => {
     expect(drawer()?.textContent).toContain(copy.send.reach(1, 2, 1));
     expect(sends).toHaveLength(1);
     await press(buttonIn(drawer(), review.send));
-    expect(sends.at(-1)).toEqual({ ...ASKED, whom: "both", confirm: true });
+    expect(confirmed()).toEqual([{ ...ASKED, whom: "both", confirm: true }]);
   });
 
   it("opens on those contacted where no one else is left, who cannot be chosen", async () => {
@@ -576,7 +577,8 @@ describe("their WhatsApp message", () => {
     expect(drawer()?.textContent).toContain("“Arjun”");
     expect(chosen()).toBe(`${copy.statuses.not_contacted}1`);
     await press(buttonIn(drawer(), review.send));
-    expect(sends.map(({ among }) => among)).toEqual([[ARJUN.id], [ARJUN.id]]);
+    // Counted as it opened, sent, and counted again.
+    expect(sends.map(({ among }) => among)).toEqual([[ARJUN.id], [ARJUN.id], [ARJUN.id]]);
     expect(people.filter(({ last }) => last?.kind === "messaged").map(({ id }) => id)).toEqual([ARJUN.id]);
   });
 

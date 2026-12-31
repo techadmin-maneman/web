@@ -11222,6 +11222,49 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-review-presses.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M920",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A lost write found in a later read: its key is let go only once what was typed has left the box, whatever mode the box is in or however its words were changed meanwhile.",
+   "source": "PR1267-R1",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-lost-reply.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M921",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "What is remembered of a lost write is kept for every press, not the first alone, and a random run varies what is sent: runs that always send the same thing cannot see a second lost one.",
+   "source": "PR1267-R1",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M922",
+   "class": "feedback",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "A refusal said on the part a drawer's step covered is brought into view after the step has gone: test it in the viewport, on a record longer than the drawer.",
+   "source": "PR1267-R1",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/purchasing-cancel.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
