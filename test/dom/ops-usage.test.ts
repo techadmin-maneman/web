@@ -88,7 +88,6 @@ describe("the Usage page", () => {
   it.each([
     { who: "a technician flagged", people: true, kits: true, title: "usage-technicians" },
     { who: "a place alone", people: false, kits: true, title: "usage-places" },
-    { who: "nobody", people: false, kits: false, title: "usage-technicians" },
   ])("goes from how many are flagged to the list that has them: $who", async ({ people, kits, title }) => {
     answer = {
       ...USAGE,
@@ -101,6 +100,18 @@ describe("the Usage page", () => {
       tile?.click();
     });
     expect(document.activeElement?.id).toBe(title);
+  });
+
+  it("opens nothing from how many are flagged where nobody is", async () => {
+    answer = {
+      ...USAGE,
+      technicians: USAGE.technicians.map((row) => ({ ...row, flagged: false })),
+      places: USAGE.places.map((row) => ({ ...row, flagged: false })),
+    };
+    await show();
+    expect(page.textContent).toContain(`${copy.flagged}0`);
+    const buttons = [...page.querySelectorAll("button")].map((each) => each.textContent);
+    expect(buttons.filter((words) => words.startsWith(copy.flagged))).toEqual([]);
   });
 
   it("says when there is nothing to show", async () => {

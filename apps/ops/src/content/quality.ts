@@ -68,6 +68,8 @@ export const quality = {
   noneWorn: "No client wears it.",
   noneWornHere: "No client in your cities wears it.",
   close: "Close recall",
+  askClose: "Close this recall?",
+  closeMeans: "The lot stays blocked.",
   closedSaid: "Closed. The lot stays blocked.",
   failures: "Failure rates",
   failuresPeriod: "Last 12 months",

@@ -7,7 +7,8 @@
 import { auditStatement } from "../platform/audit.ts";
 import { isPlaceWithin, type Place, placesWithin } from "./stock-places.ts";
 import type { Written } from "./stock.ts";
-import { queueMessage } from "../messages/queued-messages.ts";
+import { queueRecallNotices } from "../messages/queued-messages.ts";
+import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
@@ -191,7 +192,8 @@ export async function recallDetail(
 
 /**
  * A lot recalled, with why: blocked, and each piece of it a client wears made due today, keeping the day it was due
- * before. The recall's ID, or why not: no such lot, or one recalled already.
+ * before. Each client who wears it is told in the same write. The recall's ID and theirs, or why not: no such lot, or
+ * one recalled already, a moment ago included.
  */
 export async function raiseRecall(
   db: D1Database,
@@ -207,7 +209,7 @@ export async function raiseRecall(
   if (lot?.recalled_at !== null) return refusal("invalid_request", ["lot_id"]);
   const id = crypto.randomUUID();
   const at = written.now.toISOString();
-  await db.batch([
+  const writes = [
     db
       .prepare(
         `INSERT INTO recalls (id, number, lot_id, reason, raised_by, raised_at)
@@ -242,28 +244,15 @@ export async function raiseRecall(
       },
       written.now,
     ),
-  ]);
-  return { ok: true, id, messageIds: await tellWearers(db, id, written.now) };
-}
-
-/** Each client who wears the recalled lot, told once: one message each, however many of its pieces they wear. */
-async function tellWearers(db: D1Database, recallId: string, now: Date): Promise<string[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT DISTINCT p.person_id FROM recall_pieces rp JOIN pieces p ON p.id = rp.piece_id
-       JOIN people pe ON pe.id = p.person_id WHERE rp.recall_id = ?1 AND pe.erased_at IS NULL`,
-    )
-    .bind(recallId)
-    .all<{ person_id: string }>();
-  const messages = results.map((row) => ({ id: crypto.randomUUID(), personId: row.person_id }));
-  if (messages.length === 0) return [];
-  const at = now.toISOString();
-  await db.batch(
-    messages.map((message) =>
-      queueMessage(db, { ...message, kind: "recall_notice", subject: { kind: "recall", id: recallId }, at }),
-    ),
-  );
-  return messages.map((message) => message.id);
+    queueRecallNotices(db, id, at),
+  ];
+  try {
+    const told = (await db.batch<{ id: string }>(writes)).at(-1)?.results ?? [];
+    return { ok: true, id, messageIds: told.map((message) => message.id) };
+  } catch (error) {
+    if (failedUniqueOn(error, "recalls", "lot_id")) return refusal("invalid_request", ["lot_id"]);
+    throw error;
+  }
 }
 
 /** A recall closed once its stock and pieces are dealt with; the lot stays blocked. Whether there was one open. */

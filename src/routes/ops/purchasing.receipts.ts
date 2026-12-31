@@ -11,6 +11,7 @@ import { receiveOrder } from "../../domain/purchasing/receipts.ts";
 import { placesWithin } from "../../domain/inventory/stock-places.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { MAX_LABELLED } from "../../domain/inventory/stock-units.ts";
+import { receiptIdOf } from "../../lib/receipt-id.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { writtenUnread } from "../../http/idempotency.ts";
@@ -106,6 +107,14 @@ const rateOf = (body: { rate_micro_rupees?: number | null; rupee_rate?: number |
   return body.rupee_rate === undefined || body.rupee_rate === null ? null : body.rupee_rate * MICRO_PER_PAISA;
 };
 
+const PRESS = z.uuid();
+
+/** The ID of the receipt this press makes, by the key it was sent under; null for a key that is no UUID, or none. */
+async function pressIdOf(key: string | undefined): Promise<string | null> {
+  const press = PRESS.safeParse(key);
+  return press.success ? await receiptIdOf(press.data.toLowerCase()) : null;
+}
+
 export function registerOpsReceipts(app: App): void {
   app.openapi(receiptRoute, async (c) => {
     const body = c.req.valid("json");
@@ -128,6 +137,7 @@ export function registerOpsReceipts(app: App): void {
         extras: { freight: body.freight_paise, duty: body.duty_paise, clearing: body.clearing_paise },
         note: body.note,
         within: await placesWithin(c.env.DB, await routeReach(c)),
+        pressId: await pressIdOf(c.req.header("Idempotency-Key")),
       },
       written(c),
     );

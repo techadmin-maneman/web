@@ -30,6 +30,8 @@ function Figures(props: { usage: Usage; onPeople: () => void; onPlaces: () => vo
   const people = technicians.filter((row) => row.flagged).length;
   const kits = places.filter((row) => row.flagged).length;
   const words = copy.figures;
+  // A list of nobody is not opened.
+  const opens = people + kits === 0 ? {} : { onOpen: people === 0 ? props.onPlaces : props.onPeople };
   return (
     <StatTiles>
       <StatTile
@@ -48,7 +50,7 @@ function Figures(props: { usage: Usage; onPeople: () => void; onPlaces: () => vo
         value={people + kits}
         tone={people + kits > 0 ? STATE_TONES.limit.over : "plain"}
         note={words.flagged(people, kits)}
-        onOpen={people === 0 && kits > 0 ? props.onPlaces : props.onPeople}
+        {...opens}
       />
     </StatTiles>
   );

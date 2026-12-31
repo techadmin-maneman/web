@@ -14,6 +14,7 @@ import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { DISMISS, LEAVING, states } from "../../packages/ui/words.ts";
+import { receiptIdOf } from "../../src/lib/receipt-id.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -49,12 +50,14 @@ let root: Root;
 /** The order as the API holds it, null where there is none; and whether its list leaves it out. */
 let held: Order | null;
 let isLeftOut: boolean;
-/** What the next act is answered, where it is not simply done. */
-let answers: (() => Response | Promise<Response>) | null;
+/** What the next act is answered, by the key it was sent under, where it is not simply done. */
+let answers: ((key: string) => Response | Promise<Response>) | null;
 /** Each act the API was sent, by its path's last part; and how many times the orders were read. */
 let sent: string[];
 let reads: number;
 let areReadsLost: boolean;
+/** What a read of the orders waits for; null for one answered at once. */
+let readsWait: Promise<void> | null;
 let said: string[];
 let closed: number;
 /** What the page was read again whole for. */
@@ -74,6 +77,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (pathname === "/api/purchase-orders") {
     reads += 1;
     if (areReadsLost) return lost();
+    if (readsWait !== null) return readsWait.then(() => Response.json(listed()));
     if (!searchParams.has("id")) return Response.json(listed());
     return Response.json(bookOf(...(held === null ? [] : [held])));
   }
@@ -81,7 +85,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (init.method !== "POST") return refusal("unavailable", 503);
   const did = pathname.split("/").at(-1) ?? "";
   sent.push(did);
-  if (answers !== null) return answers();
+  if (answers !== null) return answers(new Headers(init.headers).get("Idempotency-Key") ?? "");
   if (held !== null) held = { ...held, ...AFTER[did] };
   return Response.json(listed());
 }
@@ -143,7 +147,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   forgetKept();
   [isLeftOut, areReadsLost] = [false, false];
-  [answers, sent, said] = [null, [], []];
+  [answers, readsWait, sent, said] = [null, null, [], []];
   [reads, closed, refreshed] = [0, 0, []];
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.body.appendChild(document.createElement("div"));
@@ -352,10 +356,11 @@ describe("receiving", () => {
 
   const boxes = () => [...(drawer()?.querySelectorAll("fieldset input") ?? [])] as HTMLInputElement[];
   const record = () => named(copy.receive.send).at(0);
+  /** The receipt in and its answer lost: under its press's own key, or one of a colleague's instead. */
   const landing =
-    (id: string, by = ME) =>
-    () => {
-      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id, 24, by)] };
+    (id?: string, by = ME) =>
+    async (key: string) => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id ?? (await receiptIdOf(key)), 24, by)] };
       return lost();
     };
   const press24 = async () => {
@@ -366,7 +371,7 @@ describe("receiving", () => {
 
   it("never answered though it is in, is found in the order, said to be in, and not sent again", async () => {
     await show({ id: "po-1", state: "sent" });
-    answers = landing("rc-1");
+    answers = landing();
     await press24();
     expect(sent).toEqual(["receipts"]);
     expect(said).toEqual([copy.receive.done]);
@@ -385,9 +390,31 @@ describe("receiving", () => {
     expect(drawer()?.textContent).toMatch(/24\saccepted/);
   });
 
+  it("answered with nothing, takes no second tap while the orders are read again", async () => {
+    await show({ state: "sent" });
+    const read = Promise.withResolvers<undefined>();
+    answers = () => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf("rc-1", 24)] };
+      readsWait = read.promise;
+      return new Response(null, { status: 204 });
+    };
+    await press24();
+    await act(async () => {
+      record()?.click();
+      await answered();
+    });
+    expect(sent).toEqual(["receipts"]);
+    await act(async () => {
+      read.resolve(undefined);
+      await answered();
+    });
+    expect(said).toEqual([copy.receive.done]);
+    expect(drawer()?.textContent).toMatch(/24\saccepted/);
+  });
+
   it("never answered and not in, a colleague's alike not taken for it, holds its boxes for the same press", async () => {
     await show({ state: "sent" });
-    answers = landing("rc-2", "asha@maneman.in");
+    answers = landing(await receiptIdOf("a colleague's press"), "asha@maneman.in");
     await press24();
     expect(said).toEqual([]);
     expect(alert()).toBe(copy.receive.errors.unconfirmed);
@@ -401,9 +428,9 @@ describe("receiving", () => {
 
   it("never answered and the order not read, records nothing more until it is read, left and opened again too", async () => {
     await show({ state: "sent" });
-    answers = () => {
+    answers = (key) => {
       areReadsLost = true;
-      return landing("rc-3")();
+      return landing()(key);
     };
     await press24();
     expect(record()?.disabled).toBe(true);

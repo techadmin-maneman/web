@@ -9,6 +9,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, NOW, request } from "../helpers.ts";
+import { insertPerson } from "../tryon-fixtures.ts";
 import { IMRAN, JOB, PERSON, piecesHeld, working, type Working } from "../job-fixtures.ts";
 import { enforce, type GrantCode, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { composeRecallNotice } from "../../../src/domain/inventory/recall-notice.ts";
@@ -152,6 +153,49 @@ describe("a recall", () => {
     expect(await composeRecallNotice(env.DB, raised.id, PERSON)).toEqual({
       skip: "the recall is closed, or its replacement is booked",
     });
+  });
+
+  const noticesTo = async () =>
+    (await env.DB.prepare("SELECT person_id FROM outbound_messages WHERE kind = 'recall_notice'").all()).results;
+  const wearsAnother = async (personId: string, id: string) => {
+    const other = (await labelsAt("central")).find((unit) => unit.lot_code === "BAD")?.code ?? "";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE stock_units SET state = 'fitted', place = NULL WHERE code = ?1").bind(other),
+      env.DB.prepare(
+        `INSERT INTO pieces (id, fsm_id, person_id, piece_code, fitted_at, synced_at)
+         VALUES (?1, ?1, ?2, ?3, '2026-09-02', ?4)`,
+      ).bind(id, personId, other, NOW.toISOString()),
+    ]);
+  };
+
+  it("tells one who wears two of its pieces once, and nobody erased", async () => {
+    await wearsAnother(PERSON, "piece-2");
+    await insertPerson("gone", "+919810000077");
+    await wearsAnother("gone", "piece-3");
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = 'gone'").bind(NOW.toISOString()).run();
+    expect((await job.opsPost("/api/recalls", { lot_id: lot, reason: "Shedding" })).status).toBe(200);
+    expect(await noticesTo()).toEqual([{ person_id: PERSON }]);
+  });
+
+  it("recalls nothing where those who wear it cannot be told, and is raised when pressed again", async () => {
+    const raise = () => job.opsPost("/api/recalls", { lot_id: lot, reason: "Shedding" });
+    const abort = "SELECT RAISE(ABORT, 'failing')";
+    await env.DB.prepare(`CREATE TRIGGER failing BEFORE INSERT ON outbound_messages BEGIN ${abort}; END`).run();
+    expect((await raise()).status).toBe(500);
+    expect(await env.DB.prepare("SELECT recalled_at FROM stock_lots WHERE id = ?1").bind(lot).first()).toEqual({
+      recalled_at: null,
+    });
+    await env.DB.prepare("DROP TRIGGER failing").run();
+    expect((await raise()).status).toBe(200);
+    expect(await noticesTo()).toHaveLength(1);
+  });
+
+  it("raised by two people at once is one recall, told once, the other refused by its lot", async () => {
+    const raised = await Promise.all(
+      ["Shedding", "Smells"].map((reason) => job.opsPost("/api/recalls", { lot_id: lot, reason })),
+    );
+    expect(raised.map((each) => each.status).sort()).toEqual([200, 400]);
+    expect(await noticesTo()).toHaveLength(1);
   });
 
   it("leaves a recalled lot to go last when stock is sent on", async () => {

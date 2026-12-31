@@ -1,73 +1,94 @@
 // A receipt whose answer never came, so it may be in: remembered while the page is open, past the step it was sent from
-// (./ReceiveForm.tsx), until a read of its order shows it. Pressed again unread, it could bring the same stock in twice.
+// (./ReceiveForm.tsx), until a read of its order shows it. Each press has a key of its own, which its receipt's ID is
+// made of, so one is never taken for another of the same things.
 
+import { isOfPress, receiptIdOf } from "@rules/lib/receipt-id.ts";
 import type { Sent } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
-import { purchasingApi } from "./purchasing-api.ts";
 import type { Order } from "./types.ts";
 
-type Receipt = Order["receipts"][number];
 export type ReceiptSent = Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>;
 
-interface Lost {
+export interface Press {
+  readonly key: string;
+  /** Its receipt's, once it is in. */
+  readonly id: string;
   readonly sent: ReceiptSent;
-  /** The receipts the order had as the step it was first sent from opened: none of them is this one. */
-  readonly before: ReadonlySet<string>;
+  /** The receipts its order had as it was first pressed, and in each read since. */
+  readonly seen: ReadonlySet<string>;
+  /** Whether another of the order's was found in while this one was lost: it may be the same box, recorded again. */
+  readonly isPassed?: true;
+  /** Whether that other may be this very one: sent under its key, a further box could be answered as the one in. */
+  readonly isSpent?: true;
 }
 
-/** By its order: each receipt lost, which every later look compares with. */
-const LOST = new Map<string, readonly Lost[]>();
+/** By its order: each press lost. */
+const LOST = new Map<string, readonly Press[]>();
 const lostOf = (orderId: string) => LOST.get(orderId) ?? [];
 
-export const isReceiptLost = (orderId: string): boolean => lostOf(orderId).length > 0;
+/** Whether a receipt of the order is lost, but for this press. */
+export const isReceiptLost = (orderId: string, but?: Press): boolean =>
+  lostOf(orderId).some((each) => each.id !== but?.id);
 
-/** Whether two presses sent the same, freight and all. */
-export const isSamePress = (one: ReceiptSent, other: ReceiptSent): boolean =>
-  JSON.stringify(one) === JSON.stringify(other);
-
-/** Pressed again and lost again, it is still the first press that is looked for. */
-export function rememberReceipt(orderId: string, lost: Lost): void {
-  const isIn = lostOf(orderId).some((each) => isSamePress(each.sent, lost.sent));
-  if (!isIn) LOST.set(orderId, [...lostOf(orderId), lost]);
+/** What is sent, as a press: the lost one again where it is the same, freight and all, and its key may still go. */
+export async function pressOf(order: Order, sent: ReceiptSent): Promise<Press> {
+  const lost = lostOf(order.id).find(
+    (each) => each.isSpent !== true && JSON.stringify(each.sent) === JSON.stringify(sent),
+  );
+  if (lost !== undefined) return lost;
+  const key = crypto.randomUUID();
+  return { key, id: await receiptIdOf(key), sent, seen: idsOf(order) };
 }
 
-type Line = Pick<
-  Receipt["lines"][number],
-  "po_line_id" | "received" | "damaged" | "qc_failed" | "lot_code" | "expires_on"
->;
+const idsOf = ({ receipts }: Order): ReadonlySet<string> => new Set(receipts.map(({ id }) => id));
 
-/** What came of each line, in one order whatever theirs, those nothing came of left out. */
-const cameIn = (lines: readonly Line[]): string =>
-  lines
-    .filter((line) => line.received + line.damaged + line.qc_failed > 0)
-    .map((line) =>
-      JSON.stringify([
-        line.po_line_id,
-        ...[line.received, line.damaged, line.qc_failed],
-        ...[line.lot_code, line.expires_on],
-      ]),
-    )
-    .sort()
-    .join();
-
-const isSame = (one: Pick<Receipt, "supplier_invoice"> & { readonly lines: readonly Line[] }, sent: ReceiptSent) =>
-  one.supplier_invoice === sent.supplier_invoice && cameIn(one.lines) === cameIn(sent.lines);
-
-/** Forgets a receipt that is in, and each other lost one of the same things: the same again is a delivery of its own. */
-export function forgetReceipt(orderId: string, sent: ReceiptSent): void {
-  for (const lost of lostOf(orderId)) if (isSame(lost.sent, sent)) purchasingApi.letGoReceipt(orderId, lost.sent);
-  LOST.set(
-    orderId,
-    lostOf(orderId).filter((lost) => !isSame(lost.sent, sent)),
-  );
+/** Lost again, it is still as it was first pressed. */
+export function rememberReceipt(orderId: string, press: Press): void {
+  const lost = lostOf(orderId);
+  if (!lost.some(({ id }) => id === press.id)) LOST.set(orderId, [...lost, press]);
 }
 
-/** The lost receipts the order, as read since, has: each new to it, by the same person, of the same things. */
-export const foundReceipts = (order: Order, by: string): readonly ReceiptSent[] =>
-  lostOf(order.id).flatMap(({ sent, before }) =>
-    order.receipts.some(
-      (each) => !before.has(each.id) && each.received_by.toLowerCase() === by.toLowerCase() && isSame(each, sent),
-    )
-      ? [sent]
-      : [],
-  );
+/** What an order shows of the presses lost. */
+interface Held {
+  /** Those it has a receipt of. */
+  readonly found: readonly Press[];
+  /**
+   * Whether it has another, new to one of them, that names no press, as another version of the API writes one while a
+   * release is made: it may be any of theirs.
+   */
+  readonly isUnnamedIn: boolean;
+  /** Whether any is still lost. */
+  readonly isAnyLeft: boolean;
+  /**
+   * Lets go those found, and marks those still lost as passed by them. Called only as what was found is said on screen:
+   * until then every look finds it again.
+   */
+  readonly settle: () => void;
+}
+
+/**
+ * Holds the order, as read since, against each press lost, and one `answered` as in. Where the order has none named by
+ * the press answered, one that names none is that press's own.
+ */
+export function holdAgainst(order: Order, answered?: Press): Held {
+  const ids = idsOf(order);
+  const isLeft = ({ id }: Press) => id !== answered?.id && !ids.has(id);
+  const inDoubt = lostOf(order.id);
+  const found = inDoubt.filter(({ id }) => id !== answered?.id && ids.has(id));
+  const unnamed = [...ids].filter((id) => !isOfPress(id) && inDoubt.some(({ seen }) => !seen.has(id)));
+  const isUnnamedIn = unnamed.length > (answered !== undefined && !ids.has(answered.id) ? 1 : 0);
+  const isPassed = answered !== undefined || found.length > 0 || isUnnamedIn;
+  const settle = () => {
+    const left = lostOf(order.id).filter(isLeft);
+    LOST.set(
+      order.id,
+      left.map((each) => ({
+        ...each,
+        seen: new Set([...each.seen, ...ids]),
+        ...(isPassed ? { isPassed } : {}),
+        ...(isUnnamedIn ? { isSpent: true } : {}),
+      })),
+    );
+  };
+  return { found, isUnnamedIn, isAnyLeft: inDoubt.some(isLeft), settle };
+}

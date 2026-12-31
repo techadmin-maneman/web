@@ -66,6 +66,7 @@
     /* A button that is only its icon (./IconButton.tsx): a finger's square, which the console draws in at a desk. */
     --icon-button-md: var(--touch);
     --icon-button-small: var(--touch);
+    --row-change-in: 0; /* a row's Change (./EditableRow.tsx) from its edge, which the console sets on a phone */
     --icon-button-ground: none; /* a screen's own beneath it, as over a photograph */
     --icon-count-ground: var(--red-700); /* how many wait behind it */
     /* How many wait, on such a button's corner. */

@@ -25,6 +25,7 @@ import { useAccess, useAccessSettled, useOnceSettled } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
+import { ApproveAll, type Group } from "./ApproveAll.tsx";
 import { Decided } from "./Decided.tsx";
 import { EventsPanel, type Calendar } from "./DemandEvents.tsx";
 import { ForecastPanel } from "./Forecast.tsx";
@@ -61,6 +62,13 @@ function PlanWaits({ loaded, onRetry }: ComponentProps<typeof PanelWaits>) {
   );
 }
 
+/** The items whose lead time runs past the forecast. */
+function PastHorizon({ plan }: { readonly plan: Plan }) {
+  if (plan.past_horizon.length === 0) return null;
+  const items = plan.past_horizon.map((item) => ({ name: item.name, days: item.days_needed }));
+  return <Notice tone="warning">{copy.pastHorizon(items, plan.forecast_days)}</Notice>;
+}
+
 /** The lines that wait, by kind, over those decided. */
 function PlanView({
   plan,
@@ -69,37 +77,41 @@ function PlanView({
   readonly plan: Plan;
   readonly onPlan: (plan: Plan, said: string | null) => void;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Line | null>(null);
+  // Held here, as a group goes with its last line.
+  const [asked, setAsked] = useState<(Group & { readonly kind: Line["kind"] }) | null>(null);
   const transfers = useRef<HTMLHeadingElement>(null);
   const orders = useRef<HTMLHeadingElement>(null);
   // A line decided leaves its list, and the list goes with its last: the keyboard goes on to the title still there.
-  const decided = (kind: Line["kind"]) => (now: Plan, said: string | null) => {
-    onPlan(now, said);
+  const goOn = (kind: Line["kind"]) => {
     goOnFrom(() => (kind === "transfer" ? transfers : orders).current ?? document.getElementById("content"));
+  };
+  const decided = (kind: Line["kind"], now: Plan, said: string) => {
+    onPlan(now, said);
+    goOn(kind);
   };
   const toDecide = plan.lines.filter(waiting);
   const view = useTableView(toDecide, NARROWED_BY, {
     search: (line) => [line.name, line.from, whereOf(line), line.city].join(" "),
   });
+  const openLine = (id: string) => {
+    setOpen(plan.lines.find((line) => line.id === id) ?? null);
+  };
   // Every line that matches, not a page of them: a group cut short would approve fewer than it names.
   const linesOf = (kind: Line["kind"]) => ({
     kind,
     lines: view.matched.filter((line) => line.kind === kind),
     total: toDecide.filter((line) => line.kind === kind).length,
-    onOpen: setOpen,
-    onPlan: decided(kind),
+    onOpen: openLine,
+    onApproveAll: (group: Group) => {
+      setAsked({ ...group, kind });
+    },
   });
-  const opened = plan.lines.find((line) => line.id === open);
+  // As it was opened where the plan has been drafted again since: the drawer stays under what is typed in it.
+  const opened = plan.lines.find((line) => line.id === open?.id) ?? open;
   return (
     <>
-      {plan.past_horizon.length > 0 && (
-        <Notice tone="warning">
-          {copy.pastHorizon(
-            plan.past_horizon.map((item) => ({ name: item.name, days: item.days_needed })),
-            plan.forecast_days,
-          )}
-        </Notice>
-      )}
+      <PastHorizon plan={plan} />
       {toDecide.length === 0 ? (
         <Panel titleId="plan-lines" title={copy.toApprove}>
           <EmptyState look="panel" done line={copy.none} />
@@ -109,17 +121,34 @@ function PlanView({
       )}
       <Lines {...linesOf("transfer")} headingRef={transfers} />
       <Lines {...linesOf("order")} headingRef={orders} />
-      <Decided lines={plan.lines.filter((line) => !waiting(line))} />
-      {opened !== undefined && (
+      <Decided lines={plan.lines.filter((line) => !waiting(line))} onOpen={setOpen} />
+      {opened !== null && (
         <LineDrawer
           key={opened.id}
           line={opened}
           onDecided={(now, said) => {
-            decided(opened.kind)(now, said);
+            decided(opened.kind, now, said);
             setOpen(null);
           }}
           onClose={() => {
             setOpen(null);
+          }}
+        />
+      )}
+      {asked !== null && (
+        <ApproveAll
+          group={asked}
+          onSome={(now) => {
+            onPlan(now, null);
+          }}
+          onAll={(now, said) => {
+            decided(asked.kind, now, said);
+            setAsked(null);
+          }}
+          onNo={() => {
+            setAsked(null);
+            // Some approved, the button that asked may have gone.
+            goOn(asked.kind);
           }}
         />
       )}
