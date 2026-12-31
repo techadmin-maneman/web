@@ -399,3 +399,47 @@ it.each(SEEDS)(
     }
   },
 );
+
+it.each(SEEDS)(
+  "in Profile, whenever somebody else signs in: nothing more is sent, said or drawn for the one before (seed %i)",
+  async (seed) => {
+    const pick = pickOf(seed);
+    const when = pick(["never", "as it is saved", "once it is", "as Undo reads", "as Undo writes"] as const);
+    let isUndo = false as boolean;
+    let isOther = false as boolean;
+    let sentLate = 0;
+    const signsIn = async (now: typeof when) => {
+      if (when !== now || isOther) return;
+      isOther = true;
+      await somebodyIn();
+    };
+    const [saves, read] = [calls.saveAddress.getMockImplementation(), calls.profile.getMockImplementation()];
+    calls.saveAddress.mockImplementation(async (address: unknown) => {
+      if (isOther) sentLate += 1;
+      const answer: unknown = await saves?.(address);
+      await signsIn(isUndo ? "as Undo writes" : "as it is saved");
+      return answer;
+    });
+    calls.profile.mockImplementation(async () => {
+      const answer: unknown = await read?.();
+      if (isUndo) await signsIn("as Undo reads");
+      return answer;
+    });
+    drawProfile(HOME);
+    await press(profile.editAddress);
+    types("House 12");
+    [how, reads] = [pick(HOWS), pick([true, false])];
+    await press(SAVE);
+    const said = vi.mocked(say).mock.calls[0]?.[0];
+    if (isOther) expect([said, shown?.flat]).toEqual([undefined, HOME.flat]);
+    if (said === undefined) return;
+    isUndo = true;
+    [how, reads] = [pick(HOWS), pick([true, true, false])];
+    await signsIn("once it is");
+    let answer: unknown;
+    await act(async () => {
+      answer = await said.undo?.();
+    });
+    if (isOther) expect([answer, shown?.flat, sentLate]).toEqual([null, "House 12", 0]);
+  },
+);
