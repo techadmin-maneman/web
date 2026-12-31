@@ -116,7 +116,7 @@ function BarButton({ act, look, presses }: { act: Act; look: "main" | "words" | 
 
 export function TaskBar({ acts = NONE, no }: { readonly acts?: readonly Act[]; readonly no?: Act | undefined }) {
   const presses = useContext(PressesOf);
-  if (presses === null) throw new Error("A task's bar stands in its drawer.");
+  if (presses === null) throw new Error("A task’s bar stands in its drawer.");
   const { left } = presses;
   const main = acts.at(-1) ?? no;
   const others = acts.slice(0, -1);
