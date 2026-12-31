@@ -11302,7 +11302,7 @@
     "money"
    ],
    "check": "automated",
-   "text": "A state of money or of a send stands whole on one line at 320, 360 and 390 px, 100% and 130%, in both languages, inside its own column and card; what stands beside it drops beneath. Broken after \"not\", it reads as paid. A state kept whole needs room given for the longest one.",
+   "text": "A state of money or of a send stands whole on one line at 320, 360 and 390 px, 100% and 130%, in both languages, inside its own column and card; what stands beside it drops beneath. Broken after \"not\", it reads as paid. A state kept whole needs room given for the longest one, and 8 px over: CI's fonts draw letters wider than Windows does, so the test draws each state 8 px wider too.",
    "source": "UI FAIL on 1af3e3bdb (#1271)",
    "added": "2026-12-31",
    "ref": "e2e/tech/steps-money.e2e.ts",
