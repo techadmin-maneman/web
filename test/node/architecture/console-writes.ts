@@ -249,6 +249,4 @@ export const LATER: readonly string[] = [
   "number-changes/NumberChangesScreen.tsx: number-change.approve",
   "referrals/ReferralsScreen.tsx: referral.refuse",
   "tasks/AskDecision.tsx: call.allow",
-  "tools/ToolDrawer.tsx: tool.write-off",
-  "tools/ToolForms.tsx: tool.move",
 ];

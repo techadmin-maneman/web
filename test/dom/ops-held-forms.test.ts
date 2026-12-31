@@ -228,8 +228,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Those that hold none: a row's button has no box, and a sending of items goes under its own ID, however often. */
-const NO_BOXES = ["kit-templates/SendItems.tsx", "stock/ToSend.tsx"];
+/**
+ * Those that hold none: a row's button has no box, a sending of items or of a tool goes under its own ID, however often,
+ * and a tool is lost or retired once.
+ */
+const NO_BOXES = ["kit-templates/SendItems.tsx", "stock/ToSend.tsx", "tools/ToolDrawer.tsx"];
 
 it("has a row for every form that holds its boxes", () => {
   const holds = globSync("apps/ops/src/**/*.tsx").filter((file) => readFileSync(file, "utf8").includes("= useUnsure("));
