@@ -60,16 +60,18 @@ it.each([
   expect(drawn("--ui-text")).toBe("var(--ink-900)");
 });
 
-it("a quiet button is white on the client app's grey, and tinted in a row there, which is white itself", () => {
+it("a quiet button is white on the client app's grey, and tinted in a row or a foot there, which are white", () => {
   const style = document.createElement("style");
   style.textContent = ["packages/brand/tokens.css", "apps/app/src/styles/look.css"]
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
   document.head.append(style);
-  document.body.innerHTML = `<div data-ground="page"><b></b><ul><li><i></i></li></ul></div>`;
+  document.body.innerHTML = `<div data-ground="page"><b></b><ul><li><i></i></li></ul>
+    <div data-panel-foot=""><u></u></div><div data-page-foot=""><s></s></div></div>`;
   const fill = (at: string) => {
     const button = document.querySelector(at);
     return button && getComputedStyle(button).getPropertyValue("--ui-quiet").trim();
   };
-  expect([fill("b"), fill("i")]).toEqual(["var(--ui-raised)", "var(--ui-tint)"]);
+  expect(fill("b")).toBe("var(--ui-raised)");
+  expect([fill("i"), fill("u"), fill("s")]).toEqual(["var(--ui-tint)", "var(--ui-tint)", "var(--ui-tint)"]);
 });
