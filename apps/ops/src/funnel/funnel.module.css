@@ -4,8 +4,6 @@
 
 .links {
   margin: var(--sp-12) var(--note-inset) 0;
-  padding: 0;
-  list-style: none;
 }
 
 .links li + li {

@@ -14,6 +14,7 @@ import { RowOpener, Table } from "@maneman/ui/Table";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Split } from "@maneman/ui/Layout";
+import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
@@ -107,26 +108,14 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
       onSend={onSend}
       onCancel={onCancel}
     >
-      <dl className={shared.figures}>
-        <div className={typeLook("body", shared.figureRow)}>
-          <dt>{copy.rows.waiting}</dt>
-          <dd>{preview.waiting}</dd>
-        </div>
+      <StatTiles size="small">
+        <StatTile size="small" label={copy.rows.waiting} value={preview.waiting} />
         {preview.in_city > 0 && (
-          <div className={typeLook("body", shared.figureRow)}>
-            <dt>{copy.rows.inCity(area.city ?? "")}</dt>
-            <dd>{preview.in_city}</dd>
-          </div>
+          <StatTile size="small" label={copy.rows.inCity(area.city ?? "")} value={preview.in_city} />
         )}
-        <div className={typeLook("body", shared.figureRow)}>
-          <dt>{copy.rows.alerts}</dt>
-          <dd>{preview.alerts}</dd>
-        </div>
-        <div className={typeLook("body", shared.figureRow)}>
-          <dt>{copy.rows.referred}</dt>
-          <dd>{area.referred}</dd>
-        </div>
-      </dl>
+        <StatTile size="small" label={copy.rows.alerts} value={preview.alerts} />
+        <StatTile size="small" label={copy.rows.referred} value={area.referred} />
+      </StatTiles>
       {preview.city_off && !area.served && area.city !== null && (
         <CheckWarning>{copy.switchesOn(area.city)}</CheckWarning>
       )}

@@ -8,6 +8,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { fullMonth, todayInIndia, weekStart } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
+import { classes } from "@maneman/ui/classes";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, SelectField } from "@maneman/ui/Field";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -34,7 +35,7 @@ function Dashboards() {
   return (
     <Panel titleId="funnel-dashboards" title={copy.dashboards.title}>
       <Note>{copy.dashboards.note}</Note>
-      <ul className={styles.links}>
+      <ul className={classes(form.rules, styles.links)}>
         {copy.dashboards.links.map((link) => (
           <li key={link.href}>
             <TextLink href={link.href} newTab>
