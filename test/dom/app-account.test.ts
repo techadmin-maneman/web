@@ -229,6 +229,15 @@ describe("a copy of their data", () => {
     expect([alert(), saved.length]).toEqual([null, 1]);
   });
 
+  it("not fetched, says so no more once a concern is begun, which it would read as being of", async () => {
+    await draw(createElement(OfProfile));
+    calls.myData.mockResolvedValueOnce(LOST);
+    await press(copy.download);
+    expect(alert()).toBe(copy.failed);
+    await press(copy.raise);
+    expect(alert()).toBeNull();
+  });
+
   it("is not saved for the next person signed in while it was fetched", async () => {
     await draw(createElement(OfProfile));
     calls.myData.mockImplementation(() => {

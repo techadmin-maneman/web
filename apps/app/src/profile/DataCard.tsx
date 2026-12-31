@@ -145,6 +145,8 @@ export function DataCard({ grievances, answerDays, read }: DataCardProps) {
             icon={CLIENT_ICONS.concern}
             title={copy.raise}
             onClick={() => {
+              // The copy's refusal would read as the concern's.
+              setIsFailed(false);
               setIsWriting(true);
             }}
           />
