@@ -3693,7 +3693,7 @@ Request body:
 }
 ```
 
-**200**: Queued for the client now; false for a word heard before, or too late to help
+**200**: Whether the client is told: queued now, or already, by an earlier try or the same words a moment ago
 
 ```json
 {

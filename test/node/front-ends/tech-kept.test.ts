@@ -416,6 +416,45 @@ describe("a day’s jobs", () => {
 
     expect((await keptDay(TODAY))?.[0]?.minutes).toBeNull();
   });
+
+  const NO_ANSWER = [
+    ["with no signal", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["our end busy", () => Promise.resolve(Response.json({ error: { code: "rate_limited" } }, { status: 429 }))],
+    ["our end failing", () => Promise.resolve(Response.json({ error: { code: "unavailable" } }, { status: 503 }))],
+  ] as const;
+  const BEGUN = `${TODAY}T04:05:00.000Z`;
+  const LANDED = [
+    ["a close", "outcome", { started_at: BEGUN, outcome: "done" }],
+    ["a no-show", "no_show", { started_at: null, outcome: "no_show" }],
+    ["a check-in", "check_in", { started_at: null, outcome: null }],
+  ] as const;
+
+  // An answer asked for before a write landed says nothing of it, and nothing newer came.
+  it.each(
+    LANDED.flatMap(([what, ...landed]) => NO_ANSWER.map(([why, second]) => [what, why, ...landed, second] as const)),
+  )(
+    "overtaken by %s as it was answered, is the one the phone kept where it is asked again %s",
+    async (_what, _why, kind, state, second) => {
+      const jobs = [summary("a", TODAY), summary("b", TODAY)];
+      await keepDay(TODAY, jobs, true);
+      let asked = 0;
+      vi.stubGlobal("fetch", async () => {
+        asked += 1;
+        if (asked > 1) return second();
+        if (kind === "check_in") await keepArrival("a", arrival);
+        await keepWhatLanded({ job_id: "a", kind, body: null }, state);
+        return Response.json({ date: TODAY, jobs, settled: true, sent_back: [] });
+      });
+      const stands = [
+        { id: "a", progress: state },
+        { id: "b", progress: { started_at: null, outcome: null } },
+      ];
+      expect(await loadDay(TODAY)).toMatchObject({ state: "loaded", fromPhone: true, value: stands });
+      expect(asked).toBe(2);
+      expect(await keptDay(TODAY)).toMatchObject(stands);
+      expect((await keptStates()).get("a")).toEqual({ ...state, arrived: kind === "check_in" });
+    },
+  );
 });
 
 describe("a job’s card", () => {

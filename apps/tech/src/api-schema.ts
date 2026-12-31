@@ -2722,7 +2722,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Queued for the client now; false for a word heard before, or too late to help */
+                /** @description Whether the client is told: queued now, or already, by an earlier try or the same words a moment ago */
                 200: {
                     headers: {
                         [name: string]: unknown;

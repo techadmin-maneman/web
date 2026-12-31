@@ -4,19 +4,20 @@
 // line, none for a client with no visits before. They belong to the client, not the job, so a job given to another
 // technician brings them along. The photographs are the API's to give, never kept on the phone.
 
-import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { Link } from "@maneman/ui/router";
+import { Card } from "@maneman/ui/Card";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { Notice } from "@maneman/ui/Notice";
 import { SectionHead } from "@maneman/ui/SectionHead";
+import { useId } from "react";
 import type { Job } from "../api.ts";
 import { clientRecord as copy } from "../content.ts";
 import { shortMonth } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
 
 import { PhotoTiles } from "./PhotoTiles.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
+import frame from "../frame/frame.module.css";
 import styles from "./client-record.module.css";
-import { Chevron } from "../frame/Chevron.tsx";
 
 /** "Jul", the month of a day. */
 const monthName = (isoDate: string): string => shortMonth(isoDate.slice(0, 7)).split(" ")[0] ?? "";
@@ -30,10 +31,15 @@ export function visitsOf(job: Pick<Job, "client_visits" | "date">): string | nul
   return copy.since(visits.count, sameYear ? monthName(first) : `${monthName(first)} ${first.slice(0, 4)}`);
 }
 
-function Handoff({ handoff }: { handoff: NonNullable<Job["handoff"]> }) {
+function Handoff({ handoff, titleId }: { handoff: NonNullable<Job["handoff"]>; titleId: string }) {
   return (
-    <div>
-      <SectionHead title={copy.handoff} end={copy.handoffBy(handoff.technician, plainDate(handoff.date))} />
+    <>
+      <SectionHead
+        stands="plain"
+        id={titleId}
+        title={copy.handoff}
+        end={copy.handoffBy(handoff.technician, plainDate(handoff.date))}
+      />
       <p className={typeLook("secondary", styles.handoffNote)}>{handoff.note}</p>
       {handoff.photos.length > 0 && (
         <>
@@ -41,37 +47,36 @@ function Handoff({ handoff }: { handoff: NonNullable<Job["handoff"]> }) {
           <p className={typeLook("secondary", styles.caption)}>{copy.afterPhotos(plainDate(handoff.date))}</p>
         </>
       )}
-    </div>
+    </>
   );
 }
 
 export function ClientRecord({ job }: { job: Job }) {
+  const titleId = useId();
   // A client with no visits before has no history to open (the card says none, or names no first).
-  const newClient = job.client_visits !== null && job.client_visits.count === 0;
-  const visits = visitsOf(job);
-  // Nothing to say of a new client with no alerts and no note left: no section, so no gap where it would be.
-  if (newClient && job.client_alerts.length === 0 && job.handoff === null) return null;
+  const hasHistory = job.client_visits?.count !== 0;
+  const { handoff } = job;
   return (
-    <section className={styles.record}>
+    <>
       {job.client_alerts.length > 0 && (
-        <ProblemCard className={styles.alerts} title={copy.alerts} level={2}>
-          <ul className={typeLook("secondary", styles.alertList)}>
+        <Notice tone="bad" title={copy.alerts} level={2}>
+          <ul className={styles.alertList}>
             {job.client_alerts.map((alert) => (
               <li key={alert.id}>{alert.body}</li>
             ))}
           </ul>
-        </ProblemCard>
+        </Notice>
       )}
-      {job.handoff !== null && <Handoff handoff={job.handoff} />}
-      {!newClient && (
-        <Link className={styles.history} to={`/jobs/${job.id}/history`}>
-          <span className={typeLook("secondary", classes(strong, styles.historyTitle))}>{copy.history}</span>
-          <span className={typeLook("secondary", styles.historyEnd)}>
-            {visits !== null && <span>{visits}</span>}
-            <Chevron />
-          </span>
-        </Link>
+      {(handoff !== null || hasHistory) && (
+        <Card {...(handoff === null ? {} : { as: "section", labelledBy: titleId })}>
+          {handoff !== null && <Handoff handoff={handoff} titleId={titleId} />}
+          {hasHistory && (
+            <ListRows className={handoff === null ? frame.rowAlone : styles.history}>
+              <ListRow title={copy.history} end={visitsOf(job) ?? undefined} to={`/jobs/${job.id}/history`} />
+            </ListRows>
+          )}
+        </Card>
       )}
-    </section>
+    </>
   );
 }

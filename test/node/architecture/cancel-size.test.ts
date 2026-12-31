@@ -49,6 +49,8 @@ const APART: Readonly<Record<string, string>> = {
   "ScreenHead.tsx IconButton page, Safety.tsx IconButton control":
     "the head's size is its title's: its arrow and the shield at its end are both 48 px",
   "BulkActions.tsx Button control, SelectionBar.tsx Button small": "the same bar",
+  "TellClient.tsx ButtonLink action, TellClient.tsx Button action, Reschedule.tsx Button control":
+    "Ask ops to reschedule is on a line of its own beneath the three tiles",
 };
 
 describe("the buttons of one row", () => {

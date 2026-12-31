@@ -11115,6 +11115,19 @@
    "merged": [
     "M227"
    ]
+  },
+  {
+   "id": "M912",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "what the phone knows has landed is never undone by an answer asked for before it: where the newer answer never came, the older is neither shown nor kept over the phone's copy; tried with writes that change something (a close, a no-show), never only with one that changes nothing, by what is returned and by what is kept",
+   "source": "PR 83c #1262, round 1, logic: a visit closed on the phone went back to do on Today; the test's write was a check-in that said nothing",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/tech-kept.test.ts",
+   "automate": "test"
   }
  ]
 }

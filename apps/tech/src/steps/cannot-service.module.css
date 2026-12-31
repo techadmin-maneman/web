@@ -1,37 +1,10 @@
 /* "Can't be serviced" (./CannotService.tsx): the button beneath the first task and its light sheet, as "Can't fit today"
    (./cannot-fit.module.css), with the photograph it needs as the door's rows are (../job/door.module.css). */
 
-.action {
-  margin-inline: var(--screen-gutter);
-}
-
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
-}
-
-.photo {
-  display: flex;
-  gap: var(--sp-12);
-  align-items: center;
-  padding: var(--sp-12) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
-.words {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.name {
-  color: var(--ui-text);
-}
-
-.state {
-  color: var(--ui-text-soft);
 }
 
 .body {

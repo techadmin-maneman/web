@@ -5,16 +5,20 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { api, type Job } from "../api.ts";
-import { reference, reschedule as copy } from "../content.ts";
-import { type OnSheet, useHolds } from "../lib/still.ts";
+import { job as jobCopy, reference, reschedule as copy } from "../content.ts";
+import { Reasons } from "../frame/Needed.tsx";
+import { useHolds } from "../lib/still.ts";
 import { stamp } from "../lib/when.ts";
 import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
+import type { SheetNews } from "./useJobPage.ts";
 import styles from "./reschedule.module.css";
 
 type Asked = NonNullable<Job["reschedule_asked"]>;
@@ -26,13 +30,11 @@ const REASONS = ["client_asked", "running_late", "kit_problem"] as const satisfi
 type Problem = "closed" | "gone" | { readonly requestId: string | null };
 
 function Refused({ problem }: { readonly problem: Problem }) {
-  if (problem === "closed") return <p className={typeLook("secondary", styles.failed)}>{copy.closed}</p>;
-  if (problem === "gone") return <p className={typeLook("secondary", styles.failed)}>{copy.gone}</p>;
+  if (problem === "closed" || problem === "gone") return <Refusal said={copy[problem]} />;
   return (
-    <>
-      <p className={typeLook("secondary", styles.failed)}>{copy.failed}</p>
+    <Refusal said={copy.failed}>
       {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
-    </>
+    </Refusal>
   );
 }
 
@@ -47,12 +49,16 @@ function RescheduleSheet(props: {
   readonly reason: Reason | null;
   readonly problem: Problem | null;
   readonly busy: boolean;
+  readonly isChanged: boolean;
   readonly onReason: (reason: Reason) => void;
   readonly onSend: (reason: Reason) => void;
   readonly onClose: () => void;
 }) {
-  const { reason, problem, busy } = props;
-  const { offline } = useSession();
+  const { reason, problem, busy, isChanged } = props;
+  const { noNetwork } = useSession();
+  const missing = useMissing({ why: reason === null ? "" : null });
+  // What the API said of this very ask, over what the page has heard of the visit since.
+  const isAnswered = problem === "closed" || problem === "gone";
   return (
     <Sheet
       title={copy.open}
@@ -62,18 +68,18 @@ function RescheduleSheet(props: {
           variant="primary"
           size="action"
           busy={busy}
-          disabled={offline || reason === null}
-          onClick={() => {
+          disabled={noNetwork || isChanged || isAnswered}
+          onClick={missing.press(() => {
             if (reason !== null) props.onSend(reason);
-          }}
+          })}
         >
-          {offline ? copy.needsSignal : copy.send}
+          {copy.send}
         </Button>
       }
       onClose={props.onClose}
     >
       <div className={styles.panel}>
-        <div className={styles.reasons} role="group" aria-label={copy.why}>
+        <Reasons why={copy.why} isMissed={missing.at("why") !== null}>
           {REASONS.map((each) => (
             <ToggleButton
               key={each}
@@ -86,12 +92,9 @@ function RescheduleSheet(props: {
               {copy.reasons[each]}
             </ToggleButton>
           ))}
-        </div>
-        {problem !== null && (
-          <div role="alert">
-            <Refused problem={problem} />
-          </div>
-        )}
+        </Reasons>
+        {isChanged && !isAnswered && <Refusal said={jobCopy.changed.title} />}
+        {problem !== null && (isAnswered || !isChanged) && <Refused problem={problem} />}
       </div>
     </Sheet>
   );
@@ -102,14 +105,14 @@ function RescheduleSheet(props: {
  * refused once its sheet was left says why beneath the way to ask again. The page stands still beneath the sheet, so a
  * visit given away is said there first.
  */
-export function Reschedule({ job, onSheet }: { readonly job: Job; readonly onSheet: OnSheet }) {
+export function Reschedule({ job, sheets }: { readonly job: Job; readonly sheets: SheetNews }) {
   const onCard = job.reschedule_asked;
   const [sent, setSent] = useState<Asked | null>(null);
   const [open, setOpen] = useState(false);
+  useHolds(open, sheets.onSheet);
   const [reason, setReason] = useState<Reason | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();
-  useHolds(open, onSheet);
   const send = (chosen: Reason) =>
     once(async () => {
       setProblem(null);
@@ -117,7 +120,10 @@ export function Reschedule({ job, onSheet }: { readonly job: Job; readonly onShe
       if (answer.ok) {
         setSent(answer.body);
         setOpen(false);
-      } else setProblem(problemOf(answer.status, answer.requestId));
+        return;
+      }
+      setProblem(problemOf(answer.status, answer.requestId));
+      if (answer.status === 409) sheets.readAgain();
     });
   // A fresher card says where the ask stands: open still, or settled by ops.
   useEffect(() => {
@@ -136,8 +142,7 @@ export function Reschedule({ job, onSheet }: { readonly job: Job; readonly onShe
     <>
       <Button
         variant="secondary"
-        size="small"
-        inRow
+        size="control"
         className={styles.ask}
         onClick={() => {
           setOpen(true);
@@ -145,16 +150,13 @@ export function Reschedule({ job, onSheet }: { readonly job: Job; readonly onShe
       >
         {copy.open}
       </Button>
-      {!open && problem !== null && (
-        <div role="alert">
-          <Refused problem={problem} />
-        </div>
-      )}
+      {!open && problem !== null && <Refused problem={problem} />}
       {open && (
         <RescheduleSheet
           reason={reason}
           problem={problem}
           busy={busy}
+          isChanged={sheets.change === "changed"}
           onReason={setReason}
           onSend={(chosen) => void send(chosen)}
           onClose={() => {

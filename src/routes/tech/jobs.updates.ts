@@ -33,7 +33,8 @@ const updateRoute = techRoute({
   },
   responses: {
     200: {
-      description: "Queued for the client now; false for a word heard before, or too late to help",
+      description:
+        "Whether the client is told: queued now, or already, by an earlier try or the same words a moment ago",
       ...json(z.object({ sent: z.boolean() }).strict()),
     },
     400: errorResponse("invalid_request: minutes are for on the way and running late, and not for at the gate"),
@@ -50,7 +51,7 @@ export function registerTechUpdates(app: App): void {
     if (job === null) return refuse(c, "not_found");
     const eventId = c.req.valid("header")["x-client-event-id"];
     const now = c.var.deps.now();
-    const messageId = await recordTechnicianUpdate(c.env.DB, {
+    const { messageId, sent } = await recordTechnicianUpdate(c.env.DB, {
       eventId,
       appointmentId: job.id,
       personId: job.personId,
@@ -61,6 +62,6 @@ export function registerTechUpdates(app: App): void {
       now,
     });
     if (messageId !== null) await queueMessage(c, messageId);
-    return c.json({ sent: messageId !== null }, 200);
+    return c.json({ sent }, 200);
   });
 }
