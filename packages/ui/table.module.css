@@ -313,7 +313,7 @@
     }
   }
 
-  .table :is(td, .openerMeta):has(> .figureOpener) {
+  .table :is(td, .openerMeta):has(.figureOpener) {
     position: relative;
   }
 
@@ -692,7 +692,7 @@
   }
 
   /* A figure's reach stays its own line of the card. */
-  .table[data-cards] :is(tbody, tfoot) td:has(> .figureOpener) {
+  .table[data-cards] :is(tbody, tfoot) td:has(.figureOpener) {
     position: relative;
   }
 

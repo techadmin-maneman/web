@@ -48,3 +48,21 @@ for (const [width, text] of [
     }, text);
     expect(room).toBeGreaterThanOrEqual(0);
   });
+
+for (const width of [1440, 390])
+  test(`opens those not contacted from the edge of their figure's cell at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await answer(page, { "GET /api/cohorts": json(COUNTED) });
+    await page.goto("/cohorts");
+    const opener = page.getByRole("button", { name: copy.openOn(copy.standing(12, "not_contacted"), NAME) });
+    const cell = page.locator("td").filter({ has: opener });
+    await cell.scrollIntoViewIfNeeded();
+    // The figure's own button lies there: the row's would open the cohort on everyone.
+    const isFigures = await opener.evaluate((button) => {
+      const { left, top } = (button.closest("td") ?? button).getBoundingClientRect();
+      return button.contains(document.elementFromPoint(left + 3, top + 3));
+    });
+    expect(isFigures).toBe(true);
+    await cell.click({ position: { x: 3, y: 3 } });
+    await expect(page.getByRole("dialog", { name: NAME })).toBeVisible();
+  });

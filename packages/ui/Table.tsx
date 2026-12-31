@@ -191,9 +191,15 @@ export function RowOpener({
  * A figure in a cell that opens what it counts, as a step's people: underlined, and the whole of its cell, or of its line
  * beneath another column's value, is the button. Its press is its own, never the row's (./row-press.ts).
  */
-export function FigureOpener({ onOpen, children }: { readonly onOpen: () => void; readonly children: ReactNode }) {
+export function FigureOpener(props: {
+  readonly onOpen: () => void;
+  /** What it opens, read out where the figure alone would not say. */
+  readonly label?: string;
+  readonly children: ReactNode;
+}) {
+  const { onOpen, label, children } = props;
   return (
-    <button type="button" className={styles.figureOpener} aria-haspopup="dialog" onClick={onOpen}>
+    <button type="button" className={styles.figureOpener} aria-haspopup="dialog" aria-label={label} onClick={onOpen}>
       <span>{children}</span>
     </button>
   );
