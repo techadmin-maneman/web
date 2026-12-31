@@ -3,7 +3,7 @@
 // today (docs/decisions/0430-book-from-today.md); on the day a visit the app offers is offered on, the first open start
 // in the window offered.
 
-import { useState, type Dispatch } from "react";
+import { useRef, useState, type Dispatch } from "react";
 import { api, type Availability, type BookingWindow, type Wanted } from "../api.ts";
 import { addDays } from "@maneman/web-kit/dates";
 import { firstOpenFrom, firstOpenIn, stillOpen, withDays, withoutRefused } from "./days.ts";
@@ -31,9 +31,12 @@ export function useDays(asked: DaysAsked) {
   // The starts a hold was refused at in this sheet, shut on every read after.
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const [askingAgain, setAskingAgain] = useState(false);
+  // How many times a visit's days were shown: an answer asked for before the last is of another visit, and is let go.
+  const showings = useRef(0);
 
   /** The days of the visit wanted, and the step after them: the address if there is none yet, else the date. */
   const showDays = (days: Availability) => {
+    showings.current += 1;
     setAvailability(days);
     setLaterAsk("idle");
     const chosen = firstOpenFrom(days.days, "");
@@ -67,12 +70,11 @@ export function useDays(asked: DaysAsked) {
     const lastShown = availability?.days.at(-1)?.date;
     if (wanted === null || lastShown === undefined) return;
     setLaterAsk("busy");
+    const showing = showings.current;
     const answer = await api.availability(wanted, movingId, addDays(lastShown, 1));
-    if (!answer.ok) {
-      setLaterAsk("failed");
-      return;
-    }
-    setLaterAsk("idle");
+    if (showing !== showings.current) return;
+    setLaterAsk(answer.ok ? "idle" : "failed");
+    if (!answer.ok) return;
     addDaysFrom({ ...answer.body, days: withoutRefused(answer.body.days, refused) });
   };
 
@@ -86,9 +88,10 @@ export function useDays(asked: DaysAsked) {
     const shut = taken === null ? refused : new Set([...refused, taken]);
     setRefused(shut);
     setAskingAgain(true);
+    const showing = showings.current;
     const fresh = await api.availability(wanted, movingId, from);
     setAskingAgain(false);
-    if (!fresh.ok) return;
+    if (!fresh.ok || showing !== showings.current) return;
     const days = withoutRefused(fresh.body.days, shut);
     addDaysFrom({ ...fresh.body, days });
     const day = days.find((each) => each.date === from);

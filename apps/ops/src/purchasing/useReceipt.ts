@@ -1,21 +1,13 @@
 // A receipt sent, and what becomes of it (./ReceiveForm.tsx): in; refused, the form staying or the order moved on; or
 // never answered, when the order is read again to look for it (./lost-receipt.ts) before another can be recorded.
 
-import { useLoad } from "@maneman/ui/useLoad";
+import { useHoldOpen } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
-import { whoami } from "../lib/access.ts";
 import { inTime, mayBeIn } from "../lib/may-be-in.ts";
-import {
-  forgetReceipt,
-  foundReceipts,
-  isReceiptLost,
-  isSamePress,
-  rememberReceipt,
-  type ReceiptSent,
-} from "./lost-receipt.ts";
+import { holdAgainst, isReceiptLost, pressOf, rememberReceipt, type Press, type ReceiptSent } from "./lost-receipt.ts";
 import { hasMovedOn, mayArrive } from "./OrderActs.tsx";
 import { purchasingApi } from "./purchasing-api.ts";
 import type { Order, Orders } from "./types.ts";
@@ -35,10 +27,13 @@ const namesOneGone = (body: ReceiptSent, checks: readonly Check[]): boolean =>
 export interface ReceiveProps {
   readonly orders: Orders;
   readonly order: Order;
-  /** It is in, with the orders after it; null where they could not be read. */
-  readonly onReceived: (orders: Orders | null, said: string) => void;
-  /** The order, read again since, can no longer be received, and why: the step is over. */
-  readonly onMovedOn: (why: string) => void;
+  /**
+   * It is in, with the orders after it; null where they could not be read. Over once the drawer shows them. `asSaid` is
+   * called as the words are drawn, and never where the drawer has gone.
+   */
+  readonly onReceived: (orders: Orders | null, said: string, asSaid?: () => void) => Promise<void>;
+  /** The step is over, and why: the order can no longer be received, or is to be checked first; `orders` as answered. */
+  readonly onMovedOn: (why: string, orders?: Orders | null, asSaid?: () => void) => Promise<void>;
   /** Reads the order again, which the drawer then shows; null where no answer came. What is typed stays. */
   readonly readAgain: () => Promise<{ readonly orders: Orders; readonly order: Order } | null>;
 }
@@ -48,37 +43,61 @@ type Look = "reading" | "unread" | "not_in" | null;
 
 /**
  * Looks for a receipt never answered, at once where one was left so before this step opened. `look` reads the order
- * again: the receipt found there, its key goes and the step is over, as if it had been answered. With one pressed here,
- * only that one ends it: another lost before may be in, and this one not.
+ * again: a receipt found there ends the step, said to be in only where it is the one pressed, or the only one there was,
+ * none recorded here since. Any other found is an earlier one, for a person to check before they record what may be the
+ * same box. It answers whether none was found, so that a press may go. `heard` says what became of a press answered as in:
+ * one in doubt may be in too, or the same one twice, so the order as answered is looked at, or read again without it;
+ * false where it could not be read. The drawer is held as it looks, and what is found is forgotten only as it is said.
  */
-function useLookFor({ order, onReceived, readAgain }: ReceiveProps) {
-  const [signedIn] = useLoad(whoami);
-  const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
+function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
   const [at, setAt] = useState<Look>(() => (isReceiptLost(order.id) ? "reading" : null));
-  const pressed = useRef<ReceiptSent | null>(null);
-  const look = async (sent = pressed.current) => {
-    pressed.current = sent;
+  const pressed = useRef<Press | null>(null);
+  const look = async (press = pressed.current): Promise<boolean> => {
+    pressed.current = press;
     setAt("reading");
     const now = await inTime(readAgain());
-    if (now === null || me === null) {
+    if (now === null) {
       setAt("unread");
-      return;
+      return false;
     }
-    const found = foundReceipts(now.order, me);
-    for (const each of found) forgetReceipt(order.id, each);
-    if (!found.some((each) => sent === null || isSamePress(each, sent))) {
+    const { found, isUnnamedIn, isAnyLeft, settle } = holdAgainst(now.order);
+    const [first, ...others] = found;
+    if (first === undefined && !isUnnamedIn) {
+      settle();
       setAt("not_in");
-      return;
+      return true;
     }
-    onReceived(now.orders, copy.receive.done);
+    const isAlone = first !== undefined && others.length === 0 && !isUnnamedIn;
+    const isIt = press === null ? !isAnyLeft && first?.isPassed !== true : first?.id === press.id;
+    if (isAlone && isIt) await onReceived(now.orders, copy.receive.done, settle);
+    else await onMovedOn(copy.receive.earlierIn, null, settle);
+    return false;
   };
+  const heard = async (press: Press, orders: Orders | null): Promise<boolean> => {
+    if (!isReceiptLost(order.id)) {
+      await onReceived(orders, copy.receive.done);
+      return true;
+    }
+    const now = orders?.orders.find(({ id }) => id === order.id) ?? (await inTime(readAgain()))?.order;
+    const held = now === undefined ? null : holdAgainst(now, press);
+    rememberReceipt(order.id, press);
+    if (held === null) {
+      pressed.current = press;
+      setAt("unread");
+      return false;
+    }
+    if (held.found.length > 0 || held.isUnnamedIn) await onMovedOn(copy.receive.earlierIn, orders, held.settle);
+    else await onReceived(orders, copy.receive.done, held.settle);
+    return true;
+  };
+  useHoldOpen(at === "reading");
   const isFirst = useRef(true);
   useEffect(() => {
-    if (!isFirst.current || signedIn.state === "loading") return;
+    if (!isFirst.current) return;
     isFirst.current = false;
     if (isReceiptLost(order.id)) void look();
   });
-  return { at, look };
+  return { at, look, heard };
 }
 
 /**
@@ -92,24 +111,24 @@ export function useReceipt(props: ReceiveProps) {
   /** Why the order no longer takes it as it was opened, though it may still be received. */
   const [moved, setMoved] = useState<string | null>(null);
   const [isUnsure, setIsUnsure] = useState(false);
-  const [before] = useState(() => new Set(order.receipts.map(({ id }) => id)));
-  const { at, look } = useLookFor(props);
+  const { at, look, heard } = useLookFor(props);
   const [busy, once] = useOneAtATime();
   const send = (body: ReceiptSent, sendsAs: (checks: readonly Check[]) => boolean) =>
     once(async () => {
+      const press = await pressOf(order, body);
+      if (isReceiptLost(order.id, press) && !(await look(press))) return;
       setFailure(null);
       setMoved(null);
-      const answer = await purchasingApi.receive(order.id, body);
+      const answer = await purchasingApi.receive(order.id, body, press.key);
       if (answer.ok) {
-        forgetReceipt(order.id, body);
-        props.onReceived(answer.body ?? null, copy.receive.done);
+        if (!(await heard(press, answer.body ?? null))) setIsUnsure(true);
         return;
       }
       if (mayBeIn(answer.code)) {
-        rememberReceipt(order.id, { sent: body, before });
+        rememberReceipt(order.id, press);
         setIsUnsure(true);
         setFailure({ code: "unconfirmed" });
-        await look(body);
+        await look(press);
         return;
       }
       setIsUnsure(false);
@@ -119,7 +138,7 @@ export function useReceipt(props: ReceiveProps) {
         const now = await inTime(props.readAgain());
         // Delivered elsewhere since, say: what is typed stays, for a person to choose.
         if (now === null || mayArrive(now.order)) setMoved(why);
-        else props.onMovedOn(why);
+        else await props.onMovedOn(why);
         return;
       }
       if (boxError(ERRORS, refused, POINTS) === null) {

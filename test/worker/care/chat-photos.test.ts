@@ -114,10 +114,13 @@ const upload = async (bytes: Uint8Array, chat?: string) =>
   });
 const uploaded = async (bytes = PICTURE): Promise<string> => (await (await upload(bytes)).json<{ id: string }>()).id;
 
-const replies = async (messaging: MessagingProvider, body: object) =>
+const replies = async (messaging: MessagingProvider, body: object, key?: string) =>
   request(ops(messaging), `/api/conversations/${await chatId()}/replies`, {
     method: "POST",
-    headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+    headers: {
+      ...{ Origin: "https://maneman.test", "Content-Type": "application/json" },
+      ...(key === undefined ? {} : { "Idempotency-Key": key }),
+    },
     body: JSON.stringify(body),
   });
 
@@ -312,6 +315,36 @@ describe("a photograph sent with a reply", () => {
     const { messaging } = provider(undefined, { ok: false, transient: false, detail: "HTTP 400" });
     const answer = await replies(messaging, { text: "Like this", photo_id: await uploaded() });
     expect((await itemsOf(answer)).at(-1)).toMatchObject({ delivery: "failed", photo: { state: "kept" } });
+  });
+
+  it.each([
+    ["what became of it could not be kept", "UPDATE ON idempotency", undefined, 0],
+    ["it could not be taken for the reply", "UPDATE ON chat_photos", undefined, 0],
+    ["WhatsApp refused it and that could not be written", "INSERT ON chat_messages", "HTTP 400", 1],
+  ])("is free to go with the same press again where %s", async (_why, write, refusal, asked) => {
+    const refused = refusal === undefined ? undefined : ({ ok: false, transient: false, detail: refusal } as const);
+    const { messaging, sent } = provider(undefined, refused);
+    const reply = { text: "Like this", photo_id: await uploaded() };
+    await env.DB.prepare(`CREATE TRIGGER failing BEFORE ${write} BEGIN SELECT RAISE(ABORT, 'failing'); END`).run();
+    expect((await replies(messaging, reply, "reply-0000002")).status).toBe(503);
+    expect(sent).toHaveLength(asked);
+    await env.DB.prepare("DROP TRIGGER failing").run();
+    expect(await rows()).toEqual([expect.objectContaining({ message_id: null })]);
+    const again = provider().messaging;
+    expect((await itemsOf(await replies(again, reply, "reply-0000002"))).at(-1)).toMatchObject({
+      delivery: "sent",
+      photo: { id: reply.photo_id },
+    });
+  });
+
+  it("gone with another reply is refused, its key let go, and never kept as one that may have gone", async () => {
+    const { messaging, sent } = provider();
+    const reply = { text: "Like this", photo_id: await uploaded() };
+    await env.DB.prepare("UPDATE chat_photos SET message_id = 'another'").run();
+    expect((await replies(messaging, reply, "reply-0000003")).status).toBe(400);
+    expect(await rows()).toEqual([expect.objectContaining({ message_id: "another" })]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM idempotency").first("n")).toBe(0);
+    expect(sent).toEqual([]);
   });
 
   it("is refused with nothing to say, too long a caption, or a photograph of another chat", async () => {

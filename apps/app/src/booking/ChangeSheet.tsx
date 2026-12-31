@@ -25,6 +25,7 @@ import { useSession } from "../session.ts";
 import { BookingSheet } from "./lazy-sheet.tsx";
 import { moveButton } from "./late-change.ts";
 import { moveLine } from "./steps/shared.tsx";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 
@@ -119,14 +120,11 @@ function MoveStep(props: { terms: MoveTerms; onPick: () => void; onCancelInstead
 function CancelCost(props: { terms: CancelTerms; changed: boolean; credits: Me["credits"] }) {
   const { terms } = props;
   const line = cancelLine(terms, props.credits);
+  const costs = terms.kept > 0 || terms.credit === "lost";
   return (
-    <div className={styles.sheet}>
+    <div className={classes(styles.sheet, (props.changed || costs) && styles.boxFirst)}>
       {props.changed && <Refusal said={change.termsChanged} className={styles.refused} />}
-      {terms.kept > 0 || terms.credit === "lost" ? (
-        <Notice tone="bad" title={line} />
-      ) : (
-        <p className={termsClass(false)}>{line}</p>
-      )}
+      {costs ? <Notice tone="bad" title={line} /> : <p className={termsClass(false)}>{line}</p>}
     </div>
   );
 }
@@ -137,7 +135,7 @@ const stepOfRefusal = (code: string, what: "move" | "cancel"): Step =>
 
 /** Cancels the visit, as the terms shown gave notice; one cancelled is counted, and said in a message that outlives the page. */
 async function cancelVisit(visit: ChangingVisit, notice: CancelTerms["notice"], credits: Me["credits"]) {
-  const answer = await api.cancel(visit.id, notice);
+  const answer = await api.cancel(visit.id, notice, visit.date);
   if (!answer.ok) return answer;
   usage({ name: "visit_cancelled" });
   say({ words: cancelledWords(visit.date, answer.body, credits) });
@@ -161,7 +159,15 @@ async function cancelled(
   if (answer.code === "not_changeable") {
     return { did: "unsure", then: before === "unsure" ? "close" : { kind: "unchangeable" } };
   }
+  if (answer.code === "visit_day_changed") {
+    say({ words: change.cancel.moved });
+    return { did: "unsure", then: "close" };
+  }
   const still = await api.cancelTerms(visit.id);
+  // Its hour moved, and it costs what the question says: asked again as not done.
+  if (answer.code === "terms_changed" && still.ok && still.body.notice === terms.notice) {
+    return { did: before, then: "failed" };
+  }
   if (answer.code === "terms_changed") {
     return {
       did: before,
@@ -263,7 +269,7 @@ export function ChangeSheet(props: {
       case "broken":
         return {
           title: asks[step.what],
-          body: <Refusal said={change.failed} />,
+          body: <Refusal said={change.failed} className={styles.boxFirst} />,
           foot: (
             <Button variant="primary" size="action" onClick={() => void show(step.what)}>
               {errors.retry}

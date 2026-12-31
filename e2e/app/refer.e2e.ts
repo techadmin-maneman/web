@@ -6,7 +6,7 @@
 // app loads (stubShareSheet), taking files or not, as a phone's does.
 
 import { readFileSync } from "node:fs";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
 import { expect, expectUsage, outsideContract, test } from "../support.ts";
@@ -236,7 +236,8 @@ test("shows a client’s stored card in the preview, and sends that card", async
         headers: { ...route.request().headers(), host: `app.localhost:${String(PORTS.app)}` },
       });
       const refer = (await response.json()) as Record<string, unknown>;
-      await route.fulfill({ response, json: { ...refer, card: { state: "personal", version: 7, consented: true } } });
+      const stored = { state: "personal", version: 7, consented: true };
+      await route.fulfill({ response, json: { ...refer, code: "SHARED01", card: stored } });
     },
   );
   const asked: string[] = [];
@@ -264,11 +265,11 @@ test("shows a client’s stored card in the preview, and sends that card", async
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   const image = preview.locator("img").first();
-  await expect(image).toHaveAttribute("src", "/api/refer/card?v=7");
+  await expect(image).toHaveAttribute("src", "/api/refer/card?code=SHARED01&v=7");
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1200);
   await preview.getByRole("link", { name: appCopy.refer.preview.whatsapp }).click();
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
-  expect([...new Set(asked)]).toEqual(["GET ?v=7"]);
+  expect([...new Set(asked)]).toEqual(["GET ?code=SHARED01&v=7"]);
 });
 
 // The preview's alert is for a share that failed, not one the client backed out of.
@@ -436,7 +437,9 @@ test("makes their own card, records one consent and asks for one card, when Allo
   await expect(preview).toBeVisible();
   await expect(preview.getByRole("alert")).toHaveCount(0);
   await expect(preview.locator("img").first()).toHaveAttribute("src", /^blob:/);
-  expect({ consents, asked }).toEqual({ consents: 1, asked: ["POST ", "GET ?v=2"] });
+  // Its address names whose card it is.
+  const whose: unknown = expect.stringMatching(/^GET \?code=[A-Z0-9]{8}&v=2$/);
+  expect({ consents, asked }).toEqual({ consents: 1, asked: ["POST ", whose] });
   // Kept as given on the share sheet (docs/decisions/0094-where-a-consent-was-given.md).
   expect(sent).toEqual([{ granted: true, source: "app_share_sheet" }]);
 
@@ -444,6 +447,37 @@ test("makes their own card, records one consent and asks for one card, when Allo
   await preview.getByRole("link", { name: appCopy.refer.preview.whatsapp }).click();
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
 });
+
+// The sheet is drawn inside the page that opens it, whose own rules for a refusal never reach it.
+for (const from of ["Rewards", "who has been fitted"] as const) {
+  test(`a refused consent stands clear of its line, the sheet opened from ${from}`, async ({ page }) => {
+    await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
+    outsideContract("PATCH /api/consents/photos_referral_cards 429");
+    await page.route("**/api/consents/*", (route) =>
+      route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "e2e" } } }),
+    );
+    await toRefer(page);
+    if (from === "Rewards") {
+      await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
+    } else {
+      await page.getByRole("link", { name: appCopy.refer.tracker }).click();
+      // Nor does the sheet's rule reach the page: its two lines keep the 4 px between them.
+      const none = page.getByText(appCopy.refer.fitted.none);
+      const lines = await none.evaluate((line) => {
+        const next = line.nextElementSibling?.getBoundingClientRect().top ?? 0;
+        return next - line.getBoundingClientRect().bottom;
+      });
+      expect(lines).toBe(4);
+      await page.getByRole("button", { name: appCopy.refer.share, exact: true }).click();
+    }
+    await page.getByRole("radio", { name: /My before and after/ }).click();
+    await page.getByRole("button", { name: appCopy.refer.consent.allow }).click();
+    const sheet = page.getByRole("dialog", { name: appCopy.refer.consent.title });
+    const refusal = await sheet.getByRole("alert").locator("../..").boundingBox();
+    const line = await sheet.locator("p").first().boundingBox();
+    expect((refusal?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0))).toBe(16);
+  });
+}
 
 /**
  * One of the local mm-api's answers on the app's host, with `change` made to it. Only the browser resolves
@@ -506,22 +540,36 @@ test("says what ops set each side gets, and beside each friend what the client e
   await expect(page.getByText(appCopy.refer.fitted.earned, { exact: true })).toBeVisible();
 });
 
-// The panel opens under the control's own words, which stand small over its question and never read as a second heading.
-test("asks before switching off a client's photo card, its question the only heading", async ({ page }) => {
+test("switches off a client's photo card at once, and says what their link shows now", async ({ page }) => {
+  let isDown = false;
   await changed(page, "/api/refer", (refer) => ({
     ...refer,
-    card: { state: "personal", version: 7, consented: true },
+    // As the API answers this client, who has none; or theirs, until it is down.
+    card: isDown ? refer.card : { state: "personal", version: 7, consented: true },
   }));
+  outsideContract("DELETE /api/refer/card 429");
+  let refuses = true;
+  await page.route("**/api/refer/card", (route) => {
+    if (refuses) return route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "e2e" } } });
+    isDown = true;
+    return route.fulfill({ status: 204 });
+  });
   await toRefer(page);
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
-  await page.getByRole("button", { name: appCopy.refer.revoke.open }).click();
-  const panel = page.getByRole("region", { name: appCopy.refer.revoke.title });
-  const size = (part: Locator) => part.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
-  const label = await size(panel.getByText(appCopy.refer.revoke.open, { exact: true }));
-  expect(label).toBeLessThan(await size(panel.getByRole("heading")));
+  const off = page.getByRole("button", { name: appCopy.refer.revoke.open });
   await scan(page);
-  await panel.getByRole("button", { name: appCopy.refer.revoke.no }).click();
-  await expect(panel).toHaveCount(0);
+  const stood = await off.boundingBox();
+  await off.click();
+  // A refusal stands where the button stood, as far from what is over it as any block here.
+  const refusal = page.getByRole("alert").filter({ hasText: appCopy.refer.revoke.failed }).locator("../..");
+  expect((await refusal.boundingBox())?.y).toBe(stood?.y);
+  refuses = false;
+  await off.click();
+  await expect(page.getByText(appCopy.refer.revoke.done)).toBeVisible();
+  // The invite read again, not the wait for it, which has no button either.
+  await expect(page.getByText(appCopy.refer.fitted.none)).toBeVisible();
+  await expect(off).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 // Visits granted today last a year: their day alone read as today.
@@ -536,7 +584,20 @@ test("names the year of the day the free visits must be used by, where it is not
     },
   }));
   await toRefer(page);
-  await expect(page.getByText(appCopy.refer.leftUseBy(`15 Jan ${String(year)}`))).toBeVisible();
+  const left = page.getByText(appCopy.refer.leftUseBy(`15 Jan ${String(year)}`));
+  await expect(left).toBeVisible();
+  // Its word takes two lines and the next one's takes one: the two figures stand on one line all the same, and a word as
+  // wide as its column stops clear of the next.
+  const figures = await left.evaluate((word) =>
+    [...(word.closest("dl")?.querySelectorAll("dd") ?? [])].map((figure) => {
+      const { top, left: start, right: end } = figure.getBoundingClientRect();
+      return { top, start, end };
+    }),
+  );
+  expect(figures).toHaveLength(2);
+  const [first, second] = figures;
+  expect(second?.top).toBe(first?.top);
+  expect((second?.start ?? 0) - (first?.end ?? 0)).toBeGreaterThanOrEqual(12);
 });
 
 // The Home the service worker kept from before mm-api answered the reward, and an mm-api rolled back, carry none,
@@ -547,8 +608,6 @@ test("draws Refer, its preview and its tracker, with no count, where the answers
   await changed(page, "/api/refer", (refer) => ({ ...refer, fitted: [{ first_name: "Karan", month: "2026-09" }] }));
   await toRefer(page);
   await expect(page.getByText("When a friend is fitted, we tell you.")).toBeVisible();
-  // How it works ends on the same reward, never one the promise does not make.
-  await expect(page.getByText(appCopy.refer.how.steps(null)[2])).toBeVisible();
 
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });

@@ -2,6 +2,7 @@
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import { insertRow } from "../../lib/sql.ts";
+import { UUID } from "../attribution/conversion-upkeep.ts";
 
 interface QueuedMessage {
   readonly id: string;
@@ -53,6 +54,23 @@ export const queueMessageWhere = (db: D1Database, message: QueuedMessage, condit
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'queued', ?2 WHERE ${condition} RETURNING id`,
     )
     .bind(message.id, message.at, message.personId, message.kind, message.subject.kind, message.subject.id);
+
+/**
+ * The notice of a recall to each client who wears a piece of its lot (recall_pieces), one each however many they wear,
+ * none to one erased: written in the batch that recalls the lot, so it is never recalled with nobody told. It answers
+ * their IDs.
+ */
+export const queueRecallNotices = (db: D1Database, recallId: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       SELECT ${UUID}, ?2, worn.person_id, 'recall_notice', 'recall', ?1, 'queued', ?2
+       FROM (SELECT DISTINCT p.person_id FROM recall_pieces rp JOIN pieces p ON p.id = rp.piece_id
+               JOIN people pe ON pe.id = p.person_id
+             WHERE rp.recall_id = ?1 AND pe.erased_at IS NULL) worn
+       RETURNING id`,
+    )
+    .bind(recallId, at);
 
 /** A cohort send's message: the send it is about, and its turn in the paced line (./paced-line.ts). */
 export interface CohortMessage {

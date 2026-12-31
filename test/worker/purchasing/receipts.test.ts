@@ -11,6 +11,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { receiveOrder } from "../../../src/domain/purchasing/receipts.ts";
+import { receiptIdOf } from "../../../src/lib/receipt-id.ts";
 import { landedUnitCosts } from "../../../src/policy/purchasing.ts";
 import { racedBy } from "../booking/raced-db.ts";
 import { markDatabase, NOW, request } from "../helpers.ts";
@@ -142,6 +143,31 @@ describe("a receipt against an order in rupees", () => {
     };
     expect(await press()).toEqual([204, ""]);
     expect(await press()).toEqual([204, ""]);
+    expect(await held("solvent")).toBe(24);
+  });
+
+  it("is its press's, so one pressed again is answered as in though its key was let go, whatever the order is by then", async () => {
+    const supplier = await supplierOf("INR", [{ code: "solvent", price: 4500 }]);
+    const order = await sentOrder(supplier, [{ consumable_code: "solvent", quantity: 24 }]);
+    const other = await sentOrder(supplier, [{ consumable_code: "solvent", quantity: 24 }]);
+    const PRESS = "3f0c9a52-7d41-4a86-9b1e-5c2d8e6f7a10";
+    const press = async (at: { id: string; lines: { id: string }[] }, invoice: string | null) => {
+      const answer = await request(job.ops, `/api/purchase-orders/${at.id}/receipts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test", "Idempotency-Key": PRESS },
+        body: JSON.stringify(receipt([line(at.lines[0]?.id ?? "", 24)], { supplier_invoice: invoice })),
+      });
+      await env.DB.prepare("DELETE FROM idempotency").run();
+      // The key is never shown, in the orders or a refusal.
+      expect(await answer.text()).not.toContain(PRESS);
+      return answer.status;
+    };
+    expect([await press(order, "INV-88"), await press(order, "INV-88")]).toEqual([200, 200]);
+    expect((await env.DB.prepare("SELECT id, po_id FROM receipts").all()).results).toEqual([
+      { id: await receiptIdOf(PRESS), po_id: order.id },
+    ]);
+    // Never said to be in on another order.
+    expect(await press(other, null)).toBe(500);
     expect(await held("solvent")).toBe(24);
   });
 
@@ -329,6 +355,26 @@ describe("a receipt against an order delivered to a stockroom", () => {
     expect(await held("solvent")).toBe(0);
   });
 
+  it("plays nobody's answer back to one who sends the ID they read in the orders as a key, the body the same", async () => {
+    await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
+    const sentBy = (email: string, key: string) =>
+      request(opsAs(person(email)), `/api/purchase-orders/${order.id}/receipts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test", "Idempotency-Key": key },
+        body: JSON.stringify(receipt([line(order.lines[0]?.id ?? "", 24)])),
+      });
+    expect((await sentBy("head@maneman.test", "5b2e7c14-90ad-4f3b-8d61-2a7f0c9e4b38")).status).toBe(200);
+    const read = await request(opsAs(person("ops.gurgaon@maneman.test")), "/api/purchase-orders");
+    const { orders } = await read.json<{ orders: { id: string; receipts: { id: string }[] }[] }>();
+    const shown = orders.find(({ id }) => id === order.id)?.receipts[0]?.id ?? "";
+    const theirs = await sentBy("ops.gurgaon@maneman.test", shown);
+    // Taken as a press of their own, of an invoice that is in already.
+    expect(await theirs.json<object>()).toMatchObject({
+      error: { code: "invalid_request", fields: ["supplier_invoice"] },
+    });
+    expect(await held("solvent", room)).toBe(24);
+  });
+
   it("lands at the place the order names, whatever place the request names", async () => {
     const lineId = order.lines[0]?.id ?? "";
     const gurgaon = opsAs(person("ops.gurgaon@maneman.test"));
@@ -374,6 +420,7 @@ describe("a receipt against an order delivered to a stockroom", () => {
       extras: { freight: 0, duty: 0, clearing: 0 },
       note: null,
       within: null,
+      pressId: null,
     };
     const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "race", now: NOW } as const;
     expect(await receiveOrder(moved, asked, written)).toEqual({ ok: false, code: "order_state" });

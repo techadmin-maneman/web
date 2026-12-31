@@ -240,6 +240,17 @@ export async function takePhoto(
   return taken.meta.changes === 1;
 }
 
+/** Leaves a photograph free for the next reply: only where this one took it, never where another did. */
+export async function givePhotoBack(
+  db: D1Database,
+  photo: { readonly id: string; readonly messageId: string },
+): Promise<void> {
+  await db
+    .prepare("UPDATE chat_photos SET message_id = NULL WHERE id = ?1 AND message_id = ?2")
+    .bind(photo.id, photo.messageId)
+    .run();
+}
+
 /** The path of the link WhatsApp reads a photograph by, under `/api/result/`, which alone Access lets it reach on staging. */
 export async function photoLink(secret: SigningSecret, photoId: string, now: Date): Promise<string> {
   const token = await signToken(secret, "chat_photo", photoId, new Date(now.getTime() + PHOTO_LINK_MS));

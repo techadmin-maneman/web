@@ -3,42 +3,30 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-16);
-  padding: var(--sp-8) var(--screen-gutter) var(--sp-28);
+  gap: var(--sp-12);
+  padding: var(--sp-4) var(--sp-16) var(--sp-28);
 }
 
-/* The promise on navy, over the two figures in gold beneath a rule. */
-.card {
-  padding: var(--sp-20);
-  border-radius: var(--radius-card);
-  background: var(--ui-raised);
-  color: var(--ui-text);
-}
-
-.promise {
+/* The promise on navy, over the two figures in gold beneath a rule; and each white card's own heading. */
+.promise,
+.title {
   margin: 0;
-  font-size: var(--fs-24);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
 }
 
 .figures {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  column-gap: var(--sp-16);
   margin: var(--sp-16) 0 0;
   padding-top: var(--sp-12);
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* The figure above its word, though the word is read first. */
+/* The figure above its word, though the word is read first; both figures on one line, however long a word runs. */
 .figure {
   display: flex;
   flex-direction: column-reverse;
-}
-
-.figure dt {
-  color: var(--ui-text-muted);
-  font-size: var(--fs-13);
+  justify-content: flex-end;
 }
 
 .figure dd {
@@ -52,24 +40,6 @@
 .inviteCredits {
   margin: 0;
   color: inherit;
-}
-
-/* The ways to send it: WhatsApp the page's width, then the link and other apps side by side. */
-.ways {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-}
-
-.waysRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8);
-}
-
-.way {
-  flex: 1;
-  gap: var(--sp-8);
 }
 
 /* The invite as the friend sees it: the picture over its words, edged. */
@@ -99,20 +69,17 @@
   overflow-wrap: anywhere;
 }
 
-.change,
+.change {
+  width: 100%;
+  margin-top: var(--sp-12);
+}
+
+.friends {
+  margin-bottom: calc(-1 * var(--sp-8));
+}
+
 .terms {
-  margin-top: var(--sp-8);
-}
-
-.shareSmall {
   align-self: flex-start;
-  margin-top: var(--sp-8);
-  padding: 0 var(--sp-20);
-}
-
-/* How an invite goes, beneath its heading. */
-.steps {
-  margin-top: var(--sp-16);
 }
 
 .plus {
@@ -122,9 +89,4 @@
 .note {
   margin: var(--sp-8) 0 0;
   color: var(--ui-text-muted);
-}
-
-.tracker {
-  align-self: flex-start;
-  font-size: var(--fs-14);
 }

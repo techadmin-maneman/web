@@ -1,8 +1,8 @@
 // Moving or cancelling a visit (apps/app/src/booking/ChangeSheet.tsx), in random orders of presses and of what the API
 // makes of them: a cancel answered, one whose answer is lost before it landed, after, or long before it lands, the terms
-// not loading, the notice beginning meanwhile, and the visit cancelled by us meanwhile. Whatever the order, one press
-// sends one cancel, on the terms it was drawn with; it is said to be cancelled only where the API said so; and the sheet
-// closes as "nothing changed" only where nothing can have.
+// not loading, the notice beginning meanwhile, and the visit moved to another day or cancelled by us meanwhile. Whatever the
+// order, one press sends one cancel, on the terms and for the day it was drawn with; one moved since is never cancelled; it
+// is said to be cancelled only where the API said so; and the sheet closes as "nothing changed" only where nothing can have.
 
 import { act, createElement, type ContextType } from "react";
 import { createRoot } from "react-dom/client";
@@ -44,6 +44,7 @@ vi.mock("../../apps/app/src/booking/BookingSheet.tsx", () => ({
 }));
 
 const VISIT = "b1000000-0000-4000-8000-000000000001";
+const DAY = "2027-03-05";
 const refusal = (code: string, status: number) => Response.json({ error: { code, request_id: "r" } }, { status });
 const LOST = () => refusal("internal_error", 500);
 
@@ -72,6 +73,7 @@ async function live(seed: number): Promise<void> {
 
   // The visit as the API has it, and what it was sent.
   let isBooked = true as boolean;
+  let day = DAY;
   let notice: "free" | "late" = "free";
   let isLanding = false as boolean;
   const sent: unknown[] = [];
@@ -92,11 +94,18 @@ async function live(seed: number): Promise<void> {
     if (pick(["read", "read", "read", "lost"]) === "lost") return LOST();
     return isBooked ? Response.json(body) : refusal("not_changeable", 409);
   };
-  const cancel = (asked: unknown) => {
+  // Told that the visit moved, which closes the sheet with that said.
+  let isToldMoved = false as boolean;
+  const cancel = (asked: unknown, date: unknown) => {
     sent.push(asked);
+    expect(date, `${at()}: for the day it was drawn with`).toBe(DAY);
     if (!isBooked) {
       isUnsure = true;
       return refusal("not_changeable", 409);
+    }
+    if (date !== day) {
+      [isUnsure, isToldMoved] = [true, true];
+      return refusal("visit_day_changed", 409);
     }
     if (asked !== notice) return refusal("terms_changed", 409);
     const way = pick(["answered", "lost before", "lost after", "lands later"]);
@@ -115,8 +124,8 @@ async function live(seed: number): Promise<void> {
       if (url === "/api/me") return refusal("unavailable", 503);
       if (url.endsWith("/reschedule"))
         return read({ ...both(), cost: "free", price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 } });
-      const body = JSON.parse(init.body as string) as { confirm: boolean; notice?: string };
-      return body.confirm ? cancel(body.notice) : read(terms(false));
+      const body = JSON.parse(init.body as string) as { confirm: boolean; notice?: string; date?: string };
+      return body.confirm ? cancel(body.notice, body.date) : read(terms(false));
     }),
   );
 
@@ -139,7 +148,7 @@ async function live(seed: number): Promise<void> {
         SessionContext,
         { value: session },
         createElement(ChangeSheet, {
-          visit: { id: VISIT, type: "service", name: "Service visit", date: "2027-03-05", message: "" },
+          visit: { id: VISIT, type: "service", name: "Service visit", date: DAY, message: "" },
           start,
           onClose: (did) => closed.push(did),
         }),
@@ -185,6 +194,9 @@ async function live(seed: number): Promise<void> {
     "cancelled by us": () => {
       isBooked = false;
     },
+    "moved by us": () => {
+      day = "2027-03-06";
+    },
     "it lands": () => {
       if (isLanding) isBooked = false;
     },
@@ -213,7 +225,8 @@ async function live(seed: number): Promise<void> {
     else if (name in meanwhile) meanwhile[name]?.();
     else await onScreen[name]?.();
     expect(sent.length, `${at()}: sent with no press`).toBe(presses);
-    expect(said.length, `${at()}: said ${said.join(" ")}`).toBe(isToldDone ? 1 : 0);
+    expect(said.length, `${at()}: said ${said.join(" ")}`).toBe(isToldDone || isToldMoved ? 1 : 0);
+    if (isToldMoved) expect(said, at()).toEqual([change.cancel.moved]);
   }
   if (closed.length === 0) await onScreen[waysOut.find((words) => button(words) !== undefined) ?? ""]?.();
   const known = isUnsure ? "unsure" : null;

@@ -511,7 +511,7 @@ it("opens at once on a Home kept by a clock that ran fast, and on the newer one 
 
 const WRITES: readonly { name: string; says: 200 | 204; write: () => unknown }[] = [
   { name: "a note", says: 200, write: () => api.api.note(VISIT, "Ring twice") },
-  { name: "a cancel", says: 200, write: () => api.api.cancel(VISIT, "free") },
+  { name: "a cancel", says: 200, write: () => api.api.cancel(VISIT, "free", "2027-03-05") },
   { name: "a proposed move", says: 200, write: () => api.api.acceptProposedMove(VISIT) },
   { name: "a fit sent back", says: 200, write: () => api.api.fitNotThisOne(VISIT) },
   { name: "a code put on", says: 200, write: () => api.api.enterFitCode(VISIT, "TEN") },

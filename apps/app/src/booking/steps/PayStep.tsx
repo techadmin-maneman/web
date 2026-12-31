@@ -174,7 +174,15 @@ function HeldFacts(props: {
           details={props.address.line1}
           action={
             props.onChangeAddress && (
-              <Button variant="secondary" size="small" inRow {...props.changing} onClick={props.onChangeAddress}>
+              <Button
+                variant="secondary"
+                size="small"
+                inRow
+                inPair
+                className={styles.changeAddress}
+                {...props.changing}
+                onClick={props.onChangeAddress}
+              >
                 {copy.changeAddress}
               </Button>
             )

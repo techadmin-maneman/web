@@ -45,9 +45,11 @@
     font-weight: var(--weight-medium);
   }
 
+  /* A line of its own, so the amount keeps beside its name. */
   .note {
-    display: block;
+    flex-basis: 100%;
     color: var(--ui-text-muted);
+    text-align: end;
   }
 
   /* A name with its own button at its end. */
@@ -83,11 +85,6 @@
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-
-  /* Its amount's GST is wide: that goes beneath the name before the name breaks. */
-  .sum .name {
-    flex-basis: max-content;
   }
 
   .last .amount {

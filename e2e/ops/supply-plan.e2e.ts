@@ -9,13 +9,13 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
-import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { chooseDays, daysButton } from "./period.ts";
 import { trackHolds } from "../tracks.ts";
+import { yesTo } from "./question.ts";
 import { spokenOn } from "./spoken.ts";
 
 const LOAN = {
@@ -202,6 +202,13 @@ test("lists each transfer and order with its figures, and approves one at a chan
   await line.getByLabel(copy.quantity("Solvent", "bottle")).fill("4");
   const request = posted(page, "/api/supply-plan/lines/pl-1/approve");
   await line.getByRole("button", { name: copy.approve }).click();
+  await expect(line).toContainText(dotted("4 bottles", copy.line.to("Gurgaon stockroom")));
+  // A count changed is No to what was asked.
+  await line.getByLabel(copy.quantity("Solvent", "bottle")).fill("3");
+  await expect(line.getByRole("group", { name: copy.askApprove("Solvent") })).toHaveCount(0);
+  await line.getByLabel(copy.quantity("Solvent", "bottle")).fill("4");
+  await line.getByRole("button", { name: copy.approve }).click();
+  await yesTo(page, { title: copy.askApprove("Solvent"), yes: copy.approve }).click();
   expect((await request).postDataJSON()).toEqual({ quantity: 4 });
   await expect(transfers).toHaveCount(0);
   await expect(page.locator("#content")).toBeFocused();
@@ -242,7 +249,7 @@ test("puts the lines for one place together, and approves them all at the quanti
   await check.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(all).toBeFocused();
   await all.click();
-  await check.getByRole("button", { name: review.send }).click();
+  await check.getByRole("button", { name: copy.group.approveAll(2) }).click();
   await expect(spokenOn(page)).toHaveText(copy.group.approved(2));
   expect(approving).toEqual(["/api/supply-plan/lines/pl-1/approve", "/api/supply-plan/lines/pl-3/approve"]);
   await expect(page.locator("#content")).toBeFocused();
@@ -267,7 +274,7 @@ test("says a forecast every period of which is over is out of date", async ({ pa
   await expect(forecast).toContainText(copy.forecast.stale("21 Sep"));
 });
 
-test("rejects a line with why, the keyboard on the box, then on the lines left", async ({ page }) => {
+test("rejects a line with why, a step of its drawer, the keyboard then on the lines left", async ({ page }) => {
   const TAPE = { ...ORDER, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips" };
   const rejected = {
     ...PLAN,
@@ -280,13 +287,17 @@ test("rejects a line with why, the keyboard on the box, then on the lines left",
   const line = page.getByRole("dialog", { name: "Solvent" });
   const reject = line.getByRole("button", { name: copy.reject });
   await reject.click();
-  await expect(line.getByLabel(copy.why_label)).toBeFocused();
-  await line.getByRole("button", { name: DISMISS.cancel }).click();
+  const asking = page.getByRole("dialog", { name: copy.askReject("Solvent") });
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(asking.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
+  await asking.getByRole("button", { name: DISMISS.back, exact: true }).click();
   await expect(reject).toBeFocused();
   await reject.click();
-  await line.getByLabel(copy.why_label).fill("Bought last week");
+  await asking.getByRole("button", { name: copy.confirmReject }).click();
+  await expect(asking.getByLabel(copy.why_label)).toBeFocused();
+  await asking.getByLabel(copy.why_label).fill("Bought last week");
   const request = posted(page, "/api/supply-plan/lines/pl-2/reject");
-  await line.getByRole("button", { name: copy.confirmReject }).click();
+  await asking.getByRole("button", { name: copy.confirmReject }).click();
   expect((await request).postDataJSON()).toEqual({ reason: "Bought last week" });
   await expect(orders.getByRole("heading", { name: copy.orders })).toBeFocused();
   await expect(await decided(page)).toContainText(dotted(copy.states.rejected, "Bought last week"));
@@ -394,6 +405,7 @@ test("says what an order costs as its quantity is typed, and what was refused in
   await expect(quantity).toHaveAttribute("aria-invalid", "true");
   await quantity.fill("10");
   await line.getByRole("button", { name: copy.approve }).click();
+  await yesTo(page, { title: copy.askApprove("Solvent"), yes: copy.approve }).click();
   await expect(line.getByRole("alert")).toHaveText(copy.errors.supplier_id);
 });
 
@@ -504,9 +516,10 @@ test("on a phone, says in the question what refused a group, and keeps it open",
   const transfers = page.getByRole("region", { name: copy.transfers });
   await transfers.getByRole("button", { name: copy.group.approveAll(2) }).click();
   const asked = page.getByRole("dialog", { name: copy.group.check(2, "Gurgaon stockroom") });
-  await asked.getByRole("button", { name: review.send }).click();
+  const approve = asked.getByRole("button", { name: copy.group.approveAll(2) });
+  await approve.click();
   await expect(asked.getByRole("alert")).toHaveText(copy.errors.supplier_id);
-  await expect(asked.getByRole("button", { name: review.send })).toBeInViewport();
+  await expect(approve).toBeInViewport();
 });
 
 test("holds its three views' words and counts at every width and text size", async ({ page }) => {

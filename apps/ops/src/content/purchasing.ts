@@ -247,6 +247,8 @@ export const purchasing = {
     send: "Record receipt",
     sending: "Recording…",
     done: "Received. Print the labels in Stock.",
+    /** Another receipt of the order, whose answer never came, is found as one is recorded. */
+    earlierIn: "An earlier receipt is in. Check what has arrived.",
     close: "Close short",
     askClose: (number: string) => keptWhole(`Close ${number} short?`),
     closed: "Closed short.",

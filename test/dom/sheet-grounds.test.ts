@@ -75,3 +75,34 @@ it("a quiet button is white on the client app's grey, and tinted in a row or a f
   expect(fill("b")).toBe("var(--ui-raised)");
   expect([fill("i"), fill("u"), fill("s")]).toEqual(["var(--ui-tint)", "var(--ui-tint)", "var(--ui-tint)"]);
 });
+
+it("a view's track is seen on the client app's grey, and in a white sheet over it", () => {
+  const style = document.createElement("style");
+  style.textContent = ["packages/brand/tokens.css", "apps/app/src/styles/look.css"]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  document.head.append(style);
+  document.body.innerHTML = `<div data-ground="page"><b></b><div data-ground="card"><i></i></div></div>`;
+  const drawn = (at: string) => {
+    const view = document.querySelector(at);
+    if (view === null) throw new Error("no view drawn");
+    return ["--segmented-track", "--segmented-lit"].map((name) => getComputedStyle(view).getPropertyValue(name).trim());
+  };
+  expect(drawn("b")).toEqual(["var(--ui-pressed)", "var(--ui-raised)"]);
+  expect(drawn("i")).toEqual(["var(--ui-tint)", "var(--ui-pressed)"]);
+});
+
+it("a block still loading is seen on the client app's grey, and in a card, a row or a foot there, which are white", () => {
+  const style = document.createElement("style");
+  style.textContent = ["packages/brand/tokens.css", "apps/app/src/styles/look.css"]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  document.head.append(style);
+  document.body.innerHTML = `<div data-ground="page"><b></b><ul><li><i></i></li></ul><div data-panel-foot=""><u></u></div>
+    <div data-ground="card"><s></s></div></div>`;
+  const drawn = ["b", "i", "u", "s"].map((at) => {
+    const block = document.querySelector(at);
+    return block && getComputedStyle(block).getPropertyValue("--loading-ground").trim();
+  });
+  expect(drawn).toEqual(["var(--ui-raised)", "var(--ui-shade)", "var(--ui-shade)", "var(--ui-shade)"]);
+});

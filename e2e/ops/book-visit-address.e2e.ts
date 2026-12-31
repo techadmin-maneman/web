@@ -236,24 +236,34 @@ const RECALL = {
   closed_at: null,
 };
 const WORN = { piece_id: "piece-1", piece_code: "MM-ESS-0000001-A", due_on: "2027-09-21" };
+const FREE = { amount: 0, amount_ex_gst: 0, gst_percent: 0 };
 const RATES = {
   ...{ since: "2026-09-21", fewest_fitted: 10, by_code: [], by_lot: [], by_supplier: [], by_technician: [] },
   by_reason: [],
 } satisfies OpsReply<"/api/quality/failures">;
 
-test("asks for the address from a recall, then offers the replacement still free", async ({ page }) => {
+test("books the replacement free from a recall, as a step of its drawer, and Back shows the recall as it stands", async ({
+  page,
+}) => {
+  let worn = [{ ...WORN, person_id: CLIENT.id, person: CLIENT.name }];
   const api = addressed(null, needsOne, {
     owed: [{ id: WORN.piece_id, why: "recall", piece_code: WORN.piece_code, since: RECALL.raised_at }],
   });
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, {
     "GET /api/recalls": json({ recalls: [RECALL], lots: [] }),
-    "GET /api/recalls/{id}": json({
-      ...RECALL,
-      held: [],
-      worn: [{ ...WORN, person_id: CLIENT.id, person: CLIENT.name }],
-      clients: 1,
-    }),
+    "GET /api/recalls/{id}": (route) => json({ ...RECALL, held: [], worn, clients: worn.length })(route),
+    [BOOK]: json(
+      {
+        ...LINK_SENT,
+        outcome: "booked",
+        visit_id: "33000000-0000-4000-8000-000000000011",
+        pays: "nothing",
+        price: FREE,
+        link: null,
+      },
+      201,
+    ),
     "GET /api/quality/failures": json(RATES),
     "GET /api/stock/expiry-risk": json({ total_value: 0, lots: [] }),
     ...api.answers,
@@ -264,13 +274,29 @@ test("asks for the address from a recall, then offers the replacement still free
     .getByRole("radio", { name: new RegExp(`^${quality.recalls}`) })
     .click();
   await page.getByRole("button", { name: quality.view(quality.number(1)) }).click();
-  await page.getByRole("button", { name: quality.bookFreeLabel(CLIENT.name) }).click();
+  const book = page.getByRole("button", { name: quality.bookFreeLabel(CLIENT.name) });
+  await book.click();
   const booking = panel(page);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await booking.getByRole("button", { name: DISMISS.back, exact: true }).click();
+  await expect(book).toBeFocused();
+  await book.click();
   await offersNothing(booking);
   await giveAddress(booking);
   await expect(day(booking)).toBeVisible();
   await expect(booking.getByRole("radio", { name: copy.kinds.replacement, exact: true })).toBeChecked();
   await expect(booking.getByText(copy.pays.covered)).toBeVisible();
+
+  await booking.getByRole("radio", { name: "12:00 pm", exact: true }).check();
+  await booking.getByRole("button", { name: copy.bookAt("Thu 23 Sep", "12:00 pm") }).click();
+  await expect(booking.getByRole("status")).toContainText(copy.outcomes.booked);
+  // The recall is read again as Back shows it: replaced since, they wear it no more.
+  worn = [];
+  await booking.getByRole("button", { name: DISMISS.back, exact: true }).click();
+  const recall = page.getByRole("dialog", { name: quality.number(1) });
+  await expect(recall).toContainText(quality.noneWorn);
+  await expect(recall.getByText(copy.outcomes.booked, { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
 });
 
 test("opens the form on the parts already saved", async ({ page }) => {

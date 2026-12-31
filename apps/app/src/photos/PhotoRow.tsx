@@ -49,6 +49,7 @@ export function PhotoCell(props: {
       read={opened.link}
       alt={opened.alt}
       shape="3/4"
+      corner="small"
       small
       loading="lazy"
       failedWords={photos.notLoaded(opened.alt)}

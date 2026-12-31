@@ -9591,6 +9591,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             "already_booked",
             "not_changeable",
             "terms_changed",
+            "visit_day_changed",
             "consent_required",
             "not_consulted",
             "not_fitted",

@@ -7,11 +7,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QualityScreen } from "../../apps/ops/src/quality/QualityScreen.tsx";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
-import { CLOSE } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
+import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 
@@ -84,6 +86,8 @@ let page: HTMLDivElement;
 let root: Root;
 let posted: { path: string; body: unknown }[];
 let answers: unknown[];
+/** How the next write is refused instead. */
+let refusal: { status: number; code: string } | null;
 /** Each recall as it now stands, by its ID. */
 let recalls: Record<string, typeof DETAIL | (Omit<typeof DETAIL, "closed_at"> & { closed_at: string })>;
 
@@ -93,6 +97,10 @@ const view = (words: string) =>
 const recallRow = () => page.querySelector(`button[aria-label="${copy.view(copy.number(1))}"]`);
 const button = (text: string) =>
   [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
+
+/** The question's own button, drawn after the one that asked. */
+const yesTo = (text: string) =>
+  [...document.body.querySelectorAll("button")].filter((each) => each.textContent.trim() === text).at(-1);
 
 async function press(element: Element | null | undefined) {
   await act(async () => {
@@ -115,6 +123,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   posted = [];
   answers = [];
+  refusal = null;
   recalls = { "rc-1": DETAIL };
   vi.stubGlobal(
     "fetch",
@@ -122,6 +131,11 @@ beforeEach(() => {
       const address = new URL(url, "https://ops.maneman.test");
       if (init?.method === "POST") {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
+        if (refusal !== null) {
+          const { status, code } = refusal;
+          refusal = null;
+          return Promise.resolve(Response.json({ error: { code, request_id: "r-2" } }, { status }));
+        }
         return Promise.resolve(Response.json(answers.shift() ?? DETAIL));
       }
       if (address.pathname === "/api/recalls") return Promise.resolve(Response.json(BOOK));
@@ -159,7 +173,13 @@ async function show() {
     aside: null,
   };
   act(() => {
-    root.render(createElement(PageHead.Provider, { value: head }, createElement(QualityScreen)));
+    root.render(
+      createElement(
+        PageHead.Provider,
+        { value: head },
+        createElement(QuestionPlace, { value: QuestionDrawer }, createElement(QualityScreen)),
+      ),
+    );
   });
   await answered();
 }
@@ -202,9 +222,41 @@ describe("the Quality page", () => {
     expect(drawer?.textContent).toContain("Rohit Malhotra");
     answers = [{ ...DETAIL, closed_at: "2026-09-22T06:30:00.000Z" }];
     await press(button(copy.close));
+    expect(document.body.textContent).toContain(copy.askClose);
+    expect(posted).toEqual([]);
+    await press(yesTo(copy.close));
     expect(posted).toEqual([{ path: "/api/recalls/rc-1/close", body: null }]);
     expect(document.body.textContent).toContain(copy.closedSaid);
     expect(button(copy.close)).toBeUndefined();
+    // The button has gone: the keyboard is on the drawer's title.
+    expect(document.activeElement).toBe(document.body.querySelector("dialog h2"));
+  });
+
+  it("says a recall may be closed, never that it failed, where the server broke as it was", async () => {
+    await show();
+    await press(view(copy.recalls));
+    await press(recallRow());
+    refusal = { status: 500, code: "internal_error" };
+    await press(button(copy.close));
+    await press(yesTo(copy.close));
+    expect(document.body.textContent).toContain(copy.errors.unconfirmed);
+    expect(document.body.textContent).toContain(copy.askClose);
+    await press(yesTo(copy.close));
+    expect(posted).toHaveLength(2);
+    expect(document.body.textContent).toContain(copy.closedSaid);
+  });
+
+  it("books a replacement as a step of the recall's own drawer, and Back shows the recall", async () => {
+    await show();
+    await press(view(copy.recalls));
+    await press(recallRow());
+    await press(document.body.querySelector(`button[aria-label="${copy.bookFreeLabel("Rohit Malhotra")}"]`));
+    expect(document.body.querySelectorAll("dialog")).toHaveLength(1);
+    const shown = () => document.body.querySelector("[data-drawer-part]:not([hidden]) h2")?.textContent;
+    expect(shown()).toContain("Rohit Malhotra");
+    await press(document.body.querySelector(`[data-drawer-part]:not([hidden]) button[aria-label="${DISMISS.back}"]`));
+    expect(document.body.querySelectorAll("dialog")).toHaveLength(1);
+    expect(shown()).toContain(copy.number(1));
   });
 
   it("shows a recall opened again as it now stands: closed by a colleague since", async () => {
@@ -228,6 +280,10 @@ describe("the Quality page", () => {
     answers = [recalls["rc-2"]];
     await press(button(copy.confirmRaise));
     expect(posted).toEqual([]);
+    // Asked at the foot of the same drawer, what was typed still in view.
+    expect(document.body.querySelectorAll("dialog")).toHaveLength(1);
+    expect(document.body.textContent).toContain(copy.askRaise(copy.lotLabel("Essential 8x10", "OK-1")));
+    expect(document.body.querySelector<HTMLInputElement>('input[maxlength="200"]')?.value).toContain("Supplier warned");
     await press(button(copy.raiseLot("OK-1")));
     expect(posted).toEqual([
       { path: "/api/recalls", body: { lot_id: "lot-2", reason: "Supplier warned of shedding" } },

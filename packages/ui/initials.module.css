@@ -52,4 +52,27 @@
     background: var(--initials-ground, var(--row-mark-ground, var(--ui-shade)));
     color: var(--ui-text);
   }
+
+  .day {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    min-width: calc(var(--fs-16) * 3.25);
+    min-height: calc(var(--fs-16) * 3.5);
+    padding-inline: var(--sp-4);
+    border-radius: var(--radius-control);
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
+  }
+
+  .month {
+    color: var(--ui-on-strong-soft);
+  }
+
+  .date {
+    color: inherit;
+  }
 }
