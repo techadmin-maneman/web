@@ -19,3 +19,19 @@ export function heardOfAdd<Body>(answer: Added<Body>): Added<Body> {
   dataChanged();
   return { ok: false, ...asUnconfirmed(answer) };
 }
+
+/** How long a drawer waits for the page behind it to be read again, once a write is answered. */
+export const READ_WAITS_MS = 4000;
+
+/** What that read found, or null where it has not come in that time: the page behind the drawer shows it once it does. */
+export function inTime(read: Promise<boolean | null>): Promise<boolean | null> {
+  let late: number | undefined;
+  const limit = new Promise<null>((resolve) => {
+    late = window.setTimeout(() => {
+      resolve(null);
+    }, READ_WAITS_MS);
+  });
+  return Promise.race([read, limit]).finally(() => {
+    window.clearTimeout(late);
+  });
+}

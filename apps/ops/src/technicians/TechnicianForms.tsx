@@ -364,7 +364,7 @@ export function Details({
   cities: readonly string[];
   active: boolean;
   onChange: () => Promise<void>;
-  onSwitchedOff: (visits: readonly ReturnedVisit[]) => Promise<void>;
+  onSwitchedOff: (visits: readonly ReturnedVisit[]) => Promise<boolean>;
   onSwitchedOn: () => Promise<void>;
   onDeleted: () => void;
 }) {

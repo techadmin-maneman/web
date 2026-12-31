@@ -34,7 +34,7 @@ it("says switching off is not confirmed where no answer came, and is a new one o
   openDialogsAsJsdomCan();
   const page = document.body.appendChild(document.createElement("div"));
   const root = createRoot(page);
-  const done = vi.fn(() => Promise.resolve());
+  const done = vi.fn(() => Promise.resolve(true));
   for (const code of ["unconfirmed", "internal_error"]) {
     api.switchOff.mockResolvedValue({ ok: false, status: 500, code, requestId: null });
     act(() => {

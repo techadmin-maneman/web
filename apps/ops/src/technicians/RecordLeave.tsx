@@ -24,7 +24,7 @@ import type { TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
 import { WAITING_FOR } from "../content/common.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
-import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
+import { heardOfAdd, inTime, mayBeIn } from "../lib/may-be-in.ts";
 import { TimeField } from "./TechnicianHours.tsx";
 import shared from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
@@ -161,22 +161,6 @@ const asSent = (entry: Entry) => ({
 
 /** Whether the leave a write answered with is in the list, read again since; null where the list had no answer. */
 export type Found = (id: string) => Promise<boolean | null>;
-
-/** How long the drawer waits for that read once the leave is recorded. */
-export const READ_WAITS_MS = 4000;
-
-/** What the read found, or null where it has not come in that time: the list behind the drawer shows it once it does. */
-function inTime(read: Promise<boolean | null>): Promise<boolean | null> {
-  let late: number | undefined;
-  const limit = new Promise<null>((resolve) => {
-    late = window.setTimeout(() => {
-      resolve(null);
-    }, READ_WAITS_MS);
-  });
-  return Promise.race([read, limit]).finally(() => {
-    window.clearTimeout(late);
-  });
-}
 
 /** Leave recorded for a technician, in a drawer beside their page. */
 export function RecordLeave({

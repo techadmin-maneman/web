@@ -49,7 +49,7 @@ vi.mock("../../apps/tech/src/api.ts", async (original) => ({
 }));
 
 const { Leave } = await import("../../apps/ops/src/technicians/TechnicianLeave.tsx");
-const { READ_WAITS_MS } = await import("../../apps/ops/src/technicians/RecordLeave.tsx");
+const { READ_WAITS_MS } = await import("../../apps/ops/src/lib/may-be-in.ts");
 const { LeaveScreen } = await import("../../apps/tech/src/me/LeaveScreen.tsx");
 
 const TECHNICIAN = { id: "t-1", name: "Imran Qureshi" } as TechnicianSummary;
