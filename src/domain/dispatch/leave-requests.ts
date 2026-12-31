@@ -90,7 +90,8 @@ export async function requestLeave(
 
 /**
  * Ops' decision on an ask still open: an approval records the leave and names it, a decline only the decision. The ask
- * is claimed first, so two decisions at once record one. "gone" for an ask decided already or never made.
+ * is claimed first, so two decisions at once record one. "gone" for an ask decided already or never made; "switched_off"
+ * for one approved for a technician switched off since, who has no leave to record: it stays open, to be declined.
  */
 export async function decideLeaveRequest(
   db: D1Database,
@@ -104,7 +105,7 @@ export async function decideLeaveRequest(
     readonly now: Date;
     readonly audit: AuditEntry;
   },
-): Promise<"decided" | "gone"> {
+): Promise<"decided" | "gone" | "switched_off"> {
   const at = input.now.toISOString();
   const claimed = await db
     .prepare(
@@ -131,6 +132,13 @@ export async function decideLeaveRequest(
     now: input.now,
     audit: input.audit,
   });
+  if (recorded.kind === "no_such_technician") {
+    await db
+      .prepare("UPDATE leave_requests SET decision = NULL, decided_by = NULL, decided_at = NULL WHERE id = ?1")
+      .bind(input.id)
+      .run();
+    return "switched_off";
+  }
   if (recorded.kind === "recorded") {
     await db.prepare("UPDATE leave_requests SET leave_id = ?2 WHERE id = ?1").bind(input.id, recorded.id).run();
   }
