@@ -72,6 +72,8 @@ for (const { outcome, title, ticks } of [
     const head = heading.locator("..");
     await expect(head.locator("svg")).toHaveCount(ticks);
     const foot = page.locator("[data-page-foot]");
+    // Navigate comes once the day is read, and the foot is drawn anew with it.
+    await expect(foot.locator("a")).toBeVisible();
     for (const act of await foot.locator("a, button").all()) {
       expect((await act.boundingBox())?.height).toBeGreaterThanOrEqual(56);
     }
