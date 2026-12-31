@@ -10,6 +10,7 @@ import { useAddressChange } from "../../apps/app/src/booking/useAddressChange.ts
 import { booking, profile } from "../../apps/app/src/content.ts";
 import { AddressSection } from "../../apps/app/src/profile/AddressSection.tsx";
 import { holdOf } from "./app-holds.ts";
+import { randomOf } from "./app-home-network.ts";
 import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const calls = vi.hoisted(() => ({ saveAddress: vi.fn(), profile: vi.fn(), releaseHold: vi.fn() }));
@@ -274,3 +275,63 @@ it("over the review, a time that a press may still book is left first", async ()
   await press(profile.form.cancel);
   expect(done).toHaveLength(2);
 });
+
+const SEEDS = Array.from({ length: 40 }, (_, seed) => seed + 1);
+const HOWS = ["answered", "lost before", "lost after", "refused"] as const;
+const pickOf = (seed: number) => {
+  const random = randomOf(seed);
+  return <T>(from: readonly T[]) => from[Math.floor(random() * from.length)] as T;
+};
+
+it.each(SEEDS)(
+  "over the review, in any order: no time stays held once a new address may be stored (seed %i)",
+  async (seed) => {
+    const pick = pickOf(seed);
+    const done = await onReview();
+    const sent: (typeof how)[] = [];
+    for (let step = 0; page.querySelector("form") !== null; step += 1) {
+      [how, reads] = [pick(HOWS), pick([true, false])];
+      if (step === 6 || !pick([true, true, false])) {
+        await press(profile.form.cancel);
+      } else {
+        types(`House ${String(step)}`);
+        sent.push(how);
+        await press(booking.address.save);
+      }
+    }
+    const mayStand = sent.some((each) => each !== "refused");
+    expect(done, sent.join(", ")).toEqual(mayStand ? ["let go", "times read"] : []);
+  },
+);
+
+it.each(SEEDS)(
+  "in Profile, in any order: what is said saved is stored and drawn, and Undo writes over nothing newer (seed %i)",
+  async (seed) => {
+    const pick = pickOf(seed);
+    drawProfile(HOME);
+    for (let step = 0; step < 6; step += 1) {
+      vi.mocked(say).mockClear();
+      if (page.querySelector("form") === null) await press(profile.editAddress);
+      types(`House ${String(step)}`);
+      [how, reads] = [pick(HOWS), pick([true, false])];
+      const before = shown;
+      await press(SAVE);
+      const said = vi.mocked(say).mock.calls[0]?.[0];
+      expect(said === undefined, how).toBe(page.querySelector("form") !== null);
+      if (said === undefined) continue;
+      expect([stored?.flat, page.textContent.includes(`House ${String(step)}`)]).toEqual([
+        `House ${String(step)}`,
+        true,
+      ]);
+      const newer = pick([true, false]);
+      if (newer) stored = { ...HOME, flat: "Given to ops" };
+      [how, reads] = ["answered", pick([true, false])];
+      let answer: unknown;
+      await act(async () => {
+        answer = await said.undo?.();
+      });
+      if (newer) expect([stored?.flat, answer === null]).toEqual(["Given to ops", false]);
+      else if (answer === null) expect([stored?.flat, shown?.flat]).toEqual([before?.flat, before?.flat]);
+    }
+  },
+);
