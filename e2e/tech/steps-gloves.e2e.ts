@@ -63,6 +63,11 @@ const SCREENS: Record<string, { readonly at: string; readonly done: readonly Ste
     "the work": { at: "checklist", done: ["before_photos"] },
     consumables: { at: "consumables", done: ["before_photos", "checklist"] },
     "the outcome": { at: "outcome", done: TO_CLOSE },
+    "a demo's options": {
+      at: "outcome",
+      done: ["before_photos", "checklist", "profile"],
+      over: { type: "consultation" },
+    },
     "the close": { at: "done", done: [...TO_CLOSE, "outcome"], over: { paymentLink: SENT } },
   };
 
