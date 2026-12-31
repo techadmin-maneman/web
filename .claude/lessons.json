@@ -11209,6 +11209,19 @@
    "added": "2026-12-31",
    "ref": "test/dom/ops-send-again-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M919",
+   "class": "a11y",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A mark moved to another control takes its reason with it: a press on Next with something refused, from the top of the page, brings the reason above the foot, focuses the control that mends it, and names that reason in its description; the words for nothing given are never read where something was given and refused.",
+   "source": "UI FAIL on e5ac4624b (#1266)",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
   }
  ]
 }
