@@ -318,8 +318,8 @@ test.describe("the consumables step", () => {
     await expect(stepAction(page)).toHaveText(techCopy.visit.next("After photos"));
 
     const another = page.getByRole("button", { name: techCopy.steps.consumables.add });
-    await expect(another).toHaveAttribute("aria-expanded", "false");
-    expect(await widthOfColumn(another)).toBeLessThan(0.6);
+    // As wide as a card: all but the page's two gutters.
+    expect(await widthOfColumn(another)).toBeGreaterThan(0.91);
     await another.click();
     await expect(page.getByRole("button", { name: "Add Shampoo sachet" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);

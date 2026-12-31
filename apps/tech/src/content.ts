@@ -780,7 +780,6 @@ export const steps = localised({
     booked: "booked with the visit",
     paid: "paid",
     notPaid: "sent · not paid",
-    remove: "Remove",
     removing: "Removing…",
     removeOne: (name: string) => `Remove ${inLine(name)}`,
     /** Said once it has gone: "Dye removed". */
@@ -1463,7 +1462,8 @@ export const ownPatch = localised({
   /** Over the first task once they have agreed to the price, and where its link stands. */
   agreed: "The client agreed",
   linkSent: "Payment link sent",
-  linkNotMade: "Payment link not sent yet",
+  /** Its state held together, so "not" never ends a line. */
+  linkNotMade: "Payment link not\u00a0sent\u00a0yet",
   linkPaid: "Paid",
 } as const);
 
@@ -1478,7 +1478,6 @@ export const fitApproval = localised({
   check: "Check payment",
   checking: "Checking…",
   notPaid: "Not paid yet",
-  needsSignal: "Needs signal",
   /** Razorpay could not be asked: no signal, asked too often this hour, or anything else. */
   failed: {
     offline: "No signal. Try again.",

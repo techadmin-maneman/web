@@ -12,6 +12,7 @@ import { deviceRecordOnPhone, queuedOnPhone } from "./on-phone.ts";
 import { findsMissing, marksTheStepInNavy, startedThrough, writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
+import { yearInIndia } from "../../packages/web-kit/dates.ts";
 import { FIRST_BIRTH_YEAR, lastBirthYear } from "../../src/policy/birth-year.ts";
 
 // The client's hair profile: what they are asked, then what is measured and matched, sent as one write, on no consent of
@@ -135,7 +136,7 @@ test.describe("the client’s hair profile", () => {
   }) => {
     const { birthYear, birthYearRange } = techCopy.profile;
     const year = page.getByRole("textbox", { name: birthYear, exact: true });
-    const wrong = page.getByText(birthYearRange(FIRST_BIRTH_YEAR, lastBirthYear(new Date().getFullYear())));
+    const wrong = page.getByText(birthYearRange(FIRST_BIRTH_YEAR, lastBirthYear(yearInIndia(Date.now()))));
     const fake = await atTheProfile(page);
     await stageOf(page, "IV").click();
     // Half a year is not said to be wrong until the box is left.

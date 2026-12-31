@@ -1,28 +1,46 @@
 .rows {
-  --row-words-least: calc(var(--fs-16) * 6.5); /* "sent · not paid" on its one line, or its buttons drop beneath */
+  --row-meta-width: min-content; /* its state, whole, and the room after it: with less, the buttons drop beneath */
+  --row-words-least: calc(var(--fs-16) * 8.75); /* and with less than its price's line */
 
+  container-type: inline-size;
   margin-block: calc(-1 * var(--sp-8));
+}
+
+.state {
+  composes: whole from "./steps.module.css";
+  margin-inline-end: var(--sp-16);
+}
+
+/* Too narrow for the longest state beside the mark: it has a line of the whole row, beneath both. */
+@container (width < 13rem) {
+  .rows li > :has(.state) {
+    gap: var(--sp-4);
+    align-items: start;
+  }
+
+  .state {
+    display: block;
+    margin-inline-start: calc(-1 * (var(--step-mark-size) + var(--sp-4)));
+  }
 }
 
 .ends {
   display: flex;
-  gap: var(--sp-16);
+  gap: var(--sp-8);
 }
 
-/* A link not paid, on one line: "sent · not paid" broken after "not" reads as paid. */
-.kept {
-  white-space: nowrap;
+/* No wider than its word, sending too: the room beside it is the price's. */
+.resend {
+  padding-inline: calc(var(--sp-12) - var(--hairline));
+}
+
+/* Taking one off: the bin alone, a square a glove finds. */
+.bin {
+  width: var(--sp-48);
+  min-width: var(--sp-48);
+  padding-inline: 0;
 }
 
 .none {
   color: var(--ui-error);
-}
-
-.said {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-text);
-}
-
-.said:empty {
-  margin: 0;
 }

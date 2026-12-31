@@ -8,6 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import { api } from "../api.ts";
 import { oneVisit } from "../content.ts";
+import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./steps.module.css";
 
@@ -16,6 +17,7 @@ const copy = oneVisit.code;
 const said = (code: string): string => copy.errors[code] ?? copy.errors.unknown ?? "";
 
 export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking: (checking: boolean) => void }) {
+  const { noNetwork } = useSession();
   const [typed, setTyped] = useState("");
   const [checking, setChecking] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
         variant="secondary"
         size="control"
         className={styles.second}
-        disabled={typed.trim() === ""}
+        disabled={noNetwork || typed.trim() === ""}
         busy={checking}
         busyLabel={copy.applying}
         onClick={() => void apply()}

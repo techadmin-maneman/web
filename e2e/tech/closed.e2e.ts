@@ -5,14 +5,19 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { card, JOB_ID, jobsToday, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { errorColour, stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
+import { stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
 import type { Locator, Page } from "@playwright/test";
 import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { closeOut, steps } = techCopy;
 
-test("a one visit's unpaid link is texted again from the close", async ({ page }) => {
+/** The passing message at the window's foot. */
+const went = (page: Page, words: string) =>
+  page.getByRole("status").filter({ has: page.getByText(words, { exact: true }) });
+
+/** A one visit closed as done, its link sent and not paid. */
+async function oneVisitClosed(page: Page) {
   const fake = await fakeTech(page);
   fake.type = "consultation";
   fake.oneVisit = true;
@@ -21,29 +26,27 @@ test("a one visit's unpaid link is texted again from the close", async ({ page }
   startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
   fake.progress = { ...fake.progress, outcome: "done" };
   await page.goto(`/jobs/${JOB_ID}/done`);
+  return fake;
+}
+
+test("a one visit's unpaid link is texted again from the close", async ({ page }) => {
+  const fake = await oneVisitClosed(page);
 
   await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.closed })).toBeVisible();
   const link = page.getByRole("region", { name: closeOut.payment.title });
   await expect(link).toContainText(closeOut.payment.notPaid);
-  // The line is in the page before anything is said, so a screen reader hears what is.
-  await expect(link.getByRole("status")).toHaveCount(1);
-  await expect(link.getByRole("status")).toBeEmpty();
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
-  await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
+  // What went is said at the window's foot alone, and where the link stands stays.
+  await expect(went(page, closeOut.payment.said.resent)).toBeVisible();
+  await expect(link).not.toContainText(closeOut.payment.said.resent);
+  await expect(link).toContainText(closeOut.payment.notPaid);
   expect(writesTo(fake, "resend")).toHaveLength(1);
   expect(await axeViolations(page)).toEqual([]);
 });
 
 test("Resend says a link that has closed has, and that ops can send a new one", async ({ page }) => {
-  const fake = await fakeTech(page);
-  fake.type = "consultation";
-  fake.oneVisit = true;
-  fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
+  const fake = await oneVisitClosed(page);
   fake.resendOutcome = "closed";
-  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
-  fake.progress = { ...fake.progress, outcome: "done" };
-  await page.goto(`/jobs/${JOB_ID}/done`);
 
   const link = page.getByRole("region", { name: closeOut.payment.title });
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
@@ -63,59 +66,71 @@ test("Resend says a link that has closed has, and that ops can send a new one", 
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
 });
 
-test("each answer is told in the line already there, one the same as the last among them", async ({ page }) => {
-  const fake = await fakeTech(page);
-  fake.type = "consultation";
-  fake.oneVisit = true;
-  fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
-  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
-  fake.progress = { ...fake.progress, outcome: "done" };
-  await page.goto(`/jobs/${JOB_ID}/done`);
-
+test("Resend that finds the link paid says so on the card, and goes", async ({ page }) => {
+  const fake = await oneVisitClosed(page);
+  fake.resendOutcome = "paid";
   const link = page.getByRole("region", { name: closeOut.payment.title });
-  const status = await link.getByRole("status").elementHandle();
-  const resend = link.getByRole("button", { name: closeOut.payment.resend });
-  // What a screen reader reads: words put into the line, which stays.
-  await status.evaluate((line) => {
-    const heard: string[] = [];
-    Object.assign(window, { heard });
-    new MutationObserver((changes) => {
-      for (const { addedNodes } of changes) for (const added of addedNodes) heard.push(added.textContent ?? "");
-    }).observe(line, { childList: true });
+  await link.getByRole("button", { name: closeOut.payment.resend }).click();
+  await expect(went(page, closeOut.payment.said.paid)).toBeVisible();
+  await expect(link).not.toContainText(closeOut.payment.notPaid);
+  await expect(link.getByRole("button")).toHaveCount(0);
+  await expect(link.getByText(closeOut.payment.paid, { exact: true })).toBeFocused();
+});
+
+test("each answer is said again at the foot, one the same as the last among them, and none once the page is left", async ({
+  page,
+}) => {
+  const fake = await oneVisitClosed(page);
+  const resend = page
+    .getByRole("region", { name: closeOut.payment.title })
+    .getByRole("button", { name: closeOut.payment.resend });
+  const said = went(page, closeOut.payment.said.resent);
+  await resend.click();
+  await expect(said).toBeVisible();
+  const first = await said.elementHandle();
+  await resend.click();
+  await expect.poll(() => first.evaluate((line) => line.isConnected)).toBe(false);
+  await expect(said).toBeVisible();
+
+  // A press takes down what the last one said: a refusal never stands beside "Sent again."
+  fake.resendRefused = "rate_limited";
+  await resend.click();
+  await expect(page.getByRole("alert")).toContainText(closeOut.payment.failed.rate_limited);
+  expect(await said.count()).toBe(0);
+  fake.resendRefused = null;
+
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
   });
-  for (const n of [1, 2]) {
-    await resend.click();
-    await expect.poll(() => writesTo(fake, "resend").length).toBe(n);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.length)).toBe(n);
-  }
-  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([
-    closeOut.payment.said.resent,
-    closeOut.payment.said.resent,
-  ]);
-  expect(await status.evaluate((line) => line.isConnected)).toBe(true);
+  await page.route("**/payment-link/resend", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await resend.click();
+  await page.getByRole("button", { name: closeOut.next.today, exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const answered = page.waitForResponse("**/payment-link/resend");
+  letGo();
+  await answered;
+  await page.waitForTimeout(300);
+  await expect(said).toHaveCount(0);
 });
 
 test("Resend that finds the link closed after a refused try still hands the keyboard to the line", async ({ page }) => {
-  const fake = await fakeTech(page);
-  fake.type = "consultation";
-  fake.oneVisit = true;
-  fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
+  const fake = await oneVisitClosed(page);
   fake.resendRefused = "rate_limited";
-  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
-  fake.progress = { ...fake.progress, outcome: "done" };
-  await page.goto(`/jobs/${JOB_ID}/done`);
 
   const link = page.getByRole("region", { name: closeOut.payment.title });
   const resend = link.getByRole("button", { name: closeOut.payment.resend });
   await resend.click();
-  await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.rate_limited);
+  await expect(link.getByRole("alert")).toContainText(closeOut.payment.failed.rate_limited);
   fake.resendRefused = null;
   fake.resendOutcome = "closed";
   await resend.click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
   await expect(link.getByRole("status")).toBeFocused();
+  await expect(link.getByRole("alert")).toHaveCount(0);
 });
 
 test("a visit left partly done asks ops for a time to finish it", async ({ page }) => {
@@ -125,8 +140,9 @@ test("a visit left partly done asks ops for a time to finish it", async ({ page 
   await page.goto(`/jobs/${JOB_ID}/done`);
 
   const finish = page.getByRole("region", { name: closeOut.finish.title });
+  await expect(finish.getByRole("group", { name: closeOut.finish.ask }).getByRole("button")).toHaveCount(3);
   await finish.getByRole("button", { name: closeOut.finish.asks.tomorrow_morning }).click();
-  await expect(finish.getByRole("status")).toHaveText(closeOut.finish.sent);
+  await expect(went(page, closeOut.finish.sent)).toBeVisible();
   await expect(finish.getByRole("button", { name: closeOut.finish.asks.tomorrow_morning })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -148,41 +164,29 @@ test("a visit closed done asks nothing of the kind", async ({ page }) => {
 
 test("Resend says why the link was not texted, and not sent only where the API says so, until it is", async ({
   page,
-  context,
 }) => {
-  const fake = await fakeTech(page);
-  fake.type = "consultation";
-  fake.oneVisit = true;
-  fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
-  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
-  fake.progress = { ...fake.progress, outcome: "done" };
-  await page.goto(`/jobs/${JOB_ID}/done`);
+  const fake = await oneVisitClosed(page);
   const link = page.getByRole("region", { name: closeOut.payment.title });
 
   fake.resendRefused = "rate_limited";
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
-  await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.rate_limited);
+  await expect(link.getByRole("alert")).toContainText(closeOut.payment.failed.rate_limited);
   // The link did go today, so its state stands.
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
-  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
-  // No signal leaves it too: the text may have gone, and the answer been lost.
+  // A network that answers nothing leaves it too: the text may have gone, and the answer been lost.
   fake.online = false;
-  await context.setOffline(true);
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
-  await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.offline);
+  await expect(link.getByRole("alert")).toContainText(closeOut.payment.failed.offline);
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
-  await expect(link.getByRole("status")).toHaveCSS("color", await errorColour(link.getByRole("status")));
 
   // Refused, it was not sent, and the day's limit after that does not say it was.
   fake.online = true;
-  await context.setOffline(false);
   for (const code of ["unavailable", "rate_limited"] as const) {
     fake.resendRefused = code;
     await link.getByRole("button", { name: closeOut.payment.resend }).click();
     const why = code === "rate_limited" ? closeOut.payment.failed.rate_limited : closeOut.payment.failed.unknown;
-    await expect(link.getByRole("status")).toHaveText(why);
+    await expect(link.getByRole("alert")).toContainText(why);
     await expect(link.getByText(closeOut.advance.notSent, { exact: true })).toBeVisible();
     await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toHaveCount(0);
   }
@@ -190,9 +194,9 @@ test("Resend says why the link was not texted, and not sent only where the API s
   // Sent at last, both go back.
   fake.resendRefused = null;
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
-  await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
+  await expect(went(page, closeOut.payment.said.resent)).toBeVisible();
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
-  await expect(link.getByRole("status")).not.toHaveCSS("color", await errorColour(link.getByRole("status")));
+  await expect(link.getByRole("alert")).toHaveCount(0);
 });
 
 test("a way to finish the work ops did not get is said as refused, with its reference, and is not chosen", async ({
@@ -237,7 +241,7 @@ test("a way to finish the work chosen with no signal is kept, and goes to ops on
   fake.online = false;
   await context.setOffline(true);
   await finish.getByRole("button", { name: closeOut.finish.asks.ops_call }).click();
-  await expect(finish.getByRole("status")).toHaveText(closeOut.finish.saved);
+  await expect(went(page, closeOut.finish.saved)).toBeVisible();
   expect(writesTo(fake, "finish-ask")).toHaveLength(0);
 
   fake.online = true;
@@ -691,7 +695,8 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   answer(undefined);
   await expect(sure).toHaveCount(0);
   await expect(sheet).toHaveCount(0);
-  await expect(advance.getByRole("status")).toHaveText(copy.said.sent);
+  await expect(went(page, copy.said.sent)).toBeVisible();
+  await expect(advance.getByRole("status")).toBeEmpty();
   await expect(advance).toContainText(closeOut.payment.notPaid);
   await expect(advance.getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
   expect(asked).toEqual([null]);
@@ -711,7 +716,7 @@ test("a send that finds an advance link held already says so aloud, as the secti
   await sure.getByRole("button", { name: copy.sheet.send }).click();
   await expect(advance.getByRole("status")).toHaveText(copy.said.open);
   // The state's line shows those words already, so the answer is heard and not shown a second time.
-  await expect(advance.getByRole("status").locator("span")).toHaveCSS("clip-path", "inset(50%)");
+  await expect(advance.getByRole("status")).toHaveCSS("clip-path", "inset(50%)");
 });
 
 test("an advance link is texted again while open, and a new one offered once it has closed", async ({ page }) => {
@@ -724,13 +729,13 @@ test("an advance link is texted again while open, and a new one offered once it 
   const copy = closeOut.advance;
   const advance = page.getByRole("region", { name: copy.title });
   await advance.getByRole("button", { name: closeOut.payment.resend }).click();
-  await expect(advance.getByRole("status")).toHaveText(copy.said.resent);
+  await expect(went(page, copy.said.resent)).toBeVisible();
 
   // Closed since the card was read: it says so, reads the card again, and a new link may be sent for today's figures.
   outcome = "not_open";
   fake.advance = { ...ADVANCE, state: "closed", amount: 1_000_000, price: 5_000_000 };
   await advance.getByRole("button", { name: closeOut.payment.resend }).click();
-  await expect(advance.getByRole("status")).toHaveText(copy.said.not_open);
+  await expect(went(page, copy.said.not_open)).toBeVisible();
   await expect(advance).toContainText(closeOut.payment.closed);
   await advance.getByRole("button", { name: copy.sendNew }).click();
   const sheet = page.getByRole("dialog", { name: copy.sheet.title });
@@ -752,19 +757,19 @@ test("an advance link that could not be texted again says it was not sent, until
   const advance = page.getByRole("region", { name: copy.title });
   const resend = advance.getByRole("button", { name: closeOut.payment.resend });
   await resend.click();
-  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(advance.getByRole("status")));
+  await expect(advance.getByRole("alert")).toContainText(copy.failed.rate_limited);
+  await expect(advance.getByRole("alert")).toContainText("r-1");
   await expect(advance.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
 
   code = "unavailable";
   await resend.click();
-  await expect(advance.getByRole("status")).toHaveText(copy.failed.unavailable);
-  await expect(advance.getByRole("status")).toHaveCSS("color", await errorColour(advance.getByRole("status")));
+  await expect(advance.getByRole("alert")).toContainText(copy.failed.unavailable);
   await expect(advance.getByText(copy.notSent, { exact: true })).toBeVisible();
 
   code = null;
   await resend.click();
-  await expect(advance.getByRole("status")).toHaveText(copy.said.resent);
-  await expect(advance.getByRole("status")).not.toHaveCSS("color", await errorColour(advance.getByRole("status")));
+  await expect(went(page, copy.said.resent)).toBeVisible();
+  await expect(advance.getByRole("alert")).toHaveCount(0);
   await expect(advance.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
 });
 

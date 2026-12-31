@@ -22,7 +22,7 @@ import { useState, type ReactNode } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as copy, steps } from "../content.ts";
 import { Lines } from "./Lines.tsx";
-import { inQuestion, NotDone, type Problem } from "./NotDone.tsx";
+import { inQuestion, NotDone, type Problem } from "../frame/NotDone.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./kit.module.css";
 import { sayKnown, theirs } from "../lang/index.ts";

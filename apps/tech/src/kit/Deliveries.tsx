@@ -14,7 +14,7 @@ import { api, type Kit } from "../api.ts";
 import { kit as kitCopy, steps } from "../content.ts";
 import { sayKnown, sayNow, theirs } from "../lang/index.ts";
 import { ItemName } from "./ItemName.tsx";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { NotDone, type Problem } from "../frame/NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";

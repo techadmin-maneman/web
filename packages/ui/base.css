@@ -257,6 +257,7 @@
     --row-lead-width: calc(var(--sp-64) + var(--sp-16));
     --row-title-weight: var(--weight-medium);
     --row-words-least: calc(var(--fs-16) * 5); /* with less, a phone's row puts its end beneath its words */
+    --row-meta-width: 0; /* or min-content: with less than its longest piece, the same */
     --row-said-wrap: wrap; /* or nowrap, and its end stays beside them */
     /* A choice in a ruled list (./choice-list.module.css): a row the tap's height, unless the app's look sets more;
        and the rules over its first row and under its last. */

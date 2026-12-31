@@ -3,8 +3,9 @@
 // round waits its turn (../store/next-round.ts): what was sent would go again, since the phone cannot let go of it.
 
 import { useEffect, useRef } from "react";
+import { deliverCounts } from "../store/deliver-counts.ts";
 import { onReadAgain } from "../store/failing.ts";
-import { replayInTurn } from "../store/outbox.ts";
+import { onChange, replayInTurn } from "../store/outbox.ts";
 
 export function useReplayTriggers({
   online,
@@ -61,4 +62,15 @@ export function useReplayTriggers({
       }),
     [],
   );
+}
+
+/** Newer counts follow the step before them as it leaves the outbox: looked at as the app opens signed in, and since. */
+export function useCountsDelivered(): void {
+  useEffect(() => {
+    const look = () => {
+      deliverCounts().catch(() => undefined);
+    };
+    look();
+    return onChange(look);
+  }, []);
 }

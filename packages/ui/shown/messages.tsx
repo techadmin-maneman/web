@@ -91,6 +91,11 @@ const linkNotice = (props: Partial<NoticeProps>) => (
 );
 
 const ways = {
+  gold: (
+    <Button variant="gold" size="small">
+      {ACTS.book}
+    </Button>
+  ),
   main: (
     <Button variant="primary" size="small">
       {ACTS.retry}
@@ -404,15 +409,10 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
     [
       ["State: done", () => <Outcome state="done" title={SAID.moved.now} line={SAID.booked} children={ways.main} />],
       ["State: closed", () => <Outcome state="closed" title={SAID.cancelled} line={SAID.moved.now} />],
+      ["Heading a page", () => <Outcome ground="page" state="done" title={SAID.moved.now} line={SAID.booked} />],
       [
         "On ink",
-        () => (
-          <Outcome ground="ink" state="done" title={SAID.moved.now} line={SAID.booked}>
-            <Button variant="gold" size="small">
-              {ACTS.book}
-            </Button>
-          </Outcome>
-        ),
+        () => <Outcome ground="ink" state="done" title={SAID.moved.now} line={SAID.booked} children={ways.gold} />,
       ],
     ],
     CARD,

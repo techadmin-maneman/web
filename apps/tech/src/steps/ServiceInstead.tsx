@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Job, ServiceInsteadOffer } from "../api.ts";
 import { steps } from "../content.ts";
 import { clock } from "../lib/when.ts";
+import { useSession } from "../session.ts";
 import { changeNow, offerOf, type NotChanged } from "./service-change.ts";
 import styles from "./cannot-service.module.css";
 
@@ -38,6 +39,7 @@ function Offer({ offer }: { readonly offer: ServiceInsteadOffer }) {
 
 function InsteadSheet(props: { readonly said: Said; readonly onChange: () => void; readonly onClose: () => void }) {
   const { offer, problem } = props.said;
+  const { noNetwork } = useSession();
   // One with no room is no mistake to put right: it is said as plain words.
   const plain = problem === "no_room";
   return (
@@ -46,7 +48,7 @@ function InsteadSheet(props: { readonly said: Said; readonly onChange: () => voi
       closeLabel={copy.dismiss}
       foot={
         offer === null ? undefined : (
-          <Button variant="primary" size="action" onClick={props.onChange}>
+          <Button variant="primary" size="action" disabled={noNetwork} onClick={props.onChange}>
             {copy.change}
           </Button>
         )
@@ -71,6 +73,7 @@ function InsteadSheet(props: { readonly said: Said; readonly onChange: () => voi
 export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly readAgain: () => void }) {
   const [said, setSaid] = useState<Said | null>(null);
   const [sure, setSure] = useState(false);
+  const { noNetwork } = useSession();
   const [busy, once] = useOneAtATime();
   // The button, which the keyboard is on, goes once the card read again says the visit is no demo to change.
   const goes = useRef(false);
@@ -114,6 +117,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
         size="control"
         busy={busy}
         busyLabel={said === null ? copy.checking : undefined}
+        disabled={noNetwork}
         onClick={() => void open()}
       >
         {copy.action}
@@ -135,6 +139,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
           yes={copy.change}
           sending={copy.changing}
           no={copy.sure.no}
+          ready={!noNetwork}
           onYes={change}
           onNo={close}
         />

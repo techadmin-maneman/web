@@ -12,6 +12,7 @@ import { OwnVisit } from "../../apps/ops/src/prices/AddOnVisits.tsx";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { hush, saidNow } from "../../packages/ui/say.ts";
 import { DISMISS, EDITING } from "../../packages/ui/words.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { PRICE_ROWS, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -28,7 +29,7 @@ const TOMORROW = "2027-09-17";
 const LATER = "2027-10-01";
 const DAYS = [TODAY, TOMORROW, LATER];
 /** The same days as their box reads them. */
-const DAY_WORDS = ["Thu 16 Sep 2027", "Fri 17 Sep 2027", "Fri 1 Oct 2027"];
+const DAY_WORDS = DAYS.map(plainDay);
 const USUAL = { amount: 200_000, minutes: 15 };
 const ITEM = { item: "add_on:beard:service", tier: "standard" };
 

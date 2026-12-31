@@ -5,6 +5,7 @@ import type {
   Angle,
   CheckIn,
   Checklists,
+  EventBody,
   FinishAsk,
   Job,
   JobSummary,
@@ -94,6 +95,40 @@ interface FrameParts {
 /** What is kept of a visit the API has refused: when, what and where. */
 export type LetGo = Pick<JobSummary, "id" | "starts_at" | "type" | "one_visit" | "sector">;
 
+/** A visit's consumables as last given at the step and as they last landed (./counts.ts). */
+export interface VisitCounts {
+  readonly given?: CountsGiven;
+  readonly sent?: CountsSent;
+  /** What the visit expected as counts were last given, by code: one expected since has not been asked about. */
+  readonly expected?: readonly string[];
+  /** Every code that ever landed: the API knows it, and ops cannot delete it. */
+  readonly known?: readonly string[];
+}
+
+/** Counts the technician gave, until the outbox has them. */
+export interface CountsGiven {
+  /** The press that gave them, so only these are let go. */
+  readonly press: string;
+  readonly body: EventBody<"consumables">;
+  readonly starts_at: string;
+  /** When ops sent the step back, as the card said; null for a step not sent back. */
+  readonly again: string | null;
+  readonly expected: readonly string[];
+}
+
+interface CountsSent {
+  readonly body: EventBody<"consumables">;
+  /** When the phone heard they had landed, or the technician deleted them, by the API's clock. */
+  readonly at: number;
+  readonly seq: number;
+  /** To be sent again whatever they are: deleted from the phone, so the API may not have them, or more is expected. */
+  readonly unsure?: true;
+  /** Deleted once the API had refused them for items: the codes it may not know (`doubtedIn`). */
+  readonly doubted?: readonly string[];
+  /** Answered as recorded before: when is not known. */
+  readonly replayed?: true;
+}
+
 /** The device store's records, each under its own key. */
 export type DeviceRecord =
   | { readonly key: "device"; readonly id: string; readonly enrolled_at: number | null }
@@ -132,6 +167,8 @@ export type DeviceRecord =
   | { readonly key: "let_go"; readonly visits: readonly LetGo[] }
   /** How the technician suggested finishing each visit left partly done, still to reach ops (./finish-asks.ts). */
   | { readonly key: "finish_asks"; readonly asks: Readonly<Record<string, FinishAsk>> }
+  /** Each visit's consumables, for the step to open on: codes and numbers, and nothing of its client (./counts.ts). */
+  | { readonly key: "counts"; readonly visits: Readonly<Record<string, VisitCounts>> }
   /** Every kind of visit's checklist as ops last set it, for Guides with no signal (../guides/checklists.ts). */
   | { readonly key: "checklists"; readonly checklists: Checklists };
 

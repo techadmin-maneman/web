@@ -457,7 +457,7 @@ describe("a day’s jobs", () => {
         asked += 1;
         if (asked > 1) return second();
         if (kind === "check_in") await keepArrival("a", arrival);
-        await keepWhatLanded({ job_id: "a", kind, body: null }, state);
+        await keepWhatLanded({ job_id: "a", kind, body: null, seq: 1 }, state);
         return Response.json({ date: TODAY, jobs, settled: true, sent_back: [] });
       });
       const stands = [
@@ -504,7 +504,11 @@ describe("a job’s card", () => {
     });
     const oneVisit = { ...card("a", TODAY), one_visit: true, pay_before_fit: true };
     await keepJob(oneVisit);
-    await keepWhatLanded({ job_id: "a", kind: "fit_approval", body: { product: "natural" } }, null, ask(2, "asked"));
+    await keepWhatLanded(
+      { job_id: "a", kind: "fit_approval", body: { product: "natural" }, seq: 1 },
+      null,
+      ask(2, "asked"),
+    );
     api({ "/api/tech/jobs/a": { status: 200, json: { ...oneVisit, fit_approval: ask(1, "not_this_one") } } });
     expect(await loadJob("a")).toMatchObject({ value: { fit_approval: { asks: 2, state: "asked" } } });
 

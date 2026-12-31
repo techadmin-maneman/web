@@ -21,6 +21,7 @@ import { stamp } from "../lib/when.ts";
 import { follow, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
+import { DoneLine } from "./DoneLine.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { declinedWhy, heldOf, standingOf, type Standing } from "./sign-off-standing.ts";
 import { useStep } from "./useStep.ts";
@@ -106,11 +107,7 @@ function StandingLine(props: {
   }
   if (standing === "signed") {
     const at = signOff?.signed_at ?? null;
-    return (
-      <p className={typeLook("body", classes(strong, styles.done))}>
-        {at === null ? copy.signed : `${copy.signed} · ${stamp(at)}`}
-      </p>
-    );
+    return <DoneLine>{at === null ? copy.signed : `${copy.signed} · ${stamp(at)}`}</DoneLine>;
   }
   if (standing === "declined")
     return <p className={typeLook("body", classes(strong, styles.done))}>{copy.declined(declinedWhy(job, held))}</p>;

@@ -85,15 +85,14 @@ const TECH_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/tech/src/lib/useSignedIn.ts": "fetches the code of the other screens",
   "apps/tech/src/lib/where.ts": "stops waiting for the phone's position",
   "apps/tech/src/session.ts": "asks the phone whether it has a network",
-  "apps/tech/src/steps/Consumables.tsx": "takes a count typed",
   "apps/tech/src/steps/FitApproval.tsx": "reads the client's answer",
-  "apps/tech/src/steps/NextServiceIn.tsx": "takes a number typed",
   "apps/tech/src/steps/OwnPatchAsk.tsx": "reads the client's answer",
   "apps/tech/src/steps/PieceScan.tsx": "takes the keyboard to the label's box",
   "apps/tech/src/steps/ProfileFields.tsx": "checks a field left",
   "apps/tech/src/steps/SignOff.tsx": "reads the client's answer",
   "apps/tech/src/store/connection.ts": "gives up on a store that says nothing",
   "apps/tech/src/store/db.ts": "stops waiting for a store being wiped",
+  "apps/tech/src/store/deliver-counts.ts": "stops waiting for another window's turn",
   "apps/tech/src/store/next-round.ts": "sends what the phone holds",
 };
 /** And of the client app: the one that sends lets a time go as it runs out, through its client, where it waits. */
