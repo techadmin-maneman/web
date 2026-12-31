@@ -81,14 +81,16 @@ export function ReviewPrice({
   const carried =
     code === undefined && applied !== null ? [{ key: "code", name: applied.code, amount: applied.amount }] : [];
   return (
-    <PriceTable
-      size="review"
-      rows={moving === undefined ? [...visitRows(hold), ...carried] : []}
-      code={code === undefined ? undefined : { ...code, applied }}
-      total={hold.total}
-      after={advanceRows(hold)}
-      toPay={hold.advance === null ? undefined : hold.price.amount}
-      note={priceFigures(hold.price).split}
-    />
+    <div className={styles.facts}>
+      <PriceTable
+        size="review"
+        rows={moving === undefined ? [...visitRows(hold), ...carried] : []}
+        code={code === undefined ? undefined : { ...code, applied }}
+        total={hold.total}
+        after={advanceRows(hold)}
+        toPay={hold.advance === null ? undefined : hold.price.amount}
+        note={priceFigures(hold.price).split}
+      />
+    </div>
   );
 }

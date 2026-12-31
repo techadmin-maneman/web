@@ -81,6 +81,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* Its amount's GST is wide: that goes beneath the name before the name breaks. */
+  .sum .name {
+    flex-basis: max-content;
+  }
+
   .last .amount {
     font-size: var(--fs-22);
     line-height: calc(28 / 22);
