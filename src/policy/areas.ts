@@ -62,6 +62,7 @@ export const SETTING_AREAS: Readonly<Record<OpsSettingName, Area>> = {
   library_check_days: "settings_visits",
   promotion_hours: "settings_visits",
   person_limits: "settings_visits",
+  technician_words: "settings_visits",
   credit_reminder_days: "settings_visits",
   check_in_days: "settings_visits",
   patch_wear: "settings_visits",

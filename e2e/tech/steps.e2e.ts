@@ -8,7 +8,14 @@ import { axeViolations } from "../a11y.ts";
 import { dayAfter, JOB_ID, jobsToday, ONE_VISIT_CHECKLIST, ROHITS_PIECE, todayInIndia } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { atTheDoor, deviceRecordOnPhone, heldOnPhone, pageScrolls, queuedOnPhone, recordOnPhone } from "./on-phone.ts";
-import { holding, marksTheStepInNavy, startedThrough, writesTo, throughTheTasks } from "./steps-fixtures.ts";
+import {
+  findsMissing,
+  holding,
+  marksTheStepInNavy,
+  startedThrough,
+  writesTo,
+  throughTheTasks,
+} from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
 
@@ -68,8 +75,7 @@ test("the outcome has nothing chosen for the technician, and Next waits for thei
 
   const done = page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true });
   await expect(done).not.toBeChecked();
-  await expect(page.getByText(techCopy.steps.outcome.choose, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
+  await findsMissing(page);
 
   await done.check();
   await expect(done).toBeChecked();
@@ -105,22 +111,19 @@ test("a consultation’s outcome asks whether the client is going ahead, and why
   await expect(page.getByRole("radio", { name: techCopy.steps.outcome.done, exact: true })).toHaveCount(0);
   await expect(page.getByText(techCopy.steps.outcome.summary, { exact: true })).toHaveCount(0);
   await page.getByRole("radio", { name: techCopy.steps.outcome.notNow, exact: true }).click();
-  await expect(page.getByText(techCopy.steps.outcome.pickWhy, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
-  await page.getByRole("button", { name: "The price" }).click();
+  await findsMissing(page);
+  await page.getByRole("radio", { name: "The price" }).click();
   // Then the patch they wear: nothing is picked for them, and the month it was fitted is theirs to leave out.
   const patch = techCopy.steps.currentPatch;
-  await expect(page.getByText(techCopy.steps.outcome.sayPatch, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
+  await findsMissing(page);
   const wears = page.getByRole("group", { name: patch.title });
   await wears.getByRole("radio", { name: patch.no, exact: true }).check();
   await expect(page.getByLabel(patch.fitted)).toHaveCount(0);
   await expect(stepAction(page)).toBeEnabled();
   await wears.getByRole("radio", { name: patch.yes, exact: true }).check();
-  await expect(page.getByText(techCopy.steps.outcome.pickPatch, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
+  await findsMissing(page);
   await page.getByLabel(patch.brand).fill("Norvane");
-  await page.getByRole("button", { name: patch.kinds.french_lace, exact: true }).click();
+  await page.getByRole("radio", { name: patch.kinds.french_lace, exact: true }).click();
   await page.getByLabel(patch.fitted).fill("2026-09");
   expect(await axeViolations(page)).toEqual([]);
   // Words that name no day are not sent as a service nobody knows of: the close goes to their box, until it is emptied.
@@ -156,12 +159,11 @@ test("a consultation’s outcome sends the client’s yes", async ({ page }) => 
   await stepAction(page).click();
 
   // Unanswered, the question holds Next back: it is never recorded as a yes by default.
-  await expect(page.getByText(techCopy.steps.outcome.answerFirst, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
+  await findsMissing(page);
   // Not now, with the patch they wear picked, and then yes after all.
   await page.getByRole("radio", { name: techCopy.steps.outcome.notNow, exact: true }).click();
   await page.getByRole("radio", { name: techCopy.steps.currentPatch.yes, exact: true }).last().check();
-  await page.getByRole("button", { name: techCopy.steps.currentPatch.kinds.mono, exact: true }).click();
+  await page.getByRole("radio", { name: techCopy.steps.currentPatch.kinds.mono, exact: true }).click();
   await page.getByRole("radio", { name: techCopy.steps.outcome.yes, exact: true }).first().click();
   // Someone having one of ours fitted is not asked what they wear, and nothing picked of it is sent.
   await expect(page.getByText(techCopy.steps.currentPatch.title, { exact: true })).toHaveCount(0);
@@ -251,7 +253,7 @@ test("marks the step under way in navy, and nothing in brass", async ({ page }) 
   startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: techCopy.steps.outcome.partial, exact: true }).click();
-  await page.getByRole("button", { name: "Client stopped it partway" }).click();
+  await page.getByRole("radio", { name: "Client stopped it partway" }).click();
   await marksTheStepInNavy(page);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -350,8 +352,7 @@ test.describe("the consumables step", () => {
     await page.getByRole("button", { name: "Add Shampoo sachet" }).click();
 
     // Short of the solvent expected: Next waits for why.
-    await expect(page.getByText(words.pickWhy, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     await page
       .getByRole("radiogroup", { name: words.whyShort })
       .getByRole("radio", { name: words.shortReasons.ran_out })
@@ -508,8 +509,8 @@ test("a refused outcome opens as it was chosen", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: techCopy.steps.titles.outcome })).toBeVisible();
   await expect(page.getByText(techCopy.visit.refused, { exact: true })).toBeVisible();
   await expect(page.getByRole("radio", { name: techCopy.steps.outcome.partial, exact: true })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Client stopped it partway" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "More time needed" }).click();
+  await expect(page.getByRole("radio", { name: "Client stopped it partway" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "More time needed" }).click();
   await stepAction(page).click();
 
   await expect

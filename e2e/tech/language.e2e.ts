@@ -170,7 +170,7 @@ test("the close-out says what was decided in Hindi around ops' own reason, which
   await page.getByRole("radio", { name: /^Mane Man Essential/ }).click();
   await stepAction(page).click();
   await page.getByRole("radio", { name: techCopy.steps.outcome.notNow, exact: true }).click();
-  await page.getByRole("button", { name: "Client moved to another city" }).click();
+  await page.getByRole("radio", { name: "Client moved to another city" }).click();
   // What they wear is asked of someone not going ahead (docs/decisions/0407-the-patch-they-wear.md).
   await page.getByRole("radio", { name: techCopy.steps.currentPatch.no, exact: true }).check();
   await stepAction(page).click();

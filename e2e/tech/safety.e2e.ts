@@ -353,7 +353,7 @@ for (const height of [844, 664, 568]) {
       await expect(page.getByRole("button", { name: techCopy.update.action })).toBeVisible();
       await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
       await stepAction(page).click();
-      await expect(page.locator("[data-page-foot] p")).toHaveText(techCopy.signOff.unfinished);
+      await expect(page.getByText(techCopy.signOff.waiting, { exact: true })).toBeVisible();
       await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
     });
   });

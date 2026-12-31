@@ -13,11 +13,13 @@ export function AskWaiting(props: {
   readonly line: string;
   /** What there is to upload, while the ask is on the phone; null once it has gone. */
   readonly unsent: string | null;
+  /** The step's action was pressed while it waits: it takes the reader here, and nothing turns red. */
+  readonly isMissed?: boolean;
 }) {
   const { title, line, unsent } = props;
   const { stopped } = useUnsent(props.jobId);
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} tabIndex={-1} data-missing={props.isMissed === true ? "" : undefined}>
       <div className={classes(styles.words, unsent !== null && styles.room)}>
         <p className={typeLook("card", styles.title)}>{title}</p>
         <p className={typeLook("body", styles.line)}>{line}</p>

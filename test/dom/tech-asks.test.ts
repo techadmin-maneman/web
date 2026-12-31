@@ -115,7 +115,7 @@ describe("the technician's asks on the job", () => {
       host.querySelector("button")?.click();
     });
     for (let turn = 0; turn < 20; turn += 1) await answered();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(closeOut.finish.failed);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(closeOut.finish.failed);
     expect(await deviceRecord("finish_asks")).toBeNull();
   });
 });

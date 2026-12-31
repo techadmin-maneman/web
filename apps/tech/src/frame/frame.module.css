@@ -119,6 +119,11 @@
   gap: var(--sp-8);
 }
 
+/* "I" and "V" are as wide as they are high, for a thumb. */
+.reasons > button {
+  min-width: var(--btn-md);
+}
+
 .needs {
   margin: 0;
   padding: 0;
@@ -148,7 +153,8 @@
   color: var(--ui-text-soft);
 }
 
-[data-missing] > .reasons > button {
+[data-missing] > .reasons > button,
+.boxes[data-missing] > button:first-child {
   border-color: var(--ui-error);
 }
 

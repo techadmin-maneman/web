@@ -38,6 +38,7 @@ export const steps: readonly Sample[] = [
   ...shown("NumberedSteps", [
     [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
     [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],
+    ["Ruled", () => <NumberedSteps ruled steps={LISTS.steps} />],
     ["Dots", () => <NumberedSteps mark="dot" steps={LISTS.points} />],
     ["Ticks", () => <NumberedSteps mark="tick" steps={LISTS.points} />],
     ["Titles and a picture", () => <Titled />],

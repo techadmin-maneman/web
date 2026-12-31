@@ -1,6 +1,7 @@
 // The outcome's result and its summary (docs/prompts/tech-redesign.md, "Outcome"; ./Outcome.tsx): Done or Partly done
 // as radio rows under their heading, a consultation's question in the same form, and what the close sends.
 
+import { Card } from "@maneman/ui/Card";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { SectionHead } from "@maneman/ui/SectionHead";
@@ -14,40 +15,49 @@ import { useOutbox } from "../lib/useOutbox.ts";
 import { AddOns } from "./AddOns.tsx";
 import { ChangedLink } from "./ClosedParts.tsx";
 import { changedAt } from "./own-patch-standing.ts";
-import shared from "./steps.module.css";
-import styles from "./outcome.module.css";
 
 /** The result, Done or Partly done, as radio rows under its heading (docs/prompts/tech-redesign.md, "Outcome"). */
-export function Result(props: { chosen: "done" | "partial" | null; onChoose: (value: "done" | "partial") => void }) {
+export function Result(props: {
+  chosen: "done" | "partial" | null;
+  /** What a press found missing: "" for no result picked, else what Done waits for. */
+  missed: string | null;
+  onChoose: (value: "done" | "partial") => void;
+}) {
   const options = [
     ["done", copy.outcome.done],
     ["partial", copy.outcome.partial],
   ] as const;
   return (
-    <ChoiceGroup legend={copy.outcome.result} legendLook="title" ruled className={styles.result}>
-      {options.map(([value, label]) => (
-        <Radio
-          key={value}
-          name="result"
-          label={label}
-          checked={props.chosen === value}
-          onChange={() => {
-            props.onChoose(value);
-          }}
-        />
-      ))}
-    </ChoiceGroup>
+    <Card>
+      <ChoiceGroup legend={copy.outcome.result} legendLook="title" ruled error={props.missed}>
+        {options.map(([value, label]) => (
+          <Radio
+            key={value}
+            name="result"
+            label={label}
+            checked={props.chosen === value}
+            onChange={() => {
+              props.onChoose(value);
+            }}
+          />
+        ))}
+      </ChoiceGroup>
+    </Card>
   );
 }
 
 /** A consultation's one question, as the prototype asks it at once: "Going ahead with a fit?", Yes or Not now. */
-export function GoingAheadRows(props: { answer: boolean | null; onAnswer: (value: boolean) => void }) {
+export function GoingAheadRows(props: {
+  answer: boolean | null;
+  missed: string | null;
+  onAnswer: (value: boolean) => void;
+}) {
   const options = [
     [true, copy.outcome.yes],
     [false, copy.outcome.notNow],
   ] as const;
   return (
-    <ChoiceGroup legend={copy.outcome.goingAhead} legendLook="title" ruled className={styles.result}>
+    <ChoiceGroup legend={copy.outcome.goingAhead} legendLook="title" ruled error={props.missed}>
       {options.map(([value, label]) => (
         <Radio
           key={String(value)}
@@ -94,12 +104,12 @@ export function Summary({ job }: { job: Job }) {
   ] as const;
   return (
     <>
-      <section aria-labelledby="outcome-summary">
-        <SectionHead id="outcome-summary" title={copy.outcome.summary} className={styles.summaryHead} />
-        <DescriptionList className={shared.rows}>
+      <Card as="section" labelledBy="outcome-summary">
+        <SectionHead id="outcome-summary" title={copy.outcome.summary} stands="plain" />
+        <DescriptionList>
           {rows.map(([name, value]) => (value === null ? null : <Fact key={name} term={name} details={value} />))}
         </DescriptionList>
-      </section>
+      </Card>
       <ChangedLink job={job} />
       <AddOns job={job} />
     </>

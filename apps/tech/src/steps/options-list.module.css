@@ -1,10 +1,6 @@
 /* What ./OptionsList.tsx draws, as the prototype does: each product a ruled row, a radio where the client picks one,
    its name over its line and its prices beneath, under the products' head; then the looks. */
 
-.products {
-  padding: 0 var(--screen-gutter);
-}
-
 .quiet {
   margin: var(--sp-4) 0 var(--sp-8);
   color: var(--ui-text-soft);
@@ -20,6 +16,10 @@
 .product {
   padding: calc((var(--sp-12) + var(--sp-16)) / 2) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+[role="radiogroup"] .product:last-child {
+  border-bottom: 0;
 }
 
 .name {

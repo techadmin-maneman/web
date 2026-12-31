@@ -544,10 +544,10 @@ async function sendsAgain(page: Page, landed: () => boolean): Promise<void> {
   }).toPass({ timeout: 15_000 });
 }
 
-/** The photographs and the ask behind them are still on the phone: the panel and the foot say so, not that a client is waited for. */
+/** The photographs and the ask behind them are still on the phone: the panel says so, not that a client is waited for. */
 async function saysItIsHeld(page: Page, waiting: string): Promise<void> {
   const held = page.getByText(techCopy.today.sync.sending(2), { exact: true });
-  await expect(held).toHaveCount(2);
+  await expect(held).toHaveCount(1);
   await expect(page.getByRole("status").filter({ has: held })).toBeVisible();
   await expect(page.getByText(waiting, { exact: true })).toBeHidden();
 }

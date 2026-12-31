@@ -6,7 +6,7 @@ import { axeViolations } from "../a11y.ts";
 import { card, JOB_ID, jobsToday, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { errorColour, stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -193,6 +193,34 @@ test("Resend says why the link was not texted, and not sent only where the API s
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
   await expect(link.getByText(closeOut.payment.notPaid, { exact: true })).toBeVisible();
   await expect(link.getByRole("status")).not.toHaveCSS("color", await errorColour(link.getByRole("status")));
+});
+
+test("a way to finish the work ops did not get is said as refused, with its reference, and is not chosen", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos", "outcome");
+  fake.progress = { ...fake.progress, outcome: "partial" };
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.route("**/finish-ask", (route) =>
+    route.fulfill({ status: 409, json: { error: { code: "not_changeable", request_id: "ref12345", fields: [] } } }),
+  );
+  await page.goto(`/jobs/${JOB_ID}/done`);
+
+  const finish = page.getByRole("region", { name: closeOut.finish.title });
+  const ask = finish.getByRole("button", { name: closeOut.finish.asks.tomorrow_morning });
+  await ask.click();
+  await expect(finish.getByRole("alert")).toContainText(closeOut.finish.failed);
+  await expect(finish.getByText("ref12345")).toBeVisible();
+  await expect(ask).toHaveAttribute("aria-pressed", "false");
+  // On the shortest phone it is read whole, clear of the foot and of the choices.
+  const boxOf = async (part: Locator) => (await part.boundingBox()) ?? { y: 0, height: 0 };
+  const said = await boxOf(finish.getByRole("alert"));
+  const reference = await boxOf(finish.getByText("ref12345"));
+  const last = await boxOf(finish.getByRole("button", { name: closeOut.finish.asks.ops_call }));
+  const foot = await boxOf(page.getByRole("button", { name: closeOut.next.today, exact: true }));
+  expect(reference.y + reference.height).toBeLessThan(foot.y - 16);
+  expect(said.y - last.y - last.height).toBeGreaterThanOrEqual(8);
 });
 
 test("a way to finish the work chosen with no signal is kept, and goes to ops once there is", async ({

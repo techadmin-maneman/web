@@ -262,6 +262,8 @@ test("fills a phone wider than the design, Home's grey behind its header and the
   await page.setViewportSize({ width: 430, height: 932 });
   await home(page);
   expect((await page.locator("#root").boundingBox())?.width).toBe(430);
+  // The whole frame fades in as the app opens: a picture taken before it has reads the grey behind through the white.
+  await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => null))));
   const { data, info } = await sharp(await page.screenshot())
     .raw()
     .toBuffer({ resolveWithObject: true });

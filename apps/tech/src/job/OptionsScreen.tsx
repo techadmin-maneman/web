@@ -5,6 +5,7 @@
 import { options as copy, visit } from "../content.ts";
 import { CardFrame, nameOf } from "../frame/CardFrame.tsx";
 import { JobFailed } from "../frame/JobFailed.tsx";
+import frame from "../frame/frame.module.css";
 import { ScreenLoading } from "../frame/States.tsx";
 import { kindNameLower } from "../lib/kind.ts";
 import { useJob } from "../lib/useDay.ts";
@@ -19,7 +20,9 @@ export function OptionsScreen({ id }: { id: string }) {
   const job = loaded.value;
   return (
     <CardFrame title={copy.title} sub={visit.whoAndWhat(nameOf(job), kindNameLower(job))} back={`/jobs/${job.id}`}>
-      <OptionsList job={job} />
+      <div className={frame.cards}>
+        <OptionsList job={job} />
+      </div>
     </CardFrame>
   );
 }

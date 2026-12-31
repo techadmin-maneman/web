@@ -143,7 +143,7 @@
   color: var(--ui-attention);
 }
 
-/* A changed demo's payment link within a step or under All steps, at their gutter. */
-.inStep {
-  padding: 0 var(--screen-gutter);
+.refused {
+  margin-top: var(--sp-12);
+  scroll-margin-block-end: var(--sp-16);
 }

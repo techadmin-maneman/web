@@ -11265,6 +11265,36 @@
    "added": "2026-12-31",
    "ref": "e2e/ops/purchasing-cancel.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M923",
+   "class": "a11y",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A mark moved to another control takes its reason with it: a press on Next with something refused, from the top of the page, brings the reason above the foot, focuses the control that mends it, and names that reason in its description; the words for nothing given are never read where something was given and refused.",
+   "source": "UI FAIL on e5ac4624b (#1266)",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M924",
+   "class": "layout",
+   "triggers": [
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A part given a card, a gutter or no last rule for one feature's screens leaks into the others: every screen outside that feature that takes the part through its index.ts, or stands in the shared wrapper a style variable was set on, is compared with main's build, picture beside picture, not with the branch's own earlier one. What moved and was not asked for is put back, and a test measures its edge, its room and its rule.",
+   "source": "UI FAIL on 0dcabeb11 (#1266), and the sweep after it",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/borrowed-parts.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M921"
+   ]
   }
  ]
 }

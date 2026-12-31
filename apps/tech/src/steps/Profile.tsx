@@ -10,14 +10,16 @@
 // Figures are typed, to one decimal, and checked against the API's ranges before Next takes them. Everything else is
 // one tap, as a radio is; a remedy is one tap on or off. The Norwood stage is needed before Next.
 
+import { Card } from "@maneman/ui/Card";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useEffect, useState } from "react";
 import type { FitSpec, HairProfile, History, Job, ProfileRequest } from "../api.ts";
 import { profile as copy, steps as stepsCopy, visit } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
-import { put, remove } from "../store/db.ts";
+import { put } from "../store/db.ts";
 import type { Queued } from "../store/outbox.ts";
 import {
   bodyOf,
@@ -41,32 +43,25 @@ import { asksBirthYear } from "@rules/policy/hair-profile.ts";
 import { BASE, MatchFields } from "./MatchFields.tsx";
 import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields.tsx";
 import { useDraft, type Draft as DraftOf } from "./drafts.ts";
-import { ServicedPatch, servicedFormOf, servicedOf, type ServicedForm } from "./ServicedPatch.tsx";
+import { mark, ServicedPatch, servicedFormOf, servicedNeeds, servicedOf, type ServicedForm } from "./ServicedPatch.tsx";
 import { StepFrame } from "./StepFrame.tsx";
+import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
-import shared from "./steps.module.css";
 import styles from "./profile.module.css";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { plainDate } from "@maneman/web-kit/plain-date";
 
-type Page = "ask" | "measure_and_match";
+const PAGES = ["ask", "measure_and_match"] as const;
+
+type Page = (typeof PAGES)[number];
 
 type Draft = DraftOf<"profile_draft">;
 
-/** The name of the first of these figures typed outside its range; null if none is. */
-function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")[]): string | null {
+/** Whether one of these figures is typed outside its range, which its own box says. */
+function isOutOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")[]): boolean {
   const typed = typedFigures(form.figures);
-  const key = keys.find((each) => typed[each] === "invalid");
-  if (key === undefined) return null;
-  return key === "grey_percent" ? copy.sections.grey : copy.measurements[key];
-}
-
-/** What holds Next back on the second page: a figure out of its range, then their own hair patch's answers. */
-function matchUnfinished(form: FitForm, patchWaits: boolean): string {
-  const figure = outOfRange(form, [...BASE, "grey_percent"]);
-  if (figure !== null) return copy.checkFigure(figure);
-  return patchWaits ? copy.sayPatch : copy.checkFigures;
+  return keys.some((each) => typed[each] === "invalid");
 }
 
 const yearNow = () => Number(todayInIndia().slice(0, 4));
@@ -77,14 +72,16 @@ const birthYears = () => ({ min: FIRST_BIRTH_YEAR, max: lastBirthYear(yearNow())
 /** The birth year's box as it reads: as typed, else as the card has it. */
 const birthYearShown = (typed: string | null, job: Job): string => typed ?? String(job.birth_year ?? "");
 
-/**
- * What holds Next back on the first page: the Norwood stage, which every profile needs, then a year out of its range.
- */
-function askUnfinished(form: FitForm, history: HistoryForm, birthYear: string): string | null {
-  if (form.choices.norwood_stage === null) return copy.chooseStage;
-  if (wholeOf(birthYear, birthYears()) === "invalid") return copy.checkFigure(copy.birthYear);
-  return yearOf(history, yearNow()) === "invalid" ? copy.checkFigure(copy.history.year) : null;
-}
+/** What the first page still needs: a year in its range, and the Norwood stage, which every profile needs. */
+const askNeeds = (form: FitForm, history: HistoryForm, birthYear: string) => ({
+  birthYear: mark(wholeOf(birthYear, birthYears()) === "invalid"),
+  stage: mark(form.choices.norwood_stage === null),
+  transplant: mark(yearOf(history, yearNow()) === "invalid"),
+});
+
+/** Whether the first page may be left. */
+const isAsked = (...asked: Parameters<typeof askNeeds>): boolean =>
+  Object.values(askNeeds(...asked)).every((each) => each === null);
 
 /** The page a draft was left on; one kept by a build that had other pages opens on the first. */
 const pageOf = (kept: Draft | null): Page => (kept?.page === "measure_and_match" ? "measure_and_match" : "ask");
@@ -131,12 +128,13 @@ function startedFrom({ profile }: Job): string {
 }
 
 /** The year they were born: what is wrong with it is said once it is four figures long, or left. */
-function BirthYear({ value, onChange }: { value: string; onChange: (year: string) => void }) {
+function BirthYear(props: { value: string; isMissed: boolean; onChange: (year: string) => void }) {
+  const { value, onChange } = props;
   const [left, setLeft] = useState(false);
   const years = birthYears();
-  const said = left || value.trim().length >= 4;
+  const said = props.isMissed || left || value.trim().length >= 4;
   return (
-    <div className={shared.field}>
+    <Card>
       <Figure
         label={copy.birthYear}
         value={value}
@@ -150,7 +148,7 @@ function BirthYear({ value, onChange }: { value: string; onChange: (year: string
           setLeft(true);
         }}
       />
-    </div>
+    </Card>
   );
 }
 
@@ -160,6 +158,7 @@ function AskFields({
   fit,
   history,
   birthYear,
+  isMissed,
   onFit,
   onHistory,
   onBirthYear,
@@ -168,6 +167,7 @@ function AskFields({
   fit: FitForm;
   history: HistoryForm;
   birthYear: string;
+  isMissed: (need: "birthYear" | "stage") => boolean;
   onFit: (form: FitForm) => void;
   onHistory: (form: HistoryForm) => void;
   onBirthYear: (year: string) => void;
@@ -179,16 +179,19 @@ function AskFields({
       <SectionHead
         className={styles.pageHead}
         size="section"
-        stands="first"
+        stands="plain"
         title={job.profile === null ? copy.askHead : copy.checkHead}
         end={startedFrom(job)}
       />
-      {asksBirthYear(job.type, job.one_visit) && <BirthYear value={birthYear} onChange={onBirthYear} />}
+      {asksBirthYear(job.type, job.one_visit) && (
+        <BirthYear value={birthYear} isMissed={isMissed("birthYear")} onChange={onBirthYear} />
+      )}
       <Chips
         title={copy.sections.stage}
         options={optionsOf(copy.stages)}
         isChosen={chosen("norwood_stage")}
         onChoose={choose("norwood_stage")}
+        isMissed={isMissed("stage")}
       />
       <Chips
         title={copy.history.remedies}
@@ -200,7 +203,7 @@ function AskFields({
         many
       />
       {history.remedies.includes("transplant") && (
-        <div className={shared.field}>
+        <Card>
           <Figure
             label={copy.history.year}
             value={history.year}
@@ -210,21 +213,23 @@ function AskFields({
               onHistory({ ...history, year });
             }}
           />
-        </div>
+        </Card>
       )}
-      <Field className={shared.field} label={copy.history.skin}>
-        {(control) => (
-          <TextInput
-            {...control}
-            value={history.skin}
-            maxLength={200}
-            autoComplete="off"
-            onChange={(event) => {
-              onHistory({ ...history, skin: event.target.value });
-            }}
-          />
-        )}
-      </Field>
+      <Card>
+        <Field label={copy.history.skin}>
+          {(control) => (
+            <TextInput
+              {...control}
+              value={history.skin}
+              maxLength={200}
+              autoComplete="off"
+              onChange={(event) => {
+                onHistory({ ...history, skin: event.target.value });
+              }}
+            />
+          )}
+        </Field>
+      </Card>
     </>
   );
 }
@@ -240,9 +245,10 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
   const [birthYear, setBirthYear] = useState<string | null>(() => kept?.birth_year ?? start.birthYear);
   // The record's until it is changed here, so one read since the step opened shows.
   const [patchTyped, setPatch] = useState<ServicedForm | null>(() => kept?.patch ?? null);
-  const [page, setPage] = useState<Page>(() =>
-    askUnfinished(fit, history, birthYearShown(birthYear, job)) === null ? pageOf(kept) : "ask",
-  );
+  // Never the second page of a first left unfinished, as one read again may be.
+  const most = isAsked(fit, history, birthYearShown(birthYear, job)) ? 1 : 0;
+  const turned = usePages(PAGES.indexOf(pageOf(kept)), most);
+  const page: Page = PAGES[turned.page] ?? "ask";
   const [begunFrom, setBegunFrom] = useState(kept?.based_on === undefined ? latest : kept.based_on);
   if (begunFrom !== latest) {
     setBegunFrom(latest);
@@ -267,7 +273,7 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
 
   return {
     page,
-    setPage,
+    turned,
     fit,
     setFit,
     history,
@@ -296,34 +302,38 @@ function ProfileForm({
 }) {
   const start = startingPoint(job, refused);
   const typed = useTyped(job, refused === null ? draft : null, start);
-  const { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear, patch, setPatch } = typed;
+  const { page, turned, fit, setFit, history, setHistory, birthYear, setBirthYear, patch, setPatch } = typed;
   const yearShown = birthYearShown(birthYear, job);
   const year = wholeOf(yearShown, birthYears());
   const spec = fitOf(fit);
   const said = historyOf(history, yearNow());
   const notice = stoppedOf(refused, stepsCopy.corrected.other);
 
+  const serviced = patch === null ? null : servicedOf(patch);
+  const asked = useMissing(askNeeds(fit, history, yearShown));
+  const matched = useMissing({
+    figures: mark(isOutOfRange(fit, [...BASE, "grey_percent"])),
+    ...servicedNeeds(patch),
+  });
+
   if (page === "ask") {
-    const holding = askUnfinished(fit, history, yearShown);
     return (
       <StepFrame
         key="ask"
         job={job}
         title={stepsCopy.titles.profile}
         action={visit.next(copy.match.title)}
-        ready={holding === null}
-        unfinished={holding ?? undefined}
+        missing={asked}
         notice={notice}
         onBack={onBack}
-        onAction={() => {
-          setPage("measure_and_match");
-        }}
+        onAction={turned.next}
       >
         <AskFields
           job={job}
           fit={fit}
           history={history}
           birthYear={yearShown}
+          isMissed={(need) => asked.at(need) !== null}
           onFit={setFit}
           onHistory={setHistory}
           onBirthYear={setBirthYear}
@@ -332,22 +342,16 @@ function ProfileForm({
     );
   }
 
-  const serviced = patch === null ? null : servicedOf(patch);
-  const patchWaits = patch !== null && serviced === null;
   return (
     <StepFrame
       key="measure_and_match"
       job={job}
       title={copy.match.title}
-      ready={spec !== null && said !== null && year !== "invalid" && !patchWaits}
-      unfinished={matchUnfinished(fit, patchWaits)}
+      missing={matched}
       notice={notice}
-      onBack={() => {
-        setPage("ask");
-      }}
+      onBack={turned.before}
       onAction={async () => {
         if (spec === null || said === null || year === "invalid") return;
-        remove("device", "profile_draft").catch(() => undefined);
         const whole = bodyOf(spec, said, start.basedOn);
         const body = serviced === null ? whole : { ...whole, hair_patch: serviced };
         await onFinish(year === (job.birth_year ?? null) ? body : { ...body, birth_year: year });
@@ -356,7 +360,7 @@ function ProfileForm({
       <MatchFields
         form={fit}
         products={productOptions(job, job.profile)}
-        patch={patch === null ? null : <ServicedPatch form={patch} onChange={setPatch} />}
+        patch={patch === null ? null : <ServicedPatch form={patch} missing={matched} onChange={setPatch} />}
         onChange={setFit}
       />
     </StepFrame>

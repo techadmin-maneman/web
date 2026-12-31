@@ -7,7 +7,7 @@ import { addDays } from "../../packages/web-kit/dates.ts";
 import { JOB_ID, type Step, todayInIndia, type VisitType } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { queuedOnPhone } from "./on-phone.ts";
-import { startedThrough, stepAction, wearsNone, writesTo, throughTheTasks } from "./steps-fixtures.ts";
+import { findsMissing, startedThrough, stepAction, wearsNone, writesTo, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { oneVisit, visit, steps } = techCopy;
@@ -264,8 +264,9 @@ test("a service visit closes with its changed days to the next service, and wait
     await page.getByLabel(steps.outcome.typeDays).fill(typed);
     await page.getByLabel(steps.outcome.typeDays).press("Enter");
     await expect(page.getByText(steps.outcome.daysBetween(7, 45))).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
-    await expect(page.getByText(steps.outcome.fixDays)).toBeVisible();
+    await findsMissing(page);
+    // Read with the button the press goes to.
+    await expect(page.locator(":focus")).toHaveAccessibleDescription(new RegExp(steps.outcome.daysBetween(7, 45)));
   }
 
   await page.getByRole("button", { name: steps.outcome.typeDays }).click();

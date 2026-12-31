@@ -21,6 +21,10 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  .ruled.ruled > :last-child {
+    border-bottom-width: var(--choice-rule-last);
+  }
+
   /* Its name; a line beneath it keeps its own weight. */
   .ruled label {
     font-weight: var(--choice-weight);

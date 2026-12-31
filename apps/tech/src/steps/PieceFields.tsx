@@ -1,6 +1,7 @@
 // The piece step's parts (./Piece.tsx) beside the scanner (./PieceScan.tsx): a one visit's choice, and the kit's hair
 // systems whose pieces carry no labels, to pick the one fitted.
 
+import { Card } from "@maneman/ui/Card";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -20,6 +21,11 @@ export type Looked =
   | { readonly state: "offline" }
   | { readonly state: "found"; readonly found: PieceLookup };
 
+/** What a press found missing on the step, each by its name. */
+export interface Marks {
+  readonly at: (need: string) => string | null;
+}
+
 export const NOT_LOOKED: Looked = { state: "none" };
 
 /**
@@ -31,6 +37,7 @@ export function ChoiceList({
   choice,
   later,
   canFitToday,
+  missing,
   onChoose,
   onLater,
 }: {
@@ -39,6 +46,7 @@ export function ChoiceList({
   later: boolean;
   /** Whether the kit holds the hair system chosen, which a fit today needs. */
   canFitToday: boolean;
+  missing: Marks;
   onChoose: (choice: string) => void;
   onLater: (later: boolean) => void;
 }) {
@@ -49,8 +57,8 @@ export function ChoiceList({
   return (
     <>
       {/* The client's choice as radio rows, as the prototype draws it. */}
-      <div className={shared.field}>
-        <ChoiceGroup legend={oneVisit.choice} ruled>
+      <Card>
+        <ChoiceGroup legend={oneVisit.choice} ruled error={missing.at("choice")}>
           {options.map((option) => (
             <Radio
               key={option.id}
@@ -64,12 +72,13 @@ export function ChoiceList({
           ))}
         </ChoiceGroup>
         {products.length === 0 && <p className={typeLook("secondary", shared.ruledNote)}>{oneVisit.noProducts}</p>}
-      </div>
+      </Card>
       {choice !== null && choice !== DECLINED && (
         <When
           product={products.find((product) => product.tier === choice)?.name ?? choice}
           canFitToday={canFitToday}
           later={later}
+          missed={missing.at("when")}
           onLater={onLater}
         />
       )}
@@ -91,11 +100,12 @@ function KitPick(props: {
   readonly choices: readonly KitChoice[];
   readonly stock: string | null;
   readonly warning: string | null;
+  readonly missed: string | null;
   readonly onStock: (stock: string) => void;
 }) {
   return (
-    <div className={shared.field}>
-      <ChoiceGroup legend={copy.piece.kit.title} ruled>
+    <Card>
+      <ChoiceGroup legend={copy.piece.kit.title} ruled error={props.missed}>
         {props.choices.map(({ hairSystem, matches }) => (
           <Radio
             key={hairSystem.code}
@@ -114,7 +124,7 @@ function KitPick(props: {
           {props.warning}
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -128,6 +138,7 @@ export function KitPieces({
   stock,
   pick = false,
   warning = null,
+  missed,
   onStock,
 }: {
   choices: readonly KitChoice[];
@@ -135,12 +146,14 @@ export function KitPieces({
   pick?: boolean;
   /** Under a pick, what it warns of (piece-form's labelWarning); null for nothing. */
   warning?: string | null;
+  /** Under a pick, that a press found none picked. */
+  missed: string | null;
   onStock: (stock: string | null) => void;
 }) {
   if (choices.length === 0) return null;
-  if (pick) return <KitPick choices={choices} stock={stock} warning={warning} onStock={onStock} />;
+  if (pick) return <KitPick choices={choices} stock={stock} warning={warning} missed={missed} onStock={onStock} />;
   return (
-    <section className={shared.field} aria-labelledby="kit-pieces-title">
+    <Card as="section" labelledBy="kit-pieces-title">
       <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id="kit-pieces-title">
         {copy.piece.kit.title}
       </h2>
@@ -162,6 +175,6 @@ export function KitPieces({
           </ToggleButton>
         ))}
       </div>
-    </section>
+    </Card>
   );
 }

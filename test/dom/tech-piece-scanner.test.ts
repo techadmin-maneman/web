@@ -13,7 +13,8 @@ interface CameraProps {
 }
 
 /** How many times the camera opened, and the one open now. */
-const camera: { opened: number; open: CameraProps | null; stopped: boolean } = {
+const camera: { opened: number; open: CameraProps | null; stopped: boolean; isRefused: boolean } = {
+  isRefused: false,
   opened: 0,
   open: null,
   stopped: false,
@@ -28,7 +29,8 @@ vi.mock("@maneman/ui/QrCamera", async () => {
         camera.stopped = false;
       }, []);
       camera.open = props;
-      return null;
+      // Refused, the camera offers a button of its own.
+      return camera.isRefused ? createElement("button", { type: "button" }, "Try again") : null;
     },
   };
 });
@@ -55,7 +57,8 @@ const check: { looked: Parameters<typeof Scanner>[0]["looked"]; kitToPick: boole
   kitToPick: true,
 };
 
-function Step({ held = "", isFollowed = true }: { readonly held?: string; readonly isFollowed?: boolean }) {
+function Step(props: { readonly held?: string; readonly isFollowed?: boolean; readonly isMissed?: boolean }) {
+  const { held = "", isFollowed = true, isMissed = false } = props;
   const [code, setCode] = useState(held);
   return createElement(Scanner, {
     code,
@@ -63,6 +66,7 @@ function Step({ held = "", isFollowed = true }: { readonly held?: string; readon
     looking: false,
     warning: null,
     isFollowed,
+    isMissed,
     cannotFit: null,
     onCode: (next: string) => {
       codes.push(next);
@@ -76,6 +80,13 @@ function Step({ held = "", isFollowed = true }: { readonly held?: string; readon
       : undefined,
   });
 }
+
+/** What a screen reader says of a control beside its name. */
+const reasonOf = (marked: Element | null) =>
+  (marked?.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join("");
 
 /** Each time the piece was said to have no label. */
 const noLabels: boolean[] = [];
@@ -96,6 +107,7 @@ beforeEach(() => {
   camera.opened = 0;
   camera.open = null;
   camera.stopped = false;
+  camera.isRefused = false;
   codes.length = 0;
   noLabels.length = 0;
   check.looked = NOT_LOOKED;
@@ -138,6 +150,32 @@ describe("the hair system step's scanner", () => {
     const box = page.querySelector("input");
     expect(box).not.toBeNull();
     expect(page.textContent).toContain(copy.piece.malformed);
+  });
+
+  it("missed, marks Type the code and not the camera's own button, and says what is asked", () => {
+    camera.isRefused = true;
+    act(() => {
+      root.render(createElement(Step, { key: "missed", isMissed: true }));
+    });
+    expect(page.querySelector("button")?.textContent).toBe("Try again");
+    expect(page.querySelector("[data-missing] button")?.textContent.trim()).toBe(copy.piece.typeCode);
+    expect(reasonOf(page.querySelector("[data-missing] button"))).toBe(copy.piece.pointAt);
+  });
+
+  it("missed with a code in hand, marks its box or, closed, Type the code, each told by the reason alone", () => {
+    check.looked = { state: "unknown" };
+    act(() => {
+      root.render(createElement(Step, { key: "typed", held: "MM-STD-7193-C", isMissed: true }));
+    });
+    expect(page.querySelector("[data-missing]")).toBeNull();
+    expect(reasonOf(page.querySelector('input[aria-invalid="true"]'))).toBe(copy.piece.unknown);
+    act(() => {
+      root.render(createElement(Step, { key: "read", isMissed: true }));
+    });
+    holdUp("MM-STD-7193-C");
+    expect(page.querySelector("input")).toBeNull();
+    expect(reasonOf(page.querySelector("[data-missing] button"))).toBe(copy.piece.unknown);
+    expect(page.textContent).not.toContain(copy.piece.pointAt);
   });
 
   // A label lost or never stuck on never stops the fit.

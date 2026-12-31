@@ -3,6 +3,7 @@
 // Opening the step asks them, where this visit has not yet; the ask goes through the outbox, and the card is read again
 // while it waits, as ./SignOff.tsx does.
 
+import { Card } from "@maneman/ui/Card";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
@@ -31,6 +32,8 @@ export function useUnsentAsk(job: Job, queued: readonly Queued[]): string | null
 export function OwnPatchAsk(props: {
   readonly job: Job;
   readonly unsent: string | null;
+  /** The step's action was pressed while the client is still to answer. */
+  readonly isMissed: boolean;
   readonly readAgain: () => void;
   /** Lets a refused close go, which the ask would wait behind. */
   readonly onAskAgain: () => Promise<void>;
@@ -66,9 +69,15 @@ export function OwnPatchAsk(props: {
     await send();
   };
   return (
-    <div className={styles.content}>
+    <Card>
       <div role="status">
-        <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
+        <AskWaiting
+          jobId={job.id}
+          title={copy.waiting}
+          line={copy.waitingLine}
+          unsent={unsent}
+          isMissed={props.isMissed}
+        />
       </div>
       <Button
         variant="secondary"
@@ -86,7 +95,7 @@ export function OwnPatchAsk(props: {
       {price !== null && (
         <p className={typeLook("body", styles.line)}>{price === 0 ? copy.free : copy.price(rupees(price))}</p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -101,8 +110,15 @@ export function Agreed({ job }: { readonly job: Job }) {
   const unsent = price === 0 && link === null ? copy.free : copy.linkNotMade;
   const sent = (link?.url ?? null) === null ? unsent : copy.linkSent;
   return (
-    <div className={styles.agreed} role="status">
-      <AskWaiting jobId={job.id} title={copy.agreed} line={link?.paid === true ? copy.linkPaid : sent} unsent={null} />
-    </div>
+    <Card>
+      <div role="status">
+        <AskWaiting
+          jobId={job.id}
+          title={copy.agreed}
+          line={link?.paid === true ? copy.linkPaid : sent}
+          unsent={null}
+        />
+      </div>
+    </Card>
   );
 }
