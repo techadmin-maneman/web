@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FindClientScreen } from "../../apps/ops/src/clients/FindClientScreen.tsx";
 import { clients } from "../../apps/ops/src/content.ts";
+import { keptSearch, rememberClient } from "../../apps/ops/src/lib/client-search.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { states, withoutRetry } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -22,6 +23,9 @@ let asked: {
   reply: (as: "found" | "failed" | "refused") => void;
   none: () => Promise<void>;
   fail: (code?: string, status?: number) => Promise<void>;
+  /** The request never reaches the server. */
+  lose: () => Promise<void>;
+  some: (more: boolean) => Promise<void>;
 }[];
 
 const acted = (what: () => void) =>
@@ -30,11 +34,18 @@ const acted = (what: () => void) =>
     await answered();
   });
 
+/** Made up. */
+const SOMEONE = {
+  ...{ id: "11111111-1111-4111-8111-111111111119", name: "Tarun Anand", mobile: "+919810005519", second_number: null },
+  ...{ stage: "active", city: "Gurgaon", next_visit: null, under_way: false, not_a_client: false },
+  ...{ in_clients: true, same_address: false },
+};
+
 function answer(url: string, init?: RequestInit): Response | Promise<Response> {
   const { pathname } = new URL(url, "https://ops.maneman.test");
   if (pathname !== "/api/clients/find")
     return Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const none = () => {
       resolve(Response.json({ clients: [], more: false }));
     };
@@ -49,6 +60,14 @@ function answer(url: string, init?: RequestInit): Response | Promise<Response> {
         else fail("not_permitted", 403);
       },
       none: () => acted(none),
+      lose: () =>
+        acted(() => {
+          reject(new TypeError("Failed to fetch"));
+        }),
+      some: (more) =>
+        acted(() => {
+          resolve(Response.json({ clients: [SOMEONE], more }));
+        }),
       fail: (code, status) =>
         acted(() => {
           fail(code, status);
@@ -350,6 +369,58 @@ it.each(Array.from({ length: 120 }, (_, nth) => nth + 1))("shows only what was a
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("says a search that never reached the server only failed, not that something may have gone through", async () => {
+  await type("tarun");
+  await enter();
+  await asked[0]?.lose();
+  expect([says(withoutRetry(copy.errors.unconfirmed, states.retry)), copy.errors.unconfirmed]).toEqual([
+    true,
+    copy.errors.unknown,
+  ]);
+});
+
+it("takes no more than the server does", () => {
+  expect(box().maxLength).toBe(60);
+});
+
+it("reads out how many were found, and that there are more", async () => {
+  await type("tarun");
+  await enter();
+  await asked[0]?.some(true);
+  const read = [...page.querySelectorAll('[role="status"]')].map(({ textContent }) => plain(textContent));
+  expect(read).toContain(plain(`${clients.list.sub(1, null)}. ${copy.more}`));
+});
+
+it("keeps nothing in the history entry once cleared, nor of an answer that comes after the page is left", async () => {
+  await type("tarun");
+  await enter();
+  await asked[0]?.some(false);
+  expect(keptSearch()?.text).toBe("tarun");
+  await type("");
+  expect(keptSearch()).toBeNull();
+  await type("anand");
+  await enter();
+  await acted(() => {
+    root.render(null);
+  });
+  await asked[1]?.some(false);
+  expect(keptSearch()).toBeNull();
+});
+
+it("shows the clients opened lately only while the box is empty", async () => {
+  rememberClient({ id: SOMEONE.id, name: SOMEONE.name, stage: "active", inClients: true });
+  await acted(() => {
+    root.render(null);
+  });
+  await acted(() => {
+    root.render(createElement(FindClientScreen));
+  });
+  expect(says(copy.recent)).toBe(true);
+  await type("t");
+  expect(says(copy.recent)).toBe(false);
+  sessionStorage.clear();
 });
 
 it("came to every state in those runs", () => {

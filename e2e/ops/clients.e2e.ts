@@ -220,11 +220,14 @@ test("says so when nobody matches, and when more match than are listed", async (
   await page.goto("/clients");
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("98100 0441");
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
-  await expect(page.getByRole("status")).toContainText("No match for “98100 0441”.");
+  const list = page.getByRole("region", { name: opsCopy.clients.title, exact: true });
+  await expect(list.getByRole("status")).toContainText("No match for “98100 0441”.");
+  // The line that reads out how many were found has nothing to add: none is said once.
+  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toHaveCount(1);
 
   await answer(page, { [FIND]: json({ clients: [FOUND], more: true }) });
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
-  await expect(page.getByText("Too many matches.")).toBeVisible();
+  await expect(list.getByText("Too many matches.")).toBeVisible();
 });
 
 test("asks for two letters or four digits when given fewer", async ({ page }) => {

@@ -12,13 +12,22 @@ const BY_COLOUR = {
     ...["lead.deciding", "lead.lost", "client.not_a_client", "client.own_patch", "payment.refunded"],
     ...["payment.partially_refunded", "refund.processed", "link.lapsed", "books.invoice", "books.not_applied"],
     ...["books.bill", "books.next_sync", "order.cancelled", "technician.training", "technician.off"],
+    ...["phone.signed_out", "phone.revoked"],
     ...["technician.away_on_today", "offer.off", "offer.planned", "remedy.declined", "call.other", "kind.retired"],
     ...["kind.not_approved", "tried.same", "tried.not_rung"],
   ],
   done: [
     ...["visit.done", "visit.completed", "pays.prepaid", "stage.fitted", "stage.active", "lead.booked"],
     ...["payment.captured", "link.paid", "books.applied", "stock.enough", "order.received", "order.closed"],
-    ...["recall.closed", "count.done", "technician.working", "offer.on", "remedy.given", "call.done"],
+    ...[
+      "recall.closed",
+      "count.done",
+      "technician.working",
+      "phone.signed_in",
+      "offer.on",
+      "remedy.given",
+      "call.done",
+    ],
     ...["call.reviewed", "kind.on", "tried.better", "tried.rung", "words.reviewed", "figures.agree"],
   ],
   attention: [

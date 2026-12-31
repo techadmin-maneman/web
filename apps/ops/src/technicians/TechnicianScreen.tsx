@@ -101,7 +101,7 @@ function TechnicianTabs({
           <TabPanel tab={tab} technician={technician} {...body} />
         ) : (
           <Panel titleId="technician-tab" title={TECHNICIAN_TAB_NAMES[tab]}>
-            <div className={tab === "hours" ? undefined : styles.tabBody}>
+            <div className={tab === "leave" ? styles.tabBody : undefined}>
               <TabPanel tab={tab} technician={technician} {...body} />
             </div>
           </Panel>

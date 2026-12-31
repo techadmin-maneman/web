@@ -154,6 +154,8 @@ export const technicians = {
     /** Under a day's name: "9:00 am to 8:00 pm", "Off", or their city's hours where they keep them every day. */
     hours: hoursFromTo,
     off: "Off",
+    /** In place of the hours, on a day the whole of which they are on leave. */
+    onLeave: "On leave",
     cityHours: "City’s hours",
     /** Today's name in the week, said as well as drawn in amber. */
     today: (day: string) => keptWhole(`${day}, today`),

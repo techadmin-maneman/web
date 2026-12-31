@@ -382,6 +382,14 @@ test("says nobody has a lead yet in the Owner column, in every open step and of 
   await expect(column).toHaveText(owners);
 });
 
+test("keeps that nobody has a lead yet on one line, beside the longest name", async ({ page }) => {
+  const name = "Balasubramaniam Venkataraghavan";
+  await open(page, { [FIND]: json(leadsFound([{ ...KARAN, name, owner: null }, ...OPEN_LEADS])) });
+  const none = row(page, name).locator(`td[data-label="${copy.columns.owner}"]`);
+  await expect(none).toHaveText(copy.page.owner.none);
+  expect(await linesOf(none)).toEqual([copy.page.owner.none]);
+});
+
 test("opens the page of the row pressed anywhere but its button, its heads in view as the list scrolls", async ({
   page,
 }) => {

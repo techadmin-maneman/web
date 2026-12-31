@@ -2,7 +2,7 @@
 // for, sent or declined; what they did not receive, found or lost; and their tools, which are collected once they are
 // switched off. Every name is made up.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changedBy, fails, json, keeping, RAVI, TECHNICIANS, type OpsReply } from "./fixtures.ts";
@@ -14,6 +14,7 @@ import { posted } from "./stock-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { tools } from "../../apps/ops/src/content/tools.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const copy = kits.tab;
 const READ_TEMPLATES = "GET /api/kit-templates" as const;
@@ -242,19 +243,54 @@ test("settles what they did not receive, back where it was sent from or lost", a
   const back = missing.getByRole("button", {
     name: copy.back("Hair dryer, T-0006", { kind: "warehouse", name: "" }),
   });
+  const asked = page.getByRole("dialog");
   await back.click();
+  // Asked first: put aside, nothing is sent and the keyboard is on the button again.
+  await expect(asked).toContainText(`${copy.back("Hair dryer, T-0006", { kind: "warehouse", name: "" })}?`);
+  await asked.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(back).toBeFocused();
+  expect(settled).toBe(0);
+  await back.click();
+  await asked.getByRole("button", { name: tools.found.open }).click();
+  await expect(asked).toHaveCount(0);
   await expect(page.getByText(copy.settleErrors.not_found)).toBeVisible();
   const found = posted(page, "/kit/not-received/tr-dryer");
   await back.click();
+  await asked.getByRole("button", { name: tools.found.open }).click();
   expect((await found).postDataJSON()).toEqual({ outcome: "back" });
   await expect(page.getByRole("status").filter({ hasText: copy.backSaid })).toBeVisible();
   await expect(page.getByRole("heading", { name: new RegExp(`^${copy.notReceived}`) })).toBeFocused();
 
   const lost = posted(page, "/kit/not-received/tr-gloves");
   await missing.getByRole("button", { name: copy.lost("Gloves") }).click();
+  await expect(asked).toContainText(`${copy.lost("Gloves")}?`);
+  await asked.getByRole("button", { name: tools.lost.confirm }).click();
   expect((await lost).postDataJSON()).toEqual({ outcome: "lost" });
   await expect(missing).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.stock })).toBeFocused();
+});
+
+test("reads the kit again after an item whose settling had no answer, or a fault for one", async ({ page }) => {
+  for (const unheard of [(route: Route) => route.abort(), fails(500, "internal_error")]) {
+    let items = THEIR_ITEMS.not_received;
+    await open(page, {
+      [READ_KIT]: (route) => json({ ...THEIR_ITEMS, not_received: items })(route),
+      "POST /api/technicians/{id}/kit/not-received/{transfer}": (route) => {
+        items = items.filter((item) => item.code !== "gloves");
+        return unheard(route);
+      },
+    });
+    const main = await pageOf(page, "Imran Qureshi", "Kit");
+    const lost = main.getByRole("button", { name: copy.lost("Gloves") });
+    await lost.click();
+    const asked = page.getByRole("dialog");
+    await asked.getByRole("button", { name: tools.lost.confirm }).click();
+    await expect(asked).toContainText(copy.settleErrors.unconfirmed);
+    await asked.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+    await expect(lost).toHaveCount(0);
+    await page.unrouteAll();
+  }
 });
 
 test("shows what they were sent and changes nothing, to those who may only look", async ({ page }) => {
