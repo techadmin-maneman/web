@@ -97,28 +97,7 @@ td:has(.base) {
   width: 100%;
 }
 
-/* ---- One phone, and its revoke ------------------------------------------- */
-
-.phoneList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.phoneLine {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-12);
-}
-
-.seen {
-  white-space: nowrap;
-}
-
-.asking {
-  margin-top: var(--sp-8);
-}
+/* ---- What a question or a stop says, and its buttons ---------------------- */
 
 .warning {
   margin: 0;
@@ -131,18 +110,8 @@ td:has(.base) {
 }
 
 /* The roster's buttons (packages/ui/Button.tsx), in the drawer's smaller words. */
-.revoke,
 .quiet {
   padding: 0 var(--sp-16);
-}
-
-.revoked,
-.signedIn {
-  margin: var(--sp-8) 0 0;
-}
-
-.signedIn {
-  color: var(--ui-text);
 }
 
 .error {
@@ -150,22 +119,6 @@ td:has(.base) {
 }
 
 /* ---- Leave, which the dispatch board and booking both read (ADR 0062) ----- */
-
-/* The jobs still booked on a period's days, behind the amber rule the console gives what needs doing. */
-.stranded {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-8);
-  margin-top: var(--sp-16);
-  padding-left: var(--sp-16);
-  border-left: var(--rule-strong) solid var(--status-warning);
-}
-
-.strandedTitle {
-  margin: 0;
-  color: inherit;
-}
 
 .leaveList {
   margin: 0;
@@ -178,10 +131,6 @@ td:has(.base) {
   align-items: center;
   gap: var(--sp-12);
   padding: var(--sp-8) 0;
-}
-
-.leaveForm {
-  margin-top: var(--sp-8);
 }
 
 /* Their week, on the page's ground as the design draws it: how long a visit takes them and the board's way above, then
@@ -207,6 +156,10 @@ td:has(.base) {
   margin: 0;
 }
 
+.dayName {
+  color: var(--ui-text);
+}
+
 /* Today's name, in amber. */
 .today {
   color: var(--status-attention);
@@ -227,38 +180,28 @@ td:has(.base) {
 
 .weekDay {
   --local-day: 7.5rem; /* a day's card with room for two visits before the row grows */
+  --local-side: 0.625rem; /* a day's own room at its sides, so a visit's words have the most of a narrow card */
 
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
   min-height: var(--local-day);
-  padding: var(--sp-12);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
-  background: var(--ui-raised);
-}
-
-.weekDay dt {
-  font-size: var(--fs-13);
-  font-weight: var(--weight-medium);
+  padding: var(--sp-12) var(--local-side);
 }
 
 .weekDay dd {
   margin: 0;
 }
 
-/* A visit in its day, on the quiet tint, opening it on the board. */
-.weekVisit {
-  display: block;
-  padding: var(--sp-8);
-  border-radius: var(--radius-inner);
-  background: var(--ui-tint);
-  color: var(--ui-text);
-  text-decoration: none;
+/* A visit's words in its day, whole on as many lines as they need. */
+.visitWords {
+  white-space: normal;
 }
 
-.weekVisit:hover {
-  text-decoration: underline;
+/* A day's placeholder fills its card's place, with no room of its own round it. */
+.dayLoading {
+  --place-room: 0;
+  --place-inset: 0;
 }
 
 /* Short of a desk's width, the days one beneath another, those with nothing in them left out. */
@@ -271,7 +214,8 @@ td:has(.base) {
     min-height: 0;
   }
 
-  .weekDay:not(:has(dd)) {
+  .weekDay:not(:has(dd)),
+  .dayLoading:not(:first-child) {
     display: none;
   }
 }
@@ -284,6 +228,15 @@ td:has(.base) {
 
   margin: 0 var(--form-inset);
   padding: var(--sp-16) 0 var(--sp-4);
+}
+
+/* What stops them signing in, over their phones, whose list has the rule between the two. */
+.stopped {
+  margin-bottom: var(--sp-12);
+}
+
+.stopped + ul {
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 /* The grades that did not load, in the add form's column rather than a panel's padding. */

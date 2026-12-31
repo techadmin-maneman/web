@@ -304,8 +304,8 @@ test("asks before it revokes a phone, and says what a revoke does", async ({ pag
   await revokeAsked(page).getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
   await sent;
   await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
-  // The buttons are gone: the keyboard goes on from the phone.
-  await expect(main.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" })).toBeFocused();
+  // The buttons are gone: the keyboard goes on from the phone's state.
+  await expect(main.locator(":focus")).toHaveText("Revoked 22 Sep 2027");
 });
 
 test("shows a revoked phone signed in again once it is", async ({ page }) => {

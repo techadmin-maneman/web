@@ -22,6 +22,8 @@ interface Sent {
 const sent = vi.hoisted(() => [] as Sent[]);
 /** What the technician's list answers, each time it is read; the last one stands. */
 const lists = vi.hoisted(() => [] as unknown[]);
+/** What the console's list answers. */
+const standing = vi.hoisted((): { now: unknown; letGo: number } => ({ now: null, letGo: 0 }));
 const readList = () => Promise.resolve(lists.length > 1 ? lists.shift() : lists[0]);
 const held = (body: unknown) =>
   new Promise((answer) => {
@@ -30,7 +32,11 @@ const held = (body: unknown) =>
 
 vi.mock("../../apps/ops/src/technicians/technicians-api.ts", () => ({
   techniciansApi: {
-    standingLeave: () => Promise.resolve({ ok: true, body: { leave: [] } }),
+    standingLeave: () => Promise.resolve(standing.now),
+    cancelLeave: () => Promise.resolve({ ok: true, body: {} }),
+    letLeaveGo: () => {
+      standing.letGo += 1;
+    },
     recordLeave: (_id: string, body: unknown) => held(body),
   },
 }));
@@ -71,6 +77,22 @@ const ASK = {
   leave_type: "casual",
 };
 
+/** The console's list, with leave of these IDs on the days the page chooses. */
+const standingOf = (...ids: readonly string[]) => ({
+  ok: true,
+  body: {
+    leave: ids.map((id) => ({
+      id,
+      from: "2027-10-12",
+      to: "2027-10-14",
+      from_time: null,
+      to_time: null,
+      note: null,
+      jobs: [],
+    })),
+  },
+});
+
 let page: HTMLDivElement;
 let root: Root;
 
@@ -92,15 +114,13 @@ const TECH_APP = {
   opens: null,
   sends: techCopy.ask,
 };
-const SURFACES = [
-  TECH_APP,
-  {
-    where: "the console",
-    draw: createElement(Leave, { technician: TECHNICIAN }),
-    opens: technicians.leave.addLabel(TECHNICIAN.name),
-    sends: technicians.leave.save,
-  },
-];
+const CONSOLE = {
+  where: "the console",
+  draw: createElement(Leave, { technician: TECHNICIAN }),
+  opens: technicians.leave.addLabel(TECHNICIAN.name),
+  sends: technicians.leave.save,
+};
+const SURFACES = [TECH_APP, CONSOLE];
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -112,6 +132,8 @@ beforeEach(() => {
     contractChecked("ops", () => Promise.reject(new TypeError("offline"))),
   );
   sent.length = 0;
+  standing.now = standingOf();
+  standing.letGo = 0;
   lists.splice(0, lists.length, listOf());
   page = document.createElement("div");
   document.body.append(page);
@@ -185,7 +207,7 @@ it("sends part of a day just past as that day, and one soon to come as next year
       [leave.fromTime, "2:00 pm"],
       [leave.toTime, "4:00 pm"],
     ] as const) {
-      const label = [...page.querySelectorAll("label")].find((each) => each.textContent === name);
+      const label = [...document.querySelectorAll("label")].find((each) => each.textContent === name);
       const box = document.getElementById(label?.htmlFor ?? "") as HTMLInputElement;
       act(() => {
         box.focus();
@@ -202,6 +224,57 @@ it("sends part of a day just past as that day, and one soon to come as next year
     });
     expect(sent.map(({ body }) => body.from)).toEqual([day]);
   }
+});
+
+const record = async (how: unknown) => {
+  await act(async () => {
+    button(technicians.leave.save)?.click();
+    await answered();
+  });
+  await answer(sent.length - 1, how);
+  await act(answered);
+};
+const drawer = () => document.querySelector("dialog");
+
+it.each([
+  { list: "holds it", now: standingOf("leave-1"), isRecorded: true },
+  { list: "holds nothing, as it was taken back since", now: standingOf(), isRecorded: false },
+  { list: "cannot be read", now: UNANSWERED, isRecorded: true },
+])("says leave is recorded unless the list read after it is without it: it $list", async ({ now, isRecorded }) => {
+  await drawn(CONSOLE);
+  standing.now = now;
+  await record({ ok: true, body: { id: "leave-1", jobs: [] } });
+  expect(drawer() === null).toBe(isRecorded);
+  expect(document.body.textContent.includes(technicians.leave.errors.unconfirmed)).toBe(!isRecorded);
+});
+
+it("says leave with no answer is not confirmed, reading the list behind its drawer again", async () => {
+  for (const unsaid of UNSAID) {
+    standing.now = standingOf();
+    await act(async () => {
+      root.render(cloneElement(CONSOLE.draw, { key: unsaid.status }));
+      await answered();
+    });
+    act(() => button(technicians.leave.addLabel(TECHNICIAN.name))?.click());
+    await chooseDays(DATES.dates, { from: "12 Oct 2027", to: "14 Oct 2027" });
+    standing.now = standingOf("leave-1");
+    await record(unsaid);
+    expect(drawer()?.textContent).toContain(technicians.leave.errors.unconfirmed);
+    expect(page.querySelectorAll("li"), String(unsaid.status)).toHaveLength(1);
+  }
+});
+
+it("lets go of an unanswered leave's key once leave is taken back, so the same days again are new leave", async () => {
+  standing.now = standingOf("leave-1");
+  await act(async () => {
+    root.render(CONSOLE.draw);
+    await answered();
+  });
+  await act(async () => {
+    button(technicians.leave.takeLabel(technicians.leave.period("2027-10-12", "2027-10-14"), TECHNICIAN.name))?.click();
+    await answered();
+  });
+  expect(standing.letGo).toBe(1);
 });
 
 it.each([

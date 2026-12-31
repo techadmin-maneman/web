@@ -18,7 +18,6 @@ const PAINTS_WHITE = /(?<![\w-])background(-color)?: var\(--ui-raised\)/;
 const HOLDS_NONE = [
   "apps/ops/src/care/thread.module.css .bubble",
   "apps/ops/src/dispatch/dispatch-screen.module.css .scroll",
-  "apps/ops/src/technicians/technicians.module.css .weekDay",
 ];
 
 it("every white box the console draws itself darkens the buttons on it a step", () => {

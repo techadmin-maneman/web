@@ -53,6 +53,7 @@ import { ListPages, useListPages } from "../lib/list-pages.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { Late } from "../lib/Left.tsx";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = clients.list;
@@ -239,7 +240,9 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
                 <td>
                   <Stage client={client} />
                 </td>
-                <td className={styles.nextVisit}>{nextVisitOf(client, today)}</td>
+                <td className={styles.nextVisit}>
+                  {isOverdue(client, today) ? <Late>{nextVisitOf(client, today)}</Late> : nextVisitOf(client, today)}
+                </td>
                 <td>
                   {need !== undefined && (
                     <Badge tone={rule === "error" ? STATE_TONES.due.overdue : STATE_TONES.due.open}>
