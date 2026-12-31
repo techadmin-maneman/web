@@ -295,6 +295,64 @@ describe("one client session to a browser", () => {
     ]);
   });
 
+  it("brings back nobody's session by a late answer, whoever logged out and in on the browser since", async () => {
+    const late = await signIn("98100 00001", from(ONE));
+    later(40);
+    const again = await signIn("98100 00001", from(ONE));
+    await post("/api/auth/logout", {}, from(ONE, again.token));
+    later(1);
+    const next = await signIn("98100 00002", from(ONE));
+    expect([await isIn(late.token), await isIn(again.token), await isIn(next.token)]).toEqual([false, false, true]);
+    // The late answer's cookie now stands over the next person's: they sign in again, and are in.
+    later(40);
+    const back = await signIn("98100 00002", from(ONE, late.token));
+    expect([await isIn(late.token), await isIn(next.token), await isIn(back.token)]).toEqual([false, false, true]);
+  });
+
+  it("lets in who was refused, as another's stalled code landed first, by a code sent since", async () => {
+    const stalled = await start("98100 00001");
+    const stalledCode = lastCode();
+    const { body } = await start("98100 00002");
+    const code = lastCode();
+    later(1);
+    const landed = await send(stalled.body.challenge_id, stalledCode, from(ONE));
+    expect((await send(body.challenge_id, code, from(ONE))).status).toBe(410);
+    later(40);
+    const next = await signIn("98100 00002", from(ONE));
+    expect([await isIn(landed.token), await isIn(next.token)]).toEqual([false, true]);
+  });
+
+  it("counts a code sent again from when it was last sent", async () => {
+    const { body } = await start("98100 00001");
+    later(1);
+    await signIn("98100 00002", from(ONE));
+    later(60);
+    expect((await resend(body.challenge_id)).status).toBe(202);
+    expect((await send(body.challenge_id, lastCode(), from(ONE))).status).toBe(200);
+  });
+
+  it("leaves one person signed in on two browsers in on both", async () => {
+    const phone = await signIn("98100 00001", from(ONE));
+    later(40);
+    const laptop = await signIn("98100 00001", from(TWO));
+    expect([await isIn(phone.token), await isIn(laptop.token)]).toEqual([true, true]);
+  });
+
+  it("ends the pushes of the session it ends, and no other browser's", async () => {
+    const subscribe = (token: string | undefined, name: string) =>
+      post(
+        "/api/me/push-subscriptions",
+        { endpoint: `https://fcm.googleapis.com/fcm/send/${name}` },
+        from(null, token),
+      );
+    await subscribe((await signIn("98100 00001", from(ONE))).token, "ended");
+    later(40);
+    await subscribe((await signIn("98100 00001", from(TWO))).token, "elsewhere");
+    await signIn("98100 00002", from(ONE));
+    const { results } = await env.DB.prepare("SELECT endpoint FROM client_push_subscriptions").all();
+    expect(results).toEqual([{ endpoint: "https://fcm.googleapis.com/fcm/send/elsewhere" }]);
+  });
+
   it("keeps the browser's name from its pages for 400 days, and only its hash here", async () => {
     const { cookies } = await signIn("98100 00001", from(ONE));
     expect(cookies).toContain(`__Host-mm_browser=${ONE}; Max-Age=34560000; Path=/; HttpOnly; Secure; SameSite=Lax`);
