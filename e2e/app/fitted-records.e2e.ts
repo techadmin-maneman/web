@@ -226,6 +226,16 @@ for (const text of ["100%", "130%"])
     if (handle === null) throw new Error("the compare has no handle");
     expect(lines.filter(({ right }) => right <= handle.x)).toHaveLength(1);
     expect(lines.filter(({ left }) => left >= handle.x + handle.width)).toHaveLength(1);
+    // Each side is seen on the page, which has another ground.
+    const [ground, ...sides] = await said.evaluateAll((all) => {
+      const behind = (from: Element | null): string => {
+        const fill = from === null ? "none" : getComputedStyle(from).backgroundColor;
+        return from !== null && fill.endsWith(", 0)") ? behind(from.parentElement) : fill;
+      };
+      return [behind(document.querySelector("main")), ...all.map(behind)];
+    });
+    expect(sides).toHaveLength(2);
+    expect(sides).not.toContain(ground);
   });
 
 test("a photograph opened large is as wide as its sheet, on a phone too short for the whole of it", async ({

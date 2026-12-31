@@ -35,7 +35,7 @@
   --document-rule: var(--ui-line);
   --document-ground: transparent;
 
-  --compare-ground: var(--ui-tint);
+  --compare-ground: var(--ui-raised);
 
   /* Booking's days and times, as the design draws them: the one picked in navy; three times to a row, 46 px, under
      names with what is open beside them; a taken time on white, struck through. Their edges are a control's stone. */
@@ -58,6 +58,7 @@
   --ui-ground: var(--white);
   --segmented-track: var(--ui-tint);
   --segmented-lit: var(--ui-pressed);
+  --loading-ground: var(--ui-shade);
   --document-hover: var(--ui-tint);
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
@@ -71,14 +72,16 @@
   /* A view's track, seen on the grey, and its chosen one white. */
   --segmented-track: var(--ui-pressed);
   --segmented-lit: var(--ui-raised);
+  --loading-ground: var(--ui-raised);
   --list-corner: var(--radius-card);
   --list-edge-block: 0;
   --row-pad-x: var(--card-room-x);
 }
 
-/* A quiet button in one of its rows, or in its foot, is on white, as in a card. */
+/* A quiet button or a loading block in one of its rows, or in its foot, is on white, as in a card. */
 :root [data-ground="page"] :is(ul, [data-panel-foot], [data-page-foot]) {
   --ui-quiet: var(--ui-tint);
+  --loading-ground: var(--ui-shade);
 }
 
 body {
