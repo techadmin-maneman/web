@@ -15,7 +15,7 @@ function waited(minutes: number): string {
 export const today = {
   tiles: {
     visits: "Visits today",
-    unassigned: "Unassigned",
+    unassigned: "No technician",
     overdue: "Overdue",
     open: "Open tasks",
     chats: "Chats to answer",
