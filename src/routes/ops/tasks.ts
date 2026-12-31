@@ -22,7 +22,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import { closeRefundLeft, closeTask, reasonKept } from "../../domain/ops/task-closures.ts";
 import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
-import { assignTask, givenTo, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
+import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
 import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
 import { lowStockPlaces } from "../../domain/inventory/low-stock.ts";
 import { toSendAndOrder, waitingCount } from "../../domain/purchasing/stock-to-send.ts";
@@ -321,9 +321,7 @@ function registerOwner(app: App): void {
     if (task.owner === owner) return c.json({ owner }, 200);
 
     if (was !== undefined && task.owner !== (was?.toLowerCase() ?? null)) return refuse(c, "superseded");
-    const found = was === undefined ? undefined : await givenTo(db, task);
-    // Given to someone else since the board was read, just above.
-    if (typeof found === "string" && found !== task.owner) return refuse(c, "superseded");
+    const found = was === undefined ? undefined : task.given;
     /** What came of a change: the board's owner now, or that someone else changed it first. */
     const answer = async (isMade: boolean) => {
       if (isMade && owner !== null) return c.json({ owner }, 200);

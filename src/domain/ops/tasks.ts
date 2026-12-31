@@ -86,6 +86,8 @@ export interface Task {
   readonly episode: string;
   /** The Access e-mail of the member of staff it is theirs; null while nobody has taken it. */
   readonly owner: string | null;
+  /** Whom ops gave it to, which a change of owner holds to; null where nobody was, though a lead's owner has it. */
+  readonly given: string | null;
 }
 
 /**
@@ -118,7 +120,7 @@ const BOARD_VISIT = `
  * one left behind by a task since done lands on no new task about the same row. A lead's, taken by nobody, is their
  * owner's in Growth.
  */
-const withOwners = (arms: string, kept: string) => `SELECT t.*, COALESCE(o.owner, had.email) AS owner,
+const withOwners = (arms: string, kept: string) => `SELECT t.*, COALESCE(o.owner, had.email) AS owner, o.owner AS given,
        v.id AS visit_id, v.window_start AS visit_start, caller.mobile_e164 AS person_mobile
   FROM (${arms}) t
   LEFT JOIN task_owners o ON o.task_group = t."group" AND o.subject_id = t.id AND o.episode = t.episode
@@ -142,6 +144,7 @@ interface Row {
   due_by: string | null;
   episode: string;
   owner: string | null;
+  given: string | null;
   visit_id: string | null;
   visit_start: string | null;
   person_mobile: string | null;
@@ -425,6 +428,7 @@ function taskOf(row: Row, sla: Slas, schedule: SlotSchedule): Task {
     due: dueOf(row, since, sla).toISOString(),
     episode: row.episode,
     owner: row.owner,
+    given: row.given,
   };
 }
 
