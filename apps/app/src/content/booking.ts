@@ -130,12 +130,14 @@ export const booking = {
     /** A first fit's and a replacement's, as the design titles them. */
     titleDate: "Pick a date",
     titleMove: "Move your visit",
-    /** "Earliest: Tue 18 Nov, 9:30 am" */
-    earliest: (day: string, time: string) => keptWhole(`Earliest: ${day}, ${time}`),
-    /** "Due: Fri 28 Nov, 10:00 am", the day the visit is due on, taken at a tap. */
-    dueOn: (day: string, time: string) => keptWhole(`Due: ${day}, ${time}`),
+    /** Over the earliest open time, "Tue 18 Nov, 9:30 am". */
+    earliest: "Earliest",
+    at: (day: string, time: string) => keptWhole(`${day}, ${time}`),
+    choose: "Choose",
+    /** Choose, read out with the time it picks. */
+    chooseAt: (time: string) => `Choose ${time}`,
     full: "Full",
-    /** Beneath the figure of the day the visit is due on. */
+    /** Over the due day's time, and beneath that day's figure. */
     due: "Due",
     fullyBooked: "Fully booked",
     // Our words: the design marks no time; under the day's times that cost least.

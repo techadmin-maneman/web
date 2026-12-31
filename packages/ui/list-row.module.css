@@ -264,7 +264,7 @@
   .said {
     display: flex;
     flex: 1;
-    flex-wrap: wrap;
+    flex-wrap: var(--row-said-wrap);
     align-items: center;
     gap: var(--sp-2) var(--sp-12);
     min-width: 0;

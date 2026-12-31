@@ -381,7 +381,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
       says={JSON.stringify(step)} // a second tap on Continue does not confirm the move that comes in its place
       {...leaving.ways}
     >
-      <SheetPanel whole className={classes(styles.sheet, styles.screen)}>
+      <SheetPanel whole ground="page" className={classes(styles.sheet, styles.screen)}>
         <BeforeTheDays
           step={step}
           before={before}

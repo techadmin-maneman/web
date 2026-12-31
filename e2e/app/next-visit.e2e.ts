@@ -114,11 +114,10 @@ test("Home offers the next service on the day it falls due, and the sheet opens 
   ).toBeVisible();
   await expect(when.getByText(/\d+ (left|open)/)).toHaveCount(0);
   await accessible(page);
-  // The due day at a tap, at the first start of the morning offered.
-  const firstMorning = startsOn(due.date)[0]?.starts_at ?? "";
-  await when
-    .getByRole("button", { name: appCopy.booking.when.dueOn(plainDay(due.date), clockOf(firstMorning)) })
-    .click();
+  // Choose on the due day's row picks the first start of the morning offered.
+  const firstMorning = clockOf(startsOn(due.date)[0]?.starts_at ?? "");
+  const { at, chooseAt } = appCopy.booking.when;
+  await when.getByRole("button", { name: chooseAt(at(plainDay(due.date), firstMorning)) }).click();
   await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(due.date)));
   await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("9:00 am");
   await expect(when.getByRole("button", { name: appCopy.booking.when.continue, exact: true })).toBeEnabled();
