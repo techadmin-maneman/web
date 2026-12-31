@@ -19,7 +19,7 @@ export function VisuallyHidden({
 }: {
   as?: "span" | "p" | "h1" | "h2" | "legend";
   id?: string;
-  role?: "status";
+  role?: "status" | "alert";
   children: ReactNode;
 }) {
   return (

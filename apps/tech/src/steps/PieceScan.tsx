@@ -12,7 +12,7 @@ import { StepMark } from "@maneman/ui/StepMark";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { fullDate } from "@maneman/web-kit/dates";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as jobCopy, profile as profileCopy, steps } from "../content.ts";
 import frame from "../frame/frame.module.css";
@@ -108,19 +108,19 @@ export function Expected(props: {
 }
 
 /** What the label's check found, beneath the scanner: nothing, another client's piece, or no answer. */
-function LookedNote({ looked }: { looked: Looked }) {
+function LookedNote({ looked, id }: { looked: Looked; id: string }) {
   const { lost } = useOutbox();
   const offline = lost ? copy.offlineUnsaved : copy.offline;
   if (looked.state === "unknown" || looked.state === "offline") {
     return (
-      <p className={typeLook("secondary", styles.note)} role="status">
+      <p className={typeLook("secondary", styles.note)} role="status" id={id}>
         {looked.state === "unknown" ? copy.unknown : offline}
       </p>
     );
   }
   if (looked.state !== "found" || looked.found.belongs_to_this_job) return null;
   return (
-    <p className={typeLook("secondary", styles.warn)} role="alert">
+    <p className={typeLook("secondary", styles.warn)} role="alert" id={id}>
       {copy.notThisClient}
     </p>
   );
@@ -129,14 +129,15 @@ function LookedNote({ looked }: { looked: Looked }) {
 /** Whether a code read or typed is no label. */
 const isMisread = (code: string) => given(code) && !isLabel(code);
 
-/** The code typed, checked as it reads. */
-function TypedCode(props: { code: string; isAsked: boolean; onCode: (code: string) => void }) {
+/** The code typed, checked as it reads. `refusal` marks it as refused, by the lines that say why. */
+function TypedCode(props: { code: string; refusal?: string; isAsked: boolean; onCode: (code: string) => void }) {
   const malformed = isMisread(props.code);
   return (
-    <Field label={copy.typedLabel} error={malformed ? copy.malformed : null}>
+    <Field label={copy.typedLabel} error={malformed ? copy.malformed : props.refusal && ""}>
       {(control) => (
         <TextInput
           {...control}
+          aria-describedby={control["aria-describedby"] ?? props.refusal}
           value={props.code}
           placeholder={copy.placeholder}
           autoCapitalize="characters"
@@ -162,7 +163,7 @@ interface Answers {
 }
 
 /** What the check of a code says of it, and what it warns of. */
-function Answered(props: Answers) {
+function Answered(props: Answers & { readonly id: string }) {
   return (
     <>
       {/* A label read or typed with no signal is checked again from here, whether it was scanned or typed. */}
@@ -172,7 +173,7 @@ function Answered(props: Answers) {
         </Button>
       )}
       {props.warning !== null && (
-        <p className={typeLook("secondary", styles.warn)} role="alert">
+        <p className={typeLook("secondary", styles.warn)} role="alert" id={props.id}>
           {props.warning}
         </p>
       )}
@@ -181,7 +182,7 @@ function Answered(props: Answers) {
           {copy.checking}
         </p>
       ) : (
-        <LookedNote looked={props.looked} />
+        <LookedNote looked={props.looked} id={`${props.id}-found`} />
       )}
     </>
   );
@@ -231,6 +232,10 @@ export function Scanner(props: {
   const typed = typing || misread;
   const box = useRef<HTMLDivElement>(null);
   const end = useEndInView(props.isFollowed, props);
+  const id = useId();
+  const why = `${id} ${id}-found`;
+  // A code refused is marked in its box, or by Type the code while that is closed.
+  const marksBox = typed && given(props.code);
   return (
     <div className={styles.scanner} ref={box}>
       <QrCamera
@@ -244,13 +249,14 @@ export function Scanner(props: {
           props.onCode(asLabel(text));
         }}
       />
-      {props.isMissed && (
-        <VisuallyHidden>
-          <span role="alert">{copy.pointAt}</span>
-        </VisuallyHidden>
-      )}
-      <div className={classes(frame.boxes, styles.links)} data-missing={props.isMissed ? "" : undefined}>
+      {props.isMissed && !given(props.code) && <VisuallyHidden role="alert">{copy.pointAt}</VisuallyHidden>}
+      <div
+        className={classes(frame.boxes, styles.links)}
+        data-missing={props.isMissed && !marksBox ? "" : undefined}
+        aria-describedby={why}
+      >
         <Button
+          aria-describedby={why}
           variant="secondary"
           size="control"
           aria-expanded={typed}
@@ -274,6 +280,7 @@ export function Scanner(props: {
       {typed && (
         <TypedCode
           code={props.code}
+          refusal={props.isMissed && marksBox ? why : undefined}
           isAsked={isAsked}
           onCode={(code) => {
             // Emptied by hand, the box stays.
@@ -282,7 +289,7 @@ export function Scanner(props: {
           }}
         />
       )}
-      <Answered {...props} />
+      <Answered {...props} id={id} />
       <div className={styles.end} ref={end} />
     </div>
   );

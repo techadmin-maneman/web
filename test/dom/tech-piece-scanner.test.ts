@@ -155,6 +155,27 @@ describe("the hair system step's scanner", () => {
     expect(page.querySelector('[role="alert"]')?.textContent).toBe(copy.piece.pointAt);
   });
 
+  it("missed with a code in hand, marks its box or, closed, Type the code, each told by the reason alone", () => {
+    check.looked = { state: "unknown" };
+    const reasonOf = (marked: Element | null) =>
+      (marked?.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join("");
+    act(() => {
+      root.render(createElement(Step, { key: "typed", held: "MM-STD-7193-C", isMissed: true }));
+    });
+    expect(page.querySelector("[data-missing]")).toBeNull();
+    expect(reasonOf(page.querySelector('input[aria-invalid="true"]'))).toBe(copy.piece.unknown);
+    act(() => {
+      root.render(createElement(Step, { key: "read", isMissed: true }));
+    });
+    holdUp("MM-STD-7193-C");
+    expect(page.querySelector("input")).toBeNull();
+    expect(reasonOf(page.querySelector("[data-missing] button"))).toBe(copy.piece.unknown);
+    expect(page.textContent).not.toContain(copy.piece.pointAt);
+  });
+
   // A label lost or never stuck on never stops the fit.
   it("offers No label on it beside typing the code, for a piece with none to read", () => {
     const noLabel = [...page.querySelectorAll("button")].find((each) => each.textContent.trim() === copy.piece.noLabel);
