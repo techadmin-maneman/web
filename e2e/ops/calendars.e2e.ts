@@ -75,17 +75,20 @@ const PLACES: Readonly<Record<string, readonly [string, (page: Page) => Promise<
       return daysButton(page.getByRole("dialog", { name: settings.blackouts.formTitle }));
     },
   ],
-  "in a form on its page": [
+  "among a drawer's other boxes": [
     DATES.dates,
     async (page) => {
       // A technician's page is found on the roster as a desk draws it.
       const drawn = page.viewportSize();
       await page.setViewportSize({ width: 1440, height: 900 });
+      // The drawer left open on a phone gives up its entry in the history as the window widens: a page loaded before that
+      // step back is done is left again by it.
+      await expect.poll(() => page.evaluate(() => JSON.stringify(window.history.state))).not.toContain('"sheet"');
       await openTechnicians(page);
       const main = await pageOf(page, "Imran Qureshi", "Leave");
       if (drawn !== null) await page.setViewportSize(drawn);
       await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
-      return daysButton(main);
+      return daysButton(page.getByRole("dialog"));
     },
   ],
 };

@@ -306,6 +306,14 @@
     color: var(--ui-text-muted);
   }
 
+  /* Drawn a finger's height, as one stands too near the next to answer past its edges. */
+  @media (max-width: 600px), (pointer: coarse) {
+    :is(a, button).row {
+      justify-content: center;
+      min-height: var(--touch);
+    }
+  }
+
   /* A reader's own colours take the fill away and leave its edge round the letters: an edge round the block instead. */
   @media (forced-colors: active) {
     :is(.head, .line, .stateWords) {

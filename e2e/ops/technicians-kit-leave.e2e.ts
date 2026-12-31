@@ -134,22 +134,23 @@ test("lists the jobs still booked on a leave each time the tab opens, each with 
   await expect(stranded()).toContainText("Mon 4 Oct, 10:30 am · Rohit Malhotra");
 });
 
-test("records leave, saying first that nobody can be booked on those days, and shows it at once", async ({ page }) => {
+test("records leave in the right drawer, and shows it at once", async ({ page }) => {
   await open(page);
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
-  // The form takes the keyboard as it opens, where the button stood.
-  await expect(daysButton(main)).toBeFocused();
-  const record = main.getByRole("button", { name: opsCopy.technicians.leave.save });
+  const drawer = page.getByRole("dialog", { name: "Record leave for Imran Qureshi" });
+  // Its first box takes the keyboard as the drawer opens.
+  await expect(daysButton(drawer)).toBeFocused();
+  const record = drawer.getByRole("button", { name: opsCopy.technicians.leave.save });
   await record.click();
-  await expect(daysButton(main)).toHaveAccessibleDescription(WAITING_FOR.days);
-  await main.getByRole("radio", { name: opsCopy.technicians.leave.partDay }).check();
-  await expect(main.getByText(WAITING_FOR.day, { exact: true })).toBeVisible();
-  await main.getByRole("radio", { name: opsCopy.technicians.leave.wholeDays }).check();
-  await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
+  await expect(daysButton(drawer)).toHaveAccessibleDescription(WAITING_FOR.days);
+  await drawer.getByRole("radio", { name: opsCopy.technicians.leave.partDay }).check();
+  await expect(drawer.getByText(WAITING_FOR.day, { exact: true })).toBeVisible();
+  await drawer.getByRole("radio", { name: opsCopy.technicians.leave.wholeDays }).check();
+  await chooseDays(drawer, { from: "2027-10-12", to: "2027-10-14" });
   // A routine entry, drawn as every other save is, not as a danger.
   await expect(record).toHaveCSS("background-color", INK);
-  await main.getByLabel(opsCopy.technicians.leave.note).fill("Away");
+  await drawer.getByLabel(opsCopy.technicians.leave.note).fill("Away");
 
   // Their leave is read again, with the new period and the job it falls on.
   const recorded = {
@@ -178,17 +179,8 @@ test("records leave, saying first that nobody can be booked on those days, and s
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().endsWith(LEAVE)) records += 1;
   });
-  const shots = process.env.LEAVE_SHOTS_DIR;
-  if (shots !== undefined) {
-    for (const width of [360, 390, 1440]) {
-      await page.setViewportSize({ width, height: 844 });
-      // The form scrolls within the page's own panel, which a full-page shot does not reach.
-      await main.getByRole("button", { name: opsCopy.technicians.leave.save }).scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `${shots}/ops-technician-leave-${String(width)}.png` });
-    }
-  }
   // However fast Record is pressed twice, the leave is sent once.
-  await pressTwice(main.getByRole("button", { name: opsCopy.technicians.leave.save }));
+  await pressTwice(drawer.getByRole("button", { name: opsCopy.technicians.leave.save }));
   expect((await sent).postDataJSON()).toEqual({
     from: "2027-10-12",
     to: "2027-10-14",
@@ -200,6 +192,9 @@ test("records leave, saying first that nobody can be booked on those days, and s
     opsCopy.technicians.leave.recorded,
   );
   expect(records).toBe(1);
+  await expect(drawer).toHaveCount(0);
+  // The first leave moves the button beneath the list, and the keyboard is on it there.
+  await expect(main.getByRole("button", { name: "Record leave for Imran Qureshi" })).toBeFocused();
   const period = main.getByRole("listitem").filter({ hasText: "12 to 14 Oct" });
   await expect(period).toContainText(opsCopy.technicians.leave.stranded.title(1));
   await expect(period).toContainText("Wed 13 Oct, 10:30 am · Rohit Malhotra");
@@ -209,10 +204,11 @@ test("says so when the dates do not make a period, and records nothing", async (
   await open(page, { [RECORD_LEAVE]: fails(400, "invalid_request") });
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
-  await chooseDays(main, { from: "2027-10-14", to: "2027-10-12" });
-  await main.getByRole("button", { name: opsCopy.technicians.leave.save }).click();
+  const drawer = page.getByRole("dialog", { name: "Record leave for Imran Qureshi" });
+  await chooseDays(drawer, { from: "2027-10-14", to: "2027-10-12" });
+  await drawer.getByRole("button", { name: opsCopy.technicians.leave.save }).click();
 
-  await expect(main.getByRole("alert")).toContainText(opsCopy.technicians.leave.errors.invalid_request);
+  await expect(drawer.getByRole("alert")).toContainText(opsCopy.technicians.leave.errors.invalid_request);
 });
 
 // Part of one day is one day: a last day typed before a time is let go where it reads, not kept and sent as one day.
@@ -220,18 +216,19 @@ test("records part of one day, letting go of a last day typed before its times",
   await open(page);
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
+  const drawer = page.getByRole("dialog", { name: "Record leave for Imran Qureshi" });
   const leave = opsCopy.technicians.leave;
-  await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
-  await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
+  await chooseDays(drawer, { from: "2027-10-12", to: "2027-10-14" });
+  await expect(drawer.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
 
-  const until = main.getByLabel(leave.toTime, { exact: true });
+  const until = drawer.getByLabel(leave.toTime, { exact: true });
   await until.fill("4:00 pm");
   await until.press("Tab");
-  await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
-  await expect(daysButton(main)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);
-  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("Tue 12 Oct");
+  await expect(drawer.getByRole("radio", { name: leave.partDay })).toBeChecked();
+  await expect(daysButton(drawer)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);
+  await expect(drawer.getByLabel(leave.day, { exact: true })).toHaveValue("Tue 12 Oct");
   const sent = page.waitForRequest((request) => request.url().endsWith(LEAVE) && request.method() === "POST");
-  await main.getByRole("button", { name: leave.save }).click();
+  await drawer.getByRole("button", { name: leave.save }).click();
   expect((await sent).postDataJSON()).toEqual({
     from: "2027-10-12",
     to: "2027-10-12",
@@ -245,12 +242,46 @@ test("keeps whole days chosen by the press that leaves the day of a part", async
   await open(page);
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
+  const drawer = page.getByRole("dialog", { name: "Record leave for Imran Qureshi" });
   const { leave } = opsCopy.technicians;
-  await main.getByLabel(leave.day, { exact: true }).fill("12 Oct 2027");
+  await drawer.getByLabel(leave.day, { exact: true }).fill("12 Oct 2027");
   await page.keyboard.press("Escape");
-  await main.getByRole("radio", { name: leave.wholeDays }).click();
-  await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
-  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue(/^Tue 12 Oct/);
+  await drawer.getByRole("radio", { name: leave.wholeDays }).click();
+  await expect(drawer.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
+  await expect(drawer.getByLabel(leave.day, { exact: true })).toHaveValue(/^Tue 12 Oct/);
+});
+
+test("marks the days when Record is pressed with none, sends nothing, and gives the keyboard back on Escape", async ({
+  page,
+}) => {
+  await open(page);
+  const main = await pageOf(page, "Imran Qureshi", "Leave");
+  const opener = main.getByRole("button", { name: "Record leave for Imran Qureshi" });
+  await opener.click();
+  const drawer = page.getByRole("dialog", { name: "Record leave for Imran Qureshi" });
+  let records = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith(LEAVE)) records += 1;
+  });
+  await drawer.getByRole("button", { name: opsCopy.technicians.leave.save }).click();
+  await expect(daysButton(drawer)).toHaveAccessibleDescription(WAITING_FOR.days);
+  await expect(daysButton(drawer)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(records).toBe(0);
+});
+
+test("says leave with no answer is not confirmed, keeping the drawer and what was typed", async ({ page }) => {
+  await open(page, { [RECORD_LEAVE]: (route) => route.abort() });
+  const main = await pageOf(page, "Imran Qureshi", "Leave");
+  await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
+  const drawer = page.getByRole("dialog", { name: "Record leave for Imran Qureshi" });
+  await chooseDays(drawer, { from: "2027-10-12", to: "2027-10-14" });
+  await drawer.getByLabel(opsCopy.technicians.leave.note).fill("Away");
+  await drawer.getByRole("button", { name: opsCopy.technicians.leave.save }).click();
+  await expect(drawer.getByRole("alert")).toContainText(opsCopy.technicians.leave.errors.unconfirmed);
+  await expect(drawer.getByLabel(opsCopy.technicians.leave.note)).toHaveValue("Away");
 });
 
 test("takes leave back with one press, and puts it back with Undo", async ({ page }) => {

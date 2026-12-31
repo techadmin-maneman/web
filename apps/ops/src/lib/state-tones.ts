@@ -58,6 +58,8 @@ export const STATE_TONES = {
     ...{ working: "done", away: "attention", kit_short: "attention", training: "neutral" },
     ...{ off: "neutral", no_grade: "error", away_on_today: "neutral" },
   },
+  /** A technician's phone. */
+  phone: { signed_in: "done", signed_out: "neutral", revoked: "neutral" },
   /** What is on offer, live or served, and what is not. */
   offer: {
     ...{ on: "done", off: "neutral", retiring: "attention", unpriced: "attention" },

@@ -14,7 +14,8 @@ import { kitsApi, type TechnicianItems } from "../kit-templates/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { useSaid } from "../lib/said.ts";
-import { NotReceived, TheirTools } from "./KitPanels.tsx";
+import { TheirTools } from "./KitPanels.tsx";
+import { NotReceived } from "./NotReceived.tsx";
 import styles from "./technicians.module.css";
 
 /** Their tools but what they did not receive, which is settled as that. */

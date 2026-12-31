@@ -10949,6 +10949,35 @@
   },
   {
    "id": "M899",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared part used in a second place, or for a control that was the screen's own: measure what a finger gets there on a phone, one line of words long, as the part may have had its height from longer content where it stood first",
+   "source": "#1258 round 1, UI",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/technicians-states.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M900",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a press moved from RefusedPress into a question: RefusedPress offered Check where no answer came, which read the page again, and a question does not, so its write goes through heardOfAdd",
+   "source": "#1258 round 1, logic",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/technicians-kit.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M901",
    "class": "tests",
    "triggers": [
     "async"
@@ -10961,7 +10990,7 @@
    "automate": "test"
   },
   {
-   "id": "M900",
+   "id": "M902",
    "class": "async",
    "triggers": [
     "ui",
