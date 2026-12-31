@@ -240,14 +240,15 @@ const BEFORE_ITS_KEY = new Set<string>(["access_required", "not_permitted", "off
 
 /**
  * Whether an answer leaves it unknown what became of a keyed write: none, one cut off, the first still running, or an
- * edge's own failure. After an answer that was lost, so does each that stopped this press before its key was read.
+ * edge's own failure. After an answer that was lost, so does each that stopped this press before its key was read, and
+ * its key said to be someone else's: they signed in here since, and a new key would do the write twice.
  */
 function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
   if (answer.ok) return false;
   const { status, code } = answer;
   if (code === "unconfirmed" || code === "idempotency_in_progress") return true;
   if (status >= 500 && code === "unknown") return true;
-  return wasLost && (status >= 500 || status === 401 || BEFORE_ITS_KEY.has(code));
+  return wasLost && (status >= 500 || status === 401 || code === "idempotency_key_reused" || BEFORE_ITS_KEY.has(code));
 }
 
 /**

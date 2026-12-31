@@ -56,6 +56,26 @@ describe("a chat, kept to its client's city", () => {
     expect((await post(care, `/api/conversations/${STRANGER}/notes`, { text: "Who is this?" })).status).toBe(404);
   });
 
+  it("gives a write's kept answer to who made it alone, whoever else sends its key and its words", async () => {
+    const note = (as: Awaited<ReturnType<typeof staffAs>>) =>
+      request(as, `/api/conversations/${CHAT}/notes`, {
+        method: "POST",
+        headers: {
+          Origin: "https://maneman.test",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "note-once-7731",
+        },
+        body: JSON.stringify({ text: "Called back." }),
+      });
+    const everywhere = await staffAs("care.lead@maneman.in", ["customer_care:act:national"]);
+    const city = await staffAs("care.gurgaon@maneman.in", ["customer_care:act:city:Gurgaon"]);
+    expect((await note(everywhere)).status).toBe(200);
+    const theirs = await note(city);
+    expect(theirs.status).not.toBe(200);
+    expect(await theirs.json()).toMatchObject({ error: { code: "idempotency_key_reused" } });
+    expect((await note(everywhere)).status).toBe(200);
+  });
+
   it("gives a write's kept answer, which holds the thread, only while the chat is still within reach", async () => {
     const care = await staffAs("care.gurgaon@maneman.in", ["customer_care:act:city:Gurgaon"]);
     const note = () =>

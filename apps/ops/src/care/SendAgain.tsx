@@ -21,6 +21,7 @@ interface Failed {
 }
 
 const newestReply = (items: readonly ThreadItem[]) => items.findLast((item): item is Said => item.kind === "out");
+const isNewest = (at: string, { items }: ChatThread) => newestReply(items)?.at === at;
 
 /**
  * Our newest reply where it may be sent again: refused, in words that are still here. One with a photograph is not, as
@@ -62,13 +63,23 @@ export function SendAgain(props: {
         setFailure(read);
         return;
       }
-      if (newestReply(read.body.items)?.at !== at) {
+      if (!isNewest(at, read.body)) {
         props.onRead(read.body);
         return;
       }
       const answer = await careApi.replyAgain(id, reply);
-      if (answer.ok) props.onThread(answer.body, saidOf("reply", answer.body));
-      else setFailure(answer);
+      if (answer.ok) {
+        props.onThread(answer.body, saidOf("reply", answer.body));
+        return;
+      }
+      if (answer.code !== "idempotency_key_reused") {
+        setFailure(answer);
+        return;
+      }
+      // A colleague sent it again first, so this press sent nothing: the chat shows theirs once it is in.
+      const since = await careApi.conversation(id);
+      if (since.ok && !isNewest(at, since.body)) props.onRead(since.body);
+      else setFailure({ code: "unconfirmed" });
     });
   const errors = errorsOf({ onInstagram: chat.instagram !== null, noContact: chat.no_contact });
   return (

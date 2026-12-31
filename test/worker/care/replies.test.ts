@@ -46,17 +46,22 @@ function provider(result: SendResult = { ok: true, providerMessageId: "wa-9" }, 
 
 let crmQueue: ReturnType<typeof fakeQueue>;
 
+const signedInAs = (email: string) => ({
+  verify: () => Promise.resolve({ ok: true as const, identity: { kind: "staff" as const, email } }),
+});
+
 const post = (
   messaging: MessagingProvider,
   path: string,
   body: unknown,
   settings: Partial<Settings["messaging"]> = {},
   key?: string,
+  by?: string,
 ) =>
   request(
     appFor(
       "local",
-      fakeDependencies({ messaging }),
+      fakeDependencies({ messaging, ...(by === undefined ? {} : { access: signedInAs(by) }) }),
       { messaging: { ...LOCAL_SETTINGS.messaging, ...settings } },
       "ops",
     ),
@@ -139,6 +144,20 @@ describe("a reply", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("sent again by two people goes once, and the second is told so, and finds it in the chat", async () => {
+    const { messaging, sent } = provider();
+    const path = `/api/conversations/${THREAD}`;
+    const again = (by: string) =>
+      post(messaging, `${path}/replies`, { text: "Hello" }, {}, `again-${THREAD}-${NOW.toISOString()}`, by);
+    expect((await again("meera@maneman.test")).status).toBe(200);
+    const second = await again("kabir@maneman.test");
+    expect(second.status).toBe(422);
+    expect(await second.json()).toMatchObject({ error: { code: "idempotency_key_reused" } });
+    expect(sent).toHaveLength(1);
+    const read = await request(appFor("local", fakeDependencies({ messaging }), {}, "ops"), path);
+    expect((await read.json<Thread>()).items).toEqual([expect.objectContaining({ kind: "out", delivery: "sent" })]);
+  });
+
   describe("that something fails around", () => {
     const KEY = "reply-0000001";
     const press = (messaging: MessagingProvider) =>
@@ -180,6 +199,19 @@ describe("a reply", () => {
       expect(sent).toHaveLength(1);
     });
 
+    it("goes once though its key was kept with no word of who sent it, each press told it may have gone", async () => {
+      const { messaging, sent } = provider();
+      expect((await press(messaging)).status).toBe(200);
+      await env.DB.prepare("UPDATE idempotency SET response_json = json_remove(response_json, '$.by')").run();
+      for (const by of [undefined, "kabir@maneman.test", undefined]) {
+        const answer = await post(messaging, `/api/conversations/${THREAD}/replies`, { text: "Hello" }, {}, KEY, by);
+        expect(answer.status).toBe(504);
+        const told = await answer.json<{ error: { code: string } }>();
+        expect([Object.keys(told), told.error.code]).toEqual([["error"], "unconfirmed"]);
+      }
+      expect(sent).toHaveLength(1);
+    });
+
     it("is not sent where what became of it could not be kept, and goes when pressed again", async () => {
       const { messaging, sent } = provider();
       await refuseWrites("UPDATE ON idempotency");
@@ -188,6 +220,31 @@ describe("a reply", () => {
       await mend();
       expect((await press(messaging)).status).toBe(200);
       expect(sent).toHaveLength(1);
+    });
+
+    it("is kept by its words alone, with who sent it beside its answer", async () => {
+      const { messaging } = provider();
+      expect((await press(messaging)).status).toBe(200);
+      const kept = await env.DB.prepare(
+        `SELECT request_hash, json_extract(response_json, '$.status') AS status,
+           length(json_extract(response_json, '$.by')) AS by_digits FROM idempotency`,
+      ).first();
+      const words = new TextEncoder().encode(JSON.stringify({ text: "Hello" }));
+      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", words))];
+      expect(kept).toEqual({
+        request_hash: hash.map((byte) => byte.toString(16).padStart(2, "0")).join(""),
+        status: 200,
+        by_digits: 64,
+      });
+    });
+
+    it("is not sent where another request holds its key by now, and leaves that one's key alone", async () => {
+      const { messaging, sent } = provider();
+      const taken = "UPDATE idempotency SET created_at = 'another' WHERE key = NEW.key";
+      await env.DB.prepare(`CREATE TRIGGER taking AFTER INSERT ON idempotency BEGIN ${taken}; END`).run();
+      expect(await code(await press(messaging))).toBe("unavailable");
+      expect(sent).toHaveLength(0);
+      expect(await env.DB.prepare("SELECT created_at FROM idempotency").first()).toEqual({ created_at: "another" });
     });
 
     it("refused by WhatsApp and not written, goes again when pressed again, as the client has nothing", async () => {
