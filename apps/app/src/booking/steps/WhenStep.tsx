@@ -279,6 +279,8 @@ export function WhenStep(props: {
   /** Null when no later day may be booked. */
   later: LaterDays | null;
   busy: boolean;
+  /** Continue is holding the time drawn, so no other may be picked; once refused, one may, as the days are read again. */
+  holding: boolean;
   problem: string | null;
   onChooseDate: (date: string) => void;
   onChooseStart: (startsAt: string) => void;
@@ -319,7 +321,7 @@ export function WhenStep(props: {
           days={days}
           offered={props.offered}
           offeredWindow={props.offeredWindow}
-          busy={props.busy}
+          busy={props.holding}
           onChoose={props.onEarliest}
         />
         <DayAndTimes
@@ -329,7 +331,7 @@ export function WhenStep(props: {
           chosenStart={props.chosenStart}
           later={props.later}
           missed={needs.at("time")}
-          busy={props.busy}
+          busy={props.holding}
           onChooseDate={props.onChooseDate}
           onChooseStart={props.onChooseStart}
         />

@@ -76,6 +76,7 @@ const step = (picked: string | null, offered: string | null = null, offeredWindo
     chosenStart: picked,
     later: null,
     busy: false,
+    holding: false,
     problem: null,
     onChooseDate: () => undefined,
     onChooseStart: (startsAt: string) => {
@@ -133,7 +134,7 @@ describe("the day and time", () => {
 
   it("holds Choose, the days, the times and later dates while Continue is on its way", () => {
     act(() => {
-      root.render(createElement(WhenStep, { ...step(null, DAY.date, "evening").props, busy: true }));
+      root.render(createElement(WhenStep, { ...step(null, DAY.date, "evening").props, busy: true, holding: true }));
     });
     for (const row of [copy.earliest, copy.due]) {
       act(() => {
@@ -144,6 +145,18 @@ describe("the day and time", () => {
     expect(earliest).toEqual([]);
     for (const name of ["booking-date", "booking-time"])
       expect(page.querySelector(`input[name="${name}"]`)?.closest("[inert]")).not.toBeNull();
+  });
+
+  it("lets another time be picked while the days are read again after one was taken, Continue still waiting", () => {
+    act(() => {
+      root.render(createElement(WhenStep, { ...step(null).props, busy: true }));
+    });
+    expect(page.querySelector("[inert]")).toBeNull();
+    act(() => {
+      chooseOf(copy.earliest)?.click();
+    });
+    expect(earliest).toHaveLength(1);
+    expect(page.querySelector('button[aria-busy="true"]')?.textContent).toContain(copy.continue);
   });
 
   it("says no count under a day, a full one Full and not to be chosen, and marks the day the visit is due on", () => {

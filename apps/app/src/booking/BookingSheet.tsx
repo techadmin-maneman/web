@@ -141,6 +141,7 @@ function DayAndTime(props: {
       chosenStart={days.chosenStart}
       later={later}
       busy={props.busy}
+      holding={props.busy && !days.askingAgain}
       problem={props.problem}
       onChooseDate={days.chooseDate}
       onChooseStart={days.setChosenStart}
