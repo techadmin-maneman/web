@@ -1,8 +1,7 @@
-// A technician's Phones tab: each phone they have logged in on, when it was last used, and whether it is signed in,
-// signed out or revoked. Revoking a phone ends its session and makes it drop its cached jobs, so it asks before it
-// sends (src/domain/dispatch/technicians.ts). It also stops them signing in on any phone until ops let them again, as
-// does their number using up its login codes for the day. A phone is said to be stopped only where the roster, read again
-// after, has it so: sign-in may have been allowed again elsewhere, and a code would still reach a lost phone.
+// A technician's Phones tab: each phone they have logged in on, when it was last used, and how it stands. Revoking one
+// ends its session, drops its cached jobs and stops them signing in until ops let them again, so it asks first
+// (src/domain/dispatch/technicians.ts). A phone is said to be stopped only where the roster, read again after, has it
+// so: sign-in may have been allowed again elsewhere, and a code would still reach a lost phone.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
