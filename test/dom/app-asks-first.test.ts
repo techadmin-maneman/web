@@ -514,10 +514,6 @@ describe("a change of number withdrawn", () => {
     care_hours: { opens: 9, closes: 21, opens_minute: 540, closes_minute: 1260, first_reply: 60 },
     ...{ address_given_to_ops: null, address_pinned: true, grievances: [], number_change: null },
   };
-  const card = (onRead = vi.fn(), change: object = NOW) =>
-    createElement(NumberChangeCard, { ...{ mobile: PROFILE.mobile, decided: null, onRead }, change: change as never });
-  const GONE = () => Response.json(PROFILE);
-  const STANDS = () => Response.json({ ...PROFILE, number_change: { ...NOW, old_verified: true, new_verified: true } });
   /** Its message goes a moment after what it says is read again. */
   const goes = (words: string) =>
     vi.waitFor(() => {
@@ -525,20 +521,20 @@ describe("a change of number withdrawn", () => {
     });
   const RESTORE = "POST /api/number-change/restore";
   const withdraw = async () => {
-    const onRead = vi.fn();
-    await draw(card(onRead));
-    answers = [new Response(null, { status: 204 }), GONE()];
+    const onChanged = vi.fn();
+    await draw(createElement(NumberChangeCard, { change: NOW as never, decided: null, onChanged }));
+    answers = [new Response(null, { status: 204 })];
     await press(copy.withdraw);
     expect(document.body.textContent).toContain(copy.withdrawn);
     expect(question()).toBeUndefined();
-    expect(onRead).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
   };
 
   it("is put back by Undo", async () => {
     await withdraw();
     answers = [new Response(null, { status: 204 })];
     await press(SAID.undo);
-    expect(writes()).toEqual(["DELETE /api/number-change", RESTORE]);
+    expect(sent).toEqual(["DELETE /api/number-change", RESTORE]);
     await goes(copy.withdrawn);
   });
 
@@ -551,31 +547,19 @@ describe("a change of number withdrawn", () => {
   });
 
   it("is not said where ops decided it first: the card is read again", async () => {
-    const onRead = vi.fn();
-    await draw(card(onRead));
-    answers = [refusal("not_changeable", 409), GONE()];
+    const onChanged = vi.fn();
+    await draw(createElement(NumberChangeCard, { change: NOW as never, decided: null, onChanged }));
+    answers = [refusal("not_changeable", 409)];
     await press(copy.withdraw);
-    expect(onRead).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
     expect(document.body.textContent).not.toContain(copy.withdrawn);
     expect(document.body.textContent).not.toContain(copy.failed);
   });
 
-  it.each([
-    ["gone, is withdrawn", [GONE()], copy.withdrawn],
-    ["there still, did not go through", [STANDS()], copy.failed],
-    ["and nobody can say, could not be checked", [FAILED()], booking.notChecked],
-  ])("with no answer, is looked for: %s", async (_, then, words) => {
-    await draw(card());
-    answers = [FAILED(), ...then];
-    await press(copy.withdraw);
-    expect(document.body.textContent).toContain(words);
-    expect(document.body.textContent.includes(copy.withdrawn)).toBe(words === copy.withdrawn);
-  });
-
   it("is asked first on a device that did not ask for it, then withdrawn once, with no Undo", async () => {
-    const onRead = vi.fn();
-    const change = { ...NOW, asked_here: false };
-    await draw(card(onRead, change));
+    const onChanged = vi.fn();
+    const change = { ...NOW, asked_here: false } as never;
+    await draw(createElement(NumberChangeCard, { change, decided: null, onChanged }));
     await press(copy.withdraw);
     expect(question()?.textContent).toContain(`${copy.withdraw}?`);
     expect(sent).toEqual([]);
@@ -584,38 +568,43 @@ describe("a change of number withdrawn", () => {
     expect(sent).toEqual([]);
 
     await press(copy.withdraw);
-    answers = [FAILED(), STANDS()];
+    answers = [FAILED()];
     await press(copy.withdraw);
     expect(question()?.textContent).toContain(copy.failed);
-    onRead.mockClear();
-    answers = [new Response(null, { status: 204 }), GONE()];
+    expect(onChanged).not.toHaveBeenCalled();
+    answers = [new Response(null, { status: 204 })];
     await press(copy.withdraw);
-    expect(writes()).toEqual(["DELETE /api/number-change", "DELETE /api/number-change"]);
+    expect(sent).toEqual(["DELETE /api/number-change", "DELETE /api/number-change"]);
     expect(question()).toBeUndefined();
-    expect(onRead).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
     expect(document.body.textContent).toContain(copy.withdrawn);
     expect(button(SAID.undo)).toBeUndefined();
   });
 
   it("asked first, closes its question once a newer change stands in its place", async () => {
-    const asked = (request_id: string) => card(vi.fn(), { ...NOW, request_id, asked_here: false });
-    await draw(asked(CHANGE));
+    const card = (request_id: string) =>
+      createElement(NumberChangeCard, {
+        change: { ...NOW, request_id, asked_here: false } as never,
+        decided: null,
+        onChanged: vi.fn(),
+      });
+    await draw(card(CHANGE));
     await press(copy.withdraw);
     expect(question()).toBeDefined();
-    await draw(asked("c4000000-0000-4000-8000-000000000099"));
+    await draw(card("c4000000-0000-4000-8000-000000000099"));
     expect(question()).toBeUndefined();
     expect(sent).toEqual([]);
   });
 
   it("asked first, closes its question where ops decided it meanwhile", async () => {
-    const onRead = vi.fn();
-    const change = { ...NOW, asked_here: false };
-    await draw(card(onRead, change));
+    const onChanged = vi.fn();
+    const change = { ...NOW, asked_here: false } as never;
+    await draw(createElement(NumberChangeCard, { change, decided: null, onChanged }));
     await press(copy.withdraw);
-    answers = [refusal("not_changeable", 409), GONE()];
+    answers = [refusal("not_changeable", 409)];
     await press(copy.withdraw);
     expect(question()).toBeUndefined();
-    expect(onRead).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
     expect(document.body.textContent).not.toContain(copy.withdrawn);
   });
 
@@ -625,7 +614,13 @@ describe("a change of number withdrawn", () => {
     await press(SAID.undo);
     expect(document.body.textContent).toContain("Try again");
     // It had landed the first time: the API finds nothing withdrawn, and the profile shows that same change.
-    answers = [refusal("not_found", 404), STANDS()];
+    answers = [
+      refusal("not_found", 404),
+      Response.json({
+        ...PROFILE,
+        number_change: { ...NOW, old_verified: true, new_verified: true },
+      }),
+    ];
     await press("Try again");
     await goes("Try again");
     expect(document.body.textContent).not.toContain(copy.tooLate);
