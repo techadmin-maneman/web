@@ -143,7 +143,8 @@ beforeEach(() => {
         const refusal = refusing ?? (asked.confirm ? refusingConfirm : null);
         return held.then(() => {
           if (refusal !== null) {
-            return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 });
+            const status = refusal === "internal_error" ? 500 : 409;
+            return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status });
           }
           const answer = sendAnswer(members, asked, hadIt(asked.template));
           if (asked.confirm) members = afterSend(members, asked, "2026-12-06T10:00:00.000Z");
@@ -443,6 +444,27 @@ describe("a cohort's WhatsApp message", () => {
 
     expect(drawer()?.textContent).toContain(copy.send.errors.not_found);
     expect(drawer()?.textContent).not.toContain(copy.send.errors.nobody_to_send);
+  });
+
+  it("says a send that failed part way is not confirmed, and counts those it has yet to reach", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "internal_error";
+    reach = { sending: 0, to_call: 1, had_it: 1 };
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.errors.unconfirmed);
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 2, 1));
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
+  });
+
+  it("keeps the counts and says why where a failed send's cannot be had again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "internal_error";
+    failing = () => Promise.reject(new TypeError("Failed to fetch"));
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.errors.unconfirmed);
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 2, 1));
   });
 
   // Nothing is sent by asking, so an ask that gets no answer is not a send that may have gone through.

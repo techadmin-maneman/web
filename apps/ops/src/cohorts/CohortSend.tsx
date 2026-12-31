@@ -139,8 +139,10 @@ function usePreview<Template extends CohortTemplate>(message: CohortMessage<Temp
       setPreview({ state: "asking" });
       setAttempt((count) => count + 1);
     },
+    /** The counts stay as they are where they cannot be had again. */
     countAgain: async () => {
-      setPreview(await askEach(message, among));
+      const counted = await askEach(message, among);
+      if (counted.state === "asked") setPreview(counted);
     },
   };
 }
@@ -206,8 +208,8 @@ export function CohortSend<Template extends CohortTemplate>(props: {
         return;
       }
       setRefused(answer.code);
-      // Sent by someone else meanwhile, or their reach changed: the figures it was confirmed on are counted again.
-      if (answer.code === "nobody_to_send") await countAgain();
+      // Some may have gone before it failed, or been sent it by someone else: whom it still reaches is counted again.
+      await countAgain();
     });
 
   return (
