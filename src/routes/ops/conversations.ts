@@ -216,9 +216,11 @@ function registerAnswers(app: App): void {
       await c.var.keepUnconfirmed?.().catch((cause: unknown) => {
         throw new NotSent("what became of a reply could not be kept", { cause });
       });
+    };
+    const onAsking = () => {
       isAsked = true;
     };
-    const change = { ...changeOf(c, id), text, ...photo, beforeSending };
+    const change = { ...changeOf(c, id), text, ...photo, beforeSending, onAsking };
     const answer = async () => {
       const replied = await clearingTasks(c, { person, how: "chat_replied" }, () =>
         replyTo(c.env.DB, c.var.deps, c.var.config.settings.messaging, change),

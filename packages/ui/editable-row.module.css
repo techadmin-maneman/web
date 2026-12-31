@@ -16,6 +16,7 @@
   .acts {
     display: flex;
     gap: var(--sp-8);
+    margin-inline-end: var(--row-change-in);
   }
 
   .boxes {

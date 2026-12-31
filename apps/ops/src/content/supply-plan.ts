@@ -65,13 +65,16 @@ export const supplyPlan = {
   everyCity: "All cities",
   quantity: (name: string, sku: string) => keptWhole(`Quantity of ${name} (${pluralOf(sku)})`),
   approve: "Approve",
+  /** Asked before a line is decided: "Approve Solvent?" */
+  askApprove: (name: string) => keptWhole(`Approve ${name}?`),
+  askReject: (name: string) => keptWhole(`Reject ${name}?`),
   /** The lines that go to one place, or come from one supplier, together. */
   group: {
     /** "Velvet Adhesives · 2 lines · Rs. 27,600": where, how many where it is more than one, and what orders cost. */
     title: (where: string, count: number, cost: string | null) =>
       keptWhole(dotted(where, count === 1 ? null : `${String(count)} lines`, cost)),
     approveAll: (count: number) => keptWhole(`Approve all ${String(count)}`),
-    check: (count: number, where: string) => keptWhole(`Approve ${String(count)} lines for ${where} as proposed?`),
+    check: (count: number, where: string) => keptWhole(`Approve ${amountOf(count, "line")} for ${where} as proposed?`),
     approved: (count: number) => keptWhole(`${String(count)} lines approved.`),
   },
   reject: "Reject",
@@ -82,7 +85,14 @@ export const supplyPlan = {
   approvedSaid: { transfer: "Approved.", order: "Approved. Order drafted in Purchasing." },
   rejectedSaid: "Rejected.",
   /** The lines decided, folded beneath those that wait. */
-  decided: { title: "Decided this week", item: "Item", where: "Where", quantity: "Quantity", status: "Status" },
+  decided: {
+    title: "Decided this week",
+    item: "Item",
+    where: "Where",
+    quantity: "Quantity",
+    status: "Status",
+    open: (name: string) => keptWhole(`Open ${name}`),
+  },
   states: { approved: "Approved", rejected: "Rejected" },
   /** An order line approved: the purchase order it drafted, which Purchasing approves. */
   draftedAs: (number: string) => keptWhole(`${number}, to approve`),

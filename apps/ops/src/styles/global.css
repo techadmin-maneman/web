@@ -57,7 +57,9 @@
     --segment-height: var(--sp-40);
     --small-height: var(--tap);
     --icon-button-md: var(--touch);
-    --icon-button-small: var(--tap);
+    --icon-button-small: var(--touch);
+    /* A row's Change, a small button drawn as its icon, stands under the wider square at its panel's head. */
+    --row-change-in: calc((var(--icon-button-small) - var(--small-height)) / 2);
     --field-height: var(--btn-md);
     --step-key: var(--btn-md);
     /* A toast stands as far above the tab bar as it stands above the window's foot at a desk. */

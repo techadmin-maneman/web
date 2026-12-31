@@ -14,7 +14,7 @@ import { photoWords } from "../../policy/chat-photos.ts";
 import { UNCONFIRMED } from "../../policy/message-refusals.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { FROM_APP } from "./chat-opened.ts";
-import { takePhoto } from "./chat-photos.ts";
+import { givePhotoBack, takePhoto } from "./chat-photos.ts";
 import { openReportsOf } from "./issue-log.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
@@ -129,12 +129,41 @@ interface Reply extends Change {
   /** The words; a photograph's caption where one goes with them, "" for none. */
   readonly text: string;
   readonly photo?: ReplyPhoto;
-  /** Run just before the provider is asked; where it throws, nothing is sent. */
+  /** Run before anything of it is written; where it throws, nothing is sent. */
   readonly beforeSending: () => Promise<void>;
+  /** Told just before the provider is asked: from then on it may have gone. */
+  readonly onAsking: () => void;
 }
 
 /** Nothing reached the client, so the same press may send it. */
 export class NotSent extends Error {}
+
+/** A photograph taken for a reply. */
+interface Taken {
+  readonly id: string;
+  readonly conversationId: string;
+  readonly messageId: string;
+}
+
+/** NotSent, once the photograph taken for it is free to go with the next. */
+async function notSent(db: D1Database, photo: Taken | null, why: string, cause: unknown): Promise<NotSent> {
+  const isFree =
+    photo === null ||
+    (await givePhotoBack(db, photo).then(
+      () => true,
+      () => false,
+    ));
+  return new NotSent(isFree ? why : `${why}, and its photograph could not be given back`, { cause });
+}
+
+/** Whether the photograph is this reply's to send. A take that fails may have landed all the same: it is given back. */
+async function takes(db: D1Database, photo: Taken): Promise<boolean> {
+  try {
+    return await takePhoto(db, photo);
+  } catch (error) {
+    throw await notSent(db, photo, "a reply's photograph could not be taken", error);
+  }
+}
 
 /** Sends the words, or the photograph with the words beneath it; unsent where messaging or the test records hold it. */
 async function sendReply(
@@ -172,8 +201,10 @@ export async function replyTo(
   if (!insideWindow(senders, recipient, change.now)) return "window_closed";
   if (recipient.on === "instagram" && !fitsInstagram(change.text)) return "too_long";
   const messageId = crypto.randomUUID();
-  if (photo !== undefined && !(await takePhoto(db, { id: photo.id, conversationId, messageId }))) return "no_photo";
   await change.beforeSending();
+  const taken = photo === undefined ? null : { id: photo.id, conversationId, messageId };
+  if (taken !== null && !(await takes(db, taken))) return "no_photo";
+  change.onAsking();
   const result = await sendReply(senders, settings, recipient, change);
   const at = change.now.toISOString();
   const writes = [
@@ -217,7 +248,7 @@ export async function replyTo(
     await db.batch(writes);
   } catch (error) {
     if (result.ok || result.unconfirmed === true) return "unkept";
-    throw new NotSent("a reply that did not go could not be written", { cause: error });
+    throw await notSent(db, taken, "a reply that did not go could not be written", error);
   }
   return result.ok ? "sent" : "failed";
 }

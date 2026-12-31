@@ -45,6 +45,10 @@ describe("how tall a control stands", () => {
     expect(HEIGHTS.map((name) => px(own, name))).toEqual(heights);
   });
 
+  it("draws a small icon button a finger's 48 px on a phone, the console's too", () => {
+    for (const own of [APP, SITE, TECH, PHONE]) expect(px(own, "--icon-button-small")).toBe(48);
+  });
+
   it("answers a finger across 48 px, however low it is drawn", () => {
     expect(px(new Map(), "--touch")).toBe(48);
     for (const part of [

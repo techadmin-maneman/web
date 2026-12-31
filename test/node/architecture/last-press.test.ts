@@ -54,7 +54,6 @@ const DECLINES = [
   ["apps/ops/src/kit-templates/DeclineRequest.tsx", "copy.confirm"],
   ["apps/ops/src/deletion-requests/DeletionDecision.tsx", "copy.reason.confirm"],
   ["apps/ops/src/number-changes/NumberChangesScreen.tsx", "copy.reason.confirm"],
-  ["apps/ops/src/supply-plan/LineDrawer.tsx", "copy.confirmReject"],
 ] as const;
 
 describe("the last press", () => {

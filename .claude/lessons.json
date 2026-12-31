@@ -11308,6 +11308,77 @@
    "added": "2026-12-31",
    "ref": "test/dom/sheet-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M925",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async",
+    "money"
+   ],
+   "check": "automated",
+   "text": "A write whose answer was lost can land at any later time: before the next press's look, during that press, after it, or once another has been recorded. Each order of landing has a case, and the random run lands late ones during a press too; what is said names the press it is of, and one found after another was recorded is never said to be the one meant.",
+   "source": "LOGIC FAIL on dd2dcc0e9 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M927",
+   "class": "security",
+   "triggers": [
+    "api",
+    "query"
+   ],
+   "check": "automated",
+   "text": "An idempotency key is never shown: an ID made of one is its digest, in every answer, log and page, and the ID sent as a key plays nothing back.",
+   "source": "SECURITY FAIL on dd2dcc0e9 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/worker/purchasing/receipts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M928",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "While a release is made two versions serve, and it may go back: what this version keeps (a key, a row, an ID) the one before reads, and the other way round. The random run changes the version that answers between presses; a row the page cannot place is said to be in doubt, never said to be the one meant, and its key goes with nothing more.",
+   "source": "LOGIC FAIL on ad777d042 and f171e97e4 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M929",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "What a read finds and the screen says once (a write lost and now in, a warning) is forgotten as its words are drawn, never as the answer comes: the cross, Back, and the page left while the read is out each have a case, the order opened again after, and the random run leaves with a read on its way. A run whose reads answer at once, or whose close does nothing, reaches none of it.",
+   "source": "LOGIC FAIL on a1395712c (#1270)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M930",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "A fake that holds a lost answer back makes its rejection as the answer is due, never before the wait: made early, nobody listens to it yet, and vitest ends red on an unhandled rejection with every test passed. A run is green by its exit code and by having no Errors line, never by its Tests line; a run in parts is read so too.",
+   "source": "CI FAIL on 8cc6a6abf (#1270)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
   }
  ]
 }
