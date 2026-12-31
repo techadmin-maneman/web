@@ -98,6 +98,21 @@ const STATEMENT = {
   payroll: null,
 } satisfies OpsReply<"/api/technician-pay/statement">;
 
+/** What a send of the month would come to, as the API works it out. */
+const TO_SEND = {
+  month: "2026-08",
+  people: 1,
+  total: 480_000,
+  holiday_pay: 0,
+  expenses: 0,
+  without_rate: [],
+  not_in_frappe: [],
+  unread: 0,
+  expenses_unread: false,
+} satisfies OpsReply<"/api/technician-pay/payroll">;
+/** What a send answers beside the month's record of it. */
+const READ_WHOLE = { unread: 0, expenses_unread: false };
+
 /** Settings' Pay grades, where the grades and their rates are set. */
 async function open(page: Page, extra: Parameters<typeof answer>[1] = {}) {
   await answer(page, {
@@ -268,16 +283,17 @@ test("asks before a month's pay is sent, and keeps the question open for the peo
     "GET /api/whoami": signedInLocally(PAY.cities),
     "GET /api/technician-pay": json(PAY),
     "GET /api/technician-pay/statement": json(STATEMENT),
+    "GET /api/technician-pay/payroll": json(TO_SEND),
     "POST /api/technician-pay/send-to-payroll": (route) => {
       sent += 1;
-      return json(partly)(route);
+      return json({ ...partly, ...READ_WHOLE })(route);
     },
   });
   await page.goto("/technician-pay");
   const opener = page.getByRole("button", { name: copy.statement.payroll.send, exact: true });
   const asking = page.getByRole("dialog", { name: copy.statement.payroll.ask(AUGUST) });
   await opener.click();
-  await expect(asking).toContainText(copy.statement.payroll.covers(copy.statement.totalOf(1), "Rs. 4,800"));
+  await expect(asking).toContainText(copy.statement.payroll.covers(1, "Rs. 4,800"));
   await asking.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   await expect(asking).toHaveCount(0);
   await expect(opener).toBeFocused();
@@ -296,9 +312,13 @@ test("asks to send a month only over its own figures, never those of the month s
       new URL(route.request().url()).searchParams.get("month") === STATEMENT.month
         ? json(STATEMENT)(route)
         : Promise.resolve(),
+    "GET /api/technician-pay/payroll": (route) =>
+      new URL(route.request().url()).searchParams.get("month") === TO_SEND.month
+        ? json(TO_SEND)(route)
+        : Promise.resolve(),
   });
   await page.goto("/technician-pay");
-  const covered = copy.statement.payroll.covers(copy.statement.totalOf(1), "Rs. 4,800");
+  const covered = copy.statement.payroll.covers(1, "Rs. 4,800");
   const opener = page.getByRole("button", { name: copy.statement.payroll.send, exact: true });
   await opener.click();
   await expect(page.getByRole("dialog", { name: copy.statement.payroll.ask(AUGUST) })).toContainText(covered);
@@ -321,6 +341,7 @@ test("says each whole send of a month, the same month sent again included", asyn
     "GET /api/whoami": signedInLocally(PAY.cities),
     "GET /api/technician-pay": json(PAY),
     "GET /api/technician-pay/statement": json(STATEMENT),
+    "GET /api/technician-pay/payroll": json(TO_SEND),
     "POST /api/technician-pay/send-to-payroll": json({
       sent_at: "2026-09-01T00:42:00.000Z",
       sent_by: "finance@maneman.in",
@@ -328,6 +349,7 @@ test("says each whole send of a month, the same month sent again included", asyn
       without_rate: [],
       not_in_frappe: [],
       refused: 0,
+      ...READ_WHOLE,
     }),
   });
   await page.goto("/technician-pay");
@@ -348,6 +370,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
     "GET /api/whoami": signedInLocally(PAY.cities),
     "GET /api/technician-pay": json(PAY),
     "GET /api/technician-pay/statement": (route) => json({ ...STATEMENT, payroll })(route),
+    "GET /api/technician-pay/payroll": json(TO_SEND),
     "POST /api/technician-pay/send-to-payroll": async (route) => {
       asked = route.request().postDataJSON();
       payroll = {
@@ -358,7 +381,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
         not_in_frappe: [],
         refused: 0,
       };
-      await json(payroll)(route);
+      await json({ ...payroll, ...READ_WHOLE })(route);
     },
   });
   await page.goto("/technician-pay");
@@ -367,7 +390,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
   await expect(
     page.getByText(copy.statement.payroll.sent(sentAt, "finance@maneman.in"), { exact: false }),
   ).toBeVisible();
-  expect(asked).toEqual({ month: "2026-08" });
+  expect(asked).toEqual({ month: "2026-08", agreed: { total: TO_SEND.total, ...READ_WHOLE } });
   await expect(
     page.getByText(copy.statement.payroll.withoutRate(["Test technician One"]), { exact: false }),
   ).toBeVisible();
@@ -393,6 +416,7 @@ test("says the month's last send had people payroll refused, though a later pres
     "GET /api/whoami": signedInLocally(PAY.cities),
     "GET /api/technician-pay": json(PAY),
     "GET /api/technician-pay/statement": json({ ...STATEMENT, payroll: refused }),
+    "GET /api/technician-pay/payroll": json(TO_SEND),
     "POST /api/technician-pay/send-to-payroll": fails(409, "in_progress"),
   });
   await page.goto("/technician-pay");
@@ -412,11 +436,14 @@ test("offers no send for the month still running, and says so when payroll is no
     "GET /api/whoami": signedInLocally(PAY.cities),
     "GET /api/technician-pay": json(PAY),
     "GET /api/technician-pay/statement": json(STATEMENT),
-    "POST /api/technician-pay/send-to-payroll": fails(503, "unavailable"),
+    "GET /api/technician-pay/payroll": fails(503, "hr_off"),
   });
   await page.goto("/technician-pay");
-  await sendMonth(page);
-  await expect(page.getByRole("alert").filter({ hasText: copy.statement.payroll.off })).toBeVisible();
+  await page.getByRole("button", { name: copy.statement.payroll.send, exact: true }).click();
+  await expect(page.getByRole("dialog").getByText(copy.errors.hr_off)).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: copy.statement.payroll.sendMonth(AUGUST) }),
+  ).toBeDisabled();
   const shots = process.env.LEAVE_SHOTS_DIR;
   for (const width of [360, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -425,7 +452,7 @@ test("offers no send for the month still running, and says so when payroll is no
   await page.getByRole("dialog").getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   // Another month's page says nothing of this month's send.
   await page.getByRole("combobox", { name: copy.statement.month }).selectOption("2026-09");
-  await expect(page.getByText(copy.statement.payroll.off)).toHaveCount(0);
+  await expect(page.getByText(copy.errors.hr_off)).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.statement.payroll.send, exact: true })).toHaveCount(0);
 });
 

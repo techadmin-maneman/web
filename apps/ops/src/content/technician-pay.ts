@@ -123,7 +123,19 @@ export const technicianPay = {
       send: "Send to payroll",
       /** Asked before a month is sent, with who it pays and how much. */
       ask: (month: string) => keptWhole(`Send ${month} pay to payroll?`),
-      covers: (technicians: string, total: string) => dotted(technicians, total),
+      covers: (people: number, total: string) =>
+        dotted(`${String(people)} ${people === 1 ? "person" : "people"}`, total),
+      /** The parts of that sum the month's table does not show; null where it holds neither. */
+      includes: (holidayPay: string | null, expenses: string | null) => {
+        const parts = [
+          ...(holidayPay === null ? [] : [`${holidayPay} holiday pay`]),
+          ...(expenses === null ? [] : [`${expenses} expenses`]),
+        ];
+        return parts.length === 0 ? null : keptWhole(`Includes ${parts.join(" and ")}.`);
+      },
+      unread: (people: number) =>
+        keptWhole(`Payroll couldn’t read ${String(people)} ${people === 1 ? "person" : "people"}.`),
+      expensesUnread: "Payroll couldn’t read the expenses.",
       sendMonth: (month: string) => keptWhole(`Send ${month} pay`),
       /** The toast once a send has gone through. */
       sentNow: "Sent to payroll.",
@@ -134,7 +146,6 @@ export const technicianPay = {
       notInFrappe: (names: readonly string[]) => keptWhole(`Not sent, not in payroll: ${names.join(", ")}.`),
       refused: (count: number) =>
         keptWhole(`Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`),
-      off: "Payroll isn’t connected here.",
     },
   },
   done: { saved: "Saved.", deleted: "Grade deleted." },
@@ -148,6 +159,9 @@ export const technicianPay = {
     not_found: changed("Already gone."),
     not_permitted: NOT_PERMITTED,
     in_progress: "Already sending. Try again in a minute.",
+    pay_changed: "The figures have changed. Check them again.",
+    pay_unread: "Payroll couldn’t read everyone. Check the figures again.",
+    hr_off: "Payroll isn’t connected here.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
     unknown: FAILED,

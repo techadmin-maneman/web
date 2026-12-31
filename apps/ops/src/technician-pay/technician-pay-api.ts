@@ -1,13 +1,21 @@
 // Technician pay's calls to mm-api: the grades and their rates, a technician's grade, and their statements. Each is the
 // console's client's (../api.ts), one function a route, so a call is found, and changed, in one place.
 
+import type { components } from "../api-schema.ts";
 import { client, type PayRateSet } from "../api.ts";
+
+export type PayrollToSend = components["schemas"]["PayrollToSend"];
 
 export const technicianPayApi = {
   technicianPay: () => client.get("/api/technician-pay"),
   payStatement: (month: string) => client.get("/api/technician-pay/statement", { query: { month } }),
-  /** The month's visit and holiday pay to Frappe HR's payroll, in place of what went before. */
-  sendToPayroll: (month: string) => client.post("/api/technician-pay/send-to-payroll", { body: { month } }),
+  /** Whom a send of the month would pay, and how much. */
+  payrollToSend: (month: string) => client.get("/api/technician-pay/payroll", { query: { month } }),
+  /** The month's pay to Frappe HR's payroll, in place of what went before, where it still comes to what was agreed to. */
+  sendToPayroll: (month: string, { total, unread, expenses_unread }: PayrollToSend) =>
+    client.post("/api/technician-pay/send-to-payroll", {
+      body: { month, agreed: { total, unread, expenses_unread } },
+    }),
   addPayGrade: (name: string) => client.post("/api/technician-pay/grades", { body: { name } }),
   renamePayGrade: (id: string, name: string) =>
     client.patch("/api/technician-pay/grades/{id}", { path: { id }, body: { name } }),

@@ -51,6 +51,20 @@ const statement = (month: string, amount: number, payroll: typeof SENT | null = 
   ],
   payroll,
 });
+/** What a send of the month would come to, as the API works it out: never the table's own sum. */
+const toSend = (month: string, total: number, more: object = {}) => ({
+  month,
+  people: 1,
+  total,
+  holiday_pay: 0,
+  expenses: 0,
+  without_rate: [],
+  not_in_frappe: [],
+  unread: 0,
+  expenses_unread: false,
+  ...more,
+});
+const refusal = (status: number, code: string) => Response.json({ error: { code, request_id: "r-1" } }, { status });
 const unavailable = () => Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 });
 
 let page: HTMLDivElement;
@@ -58,6 +72,10 @@ let actions: HTMLDivElement;
 let root: Root;
 /** What reading a month answers, set anew as a test goes. */
 let read: (month: string) => Response | Promise<Response>;
+/** What the question's own read answers, and what a send does. */
+let ask: (month: string) => Response | Promise<Response>;
+let answerSend: () => Response | Promise<Response>;
+let sends: number;
 let refused: number;
 /** Reads held out, let go as a test ends: the client gives one asked for again while it is out the same answer. */
 let held: ((answer: Response) => void)[];
@@ -72,6 +90,9 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   refused = 0;
   held = [];
+  sends = 0;
+  ask = (month) => Response.json(toSend(month, 100_000));
+  answerSend = () => Response.json({ ...SENT, refused, unread: 0, expenses_unread: false });
   read = (month) => Response.json(statement(month, 100_000));
   vi.stubGlobal(
     "fetch",
@@ -79,7 +100,12 @@ beforeEach(() => {
       const address = new URL(url, "https://ops.maneman.test");
       if (address.pathname === "/api/technician-pay/statement")
         return Promise.resolve(read(address.searchParams.get("month") ?? ""));
-      if (address.pathname === "/api/technician-pay/send-to-payroll") return Response.json({ ...SENT, refused });
+      if (address.pathname === "/api/technician-pay/payroll")
+        return Promise.resolve(ask(address.searchParams.get("month") ?? ""));
+      if (address.pathname === "/api/technician-pay/send-to-payroll") {
+        sends += 1;
+        return Promise.resolve(answerSend());
+      }
       return unavailable();
     }),
   );
@@ -93,7 +119,7 @@ afterEach(async () => {
   act(() => {
     root.unmount();
   });
-  for (const letGo of held) letGo(Response.json(statement("2026-08", 100_000)));
+  for (const letGo of held) letGo(unavailable());
   await answered();
   page.remove();
   actions.remove();
@@ -126,19 +152,20 @@ const press = async (words: string) => {
   await answered();
 };
 const asking = () => document.body.querySelector("dialog")?.textContent ?? "";
-const covers = (rupees: string) => copy.payroll.covers(copy.totalOf(1), rupees);
+const covers = (rupees: string, people = 1) => copy.payroll.covers(people, rupees);
 const sendButton = () => button(copy.payroll.sendMonth(AUGUST));
 
 describe("the question before a month's pay is sent", () => {
   it("asks over the month as it stands when it opens, and waits for it", async () => {
     await show();
-    read = out;
+    ask = out;
+    read = (month) => Response.json(statement(month, 900_000));
     await press(copy.payroll.send);
     expect(asking()).not.toContain(covers("Rs. 1,000"));
     expect(sendButton()?.disabled).toBe(true);
 
     await act(async () => {
-      for (const come of held) come(Response.json(statement("2026-08", 900_000)));
+      for (const come of held.splice(0)) come(Response.json(toSend("2026-08", 900_000)));
       await answered();
     });
     expect(asking()).toContain(covers("Rs. 9,000"));
@@ -155,7 +182,7 @@ describe("the question before a month's pay is sent", () => {
     await show();
     await press(copy.payroll.send);
     refused = 2;
-    read = after;
+    ask = after;
     await press(copy.payroll.sendMonth(AUGUST));
     expect(asking()).toContain(copy.payroll.refused(2));
     expect(asking()).toContain(covers("Rs. 1,000"));
@@ -164,15 +191,75 @@ describe("the question before a month's pay is sent", () => {
 
   it("says the month could not be read and sends nothing, until Try again brings it", async () => {
     await show();
-    read = unavailable;
+    ask = unavailable;
     await press(copy.payroll.send);
     expect(asking()).toContain(states.failed);
     expect(sendButton()?.disabled).toBe(true);
 
-    read = (month) => Response.json(statement(month, 100_000));
+    ask = (month) => Response.json(toSend(month, 100_000));
     await press(states.retry);
     expect(asking()).toContain(covers("Rs. 1,000"));
     expect(sendButton()?.disabled).toBe(false);
+  });
+
+  it("asks over what goes, not the table's sum: its holiday pay and expenses, and who is left out", async () => {
+    await show();
+    const more = {
+      people: 3,
+      holiday_pay: 80_000,
+      expenses: 32_050,
+      without_rate: ["Test Two"],
+      not_in_frappe: ["Test Three"],
+    };
+    ask = (month) => Response.json(toSend(month, 712_050, more));
+    await press(copy.payroll.send);
+    expect(asking()).toContain(covers("Rs. 7,120.50", 3));
+    expect(asking()).toContain(copy.payroll.includes("Rs. 800", "Rs. 320.50"));
+    expect(asking()).toContain(copy.payroll.withoutRate(["Test Two"]));
+    expect(asking()).toContain(copy.payroll.notInFrappe(["Test Three"]));
+  });
+
+  it("says who could not be read, and still sends the rest", async () => {
+    await show();
+    ask = (month) => Response.json(toSend(month, 100_000, { unread: 1, expenses_unread: true }));
+    answerSend = () => Response.json({ ...SENT, refused: 0, unread: 1, expenses_unread: true });
+    await press(copy.payroll.send);
+    expect(asking()).toContain(copy.payroll.unread(1));
+    expect(asking()).toContain(copy.payroll.expensesUnread);
+    expect(sendButton()?.disabled).toBe(false);
+    await press(copy.payroll.sendMonth(AUGUST));
+    expect(sends).toBe(1);
+    // Nobody was refused, so nobody is said to be; and the month is not said to have gone whole.
+    expect(asking()).not.toContain("refused");
+    expect(document.body.textContent).not.toContain(copy.payroll.sentNow);
+  });
+
+  it("reads the figures again where they have moved, and stays open over the new ones", async () => {
+    await show();
+    await press(copy.payroll.send);
+    answerSend = () => refusal(409, "pay_changed");
+    ask = (month) => Response.json(toSend(month, 150_000));
+    await press(copy.payroll.sendMonth(AUGUST));
+    expect(asking()).toContain(technicianPay.errors.pay_changed);
+    expect(asking()).toContain(covers("Rs. 1,500"));
+    expect(sendButton()?.disabled).toBe(false);
+  });
+
+  it("says a send still running is, and never that it didn't work", async () => {
+    await show();
+    await press(copy.payroll.send);
+    answerSend = () => refusal(409, "idempotency_in_progress");
+    await press(copy.payroll.sendMonth(AUGUST));
+    expect(asking()).toContain(technicianPay.errors.in_progress);
+    expect(asking()).not.toContain(technicianPay.errors.unknown);
+  });
+
+  it("says where payroll is not connected, with nothing to send", async () => {
+    await show();
+    ask = () => refusal(503, "hr_off");
+    await press(copy.payroll.send);
+    expect(asking()).toContain(technicianPay.errors.hr_off);
+    expect(sendButton()?.disabled).toBe(true);
   });
 });
 

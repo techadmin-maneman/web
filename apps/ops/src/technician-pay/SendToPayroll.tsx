@@ -3,26 +3,41 @@
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Note } from "@maneman/ui/Note";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
-import { sumOf } from "@maneman/web-kit/figures";
+import { states } from "@maneman/ui/words";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useState } from "react";
 import type { components } from "../api-schema.ts";
 import { technicianPay } from "../content/technician-pay.ts";
-import { technicianPayApi } from "./technician-pay-api.ts";
+import { technicianPayApi, type PayrollToSend } from "./technician-pay-api.ts";
 
 const copy = technicianPay.statement;
 
 type Statement = components["schemas"]["PayStatement"];
 
-/** Whom a month's lines pay and how much: "3 technicians · Rs. 1,24,800". */
-const coveredBy = (lines: Statement["lines"]): string =>
-  copy.payroll.covers(
-    copy.totalOf(new Set(lines.map((line) => line.technician_id)).size),
-    rupees(sumOf(lines, (line) => line.amount ?? 0)),
+/** What could not be read, so is not sent, a line each. */
+const unreadWords = ({ unread, expenses_unread }: Pick<PayrollToSend, "unread" | "expenses_unread">): string[] => [
+  ...(unread > 0 ? [copy.payroll.unread(unread)] : []),
+  ...(expenses_unread ? [copy.payroll.expensesUnread] : []),
+];
+
+/** Whom the month pays and how much, what of it the month's table does not show, and who is left out. */
+function Covers({ pay, onRetry }: { readonly pay: PayrollToSend; readonly onRetry: () => void }) {
+  const some = (paise: number) => (paise === 0 ? null : rupees(paise));
+  const includes = copy.payroll.includes(some(pay.holiday_pay), some(pay.expenses));
+  const notRead = unreadWords(pay);
+  return (
+    <>
+      <Note>{copy.payroll.covers(pay.people, rupees(pay.total))}</Note>
+      {includes !== null && <Note>{includes}</Note>}
+      {pay.without_rate.length > 0 && <Note>{copy.payroll.withoutRate(pay.without_rate)}</Note>}
+      {pay.not_in_frappe.length > 0 && <Note>{copy.payroll.notInFrappe(pay.not_in_frappe)}</Note>}
+      {notRead.length > 0 && <Failed message={notRead.join(" ")} retry={states.retry} onRetry={onRetry} />}
+    </>
   );
+}
 
 interface SendProps {
   readonly month: string;
@@ -32,42 +47,56 @@ interface SendProps {
   readonly onSent: (whole: boolean) => void;
 }
 
+/** The month as a send would find it, and the page's own read beside it; null where payroll is not connected. */
+async function readToSend(month: string, onRead: SendProps["onRead"]) {
+  const [answer, statement] = await Promise.all([
+    technicianPayApi.payrollToSend(month),
+    technicianPayApi.payStatement(month),
+  ]);
+  if (statement.ok) onRead(statement.body);
+  return !answer.ok && answer.code === "hr_off" ? { ok: true as const, body: null } : answer;
+}
+
 /**
- * Asked before the month is sent: who it pays and how much, read as it opens, as the month may have moved since the
- * page was; it cannot be sent until those are in. A refusal is said here, the question left open: so are the people
- * payroll refused, who are sent again from it over the same figures until newer ones come.
+ * Asked before the month is sent: who it pays and how much, by the send's own rules, read as it opens; it cannot be
+ * sent until those are in. What it shows goes with the send, which is refused where the month has moved since. A
+ * refusal is said here, the question left open: so are the people payroll refused, who are sent again from it over the
+ * same figures until newer ones come.
  */
 function SendQuestion({ month, onRead, onSent, onClose }: SendProps & { readonly onClose: () => void }) {
-  const load = useCallback(async () => {
-    const answer = await technicianPayApi.payStatement(month);
-    if (answer.ok) onRead(answer.body);
-    return answer;
-  }, [month, onRead]);
-  const [statement, retry, , reread] = useLoad(load);
+  const [asked, retry, , reread] = useLoad(useCallback(() => readToSend(month, onRead), [month, onRead]));
+  const pay = asked.state === "loaded" ? asked.value : null;
   const send = async () => {
-    const answer = await technicianPayApi.sendToPayroll(month);
-    if (!answer.ok) return answer.status === 503 ? copy.payroll.off : errorText(technicianPay.errors, answer);
+    if (pay === null) return null;
+    const answer = await technicianPayApi.sendToPayroll(month, pay);
+    if (!answer.ok) {
+      if (answer.code === "pay_changed" || answer.code === "pay_unread") void reread();
+      const { errors } = technicianPay;
+      return answer.running === true ? errors.in_progress : errorText(errors, answer);
+    }
     const { refused } = answer.body;
-    onSent(refused === 0);
-    if (refused === 0) {
+    const left = [...(refused === 0 ? [] : [copy.payroll.refused(refused)]), ...unreadWords(answer.body)];
+    onSent(left.length === 0);
+    if (left.length === 0) {
       onClose();
       return null;
     }
     void reread();
-    return copy.payroll.refused(refused);
+    return left.join(" ");
   };
   return (
     <ConfirmSheet
       act="pay.send"
       title={copy.payroll.ask(copy.monthName(month))}
       yes={copy.payroll.sendMonth(copy.monthName(month))}
-      ready={statement.state === "loaded"}
+      ready={pay !== null}
       onYes={send}
       onNo={onClose}
     >
-      {statement.state === "loading" && <PanelLoading shape="line" />}
-      {statement.state === "failed" && <PanelFailed onRetry={retry} requestId={statement.requestId} />}
-      {statement.state === "loaded" && <Note>{coveredBy(statement.value.lines)}</Note>}
+      {asked.state === "loading" && <PanelLoading shape="line" />}
+      {asked.state === "failed" && <PanelFailed onRetry={retry} requestId={asked.requestId} />}
+      {asked.state === "loaded" && pay === null && <Note>{technicianPay.errors.hr_off}</Note>}
+      {pay !== null && <Covers pay={pay} onRetry={retry} />}
     </ConfirmSheet>
   );
 }
