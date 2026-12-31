@@ -13,6 +13,7 @@ import { sheetDrawn } from "../../apps/tech/src/lib/sos.ts";
 import { useStill } from "../../apps/tech/src/lib/still.ts";
 import { SessionContext } from "../../apps/tech/src/session.ts";
 import type { Queued } from "../../apps/tech/src/store/outbox.ts";
+import { wordAnswered } from "../../apps/tech/src/store/words.ts";
 import type { Telling } from "../../apps/tech/src/job/TellNext.tsx";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { card, jobsToday, NOTHING_DONE, todayInIndia } from "../../e2e/tech/fixtures.ts";
@@ -30,6 +31,7 @@ const WORD = {
   kind: "update",
   state: "waiting",
   body: ON_MY_WAY,
+  starts_at: null,
   queued_at: Infinity,
 } as unknown as Queued;
 
@@ -37,13 +39,21 @@ const WORD = {
 type Became = "sent" | "skipped" | "no signal" | "refused";
 let became: Became = "sent";
 
-const queue = vi.fn(() => Promise.resolve(WORD));
+let isPressed = false;
+const queue = vi.fn(() => {
+  isPressed = true;
+  return Promise.resolve(WORD);
+});
 vi.mock("../../apps/tech/src/store/outbox.ts", async (original) => ({
   ...(await original<object>()),
   queue: () => queue(),
-  replay: () => Promise.resolve({ stopped: became === "no signal" ? "offline" : null }),
+  replay: () => {
+    // Of no start, so no button is held by it: what holds one is asked in tech-tell-next.test.ts.
+    if (isPressed && (became === "sent" || became === "skipped")) wordAnswered(WORD, became === "sent");
+    isPressed = false;
+    return Promise.resolve({ stopped: became === "no signal" ? "offline" : null });
+  },
   events: () => Promise.resolve(became === "no signal" || became === "refused" ? [WORD] : []),
-  wordSent: () => (became === "sent" ? true : became === "skipped" ? false : undefined),
 }));
 vi.mock("@maneman/web-kit/sw-update", async (original) => ({
   ...(await original<object>()),
@@ -52,6 +62,7 @@ vi.mock("@maneman/web-kit/sw-update", async (original) => ({
 vi.mock("@maneman/web-kit/load-or-reload", () => ({ loadOrReload: (load: () => Promise<unknown>) => load() }));
 
 const { TellNext, heard } = await import("../../apps/tech/src/job/TellNext.tsx");
+const { useWordsSaid } = await import("../../apps/tech/src/job/words.ts");
 const { TodayScreen } = await import("../../apps/tech/src/today/TodayScreen.tsx");
 const { wipe } = await import("../../apps/tech/src/store/db.ts");
 const { onlinePart } = await import("../../apps/tech/src/lib/parts.ts");
@@ -80,10 +91,11 @@ const JOB = {
 
 type Tell = Parameters<typeof TellNext>[0];
 type Newest = Parameters<typeof heard>[1] & Pick<Tell, "events" | "offline">;
-type Told = Pick<Tell, "sent" | "onWent" | "onClose"> & { readonly telling: Telling };
+type Told = Pick<Tell, "onClose"> & { readonly telling: Telling };
 
 /** The sheet as Today draws it: a change is heard from the newest list, and shown once no Safety sheet is open. */
 function Sheet({ newest, ...tell }: Told & { readonly newest: Newest }) {
+  useWordsSaid();
   const [telling, setTelling] = useState<Told["telling"] | null>(tell.telling);
   const told = heard(telling, newest);
   if (told !== telling) setTelling(told);
@@ -108,7 +120,6 @@ describe("what Today and Schedule remember, in any order", () => {
     const root = createRoot(page);
     forgetSaid();
     hearSaid();
-    let marks = 0;
     // Once a list has said so it stays said, whatever is read after, until the sheet closes.
     let isTold = false;
     const telling = { job: JOB, who: "Rohit", startsAt: STARTS_AT, isChanged: false };
@@ -135,8 +146,6 @@ describe("what Today and Schedule remember, in any order", () => {
           events,
           offline,
         },
-        sent: {},
-        onWent: () => (marks += 1),
         onClose: () => undefined,
       } as unknown as Parameters<typeof Sheet>[0];
       act(() => {
@@ -159,21 +168,20 @@ describe("what Today and Schedule remember, in any order", () => {
         (each) => each.textContent.trim() === copy.tell.onTheWay(20),
       );
       expect(sheet?.textContent).toContain(copy.tell.title("Rohit"));
-      expect(button?.disabled).toBe(drawn.isTold || drawn.stopped || drawn.waits);
+      expect(button?.disabled).toBe(drawn.isTold || drawn.stopped);
       if (drawn.isTold) expect(sheet?.textContent).toContain(copy.changed.title);
       else if (drawn.stopped) expect(sheet?.textContent).toContain(copy.tell.unsent);
-      else if (drawn.waits) expect(sheet?.textContent).toContain(drawn.offline ? today.offline.bar : copy.tell.unsent);
+      else expect(sheet?.textContent.includes(today.offline.bar)).toBe(drawn.waits && drawn.offline);
       // Nothing beneath a Safety sheet can be pressed.
       if (safety.length > 0) continue;
 
       became = oneOf(next, ["sent", "skipped", "no signal", "refused"]);
-      const [marked, said] = [marks, saidNow()?.nth];
+      const said = saidNow()?.nth;
       await act(async () => {
         button?.click();
         await answered();
       });
       const isSent = button?.disabled === false && became === "sent";
-      expect(marks - marked).toBe(isSent ? 1 : 0);
       if (isSent) expect(saidNow()?.words).toBe(copy.tell.sent(copy.tell.onTheWay(20)));
       if (button?.disabled === true || became === "refused") expect(saidNow()?.nth).toBe(said);
     }

@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { wipe } from "../../../apps/tech/src/store/db.ts";
 import { keepStartAtCheckIn } from "../../../apps/tech/src/store/jobs.ts";
 import { events, queue, replay } from "../../../apps/tech/src/store/outbox.ts";
+import { lastWent } from "../../../apps/tech/src/store/words.ts";
 import { api } from "./tech-outbox-replay-fixtures.ts";
 
 const DRAWN = "2030-09-20T10:30:00.000Z";
@@ -53,4 +54,15 @@ it("sends a word with the start it was drawn at, not the one an early check-in l
   const sent = api(() => ({ status: 200, json: { sent: true } }));
   await replay();
   expect(sent[0]?.startsAt).toBe(DRAWN);
+});
+
+it.each([
+  ["sent the client", true, word(20)],
+  ["did not", false, undefined],
+])("notes a word as gone at the visit's start only where the API answers that it %s", async (_it, sent, went) => {
+  await queue("update", "a", word(20), DRAWN);
+  api(() => ({ status: 200, json: { sent } }));
+  await replay();
+  expect(lastWent("a", DRAWN)?.word).toEqual(went);
+  expect(lastWent("b", DRAWN)).toBeUndefined();
 });
