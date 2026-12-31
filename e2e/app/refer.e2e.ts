@@ -571,12 +571,18 @@ test("names the year of the day the free visits must be used by, where it is not
   await toRefer(page);
   const left = page.getByText(appCopy.refer.leftUseBy(`15 Jan ${String(year)}`));
   await expect(left).toBeVisible();
-  // Its word takes two lines and the next one's takes one: the two figures stand on one line all the same.
+  // Its word takes two lines and the next one's takes one: the two figures stand on one line all the same, and a word as
+  // wide as its column stops clear of the next.
   const figures = await left.evaluate((word) =>
-    [...(word.closest("dl")?.querySelectorAll("dd") ?? [])].map((figure) => figure.getBoundingClientRect().top),
+    [...(word.closest("dl")?.querySelectorAll("dd") ?? [])].map((figure) => {
+      const { top, left: start, right: end } = figure.getBoundingClientRect();
+      return { top, start, end };
+    }),
   );
   expect(figures).toHaveLength(2);
-  expect(figures[1]).toBe(figures[0]);
+  const [first, second] = figures;
+  expect(second?.top).toBe(first?.top);
+  expect((second?.start ?? 0) - (first?.end ?? 0)).toBeGreaterThanOrEqual(12);
 });
 
 // The Home the service worker kept from before mm-api answered the reward, and an mm-api rolled back, carry none,
