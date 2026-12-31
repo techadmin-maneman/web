@@ -51,8 +51,9 @@ arrived.
 7. **Four more go as versions WhatsApp files as utility**, their promotion taken out, since a template's category cannot
    be changed once it is approved. WhatsApp files by what a text says, whatever it is submitted as.
    - The look (`tryon_result_v3`) says it is ready and that it is an illustration, under the picture: no invitation, no
-     link to book and no button. A flow that starts at a try-on asks for the booking, as marketing. In an open chat the
-     look goes as an ordinary message with its buttons, which WhatsApp does not file.
+     link to book and no button. The flow a try-on starts sends the look and ends; one that asks for the booking later,
+     as marketing, is ops' to make, and none is seeded. In an open chat the look goes as an ordinary message with its
+     buttons, which WhatsApp does not file.
    - The demo's confirmation (`consultation_booked_v3`) no longer says "free".
    - The care of their own hair patch (`own_patch_care_v2`) no longer thanks them, nor says "today", so it goes the next
      day too.

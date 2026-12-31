@@ -4,6 +4,7 @@
 // One of our technicians: their city and their page. A number nobody is known by: said so.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { useLoad } from "@maneman/ui/useLoad";
 import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
@@ -24,7 +25,6 @@ import { LinkAccount } from "./LinkAccount.tsx";
 import { RemedyForm } from "./Remedies.tsx";
 import { ReportPhotos } from "./ReportPhotos.tsx";
 import { UnlinkAccount } from "./UnlinkAccount.tsx";
-import { typeLook } from "@maneman/ui/type";
 import care from "./care.module.css";
 import styles from "./thread.module.css";
 
@@ -37,10 +37,9 @@ function TechnicianSide({ id }: { id: string }) {
   return (
     <>
       {city !== undefined && (
-        <dl className={typeLook("secondary", care.facts)}>
-          <dt>{copy.panel.city}</dt>
-          <dd>{city ?? copy.panel.noAddress}</dd>
-        </dl>
+        <DescriptionList size="small">
+          <Fact term={copy.panel.city} details={city ?? copy.panel.noAddress} />
+        </DescriptionList>
       )}
       <div className={care.panelLinks}>
         <OpsButtonLink variant="secondary" size="small" icon={VERBS.goTo} to={technicianPath(id)}>

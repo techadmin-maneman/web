@@ -79,6 +79,16 @@ beforeEach(async () => {
   hr = fakeHr();
   hr.employees.set("HR-EMP-00002", anEmployee({ technicianId: IMRAN }));
   hr.employees.set("HR-EMP-00007", anEmployee({ id: "HR-EMP-00007", role: "care", email: NEHA }));
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO staff (email, active, added_by, added_at) VALUES (?1, 1, 'test', ?2)").bind(
+      NEHA,
+      NOW.toISOString(),
+    ),
+    env.DB.prepare(
+      `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+       VALUES (?1, 'care_agent', 'national', NULL, 'test', ?2)`,
+    ).bind(NEHA, NOW.toISOString()),
+  ]);
   await aTechnician({ id: IMRAN, zone: "Gurgaon", mobile_e164: "+919810000009", hr_employee: "HR-EMP-00002" });
 });
 

@@ -64,6 +64,8 @@ export const clientsApi = {
     client.post("/api/clients/{id}/birth-year", { path: { id }, body: { birth_year } }),
   setServiceEvery: (id: string, days: number | null) =>
     client.post("/api/clients/{id}/service-every", { path: { id }, body: { days } }),
+  takeOffWrongNumber: (id: string, notedAt: string) =>
+    client.post("/api/clients/{id}/number-wrong/take-off", { path: { id }, body: { noted_at: notedAt } }),
   stopSharing: (id: string) => client.post("/api/clients/{id}/stop-sharing", { path: { id } }),
   leadFromCall: (body: CallLead) => client.post("/api/leads/call", { body }),
   customOrders: (id: string) => client.get("/api/clients/{id}/custom-orders", { path: { id } }),

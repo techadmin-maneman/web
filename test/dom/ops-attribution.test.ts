@@ -109,6 +109,7 @@ const FOUND = {
   lost_reason_label: null,
   lost_objection: null,
   lost_at: null,
+  number_wrong_at: null,
 };
 
 let page: HTMLElement;
@@ -344,7 +345,7 @@ describe("A client's lead", () => {
   it("gives each stage's day, or not yet, and keeps a lead lost with why and their words", async () => {
     answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json(FOUND));
     answers.set(`POST /api/clients/${PERSON}/lost`, () => new Response(null, { status: 204 }));
-    await show(createElement(LeadStages, { clientId: PERSON, reasons: REASONS }));
+    await show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
 
     expect(page.textContent).toContain(leadCopy.rows.firstReply);
     expect(page.textContent).toContain("19 Sep");
@@ -361,7 +362,7 @@ describe("A client's lead", () => {
     answers.set(`GET /api/clients/${PERSON}/attribution`, () =>
       Response.json({ ...FOUND, fitted_at: `${String(new Date().getUTCFullYear())}-06-15T06:30:00.000Z` }),
     );
-    await show(createElement(LeadStages, { clientId: PERSON, reasons: REASONS }));
+    await show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
     expect(page.textContent).toContain(`15 Jun ${String(new Date().getUTCFullYear())}`);
   });
 
@@ -373,7 +374,7 @@ describe("A client's lead", () => {
       lost_at: FOUND.became_lead_at,
     };
     answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json(lost));
-    await show(createElement(LeadStages, { clientId: PERSON, reasons: REASONS }));
+    await show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
     expect(page.textContent).toContain("Chose another option");
     expect(page.textContent).not.toContain("chose_another_option");
   });
@@ -381,7 +382,7 @@ describe("A client's lead", () => {
   it("marks an objection not given as a gap, never a blank", async () => {
     const lost = { ...FOUND, lost_reason: "price", lost_at: FOUND.became_lead_at };
     answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json(lost));
-    await show(createElement(LeadStages, { clientId: PERSON, reasons: REASONS }));
+    await show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
     expect(page.textContent).toContain(`${leadCopy.rows.objection}—`);
   });
 
@@ -394,7 +395,7 @@ describe("A client's lead", () => {
     };
     answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json(lost));
     answers.set(`POST /api/clients/${PERSON}/lost`, () => new Response(null, { status: 204 }));
-    await show(createElement(LeadStages, { clientId: PERSON, reasons: REASONS }));
+    await show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
     expect(page.textContent).toContain("Waiting for a bonus");
     expect(page.textContent).toContain(leadCopy.rows.lostOn);
     expect(page.textContent).toContain("The price");
@@ -411,6 +412,50 @@ describe("A client's lead", () => {
     fill(leadCopy.rows.lost, "");
     await click("Save");
     expect(sent.at(-1)).toEqual({ path: `/api/clients/${PERSON}/lost`, body: { lost_reason: null } });
+  });
+});
+
+describe("A wrong number noted", () => {
+  const { rightNumber: words, rows } = leadCopy;
+  const NOTED = "2026-10-04T06:30:00.000Z";
+  const PATH = `/api/clients/${PERSON}/number-wrong/take-off`;
+  const shown = (extra: object) => {
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json({ ...FOUND, ...extra }));
+    return show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
+  };
+
+  it("reads with its day, and is taken off once asked", async () => {
+    await shown({ number_wrong_at: NOTED });
+    expect(page.textContent).toContain(rows.wrongNumber);
+    expect(page.textContent).toContain("4 Oct");
+    await click(words.label("Rohit Malhotra"));
+    expect(sent).toEqual([]);
+    answers.set(`POST ${PATH}`, () => new Response(null, { status: 204 }));
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json(FOUND));
+    await click(words.confirm);
+    expect(sent).toEqual([{ path: PATH, body: { noted_at: NOTED } }]);
+    expect(page.textContent).not.toContain(rows.wrongNumber);
+    expect(button(words.confirm)).toBeUndefined();
+  });
+
+  it("says why it was refused in its question, and sends again only the note it asked about", async () => {
+    await shown({ number_wrong_at: NOTED });
+    await click(words.label("Rohit Malhotra"));
+    // Noted again by another as this was sent.
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () =>
+      Response.json({ ...FOUND, number_wrong_at: "2026-10-09T06:30:00.000Z" }),
+    );
+    await click(words.confirm);
+    expect(document.body.textContent).toContain(leadCopy.errors.unknown);
+    expect(page.textContent).toContain("9 Oct");
+    await click(words.confirm);
+    expect(sent.map(({ body }) => body)).toEqual([{ noted_at: NOTED }, { noted_at: NOTED }]);
+  });
+
+  it("is said nowhere where there is none", async () => {
+    await shown({});
+    expect(page.textContent).not.toContain(rows.wrongNumber);
+    expect(button(words.label("Rohit Malhotra"))).toBeUndefined();
   });
 });
 

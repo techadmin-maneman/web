@@ -1,5 +1,5 @@
 // Activity's entries as sentences, a panel a day, the newest first: who, what they did and the record, each name a
-// link where the console has a page for it. A row's time opens what the log kept: the call, the IDs, the codes. On a
+// link where the console has a page for it. A line opens what the log kept: the call, the IDs, the codes. On a
 // client's History tab they run on a thread of dots, as the redesign's Activity card draws them.
 
 import { Badge } from "@maneman/ui/Badge";
@@ -78,7 +78,7 @@ function Entry({ entry, onOpen }: { entry: ActivityEntry; onOpen: () => void }) 
       opensAtEnd
       title={<Sentence entry={entry} />}
       end={
-        <TextButton tone="muted" data-opener="" aria-label={copy.details(clock)} onClick={onOpen}>
+        <TextButton tone="muted" quiet data-opener="" aria-label={copy.details(clock)} onClick={onOpen}>
           {clock}
         </TextButton>
       }
@@ -171,7 +171,7 @@ function Day({ day, title, children }: { day: string; title: string; children: R
 }
 
 /**
- * A record's entries on a thread of dots, newest first: what was done, then when, which opens what was kept. The
+ * A record's entries on a thread of dots, newest first: what was done, then when, each opening what was kept. The
  * client's own lines are ringed, ours filled.
  */
 function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen: (entry: ActivityEntry) => void }) {
@@ -181,10 +181,13 @@ function Thread({ entries, onOpen }: { entries: readonly ActivityEntry[]; onOpen
     return {
       key: String(entry.id),
       tone: entry.actor.kind === "client" ? "theirs" : "ours",
+      opens: true,
       who: <Sentence entry={entry} />,
       text: (
         <TextButton
           tone="muted"
+          quiet
+          data-opener=""
           className={typeLook("secondary")}
           aria-label={copy.details(when)}
           onClick={() => {

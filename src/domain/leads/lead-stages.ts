@@ -9,6 +9,7 @@ import { askedNot, askedNotSql, staffNotedSql } from "../../lib/asked-not.ts";
 import { notContactable } from "../clients/people.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
+import { auditIfChanged } from "../platform/put-back.ts";
 import { noFollowUp } from "./lead-contacts.ts";
 import { leadLostReasons } from "./lost-words.ts";
 
@@ -97,6 +98,28 @@ export async function setLost(
   if (lost === null && !(await isLost(db, personId))) return "unchanged";
   await db.batch(lostStatements(db, change));
   return "set";
+}
+
+/**
+ * Takes off staff's note that the person's number is somebody else's, as it was read: the one of `notedAt`, and never one
+ * their lead is lost for, which goes as that loss is taken back. Audited. False where there is no such note.
+ */
+export async function takeOffWrongNumber(
+  db: D1Database,
+  change: Omit<LostChange, "lost"> & { readonly notedAt: string },
+): Promise<boolean> {
+  const { personId, notedAt, actor, requestId, now } = change;
+  const subject = { kind: "person", id: personId } as const;
+  const [taken] = await db.batch([
+    db
+      .prepare(
+        `UPDATE person_attribution SET number_wrong_at = NULL, updated_at = ?3
+          WHERE person_id = ?1 AND number_wrong_at = ?2 AND lost_reason IS NOT '${WRONG_NUMBER}'`,
+      )
+      .bind(personId, notedAt, now.toISOString()),
+    auditIfChanged(db, { surface: "ops", actor, requestId, subject, action: "client.wrong_number_taken_off" }, now),
+  ]);
+  return (taken?.meta.changes ?? 0) > 0;
 }
 
 /**

@@ -129,6 +129,8 @@ function inForceOf(
   const faulty = (fault: string): Fault => ({ template: message, fault });
   const rows: Row[] = [];
   for (const result of results) {
+    // A version of a newer release's, while the two run side by side or after a rollback: not this code's to send or judge.
+    if (typeof result.name === "string" && !isKnownTemplate(result.name)) continue;
     const row = Row.safeParse(result);
     if (!row.success) return faulty(`a row of ${String(result.name)} is broken (${issueOf(row.error)})`);
     if (lostItsStop(row.data.name, row.data)) {

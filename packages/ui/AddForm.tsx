@@ -22,6 +22,7 @@ type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok:
 function CancelOrAdd(props: {
   readonly busy: boolean;
   readonly add: string;
+  readonly icon: string | null;
   readonly onCancel: (() => void) | null;
   readonly ask: (go: () => void) => void;
 }) {
@@ -36,7 +37,7 @@ function CancelOrAdd(props: {
   );
   return (
     <ActionBar cancel={cancel}>
-      <Button variant="primary" type="submit" busy={props.busy} icon={VERBS.add}>
+      <Button variant="primary" type="submit" busy={props.busy} icon={props.icon ?? undefined}>
         {props.add}
       </Button>
     </ActionBar>
@@ -49,6 +50,8 @@ export function AddForm<Body>(props: {
   /** Its panel's title already says what it adds, so the form's own is read aloud only. */
   readonly titledByPanel?: boolean;
   readonly words: { readonly add: string };
+  /** Before its button's words: a plus unless said; null for what adds nothing. */
+  readonly icon?: string | null;
   readonly errors: Readonly<Record<string, string>>;
   /** The names the API refuses the boxes by, each a Field's `box`, which says its own refusal. */
   readonly boxes: readonly string[];
@@ -67,7 +70,7 @@ export function AddForm<Body>(props: {
   readonly question?: (onYes: () => Promise<string | null>, onNo: () => void) => ReactNode;
   readonly children: ReactNode;
 }) {
-  const { asks = "adding", onCancel } = props;
+  const { asks = "adding", icon = VERBS.add, onCancel } = props;
   const inDrawer = useContext(InDrawer);
   const [busy, once] = useOneAtATime();
   const [isUnsure, setIsUnsure] = useState(false);
@@ -123,7 +126,7 @@ export function AddForm<Body>(props: {
             <DrawerChanged value={first.changed}>{props.children}</DrawerChanged>
           </RefusedBoxes.Provider>
           <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
-          <CancelOrAdd busy={busy} add={props.words.add} onCancel={onCancel} ask={first.ask} />
+          <CancelOrAdd busy={busy} add={props.words.add} icon={icon} onCancel={onCancel} ask={first.ask} />
         </Fieldset>
       </form>
       {first.question}

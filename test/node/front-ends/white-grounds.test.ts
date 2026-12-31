@@ -15,10 +15,7 @@ const SHEETS = execFileSync("git", ["ls-files", "--", "apps/ops/src/*.css", "pac
 const PAINTS_WHITE = /(?<![\w-])background(-color)?: var\(--ui-raised\)/;
 
 /** White, and with no second button on it; but for the day's board, whose free starts are a plus on the board itself. */
-const HOLDS_NONE = [
-  "apps/ops/src/care/thread.module.css .bubble",
-  "apps/ops/src/dispatch/dispatch-screen.module.css .scroll",
-];
+const HOLDS_NONE = ["apps/ops/src/dispatch/dispatch-screen.module.css .scroll"];
 
 it("every white box the console draws itself darkens the buttons on it a step", () => {
   const white = SHEETS.flatMap((file) =>

@@ -85,6 +85,21 @@ describe("a message ops gave new words", () => {
     expect(kept).toEqual({ state: "sent", text: "New 1, Rohit.", version: name });
   });
 
+  it("goes in the new ones beside a newer release's version of its template, with ops told nothing", async () => {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO message_template_versions VALUES ('consultation_booked_v9', 'consultation_booked_v1', 9, 'utility', 0)",
+      ),
+      env.DB.prepare(
+        "INSERT INTO message_template_texts VALUES ('consultation_booked_v9', 'en', 'Hi.', '[]', '[]', 'approved')",
+      ),
+    ]);
+    const name = await words();
+    const { asked, alerts } = await sent();
+    expect(asked).toEqual([[name, "en"]]);
+    expect(alerts).toEqual([]);
+  });
+
   it("goes in the new Hindi to someone who reads it", async () => {
     const name = await words();
     const { asked, kept } = await sent({ inHindi: true });

@@ -21,6 +21,7 @@
     "./VisitBlock": "./VisitBlock.tsx",
     "./base.css": "./base.css",
     "./Breadcrumbs": "./Breadcrumbs.tsx",
+    "./Bubble": "./Bubble.tsx",
     "./Button": "./Button.tsx",
     "./Caps": "./Caps.tsx",
     "./ChoiceCard": "./ChoiceCard.tsx",

@@ -132,3 +132,39 @@ test("keeps the keyboard in a member's drawer once their leave is taken back", a
   // the drawer is let go; never the page beneath.
   await expect.poll(() => drawer.evaluate((panel) => panel.contains(document.activeElement))).toBe(true);
 });
+
+test("moves all of someone's clients in a step of their record, though they have left the team", async ({ page }) => {
+  const { team } = care;
+  const [asha, dev] = TEAM.team;
+  if (asha === undefined || dev === undefined) throw new Error("the team has two");
+  const left = { ...dev, on_team: false, clients: 12 };
+  let isGone = true;
+  const sent: unknown[] = [];
+  await answer(page, {
+    "GET /api/care-team": json({ ...TEAM, team: [asha, left] }),
+    "POST /api/care-team/move-all": (route) => {
+      sent.push(route.request().postDataJSON());
+      return isGone ? fails(400, "invalid_request", ["to"])(route) : json({ moved: 12 })(route);
+    },
+  });
+  await page.goto("/settings/care-team");
+  await page
+    .getByRole("button", { name: team.open(left.email) })
+    .filter({ visible: true })
+    .first()
+    .click();
+  const opener = page.getByRole("button", { name: team.moveAllLabel(left.email) });
+  await expect(page.getByRole("button", { name: team.addLeaveLabel(left.email) })).toHaveCount(0);
+  await opener.click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  const move = page.getByRole("dialog").getByRole("button", { name: team.move, exact: true });
+  await move.click();
+  await expect(page.getByRole("dialog").getByLabel(team.moveAllTo)).toHaveAccessibleDescription(team.moveAllLeft);
+  isGone = false;
+  await move.click();
+  await expect(move).toHaveCount(0);
+  expect(sent).toEqual([
+    { from: left.email, to: asha.email },
+    { from: left.email, to: asha.email },
+  ]);
+});

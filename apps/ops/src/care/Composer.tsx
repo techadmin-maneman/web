@@ -13,13 +13,13 @@ import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { quantity } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { CAPTION_MAX_CHARS } from "@rules/policy/chat-photos.ts";
-import { hasNumber } from "@rules/lib/has-number.ts";
 import { fitsInstagram } from "@rules/policy/instagram.ts";
 import { useRef, useState, type Ref } from "react";
 import { PickedPhoto, smallPhoto } from "./ChatPhoto.tsx";
 import { careApi, type ChatThread, type CloseReason } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { Refused } from "@maneman/ui/Refusal";
+import { errorsOf, saidOf, type Mode } from "./reply-words.ts";
 import { QuickReplyPick } from "./QuickReplies.tsx";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
@@ -41,12 +41,6 @@ const REASONS: readonly CloseReason[] = [
 ];
 
 const isReason = (value: string): value is CloseReason => REASONS.some((reason) => reason === value);
-
-/** What became of the chat's last reply. */
-function lastReply(thread: ChatThread) {
-  const last = thread.items.findLast((item) => item.kind === "out");
-  return last?.kind === "out" ? last.delivery : null;
-}
 
 /** The reply's box, which a note uses too. */
 function ReplyBox(props: {
@@ -105,9 +99,6 @@ function ReasonChoice(props: { reason: CloseReason; onReason: (reason: CloseReas
   );
 }
 
-/** Whether what is typed goes to the client, or stays in the chat as a note for the team. */
-type Mode = "reply" | "note";
-
 const MODES: readonly (readonly [Mode, string])[] = [
   ["reply", compose.label],
   ["note", compose.noteMode],
@@ -115,26 +106,6 @@ const MODES: readonly (readonly [Mode, string])[] = [
 
 /** What Send says, by what is being written. */
 const sendWords: Readonly<Record<Mode, string>> = { reply: compose.send, note: compose.note };
-const sendIcons: Readonly<Record<Mode, string>> = { reply: VERBS.send, note: VERBS.addNote };
-
-/**
- * What is said once it went: a note added; a reply sent, or that it did not reach the client, with no call asked for to
- * one who asked us not to contact them, or where the chat has no number, as on Instagram.
- */
-function saidOf(mode: Mode, thread: ChatThread): string {
-  if (mode === "note") return compose.noted;
-  const became = lastReply(thread);
-  const { no_contact: never, mobile, instagram } = thread.conversation;
-  if (became === "unconfirmed") return instagram === null ? compose.unconfirmed : compose.unconfirmedThere;
-  if (became !== "failed") return compose.sent;
-  return never || !hasNumber(mobile) ? compose.failedNoCall : compose.failed;
-}
-
-/** Why a reply was refused: in Instagram's own words there, and with no call asked for to one who asked for none. */
-function errorsOf({ onInstagram, noContact }: { readonly onInstagram: boolean; readonly noContact: boolean }) {
-  if (onInstagram) return { ...copy.errors, ...copy.instagram.reply };
-  return noContact ? { ...copy.errors, window_closed: copy.windowClosedNoCall } : copy.errors;
-}
 
 /** The photograph picked for the reply, and the ID it was uploaded by once it was: sent again, it is not given twice. */
 interface Picked {
@@ -305,8 +276,7 @@ export function Composer(props: {
             )}
             <Button
               variant="primary"
-              words={false}
-              icon={sendIcons[mode]}
+              words
               busy={busy}
               busyLabel={compose.sending}
               disabled={writing.held && !busy}

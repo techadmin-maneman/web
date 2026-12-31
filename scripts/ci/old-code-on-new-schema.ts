@@ -63,10 +63,6 @@ console.log(`${base}'s code, with this branch's migrations, in ${deployed}`);
 // would sell it only to a client who names it, which no screen of ours does.
 // Three count every caller there is to play, and a newer schema brings some of its own
 // (docs/decisions/0467-a-change-is-tried-first.md): the deployed code only adds one, and lists none.
-// Those from "a message sent through MSG91" on send a demo's confirmation, the look or the care of their own hair patch, or
-// hold the rows to the code's texts, and a newer schema holds a version of each the deployed code does not know
-// (docs/decisions/0276-a-message-whatsapp-refuses.md, point 7): it sends its own text, as it is to, and tells ops, where
-// the test expects no alert, or ops' words or the row it changed. Five are whole suites, about those rows and words alone.
 const NEWER_SCHEMA_TESTS = [
   "restoring the whole database",
   "starts from a row in every table",
@@ -92,23 +88,6 @@ const NEWER_SCHEMA_TESTS = [
   "is its kind's, once however often it is sent, and outlives the call",
   "says nothing of the person: no name, number or place",
   "is not made, as a .+, where .+ meanwhile",
-  "a message sent through MSG91",
-  "the rows against the code's templates",
-  "a message ops gave new words",
-  "words WhatsApp says it no longer has as a message is sent",
-  "words WhatsApp reports gone once MSG91 took the message",
-  "the care guide of their own hair patch goes the next evening unless its words say today",
-  "goes as the version before while WhatsApp has not approved the next",
-  "goes in English while WhatsApp has not approved its template in Hindi",
-  "tells Hindi that waits for WhatsApp from Hindi not written",
-  "asks for another of a client whose own STOP it was",
-  "asks for no other way to reach one who asked us not to contact them",
-  "fails a message the bridge still refuses on its last attempt, though it read as open",
-  "fails a permanent refusal at once",
-  "keeps a message queued, with no alert, while the bridge is down, for the sweeper to send once it is back",
-  "retries a transient failure three times, then fails and alerts",
-  "takes a send that throws as a transient failure, so it fails in the end",
-  "puts a failed message back on the queue and closes the alert; failing again, it is back on Tasks",
 ];
 const skipNewerSchemaTests = `^(?!.*(${NEWER_SCHEMA_TESTS.join("|")})).*$`;
 
