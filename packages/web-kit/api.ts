@@ -183,7 +183,8 @@ export interface ClientOptions {
   /**
    * Whether each write carries an Idempotency-Key: a new one, or, for a write sent again whose answer never came, the
    * one it went with, so the API answers it as it did rather than doing it twice. Such a write is said to be
-   * `unconfirmed`, not offline: it may have been done. The last write asked for again while it is out is not sent: it
+   * `unconfirmed`, not offline: it may have been done. A call that only looks (`onlyLooks`) carries none, as its answer
+   * would be the one given then, not how things stand now. The last write asked for again while it is out is not sent: it
    * shares the first's answer.
    */
   readonly keyWrites?: boolean;
@@ -570,7 +571,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const told = tellingTo(options.onAsk?.(url));
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
-    const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
+    const sent = options.keyWrites === true && !onlyLooks(method, init) ? `${method} ${url} ${textOf(body)}` : null;
     const keys = options.turns?.keysFor(unanswered, sent) ?? unanswered;
     const heard = hearing(keys, sent, keyFor(keys, sent, headers));
     const reached = await reach(
