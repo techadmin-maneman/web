@@ -112,3 +112,28 @@ test("counts sent from another phone are looked at with nothing sent", async ({ 
   await expect(page).not.toHaveURL(/consumables$/);
   expect(writesTo(fake, "consumables")).toEqual([]);
 });
+
+test("an item is added at one by one tap, which takes the focus to it; the cross adds nothing", async ({ page }) => {
+  const fake = await fakeTech(page);
+  startedThrough(fake, "before_photos", "checklist");
+  await openedAgain(page);
+  const add = page.getByRole("button", { name: copy.add });
+  const sheet = page.getByRole("dialog", { name: copy.add });
+  expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  await add.click();
+  await expect(sheet.getByRole("listitem")).toHaveCount(2);
+  await sheet.getByRole("button", { name: steps.addOns.dismiss }).click();
+  await expect(sheet).toHaveCount(0);
+  const glue = page.getByRole("button", { name: copy.type("Bonding glue") });
+  await expect(glue).toHaveCount(0);
+
+  await add.click();
+  await sheet.getByRole("button", { name: copy.addOne("Bonding glue") }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(glue).toHaveText("1");
+  await expect(glue).toBeFocused();
+  await add.click();
+  await sheet.getByRole("button", { name: copy.addOne("Shampoo sachet") }).click();
+  // Nothing is left to add.
+  await expect(add).toHaveCount(0);
+});

@@ -19,8 +19,10 @@ import { Card } from "@maneman/ui/Card";
 import { useAsync } from "@maneman/ui/useAsync";
 import { useMissing } from "@maneman/ui/useMissing";
 import { Button } from "@maneman/ui/Button";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { Sheet } from "@maneman/ui/Sheet";
 import { Stepper } from "@maneman/ui/Stepper";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { steps as copy } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
@@ -99,35 +101,6 @@ function Counted({
   );
 }
 
-/** What else the kit holds, each one tap to add to the visit's use. */
-function Picks({
-  others,
-  onPick,
-}: {
-  others: readonly { readonly code: string; readonly name: string }[];
-  onPick: (code: string) => void;
-}) {
-  return (
-    <ul className={shared.picks}>
-      {others.map((each) => (
-        <li key={each.code}>
-          <Button
-            variant="secondary"
-            size="control"
-            className={shared.pick}
-            aria-label={copy.consumables.addOne(theirs(sayKnown(each.name)))}
-            onClick={() => {
-              onPick(each.code);
-            }}
-          >
-            {sayKnown(each.name)}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** What the steppers shown say was used, each one counted above none. */
 const usedOf = (shown: readonly string[], counts: ReadonlyMap<string, number>) =>
   shown.flatMap((code) => {
@@ -163,34 +136,57 @@ function WhyShort({ why, isMissed }: { why: ReturnType<typeof useWhyShort>; isMi
   );
 }
 
-/** "Add item", and what it opens: an item picked shuts it. */
-function AddItem({ others, onPick }: Parameters<typeof Picks>[0]) {
+/** "Add item", and the sheet it opens: what else the kit holds, each added at one by a tap, which shuts it. */
+function AddItem({ others, onPick }: { others: readonly Offered[]; onPick: (code: string) => void }) {
   const [adding, setAdding] = useState(false);
+  const shut = () => {
+    setAdding(false);
+  };
   return (
-    <Card>
+    <>
       <Button
         variant="secondary"
-        size="small"
-        inRow
+        size="control"
         icon={ICONS.plus}
-        aria-expanded={adding}
         onClick={() => {
-          setAdding(!adding);
+          setAdding(true);
         }}
       >
         {copy.consumables.add}
       </Button>
       {adding && (
-        <Picks
-          others={others}
-          onPick={(code) => {
-            onPick(code);
-            setAdding(false);
-          }}
-        />
+        <Sheet title={copy.consumables.add} closeLabel={copy.addOns.dismiss} onClose={shut}>
+          <ListRows label={copy.consumables.add}>
+            {others.map((each) => (
+              <ListRow
+                key={each.code}
+                title={sayKnown(each.name)}
+                label={copy.consumables.addOne(theirs(sayKnown(each.name)))}
+                chevron={false}
+                onClick={() => {
+                  onPick(each.code);
+                  shut();
+                }}
+              />
+            ))}
+          </ListRows>
+        </Sheet>
       )}
-    </Card>
+    </>
   );
+}
+
+/** Puts the focus on the figure of an item just added: its row is where the technician goes on. */
+function useFocusOnAdded(offered: readonly Offered[]) {
+  const [added, setAdded] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const name = offered.find((each) => each.code === added)?.name;
+  useEffect(() => {
+    if (name === undefined) return;
+    const figure = copy.consumables.type(theirs(sayKnown(name)));
+    list.current?.querySelector<HTMLElement>(`[aria-label="${CSS.escape(figure)}"]`)?.focus();
+  }, [name]);
+  return { list, setAdded };
 }
 
 /** The step once the job is in hand: its steppers start from the job, so they are made with it. */
@@ -216,6 +212,8 @@ function Counting({
   const [shown, setShown] = useState<readonly string[]>(() =>
     offered.filter((each) => each.expected > 0 || (before.get(each.code) ?? 0) > 0).map((each) => each.code),
   );
+
+  const { list, setAdded } = useFocusOnAdded(offered);
 
   const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
@@ -245,7 +243,7 @@ function Counting({
     >
       {listed.length > 0 && (
         <Card>
-          <ul className={shared.list}>
+          <ul className={shared.list} ref={list}>
             {listed.map((consumable) => (
               <Counted
                 key={consumable.code}
@@ -265,7 +263,9 @@ function Counting({
         <AddItem
           others={others}
           onPick={(code) => {
-            setShown([...shown, code]);
+            // Two quick taps on one item add it once.
+            setShown((was) => (was.includes(code) ? was : [...was, code]));
+            setAdded(code);
             setCounts(new Map(counts).set(code, Math.max(1, counts.get(code) ?? 0)));
           }}
         />

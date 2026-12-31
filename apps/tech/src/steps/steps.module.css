@@ -97,20 +97,6 @@
 }
 
 /* The client's pieces, one 56 px row each, from the card. */
-.picks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  margin: var(--sp-12) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pick {
-  justify-content: flex-start;
-  width: 100%;
-}
-
 /* A choice is the shared ToggleButton at the primary's height, its words at the start. */
 .choice {
   display: flex;
