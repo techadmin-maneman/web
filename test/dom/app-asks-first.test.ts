@@ -523,6 +523,7 @@ describe("a change of number withdrawn", () => {
     createElement(NumberChangeCard, {
       ...{ mobile: PROFILE.mobile, decided: null, change: change as never },
       read: () => readAndDraw(onRead),
+      onWithdrawn: () => undefined,
     });
   const GONE = () => Response.json(PROFILE);
   const STANDS = () => Response.json({ ...PROFILE, number_change: { ...NOW, old_verified: true, new_verified: true } });

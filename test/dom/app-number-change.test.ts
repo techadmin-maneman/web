@@ -43,6 +43,9 @@ const Page = () => {
   return createElement(NumberChangeCard, {
     ...{ mobile: "+91 98xxx x4417", change: now.number_change, decided: now.number_change_decided },
     read: () => readAndDraw(setNow),
+    onWithdrawn: () => {
+      setNow((was) => ({ ...was, number_change: null }));
+    },
   });
 };
 
@@ -86,6 +89,8 @@ async function press(name: string) {
     .at(-1);
   if (found === undefined) throw new Error(`no button says ${name}`);
   act(() => {
+    // As a browser's own press does.
+    found.focus();
     found.click();
   });
   await settle();
@@ -108,7 +113,7 @@ it("asks for the number, then a code to each, and closes on the card once both a
   await opens(copy.start);
   types(0, "98000");
   await press(copy.start);
-  expect([says(copy.invalid), begun]).toEqual([true, 0]);
+  expect([says(copy.invalid), begun, document.activeElement === boxes()[0]]).toEqual([true, 0, true]);
   types(0, "9800000001");
   await press(copy.start);
   expect(says(copy.newCode("+91 98xxx x0001"))).toBe(true);
@@ -163,6 +168,30 @@ it("a change begun in another window is drawn, its boxes empty, and a code goes 
   await press(copy.check);
   expect([says(copy.newCode("+91 98xxx x0002")), boxes().map((box) => box.value)]).toEqual([true, ["", ""]]);
   expect(calls.verifyNumberChange.mock.calls.map(([id]) => id as string)).toEqual(["c1"]);
+});
+
+it("codes that are right, and what stands not read, says that it could not be checked, of that step alone", async () => {
+  held = changeOf((begun = 1));
+  await opens(copy.check);
+  types(0, "111111");
+  types(1, "222222");
+  calls.verifyNumberChange.mockResolvedValue({ ok: true, body: { attempts_left: null } });
+  reads = false;
+  await press(copy.check);
+  expect(says(booking.notChecked)).toBe(true);
+  await press("Back");
+  expect(says(booking.notChecked)).toBe(false);
+});
+
+it("a change taken back goes from the card at once, though what stands cannot be read", async () => {
+  held = changeOf((begun = 1));
+  calls.withdrawNumberChange.mockReset().mockResolvedValue({ ok: true });
+  act(() => {
+    root.render(createElement(Page));
+  });
+  reads = false;
+  await press(copy.withdraw);
+  expect([page.textContent.includes(copy.oldCode), said.map((one) => one.words)]).toEqual([false, [copy.withdrawn]]);
 });
 
 it("closes on the card where the change was withdrawn or decided meanwhile", async () => {

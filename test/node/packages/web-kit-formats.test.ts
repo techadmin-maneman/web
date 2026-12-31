@@ -392,6 +392,7 @@ describe("a line's values kept whole", () => {
     expect(keptWhole("Wednesday 23 September, 9 am")).toBe(`Wednesday 23${NB}September, 9${NB}am`);
     expect(keptWhole("costs Rs. 4,720")).toBe(`costs Rs.${NB}4,720`);
     expect(keptWhole("at +91 98100 04417.")).toBe(`at +91${NB}98100${NB}04417.`);
+    expect(keptWhole("at +91 98xxx x4417.")).toBe(`at +91${NB}98xxx${NB}x4417.`);
   });
 
   it("leaves a break where no value is parted: after a comma, before a figure, or a name that begins like a month", () => {
