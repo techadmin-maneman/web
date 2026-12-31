@@ -106,7 +106,8 @@ describe("a movements file read", () => {
       STOCK,
       true,
     );
-    expect(read).toEqual({
+    expect(read.ok && read.comesTo).toEqual(read.ok && read.rows);
+    expect(read).toMatchObject({
       ok: true,
       refused: [],
       rows: [
@@ -183,6 +184,34 @@ describe("a movements file read", () => {
       [14, "lotChars"],
       [15, "expires"],
       [17, "held"],
+    ]);
+  });
+
+  it("says what a row refused as held comes to, and nothing of one wrong some other way", () => {
+    const read = readMovements(
+      file(
+        "write-off,central,,tape,,,,90,,,,,Torn",
+        "transfer,central,,tape,,,,90,,Imran Qureshi,,,",
+        "transfer,central,,tape,,,,90,,Nowhere,,,",
+        "count,central,,nothing,,,,9,,,,,",
+        "count,central,,tape,,,,9,,,,,",
+      ),
+      STOCK,
+      true,
+    );
+    expect(read.ok && read.refused.map(({ why }) => why)).toEqual(["held", "held", "held", "item"]);
+    expect(read.ok && read.comesTo).toEqual([
+      {
+        line: 2,
+        movement: { kind: "write_off", consumable_code: "tape", place_id: "central", quantity: 90, note: "Torn" },
+      },
+      {
+        line: 3,
+        movement: { kind: "transfer", consumable_code: "tape", quantity: 90, from: "central", to: "kit-imran" },
+      },
+      null,
+      null,
+      ...(read.ok ? read.rows : []),
     ]);
   });
 

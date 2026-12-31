@@ -17,6 +17,8 @@ export const stockTransit = {
   received: "Received.",
   sentBack: "Sent back.",
   short: (lost: string) => keptWhole(`${lost} lost on the way.`),
+  /** The question of an arrival short: "Record 2 bottles as lost?" */
+  lost: (lost: string) => keptWhole(`Record ${lost} as lost?`),
   errors: {
     received: "More than was sent.",
     units: "A label isn’t from this transfer.",

@@ -1,10 +1,11 @@
 // "Upload movements", from Stock's head (docs/decisions/0349-stock-movements-from-a-file.md): the template to download,
-// the file read and checked here, and its movements recorded in order, a few rows a request. A row refused as it is
-// written stops the rest; what landed before it stays, and the stock shown follows.
+// the file read and checked here, and its movements recorded in order once it is asked (./upload-run.ts). What landed
+// stays, and the stock shown follows. A file whose answer was lost stays in its box, and the next press goes on from it.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field } from "@maneman/ui/Field";
 import { FilePick } from "@maneman/ui/FilePick";
@@ -13,8 +14,10 @@ import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
 import { Refused } from "@maneman/ui/Refusal";
 import { Toast } from "@maneman/ui/Toast";
+import { dataChanged } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { apiNow } from "@maneman/web-kit/clock";
 import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
@@ -22,80 +25,17 @@ import type { Stock } from "../api.ts";
 import { FILE_UNREAD } from "../content/common.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
+import { useAsk } from "../lib/ask.ts";
 import { saveFile } from "../lib/save-file.ts";
 import { useFileText } from "../lib/useFileText.ts";
-import {
-  movementsTemplate,
-  readMovements,
-  type FileRow,
-  type MovementsRead,
-  type Refused as RowRefused,
-} from "./movements-file.ts";
-import { stockApi } from "./stock-api.ts";
+import { movementsTemplate, readMovements, type MovementsRead, type Refused as RowRefused } from "./movements-file.ts";
 import { recordablePlaces } from "./StockForm.tsx";
+import { goesOn, isForgotten, recordRows, unsureOf, type Paused, type Unsure } from "./upload-run.ts";
 
 const words = copy.upload;
 
-/** Rows a request: well inside a request's budget of queries, however the rows mix. */
-const ROWS_A_REQUEST = 25;
-
 /** The refused rows said at once; the rest are counted. */
 const SAID_AT_MOST = 20;
-
-/** A request refused for these wrote nothing: its checks come before any row is written. */
-const REFUSED_WHOLE: ReadonlySet<string> = new Set(["invalid_request", "not_found", "not_permitted"]);
-
-/** How the file went: every row recorded, or stopped, with what landed said and any refusal of the request. */
-type Outcome =
-  | { readonly kind: "done"; readonly rows: number; readonly after: Stock | null }
-  | {
-      readonly kind: "stopped";
-      readonly after: Stock | null;
-      readonly said: string | null;
-      readonly failure: Failure | null;
-    };
-
-/** Why a row was refused as it was written, from the field the server names; null where it is none of these. */
-function whyOf(fields: readonly string[]): string | null {
-  const [field] = fields;
-  if (field === "quantity.held") return words.whys.held;
-  if (field === "consumable_code") return words.whys.item;
-  if (field === "place_id" || field === "from") return words.whys.place;
-  if (field === "to") return words.whys.to;
-  return null;
-}
-
-/**
- * What a failed request leaves said: refused whole, its rows were not written, so those before it landed; with no
- * answer, any of its own may have been too.
- */
-function afterFailure(code: string, sure: number | null, last: number): string | null {
-  if (!REFUSED_WHOLE.has(code)) return words.unsure(sure, last);
-  return sure === null ? null : words.partly(sure);
-}
-
-/** The rows recorded a request at a time, in order, until one is refused or every one has landed. */
-async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
-  let recorded = 0;
-  let after: Stock | null = null;
-  for (let start = 0; start < rows.length; start += ROWS_A_REQUEST) {
-    const sent = rows.slice(start, start + ROWS_A_REQUEST);
-    const answer = await stockApi.recordMovements(sent.map((row) => row.movement));
-    if (!answer.ok) {
-      const sure = recorded === 0 ? null : (rows[recorded - 1]?.line ?? null);
-      const said = afterFailure(answer.code, sure, sent.at(-1)?.line ?? 0);
-      return { kind: "stopped", after, said, failure: { code: answer.code, fields: answer.fields } };
-    }
-    const { recorded: landed, refused, ...stock } = answer.body;
-    // Recorded but not read again: the page reads for itself after any write.
-    after = "consumables" in stock ? stock : null;
-    recorded += landed;
-    if (refused === null) continue;
-    const said = words.stopped(recorded, sent[refused.index]?.line ?? 0, whyOf(refused.fields));
-    return { kind: "stopped", after, said, failure: null };
-  }
-  return { kind: "done", rows: recorded, after };
-}
 
 /** The rows that cannot be recorded, each by its row, the first few said and the rest counted; said as it shows. */
 function RowsRefused({ refused }: { readonly refused: readonly RowRefused[] }) {
@@ -163,77 +103,140 @@ function TemplateAndFile(props: {
   );
 }
 
-/** What the file's box says of a press: none chosen; or marked alone, where why it cannot be recorded is said already. */
+/** What the box of a file with nothing to record says of a press: none chosen; or marked alone, where why it cannot be recorded is said already. */
 function neededOf(read: MovementsRead | null): string | null {
   if (read === null) return words.missing;
-  return read.ok && read.refused.length === 0 ? null : "";
+  return "";
 }
 
-function MovementsForm(props: {
-  stock: Stock;
-  deliveries: boolean;
-  onRecorded: (after: Stock) => void;
-  onDone: (rows: number) => void;
-  onCancel: () => void;
-}) {
+interface FormProps {
+  readonly stock: Stock;
+  readonly deliveries: boolean;
+  /** What is not known of the file sent last, in this drawer or one before it. */
+  readonly unsure: Unsure | null;
+  readonly onUnsure: (unsure: Unsure | null) => void;
+  readonly onRecorded: (after: Stock) => void;
+  readonly onDone: (rows: number) => void;
+}
+
+/** The file chosen, its rows still to record, and what the last press came to. */
+function useUpload(props: FormProps) {
   const [read, setRead] = useState<MovementsRead | null>(null);
-  const [stopped, setStopped] = useState<string | null>(null);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  /** A file chosen afresh each time one stops, so the same file, fixed, is read again. */
+  const [paused, setPaused] = useState<Paused | null>(null);
+  const [stopped, setStopped] = useState<{ readonly said: string | null; readonly failure: Failure | null } | null>(
+    null,
+  );
+  /** A file chosen afresh each time one is refused, so the same file, fixed, is read again. */
   const [picks, setPicks] = useState(0);
-  const rows = read?.ok === true && read.refused.length === 0 ? read.rows : null;
-  const missing = useMissing({ file: neededOf(read) });
-  const submit = () =>
-    once(async () => {
-      if (rows === null) return;
-      setFailure(null);
-      const outcome = await recordAll(rows);
-      if (outcome.after !== null) props.onRecorded(outcome.after);
-      if (outcome.kind === "done") {
-        props.onDone(outcome.rows);
-        return;
-      }
-      // What landed stays; the file is read again once fixed, against the stock as it now stands.
+  const { asking, ask, close } = useAsk();
+  const again = goesOn(read, paused);
+  const rows = again ?? (read?.ok === true && read.refused.length === 0 ? read.rows : null);
+  const goneOnFrom = again === null ? null : paused;
+  const clear = () => {
+    close();
+    setRead(null);
+    setPaused(null);
+    setPicks(picks + 1);
+  };
+  const isOld = () => goneOnFrom !== null && isForgotten(goneOnFrom, apiNow());
+  const record = async () => {
+    if (rows === null) return;
+    setStopped(null);
+    if (isOld()) {
+      clear();
+      return;
+    }
+    const outcome = await recordRows(rows, goneOnFrom, apiNow);
+    if (outcome.after !== null) props.onRecorded(outcome.after);
+    if (outcome.kind === "lost") {
+      dataChanged();
+      close();
+      setPaused(outcome.paused);
+      setStopped({ said: null, failure: outcome.failure });
+      props.onUnsure(outcome.unsure);
+      return;
+    }
+    props.onUnsure(null);
+    if (outcome.kind === "done") {
+      props.onDone(rows.length);
+      return;
+    }
+    // What landed stays; the file is read again once fixed, against the stock as it now stands.
+    clear();
+    setStopped(outcome);
+  };
+  const choose = (text: string | null) => {
+    // The question was asked of the file before it.
+    close();
+    if (text === null) {
       setRead(null);
-      setPicks(picks + 1);
-      setStopped(outcome.said);
-      setFailure(outcome.failure);
-    });
+      return;
+    }
+    // What landed and what stopped stay said until another file is read.
+    setStopped(null);
+    setRead(readMovements(text, props.stock, props.deliveries));
+  };
+  return {
+    read,
+    isAgain: again !== null,
+    /** How many are still to be recorded; null where the file has none that can be. */
+    left: rows === null ? null : rows.length - (goneOnFrom?.from ?? 0),
+    picks,
+    said: stopped?.said ?? unsureOf(props.unsure, again === null ? read : null),
+    failure: stopped?.failure ?? null,
+    asking,
+    ask: () => {
+      if (isOld()) clear();
+      else ask();
+    },
+    close,
+    record,
+    choose,
+  };
+}
+
+function MovementsForm(props: FormProps & { readonly onCancel: () => void }) {
+  const on = useUpload(props);
+  const { read, left } = on;
+  const [busy, once] = useOneAtATime();
+  const missing = useMissing({ file: left === null ? neededOf(read) : null });
   return (
-    <form onSubmit={missing.press(submit)}>
+    <form onSubmit={missing.press(on.ask)}>
       <div className={form.fields}>
         <TemplateAndFile
-          key={picks}
+          key={on.picks}
           stock={props.stock}
           read={read}
           busy={busy}
           missing={missing.at("file")}
-          onText={(text) => {
-            if (text === null) {
-              setRead(null);
-              return;
-            }
-            // What landed and what stopped stay said until another file is read.
-            setStopped(null);
-            setFailure(null);
-            setRead(readMovements(text, props.stock, props.deliveries));
-          }}
+          onText={on.choose}
         />
-        {rows !== null && <Note role="status">{words.read(rows.length)}</Note>}
-        {read?.ok === true && read.refused.length > 0 && <RowsRefused refused={read.refused} />}
-        {stopped !== null && (
+        {left !== null && <Note role="status">{words.read(left)}</Note>}
+        {read?.ok === true && read.refused.length > 0 && !on.isAgain && <RowsRefused refused={read.refused} />}
+        {on.said !== null && (
           <Notice tone="warning">
-            <p role="alert">{stopped}</p>
+            <p role="alert">{on.said}</p>
           </Notice>
         )}
       </div>
-      <Refused failed={failure} errors={copy.errors} />
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
-        <Button type="submit" variant="primary" busy={busy} busyLabel={words.recording}>
-          {words.submit(rows?.length ?? 0)}
+      <Refused failed={on.failure} errors={copy.errors} />
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
+        <Button type="submit" variant="primary">
+          {words.submit(left ?? 0)}
         </Button>
       </ActionBar>
+      {on.asking && left !== null && (
+        <ConfirmSheet
+          act="stock.upload"
+          yes={words.submit(left)}
+          sending={words.recording}
+          onYes={async () => {
+            await once(on.record);
+            return null;
+          }}
+          onNo={on.close}
+        />
+      )}
     </form>
   );
 }
@@ -241,6 +244,7 @@ function MovementsForm(props: {
 /** The drawer, for one who may record movements at a place in use; what was recorded said once it closes. */
 export function UploadMovements(props: { stock: Stock; onRecorded: (after: Stock) => void }) {
   const access = useAccess();
+  const [unsure, setUnsure] = useState<Unsure | null>(null);
   const [done, setDone] = useState<{ readonly rows: number; readonly time: number } | null>(null);
   if (!access.mayCall("POST /api/stock/movements") || recordablePlaces(props.stock).length === 0) return null;
   return (
@@ -250,6 +254,8 @@ export function UploadMovements(props: { stock: Stock; onRecorded: (after: Stock
           <MovementsForm
             stock={props.stock}
             deliveries={access.mayCall("POST /api/stock/deliveries")}
+            unsure={unsure}
+            onUnsure={setUnsure}
             onRecorded={props.onRecorded}
             onDone={(rows) => {
               setDone({ rows, time: (done?.time ?? 0) + 1 });

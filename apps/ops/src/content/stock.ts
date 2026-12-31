@@ -8,6 +8,9 @@ import { STOCK_VIEW_NAMES } from "./shell.ts";
 /** An amount as drawn, less than nothing with a true minus: "−20 ml". */
 const drawn = (quantity: number, item: Sku) => inSkus(quantity, item).replace(/^-/, "−");
 
+/** What to do about a file whose answer was lost, so no row of it is recorded twice. */
+const LOOK = "Check Latest movements, and delete those recorded from the file.";
+
 /**
  * Every word of Stock. Stock is kept in our own ledger, per place: the warehouse, hubs, stockrooms and each
  * technician's kit (docs/decisions/0087-consumables-and-stock.md, 0155-the-stock-place-tree.md).
@@ -193,8 +196,10 @@ export const stock = {
     /** A request whose answer never came: any of its rows may have landed. */
     unsure: (sure: number | null, maybe: number) =>
       keptWhole(
-        `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too. Check Latest movements.`,
+        `${sure === null ? "" : `Rows up to ${String(sure)} recorded. `}Rows up to ${String(maybe)} may be too. ${LOOK}`,
       ),
+    /** The end of it alone, of a file it does not number. */
+    look: keptWhole(LOOK),
   },
   movements: {
     title: "Latest movements",

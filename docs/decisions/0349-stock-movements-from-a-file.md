@@ -32,6 +32,9 @@ transfer, count and write-off, and leaves hair systems out, since they move by t
 ## Consequences
 
 - A file is not all-or-nothing: what landed before a refused row stays, and the console says up to which row, to be
-  deleted before the file goes again. Where a request's answer never comes, it says its rows may have landed too,
-  to be checked in Latest movements first.
+  deleted before the file goes again.
+- Where a request's answer never comes, the file stays in its box and the next press goes on from that request: the same
+  rows under the same key, so each is recorded once. That place goes with the drawer, and 23 hours after the request, as a
+  key is kept for a day. What is said stays: its rows may have landed too, to be checked in Latest movements and those
+  recorded deleted from the file.
 - A transfer to a hub or stockroom is on its way until received there, as one recorded by hand is.
