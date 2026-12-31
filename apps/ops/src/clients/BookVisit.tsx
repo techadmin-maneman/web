@@ -48,7 +48,7 @@ const footLines = (
 const whenOf = (instant: string) => dayTime(instant);
 
 /** What came of the booking: booked, on its way, or a link sent and the slot held until it closes. */
-function outcomeOf(booked: VisitBooked): string {
+export function outcomeOf(booked: VisitBooked): string {
   if (booked.link !== null) {
     const said = booked.link.texted ? copy.outcomes.awaiting_payment : copy.outcomes.not_texted;
     return said(rupees(booked.price.amount), whenOf(booked.link.open_until));

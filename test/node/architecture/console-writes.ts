@@ -250,7 +250,6 @@ export const LATER: readonly string[] = [
   "kit-templates/IssueKit.tsx: kit.send",
   "kit-templates/SendItems.tsx: kit.send",
   "number-changes/NumberChangesScreen.tsx: number-change.approve",
-  "quality/Recall.tsx: recall.raise",
   "referrals/ReferralsScreen.tsx: referral.refuse",
   "stock/ReceivingDrawer.tsx: stock.lost",
   "stock/ToSend.tsx: stock.back",

@@ -358,6 +358,7 @@ function QualityViews({
             }));
             say(words);
           }}
+          onBooked={say}
           onClose={() => {
             setOpen(null);
           }}
