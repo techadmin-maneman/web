@@ -3,6 +3,7 @@
 // "I agree" (docs/decisions/0431-add-ons.md).
 
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { rupees } from "@maneman/web-kit/money";
 import type { AddOnAsked } from "../api.ts";
@@ -30,7 +31,7 @@ function Payment({ asked }: { readonly asked: AddOnAsked }) {
 function AddOnCard({ asks, asked }: { readonly asks: AddOnAsks; readonly asked: AddOnAsked }) {
   const id = `add-on-${asked.code}`;
   return (
-    <section className={styles.prompt} aria-labelledby={id}>
+    <Card as="section" labelledBy={id}>
       <h2 className={typeLook("card", styles.promptTitle)} id={id}>
         {asked.name}
       </h2>
@@ -60,7 +61,7 @@ function AddOnCard({ asks, asked }: { readonly asks: AddOnAsks; readonly asked: 
           </Button>
         </>
       )}
-    </section>
+    </Card>
   );
 }
 

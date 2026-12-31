@@ -11,6 +11,11 @@
   margin: 0;
 }
 
+/* Its row has room of its own beneath its words, which the card's takes in. */
+.last {
+  margin-bottom: calc(-1 * var(--sp-8));
+}
+
 .all {
   font-size: var(--fs-14);
 }

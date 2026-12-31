@@ -3,6 +3,7 @@
 // to with the line, and its payment takes the line's place (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
 
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { Refusal } from "@maneman/ui/Refusal";
 import { rupees } from "@maneman/web-kit/money";
 import { home } from "../content.ts";
@@ -39,7 +40,7 @@ function Price({ ask, className }: { readonly ask: OwnPatchAsk; readonly classNa
 
 export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
   return (
-    <section className={styles.prompt} aria-labelledby="own-patch">
+    <Card as="section" labelledBy="own-patch">
       <h2 className={typeLook("card", styles.promptTitle)} id="own-patch">
         {copy.title}
       </h2>
@@ -47,7 +48,7 @@ export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
       <p className={typeLook("body")}>{copy.line}</p>
       {ask.failed && <Refusal said={copy.failed} />}
       <Agree ask={ask} className={styles.accept} />
-    </section>
+    </Card>
   );
 }
 

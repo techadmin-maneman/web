@@ -73,6 +73,7 @@ function WithOps(props: {
   offer: Offered | undefined;
   from: string | undefined;
   look: Look;
+  unpriced: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(0);
@@ -85,7 +86,9 @@ function WithOps(props: {
   return (
     <>
       <WayIn look={props.look} label={props.label} className={props.className} onClick={onClick} />
-      {props.look !== "quiet" && service !== undefined && <p>{booking.withOps(rupees(service.price.amount))}</p>}
+      {props.look !== "quiet" && !props.unpriced && service !== undefined && (
+        <p>{booking.withOps(rupees(service.price.amount))}</p>
+      )}
       {open && (
         <RequestSheet
           message={props.message}
@@ -115,6 +118,7 @@ export function BookButton({
   from,
   quiet = false,
   second = false,
+  unpriced = false,
 }: {
   label: string;
   message: string;
@@ -131,11 +135,13 @@ export function BookButton({
   quiet?: boolean;
   /** Drawn as the other of the screen's two actions, beneath the primary one. */
   second?: boolean;
+  /** No price beneath it where ops book it, as in Home's prompt. */
+  unpriced?: boolean;
 }) {
   const { me, offline, refresh } = useSession();
   const [open, setOpen] = useState(false);
   const button: Look = second ? "secondary" : "primary";
-  const look = quiet ? "quiet" : button;
+  const look: Look = quiet ? "quiet" : button;
   const kind = type ?? me.booking.types[0];
   const offered =
     type === undefined ? me.booking.services : me.booking.services.filter((service) => service.type === type);
@@ -154,7 +160,8 @@ export function BookButton({
   // A kind the client may not book themselves goes to ops on WhatsApp: every paid visit, while online payment is off.
   if (kind === undefined || !me.booking.self_serve_kinds.includes(kind)) {
     const first = requestFrom(kind, from, wornOf(me));
-    return <WithOps {...{ label, className, message, kind, services, offer, look }} tier={chosen} from={first} />;
+    const asked = { label, className, message, kind, services, offer, look, unpriced };
+    return <WithOps {...asked} tier={chosen} from={first} />;
   }
   const onClick = () => {
     setOpen(true);
