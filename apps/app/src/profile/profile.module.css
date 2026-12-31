@@ -91,6 +91,12 @@
 
 .consentRow p {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The device's name wraps; the button beside it is whole. */
+.consentRow > button {
+  flex: none;
 }
 
 .consentRow .consentWhen {
