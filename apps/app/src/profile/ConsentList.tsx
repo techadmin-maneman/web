@@ -19,6 +19,7 @@ import { booking, profile } from "../content.ts";
 import { PhotoConsent } from "../frame/PhotoConsent.tsx";
 import { became } from "../lib/became.ts";
 import { noticeUrl } from "../lib/notices.ts";
+import { usage } from "../lib/usage.ts";
 import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import { SAID } from "@maneman/ui/words";
@@ -112,17 +113,25 @@ function useSwitches(onSwitched: (consent: Consent) => void) {
         setFailed({ purpose, why: came === "unknown" ? booking.notChecked : profile.switchFailed });
         return;
       }
+      // Counted for a press alone, never for a choice only read again.
+      usage({ name: "privacy_choice_changed", purpose, on: granted });
       setFailed((now) => (now?.purpose === purpose ? null : now));
       setConfirming((now) => (now === purpose ? null : now));
       say({ words: SAID.saved });
     });
-  return { confirming, failed, busy, sent, setConfirming, setFailed, storedOf, switchTo };
+  /** Read once more, in its turn, so it never lands over a yes given since. */
+  const readAgain = (purpose: ConsentPurpose) =>
+    once(async () => {
+      setSent(purpose);
+      await storedOf(purpose);
+    });
+  return { confirming, failed, busy, sent, setConfirming, setFailed, readAgain, switchTo };
 }
 
 /** The consents as the profile holds them, which a switch the API recorded changes there. */
 export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
   const copy = profile;
-  const { confirming, failed, busy, sent, setConfirming, setFailed, storedOf, switchTo } = useSwitches(onSwitched);
+  const { confirming, failed, busy, sent, setConfirming, setFailed, readAgain, switchTo } = useSwitches(onSwitched);
 
   const row = (consent: Consent) => {
     const note = noteOf(consent);
@@ -163,7 +172,7 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
             onNo={() => {
               setConfirming(null);
               // Left not knowing whether the yes was kept: asked once more.
-              if (failed?.why === booking.notChecked) void storedOf(consent.purpose);
+              if (failed?.why === booking.notChecked) void readAgain(consent.purpose);
               setFailed(null);
             }}
           />
