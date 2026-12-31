@@ -40,6 +40,34 @@ const card = () =>
     .bind(CODE)
     .first<{ card_state: string; card_version: number; card_key: string | null }>();
 
+const files = async () => (await env.REFERRAL_CARDS.list()).objects.map((object) => object.key);
+
+const switchConsent = (granted: boolean) =>
+  request(client(), "/api/consents/photos_referral_cards", {
+    method: "PATCH",
+    headers: { Cookie: cookie, "Content-Type": "application/json", Origin: "https://maneman.test" },
+    body: JSON.stringify({ granted }),
+  });
+
+const takeDown = () =>
+  request(client(), "/api/refer/card", {
+    method: "DELETE",
+    headers: { Cookie: cookie, Origin: "https://maneman.test" },
+  });
+
+/** A card in the middle of whose making `meanwhile` happens. */
+const makeWhile = (meanwhile: () => Promise<unknown>) =>
+  make(
+    fakeDependencies({
+      cards: {
+        compose: async () => {
+          await meanwhile();
+          return jpegOf(1200, 630);
+        },
+      },
+    }),
+  );
+
 beforeEach(async () => {
   await markDatabase();
   captureLogs();
@@ -80,7 +108,9 @@ describe("the referral card", () => {
     expect((deps.cards as ReturnType<typeof recordingCards>).composed).toEqual([
       { before: "the front, before", after: "the front, after" },
     ]);
-    expect(await card()).toMatchObject({ card_state: "personal", card_version: 2, card_key: `cards/${CODE}/v2.jpg` });
+    const kept = await card();
+    expect(kept).toMatchObject({ card_state: "personal", card_version: 2 });
+    expect(kept?.card_key).toMatch(new RegExp(`^cards/${CODE}/v2-[0-9a-f]{8}\\.jpg$`));
     // Counted on the storage meter (docs/decisions/0093-the-storage-meter.md).
     expect((await readMeter(env.DB)).bytes).toBe(jpegOf(1200, 630).byteLength);
 
@@ -90,13 +120,9 @@ describe("the referral card", () => {
     expect(preview.headers.get("Content-Length")).toBe("20");
     expect(new Uint8Array(await preview.arrayBuffer())).toEqual(jpegOf(1200, 630));
 
-    const revoked = await request(client(), "/api/refer/card", {
-      method: "DELETE",
-      headers: { Cookie: cookie, Origin: "https://maneman.test" },
-    });
-    expect(revoked.status).toBe(204);
+    expect((await takeDown()).status).toBe(204);
     expect(await card()).toMatchObject({ card_state: "house", card_version: 3, card_key: null });
-    expect(await env.REFERRAL_CARDS.get(`cards/${CODE}/v2.jpg`)).toBeNull();
+    expect(await files()).toEqual([]);
     expect((await readMeter(env.DB)).bytes).toBe(0);
     // The house card in its own version, so a chat that cached an older one fetches it afresh.
     const house = await request(site(), `/api/og/${CODE}.jpg?v=3`);
@@ -141,12 +167,7 @@ describe("the referral card", () => {
   it("comes down when the consent is switched off, and when the client is erased", async () => {
     await consent("photos_referral_cards", true);
     await make();
-    const off = await request(client(), "/api/consents/photos_referral_cards", {
-      method: "PATCH",
-      headers: { Cookie: cookie, "Content-Type": "application/json", Origin: "https://maneman.test" },
-      body: JSON.stringify({ granted: false }),
-    });
-    expect(off.status).toBe(200);
+    expect((await switchConsent(false)).status).toBe(200);
     expect(await card()).toMatchObject({ card_state: "house", card_key: null });
     expect((await readMeter(env.DB)).bytes).toBe(0);
 
@@ -156,9 +177,46 @@ describe("the referral card", () => {
     // A new card replaces the one before it, which is counted no more.
     await make();
     expect((await readMeter(env.DB)).bytes).toBe(jpegOf(1200, 630).byteLength);
+    // A file no row names, as one whose making was cut short, goes with the rest.
+    await env.REFERRAL_CARDS.put(`cards/${CODE}/v9-00000000.jpg`, "left");
     await eraseByMobile("+919810000001", NOW);
     expect(await card()).toMatchObject({ card_state: "house", card_key: null });
     expect((await readMeter(env.DB)).bytes).toBe(0);
+    expect(await files()).toEqual([]);
+  });
+
+  it.each([
+    ["none stood, and it was taken down", takeDown],
+    ["the consent was switched off", () => switchConsent(false)],
+    ["the client was erased", () => eraseByMobile("+919810000001", NOW)],
+  ])("keeps no card where, while it was made, %s", async (_what, meanwhile) => {
+    await consent("photos_referral_cards", true);
+    expect((await makeWhile(meanwhile)).status).toBe(503);
+    expect(await card()).toMatchObject({ card_state: "house", card_key: null });
+    expect(await files()).toEqual([]);
+    expect((await readMeter(env.DB)).bytes).toBe(0);
+  });
+
+  it("keeps the first of two made at once, and answers both with it", async () => {
+    await consent("photos_referral_cards", true);
+    const second = await makeWhile(async () => {
+      expect(await (await make()).json()).toEqual({ version: 2 });
+    });
+    expect(await second.json()).toEqual({ version: 2 });
+    const kept = await card();
+    expect(kept).toMatchObject({ card_state: "personal", card_version: 2 });
+    expect(await files()).toEqual([kept?.card_key]);
+  });
+
+  it("is down by the same write as the no: with neither where one cannot be kept", async () => {
+    await consent("photos_referral_cards", true);
+    await make();
+    await env.DB.exec("CREATE TRIGGER stays BEFORE UPDATE ON referral_codes BEGIN SELECT RAISE(ABORT, 'stays'); END");
+    expect((await switchConsent(false)).status).toBe(500);
+    await env.DB.exec("DROP TRIGGER stays");
+    expect((await card())?.card_state).toBe("personal");
+    const said = await env.DB.prepare("SELECT granted FROM consents WHERE purpose = 'photos_referral_cards'").all();
+    expect(said.results).toEqual([{ granted: 1 }]);
   });
 });
 
