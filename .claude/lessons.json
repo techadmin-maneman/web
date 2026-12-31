@@ -11321,6 +11321,32 @@
    "added": "2026-12-31",
    "ref": "test/dom/sheet-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M927",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a write nobody could say was kept, followed to the next press: the other choice undoes it first, and a random run holds what is drawn to the server, not to what the screen was told",
+   "source": "PR 1269, round 2",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-again.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M928",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a return to the app, or any second ask, that comes while the screen is busy: kept, and looked at once it is free, never dropped",
+   "source": "PR 1269, round 2",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-again.test.ts",
+   "automate": "test"
   }
  ]
 }
