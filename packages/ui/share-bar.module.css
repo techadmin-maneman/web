@@ -34,6 +34,7 @@
 
   @media (forced-colors: active) {
     .part {
+      forced-color-adjust: none;
       outline: var(--hairline) solid CanvasText;
       outline-offset: calc(-1 * var(--hairline));
     }
