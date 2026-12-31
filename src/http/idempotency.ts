@@ -87,12 +87,21 @@ async function startIdempotent(db: D1Database, record: IdempotencyRecord, now: D
 /** A success's answer as finishIdempotent keeps it. */
 const KEPT_ANSWER = z.object({ status: z.number().int(), body: z.unknown() });
 
-/** A success's answer, kept beside its status: every public keyed route answers a 201, a console write its own. */
-async function finishIdempotent(db: D1Database, record: IdempotencyRecord, body: unknown, status = 201): Promise<void> {
-  await db
+/**
+ * A success's answer, kept beside its status: every public keyed route answers a 201, a console write its own. False
+ * where the key is no longer this request's, which another took once its lease was over.
+ */
+async function finishIdempotent(
+  db: D1Database,
+  record: IdempotencyRecord,
+  body: unknown,
+  status = 201,
+): Promise<boolean> {
+  const { meta } = await db
     .prepare("UPDATE idempotency SET response_json = ?4 WHERE key = ?1 AND route = ?2 AND created_at = ?3")
     .bind(record.key, record.route, record.reservedAt, JSON.stringify({ status, body }))
     .run();
+  return meta.changes === 1;
 }
 
 /** Releases the key after a failure, so the client's retry can do the work. */
@@ -107,7 +116,7 @@ async function abandonIdempotent(db: D1Database, record: IdempotencyRecord): Pro
  * Writes the key once the work is done. A failure here is logged, not thrown: the work happened and is answered, and
  * a key left reserved is freed by its lease.
  */
-async function settleKey(log: Logger, record: IdempotencyRecord, write: () => Promise<void>): Promise<void> {
+async function settleKey(log: Logger, record: IdempotencyRecord, write: () => Promise<unknown>): Promise<void> {
   try {
     await write();
   } catch (error) {
@@ -229,8 +238,8 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   const held = { asUnconfirmed: false };
   c.set("keepUnconfirmed", async () => {
     const refusal = refuse(c, "unconfirmed");
-    await finishIdempotent(db, record, await refusal.json(), refusal.status);
-    held.asUnconfirmed = true;
+    held.asUnconfirmed = await finishIdempotent(db, record, await refusal.json(), refusal.status);
+    if (!held.asUnconfirmed) throw new Error("the key was taken by another request");
   });
   try {
     await next();

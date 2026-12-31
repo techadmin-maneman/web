@@ -190,6 +190,15 @@ describe("a reply", () => {
       expect(sent).toHaveLength(1);
     });
 
+    it("is not sent where another request holds its key by now, and leaves that one's key alone", async () => {
+      const { messaging, sent } = provider();
+      const taken = "UPDATE idempotency SET created_at = 'another' WHERE key = NEW.key";
+      await env.DB.prepare(`CREATE TRIGGER taking AFTER INSERT ON idempotency BEGIN ${taken}; END`).run();
+      expect(await code(await press(messaging))).toBe("unavailable");
+      expect(sent).toHaveLength(0);
+      expect(await env.DB.prepare("SELECT created_at FROM idempotency").first()).toEqual({ created_at: "another" });
+    });
+
     it("refused by WhatsApp and not written, goes again when pressed again, as the client has nothing", async () => {
       const { messaging, sent } = provider({ ok: false, transient: false, detail: "HTTP 400" });
       await refuseWrites("INSERT ON chat_messages");
