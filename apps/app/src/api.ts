@@ -317,7 +317,8 @@ async function oneAtATime<T>(work: () => Promise<T>, ifTaken?: T): Promise<T> {
  *
  * A right code takes off the mark it was begun on, and no later one: Log out pressed since stands. That, or an answer that
  * never came once the mark is another, may have left this code's cookie over the next person's, so the log out is owed
- * anew, and ends whichever session stands.
+ * anew, and ends whichever session stands. An answer that never came on the mark it was begun on writes a fresh one too: a
+ * code sent beside it, or a log out heard before its cookie came, was begun on the same, and must not take it for its own.
  */
 async function signIn(challengeId: string, code: string) {
   const { proved, isOwedAnew } = await oneAtATime(async () => {
@@ -333,6 +334,7 @@ async function signIn(challengeId: string, code: string) {
     const isIn = isRight && (isSameMark || !signedOutHere());
     const isLate = !isIn && !isSameMark && (isRight || answer.status === 0);
     if (isIn) rememberSignedIn();
+    if (isSameMark && answer.status === 0) rememberOwed();
     if (isLate) {
       rememberOwed();
       window.dispatchEvent(new Event("storage"));

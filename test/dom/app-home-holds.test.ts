@@ -6,7 +6,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { leaveHome } from "../../apps/app/src/api.ts";
+import { api, leaveHome } from "../../apps/app/src/api.ts";
 import { App } from "../../apps/app/src/App.tsx";
 import { states } from "../../apps/app/src/content.ts";
 import { login } from "../../apps/app/src/content/login.ts";
@@ -69,6 +69,10 @@ let keptOf: string | null;
 let isCodeRight: boolean;
 /** Its answer never comes; where the code is right, its cookie has. */
 let isCodeLost: boolean;
+/** Whose code is on its way, whose cookie comes with a right answer. */
+let codeOf: string;
+/** Holds the answer to a log out the API has heard, as by a window asleep. */
+let logOutRead: Promise<void> | null;
 let isVisitKept: boolean;
 /** The site's sign in: how often it was sent, and how often once the phone's session had been another's or ended. */
 let codes: { all: number; late: number };
@@ -104,6 +108,7 @@ async function answer(path: string): Promise<Response> {
   if (path === "/api/auth/logout") {
     logOutsHeard += 1;
     net.held.word = NOBODY;
+    await logOutRead;
     return new Response(null, { status: 204 });
   }
   if (path === "/api/auth/otp")
@@ -116,7 +121,7 @@ async function answer(path: string): Promise<Response> {
     await waits("code");
     // The cookie comes with the answer, whenever the page reads it.
     const [isRight, isLost] = [isCodeRight, isCodeLost];
-    if (isRight) net.held.word = "Mine";
+    if (isRight) net.held.word = codeOf;
     await waits("read");
     if (isLost) mayBeIn = false;
     if (isLost) throw new TypeError("no network");
@@ -181,6 +186,7 @@ beforeEach(() => {
   [keptOf, isTold] = [null, true];
   [codes, homesAsked, isCodeLost, isTyping] = [{ all: 0, late: 0 }, 0, false, false];
   [logOutsHeard, clock, pressedAt, mayBeIn, browser] = [0, 0, 0, true, locksOfTheBrowser()];
+  [codeOf, logOutRead] = ["Mine", null];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "fetch",
@@ -586,6 +592,37 @@ it("ends at the login where a code’s answer is lost, its cookie come, once the
   isHomeDrawn = false;
   await release();
   expectSignedOut();
+});
+
+it("opens on nobody’s Home where another’s code, sent beside this one with no lock, is cut off once its cookie came", async () => {
+  Reflect.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  await opensWaiting("read");
+  expect(net.held.word).toBe("Mine");
+  [held, codeOf, isCodeLost, home] = [null, "Theirs", true, "in"];
+  expect(await api.verify(CHALLENGE, "135790")).toMatchObject({ ok: false, status: 0 });
+  expect(net.held.word).toBe("Theirs");
+  isCodeLost = false;
+  await release();
+  expect([homeDrawn(), isHomeDrawn, signedOutHere(), net.held.word]).toEqual([null, false, true, NOBODY]);
+});
+
+it("still owes the log out where one was heard, its window asleep, before a code was cut off once its cookie came", async () => {
+  Reflect.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  let wakes = () => undefined as void;
+  logOutRead = new Promise((resolve) => {
+    wakes = resolve;
+  });
+  await opensWaiting("code");
+  isCodeLost = true;
+  await release();
+  expect(net.held.word).toBe("Mine");
+  logOutRead = null;
+  wakes();
+  await turns();
+  expect([isLogOutOwed(), signedOutHere()]).toEqual([true, true]);
+  says("online")();
+  await turns();
+  expect([isLogOutOwed(), net.held.word]).toEqual([false, NOBODY]);
 });
 
 it("uses the site’s sign in no second time, its first lost, once a code typed was right and Log out was heard", async () => {
