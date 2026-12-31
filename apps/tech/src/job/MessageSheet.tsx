@@ -48,12 +48,24 @@ interface MessageSheetProps {
   readonly isChanged: boolean;
   /** Whether a step of the visit was stopped, which holds all behind it. */
   readonly isStopped: boolean;
+  /** Whether a word waits on the phone: any other, the last that went included, may take its place. */
+  readonly isWaiting: boolean;
   readonly whyNot: string | null;
   readonly onKept: (word: Queued) => void;
   readonly onClose: () => void;
 }
 
-export function MessageSheet({ job, who, startsAt, isChanged, isStopped, whyNot, onKept, onClose }: MessageSheetProps) {
+export function MessageSheet({
+  job,
+  who,
+  startsAt,
+  isChanged,
+  isStopped,
+  isWaiting,
+  whyNot,
+  onKept,
+  onClose,
+}: MessageSheetProps) {
   const [minutes, setMinutes] = useState<number>(20);
   const [busy, keep] = useSheetKeeps(onClose);
   const heldSince = useHeld(job.id, startsAt);
@@ -66,7 +78,7 @@ export function MessageSheet({ job, who, startsAt, isChanged, isStopped, whyNot,
     });
   const pressed = usePressed(busy);
   const word = (preset: Preset, words: string) => {
-    const at = heldSince(preset, minutes);
+    const at = isWaiting ? null : heldSince(preset, minutes);
     return (
       <Button
         variant={preset === "on_the_way" ? "primary" : "secondary"}

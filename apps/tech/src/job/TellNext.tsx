@@ -50,8 +50,8 @@ function heldBy(jobId: string, events: readonly Queued[], isOffline: boolean) {
   const theirs = events.filter((event) => event.job_id === jobId);
   const isStopped = theirs.some((event) => event.state === "refused" || event.state === "superseded");
   const isWaiting = theirs.some((event) => event.kind === "update" && event.state === "waiting");
-  if (isStopped) return { isStopped, whyNot: jobCopy.tell.unsent };
-  return { isStopped, whyNot: isWaiting && isOffline ? copy.offline.bar : null };
+  if (isStopped) return { isStopped, isWaiting, whyNot: jobCopy.tell.unsent };
+  return { isStopped, isWaiting, whyNot: isWaiting && isOffline ? copy.offline.bar : null };
 }
 
 /** Whether the word is still on the phone after a round, for want of signal. */

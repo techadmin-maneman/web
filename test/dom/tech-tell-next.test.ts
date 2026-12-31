@@ -274,6 +274,15 @@ describe("a word that went", () => {
 });
 
 describe("a word that waits", () => {
+  it("gives the last that went its button back, to take the waiting one's place", async () => {
+    open();
+    await lands(wordOf());
+    expect(held()).toEqual([true]);
+    open([wordOf({ minutes: 45 })]);
+    expect(held()).toEqual([]);
+    expect(word(copy.tell.onTheWay(20))?.disabled).toBe(false);
+  });
+
   it.each([
     ["with none", true],
     ["with signal", false],
