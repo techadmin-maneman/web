@@ -235,6 +235,22 @@ for (const size of SIZES) {
     await page.goto("/profile/account");
     await expect(page.getByRole("button", { name: profile.sessions.signOutOthers })).toBeVisible();
     await holds(page, size, "account");
+    const devices = page.getByRole("region", { name: profile.sessions.label }).getByRole("listitem");
+    const broken = await devices.evaluateAll((rows, zoom) => {
+      document.documentElement.style.zoom = String(zoom);
+      const cut = rows.flatMap((row) => {
+        const name = row.querySelector("p")?.firstChild;
+        return [...(name?.textContent ?? "").matchAll(/\S+/g)].flatMap((word) => {
+          const run = document.createRange();
+          if (name) run.setStart(name, word.index);
+          if (name) run.setEnd(name, word.index + word[0].length);
+          return run.getClientRects().length > 1 ? word : [];
+        });
+      });
+      document.documentElement.style.zoom = "";
+      return cut;
+    }, size.zoom);
+    expect(broken, "a device's name broken within a word").toEqual([]);
 
     const reaches = async (sheet: Locator, ...names: string[]) => {
       for (const name of names) await expect(sheet.getByRole("button", { name })).toBeInViewport({ ratio: 1 });

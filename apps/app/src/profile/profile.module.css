@@ -83,18 +83,24 @@
 
 .consentRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-16);
   min-height: calc(var(--tap-row) - 2 * var(--sp-16));
 }
 
-.consentRow p {
-  margin: 0;
-  overflow-wrap: anywhere;
+/* The device's name wraps between its words; where its longest has no room beside the button, the button goes beneath. */
+.consentRow > div {
+  flex: 1;
+  max-width: 100%;
 }
 
-/* The device's name wraps; the button beside it is whole. */
+.consentRow p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
 .consentRow > button {
   flex: none;
 }
