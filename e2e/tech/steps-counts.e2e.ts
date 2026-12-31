@@ -98,8 +98,10 @@ test("counts changed with no signal follow the first, once", async ({ page }) =>
   }
   fake.online = true;
   await page.reload();
+  // A send whose answer the reload cut off goes again under its own event ID, which the API takes once.
+  const taken = () => new Map(writesTo(fake, "consumables").map((write) => [write.eventId, write.body]));
   await expect
-    .poll(() => writesTo(fake, "consumables").map((write) => write.body))
+    .poll(() => [...taken().values()])
     .toMatchObject([
       { items: [{ code: "tape_strips", quantity: 4 }, { code: "solvent" }] },
       { items: [{ code: "tape_strips", quantity: 6 }, { code: "solvent" }] },
