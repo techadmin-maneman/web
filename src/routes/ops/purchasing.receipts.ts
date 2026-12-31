@@ -106,6 +106,11 @@ const rateOf = (body: { rate_micro_rupees?: number | null; rupee_rate?: number |
   return body.rupee_rate === undefined || body.rupee_rate === null ? null : body.rupee_rate * MICRO_PER_PAISA;
 };
 
+const PRESS = z.uuid();
+
+/** The press a receipt came from, by the key it was sent under; null for a key that is no UUID, or none. */
+const pressIdOf = (key: string | undefined): string | null => PRESS.safeParse(key).data?.toLowerCase() ?? null;
+
 export function registerOpsReceipts(app: App): void {
   app.openapi(receiptRoute, async (c) => {
     const body = c.req.valid("json");
@@ -128,6 +133,7 @@ export function registerOpsReceipts(app: App): void {
         extras: { freight: body.freight_paise, duty: body.duty_paise, clearing: body.clearing_paise },
         note: body.note,
         within: await placesWithin(c.env.DB, await routeReach(c)),
+        pressId: pressIdOf(c.req.header("Idempotency-Key")),
       },
       written(c),
     );
