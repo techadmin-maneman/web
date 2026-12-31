@@ -101,9 +101,14 @@ export function AccountScreen() {
   const law = lawOf(useSession().me);
   return (
     <ProfilePage title={profilePages.account}>
-      {(now, refresh) => (
+      {(now, refresh, answered) => (
         <>
-          <NumberChangeCard change={now.number_change} decided={now.number_change_decided} onChanged={refresh} />
+          <NumberChangeCard
+            mobile={now.mobile}
+            change={now.number_change}
+            decided={now.number_change_decided}
+            onRead={answered}
+          />
           <DataCard grievances={now.grievances} answerDays={law?.grievance_days ?? null} onRaised={refresh} />
           <SessionsCard />
           <DeletionCard
