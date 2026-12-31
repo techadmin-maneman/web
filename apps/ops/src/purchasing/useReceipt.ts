@@ -34,10 +34,10 @@ const namesOneGone = (body: ReceiptSent, checks: readonly Check[]): boolean =>
 export interface ReceiveProps {
   readonly orders: Orders;
   readonly order: Order;
-  /** It is in, with the orders after it; null where they could not be read. */
-  readonly onReceived: (orders: Orders | null, said: string) => void;
+  /** It is in, with the orders after it; null where they could not be read. Over once the drawer shows them. */
+  readonly onReceived: (orders: Orders | null, said: string) => Promise<void>;
   /** The step is over, and why: the order can no longer be received, or is to be checked first; `orders` as answered. */
-  readonly onMovedOn: (why: string, orders?: Orders | null) => void;
+  readonly onMovedOn: (why: string, orders?: Orders | null) => Promise<void>;
   /** Reads the order again, which the drawer then shows; null where no answer came. What is typed stays. */
   readonly readAgain: () => Promise<{ readonly orders: Orders; readonly order: Order } | null>;
 }
@@ -68,8 +68,8 @@ function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
       return true;
     }
     const isIt = press === null ? !isReceiptLost(order.id) && first.isPassed !== true : first.id === press.id;
-    if (isIt && others.length === 0) onReceived(now.orders, copy.receive.done);
-    else onMovedOn(copy.receive.earlierIn);
+    if (isIt && others.length === 0) await onReceived(now.orders, copy.receive.done);
+    else await onMovedOn(copy.receive.earlierIn);
     return false;
   };
   const isFirst = useRef(true);
@@ -90,11 +90,11 @@ async function heardIn({ order, onReceived, onMovedOn, readAgain }: ReceiveProps
   if (isReceiptLost(order.id)) {
     const now = orders?.orders.find(({ id }) => id === order.id) ?? (await inTime(readAgain()))?.order;
     if (now !== undefined && takeFound(now).length > 0) {
-      onMovedOn(copy.receive.earlierIn, orders);
+      await onMovedOn(copy.receive.earlierIn, orders);
       return;
     }
   }
-  onReceived(orders, copy.receive.done);
+  await onReceived(orders, copy.receive.done);
 }
 
 /**
@@ -135,7 +135,7 @@ export function useReceipt(props: ReceiveProps) {
         const now = await inTime(props.readAgain());
         // Delivered elsewhere since, say: what is typed stays, for a person to choose.
         if (now === null || mayArrive(now.order)) setMoved(why);
-        else props.onMovedOn(why);
+        else await props.onMovedOn(why);
         return;
       }
       if (boxError(ERRORS, refused, POINTS) === null) {
