@@ -60,8 +60,74 @@ test("one row lists what the visit may take, and its sheet says the time, the pr
   await expect(page.getByText(copy.addedLine(facts.inclGst("Rs. 500"), copy.waiting))).toBeVisible();
   await expect(addRow(page)).toContainText("Dye");
   await expect(addRow(page)).not.toContainText("Scalp treatment");
-  // The sheet gives the keyboard back to the row it came from, still there for Dye.
+  await expect(page.getByRole("listitem").filter({ hasText: SCALP.name })).toBeFocused();
+});
+
+test("Back and the phone's Back go from the second step to the list, and the cross closes it whole", async ({
+  page,
+}) => {
+  const { fake } = await onThePlan(page, [DYE, SCALP]);
+  const here = page.url();
+  const backs = [
+    () => sheetOf(page, DYE).getByRole("button", { name: steps.back, exact: true }).click(),
+    () =>
+      page.evaluate(() => {
+        history.back();
+      }),
+  ];
+  await addRow(page).click();
+  await expect(listOf(page).getByRole("button", { name: steps.back, exact: true })).toHaveCount(0);
+  for (const back of backs) {
+    await listOf(page).getByRole("button", { name: /^Dye/ }).click();
+    await expect(sheetOf(page, DYE)).toBeVisible();
+    await back();
+    await expect(listOf(page).getByRole("button", { name: /^Scalp treatment/ })).toBeVisible();
+    await expect(sheetOf(page, DYE)).toHaveCount(0);
+  }
+  await listOf(page).getByRole("button", { name: /^Dye/ }).click();
+  await sheetOf(page, DYE).getByRole("button", { name: copy.dismiss, exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await addRow(page).click();
+  await expect(listOf(page)).toBeVisible();
+  await page.evaluate(() => {
+    history.back();
+  });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(page.url()).toBe(here);
   await expect(addRow(page)).toBeFocused();
+  expect(written(fake, "POST")).toEqual([]);
+});
+
+test("the sheet stays while the ask is on its way, and Back after a refusal shows what is still offered", async ({
+  page,
+}) => {
+  const { state } = await onThePlan(page, [DYE, SCALP]);
+  state.refused = "not_found";
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(`**/api/tech/jobs/${JOB_ID}/add-ons`, async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.fallback();
+  });
+  await addRow(page).click();
+  await listOf(page).getByRole("button", { name: /^Dye/ }).click();
+  const sheet = sheetOf(page, DYE);
+  await sheet.getByRole("button", { name: copy.addOne(DYE.name) }).click();
+  await expect(sheet.getByRole("button", { name: steps.back, exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    history.back();
+  });
+  await expect(sheet).toBeVisible();
+  letGo();
+  await expect(sheet).toContainText(copy.failed.not_offered);
+  await sheet.getByRole("button", { name: steps.back, exact: true }).click();
+  await expect(listOf(page).getByRole("button", { name: /^Scalp treatment/ })).toBeVisible();
+  await expect(listOf(page).getByRole("button", { name: /^Dye/ })).toHaveCount(0);
+  await expect(listOf(page)).not.toContainText(copy.failed.not_offered);
 });
 
 test("a second tap on a row of the list does not add it", async ({ page }) => {
@@ -76,6 +142,19 @@ test("a second tap on a row of the list does not add it", async ({ page }) => {
     await sheet.getByRole("button", { name: copy.dismiss, exact: true }).click();
     await expect(sheet).toHaveCount(0);
   }
+});
+
+test("Resend is no wider than the board draws it, so the row's line takes two lines at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const link = { url: "https://rzp.io/rzp/scalp1", sent: true, paid: false };
+  await onThePlan(page, [], [{ ...addedOf(DYE), agreed: true, link }]);
+  const resend = page.getByRole("button", { name: copy.resendOne(DYE.name) });
+  expect((await resend.boundingBox())?.width).toBeLessThanOrEqual(80);
+  const line = page.getByText(facts.inclGst("Rs. 800"), { exact: false });
+  const lines = await line.evaluate(
+    (element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
+  );
+  expect(Math.round(lines)).toBe(2);
 });
 
 test("says when it runs into the next visit, when the kit has none, and a free visit's price", async ({ page }) => {
@@ -101,8 +180,9 @@ test("one no longer offered says so, and the list is read again", async ({ page 
     .getByRole("button", { name: copy.addOne(DYE.name) })
     .click();
   await expect(sheetOf(page, DYE)).toContainText(copy.failed.not_offered);
-  // The list read again offers it no more, and the keyboard goes to the screen's heading, its row being gone.
-  await page.keyboard.press("Escape");
+  // The list read again offers nothing more, so Back has none to go to, and the keyboard goes to the screen's heading.
+  await sheetOf(page, DYE).getByRole("button", { name: steps.back, exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(addRow(page)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
@@ -205,6 +285,32 @@ test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130%
       const lines = await notPaid.evaluate((element) => element.getClientRects().length);
       expect(lines, `"${copy.notPaid}" at ${String(width)} px, zoom ${zoom}`).toBe(1);
     }
+  }
+});
+
+test("no line of a row in Hindi begins with its dot", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("mm-tech-language", "hi");
+  });
+  const link = { url: "https://rzp.io/rzp/scalp1", sent: true, paid: false };
+  await onThePlan(page, [], [{ ...addedOf(DYE), agreed: true, link }]);
+  const row = page.getByRole("listitem").filter({ hasText: "800" });
+  await expect(row).toBeVisible();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const alone = await row.evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const words: { readonly text: string; readonly top: number }[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode())
+        for (const word of (node.textContent ?? "").matchAll(/[^\s]+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          words.push({ text: word[0], top: Math.round(range.getBoundingClientRect().top) });
+        }
+      return words.some(({ text, top }, at) => text === "·" && Math.abs(top - (words[at - 1]?.top ?? top)) > 10);
+    });
+    expect(alone, `at ${String(width)} px`).toBe(false);
   }
 });
 

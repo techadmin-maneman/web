@@ -1,6 +1,6 @@
 // Add-ons added on the day (docs/decisions/0431-add-ons.md), as a demo is changed into a service (./ServiceInstead.tsx):
-// under All steps, those on the visit with where each stands, then one row opening the list of those it may still take,
-// and a light sheet with what the chosen one takes and costs. The client agrees in their app, and its link goes then.
+// under All steps, those on the visit with where each stands, then one row opening a sheet: those it may still take, then
+// what the chosen one takes and costs. The client agrees in their app, and its link goes then.
 // Each call is asked straight, with signal; with none, the rows stay as last read.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -8,14 +8,11 @@ import { ICONS } from "@maneman/brand/icons";
 import { takesAddOns } from "@rules/policy/add-ons.ts";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { Icon } from "@maneman/ui/Icon";
 import { StepMark } from "@maneman/ui/StepMark";
-import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
+import { messageLook } from "@maneman/ui/InlineMessage";
 import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { Sheet } from "@maneman/ui/Sheet";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
@@ -24,15 +21,11 @@ import { useEffect, useRef, useState } from "react";
 import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "../api.ts";
 import { closeOut, steps } from "../content.ts";
 import { linkNotSent } from "../lib/link-outcome.ts";
-import { apiDate, clock } from "../lib/when.ts";
 import { typeLook } from "@maneman/ui/type";
-import styles from "./cannot-service.module.css";
+import { AddSheet, priceOf, type Failed } from "./AddOnSheet.tsx";
 import own from "./add-ons.module.css";
 
 const copy = steps.addOns;
-const facts = steps.serviceInstead;
-
-type Failed = keyof typeof copy.failed;
 
 interface Read {
   readonly offered: readonly AddOnOffer[];
@@ -44,12 +37,6 @@ const failedOf = (answer: { readonly status: number; readonly code: string }): F
   return unreachable(answer) ? "unknown" : "not_offered";
 };
 
-/** The next visit's time where the offer would run into it; none from an API before it said so. */
-const nextOf = (offer: AddOnOffer): string | null => (typeof offer.next_at === "string" ? clock(offer.next_at) : null);
-
-/** What the client pays for it: free where a credit or code covers it all. */
-const priceOf = (price: number): string => (price === 0 ? copy.free : facts.inclGst(rupees(price)));
-
 /**
  * The row's line, where its link is not paid, with that kept on one line: "sent · not paid" broken after "not" reads as
  * paid. The rest breaks between its words, beside Resend and Remove at any text size.
@@ -57,11 +44,13 @@ const priceOf = (price: number): string => (price === 0 ? copy.free : facts.incl
 function LineKept({ line: said, state }: { readonly line: string; readonly state: string }) {
   // The price's figure and its two words after it each whole, apart: "Rs. 1,500" / "incl. GST ·", never "incl." alone.
   const line = said.replace(/(\d)\u00a0(\S+) (\S+)(?= · )/, "$1 $2\u00a0$3");
-  if (state !== copy.notPaid || !line.endsWith(state)) return line;
+  if (!line.endsWith(state)) return line;
+  // A dot ends the line before the break, never a line of its own.
+  const before = line.slice(0, line.length - state.length).replaceAll(" ·", "\u00a0·");
   return (
     <>
-      {line.slice(0, line.length - state.length)}
-      <span className={own.kept}>{state}</span>
+      {before}
+      <span className={state === copy.notPaid ? own.kept : undefined}>{state}</span>
     </>
   );
 }
@@ -103,78 +92,6 @@ function useAddOns(jobId: string): readonly [Read | null, () => void] {
   ];
 }
 
-/** When the visit would be done with it: its minutes from its booked end, or from now where that has gone by. */
-function doneBy(job: Job, minutes: number): string {
-  const from = Math.max(job.ends_at === null ? 0 : Date.parse(job.ends_at), apiDate().getTime());
-  return clock(new Date(from + minutes * 60_000).toISOString());
-}
-
-function AddSheet(props: {
-  readonly job: Job;
-  readonly offer: AddOnOffer;
-  readonly problem: Failed | null;
-  readonly busy: boolean;
-  readonly onAdd: () => void;
-  readonly onClose: () => void;
-}) {
-  const { job, offer, problem, busy } = props;
-  return (
-    <Sheet
-      title={copy.addOne(offer.name)}
-      closeLabel={copy.dismiss}
-      held={busy}
-      foot={
-        <Button variant="primary" size="action" busy={busy} busyLabel={copy.adding} onClick={props.onAdd}>
-          {copy.addOne(offer.name)}
-        </Button>
-      }
-      onClose={props.onClose}
-    >
-      <div className={styles.panel}>
-        <DescriptionList>
-          <Fact term={facts.takes} details={facts.doneBy(offer.minutes, doneBy(job, offer.minutes))} />
-          <Fact term={facts.price} details={priceOf(offer.price)} />
-          {offer.price > 0 && <Fact term={facts.payment} details={facts.byLink} />}
-          {offer.in_kit !== null && (
-            <Fact
-              term={copy.inKit}
-              details={offer.in_kit <= 0 ? <span className={own.none}>{copy.noneInKit}</span> : String(offer.in_kit)}
-            />
-          )}
-        </DescriptionList>
-        {offer.late && <ProblemCard title={copy.late(nextOf(offer))} />}
-        {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-      </div>
-    </Sheet>
-  );
-}
-
-function ListSheet(props: {
-  readonly offered: readonly AddOnOffer[];
-  readonly onPick: (offer: AddOnOffer) => void;
-  readonly onClose: () => void;
-}) {
-  return (
-    <Sheet title={copy.add} closeLabel={copy.dismiss} onClose={props.onClose}>
-      <div className={styles.panel}>
-        <ListRows label={copy.label}>
-          {props.offered.map((offer) => (
-            <ListRow
-              key={offer.code}
-              title={offer.name}
-              meta={copy.offerLine(priceOf(offer.price), offer.minutes, offer.in_kit)}
-              chevron
-              onClick={() => {
-                props.onPick(offer);
-              }}
-            />
-          ))}
-        </ListRows>
-      </div>
-    </Sheet>
-  );
-}
-
 /** Taking one off is for good: asked once, saying what happens to what the client paid. */
 function sureBody(addOn: AddedAddOn): string {
   const paid = addOn.price > 0 && (addOn.from === "booking" || addOn.link?.paid === true);
@@ -202,6 +119,8 @@ function AddedRow(props: {
               variant="secondary"
               size="small"
               inRow
+              inPair
+              className={own.resend}
               aria-label={copy.resendOne(addOn.name)}
               {...pressed("resend", props.onResend)}
             >
@@ -221,6 +140,43 @@ function AddedRow(props: {
         </span>
       }
     />
+  );
+}
+
+/** Those on the visit, then the row that opens what it may still take. */
+function Rows(props: {
+  readonly read: Read;
+  readonly busy: boolean;
+  readonly onResend: (addOn: AddedAddOn) => void;
+  readonly onRemove: (addOn: AddedAddOn) => void;
+  readonly onList: () => void;
+}) {
+  const { added, offered } = props.read;
+  return (
+    <ListRows label={copy.label}>
+      {added.map((addOn) => (
+        <AddedRow
+          key={addOn.code}
+          addOn={addOn}
+          busy={props.busy}
+          onResend={() => {
+            props.onResend(addOn);
+          }}
+          onRemove={() => {
+            props.onRemove(addOn);
+          }}
+        />
+      ))}
+      {offered.length > 0 && (
+        <ListRow
+          icon={ICONS.plus}
+          title={copy.add}
+          meta={offered.map((offer) => offer.name).join(", ")}
+          chevron
+          onClick={props.onList}
+        />
+      )}
+    </ListRows>
   );
 }
 
@@ -305,6 +261,23 @@ export function AddOns({ job }: { readonly job: Job }) {
   return <OnTheVisit job={job} />;
 }
 
+/** Puts the focus on the row of one just added, once the visit is read again with it. */
+function useFocusOnAdded(read: Read | null) {
+  const rows = useRef<HTMLDivElement>(null);
+  const added = useRef<string | null>(null);
+  useEffect(() => {
+    const name = read?.added.find((each) => each.code === added.current)?.name;
+    if (name === undefined) return;
+    added.current = null;
+    const remove = rows.current?.querySelector(`[aria-label="${CSS.escape(copy.removeOne(name))}"]`);
+    const row = remove?.closest("li");
+    if (row === null || row === undefined) return;
+    row.tabIndex = -1;
+    row.focus();
+  }, [read]);
+  return { rows, added };
+}
+
 function OnTheVisit({ job }: { readonly job: Job }) {
   const [read, readAgain] = useAddOns(job.id);
   const [sheet, setSheet] = useState<"list" | AddOnOffer | null>(null);
@@ -316,11 +289,14 @@ function OnTheVisit({ job }: { readonly job: Job }) {
     changed.current = false;
     focusIfLost(document.querySelector("h1"), { preventScroll: true });
   }, [read, sheet]);
+  const { rows, added } = useFocusOnAdded(read);
   const [taking, setTaking] = useState<AddedAddOn | null>(null);
   const calls = useCalls(job.id, () => {
     changed.current = true;
     readAgain();
   });
+  // Read again under the open list with nothing left to offer: it goes, never an empty sheet.
+  if (sheet === "list" && read?.offered.length === 0) setSheet(null);
   // Kept while a sheet is open, so a refusal read again with nothing left stays said until it is closed.
   if (read === null || (read.offered.length === 0 && read.added.length === 0 && sheet === null)) return null;
   const close = () => {
@@ -330,31 +306,16 @@ function OnTheVisit({ job }: { readonly job: Job }) {
   };
   return (
     <Card>
-      <div className={own.rows}>
-        <ListRows label={copy.label}>
-          {read.added.map((addOn) => (
-            <AddedRow
-              key={addOn.code}
-              addOn={addOn}
-              busy={calls.busy}
-              onResend={() => void calls.resend(addOn)}
-              onRemove={() => {
-                setTaking(addOn);
-              }}
-            />
-          ))}
-          {read.offered.length > 0 && (
-            <ListRow
-              icon={ICONS.plus}
-              title={copy.add}
-              meta={read.offered.map((offer) => offer.name).join(", ")}
-              chevron
-              onClick={() => {
-                setSheet("list");
-              }}
-            />
-          )}
-        </ListRows>
+      <div className={own.rows} ref={rows}>
+        <Rows
+          read={read}
+          busy={calls.busy}
+          onResend={(addOn) => void calls.resend(addOn)}
+          onRemove={setTaking}
+          onList={() => {
+            setSheet("list");
+          }}
+        />
         {/* Here before anything is said, so a screen reader hears each answer; new words each time, so a repeat is heard. */}
         <p
           className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : typeLook("secondary", own.said)}
@@ -362,14 +323,23 @@ function OnTheVisit({ job }: { readonly job: Job }) {
         >
           {calls.said !== null && <span key={calls.said.time}>{calls.said.words}</span>}
         </p>
-        {sheet === "list" && <ListSheet offered={read.offered} onPick={setSheet} onClose={close} />}
-        {sheet !== null && sheet !== "list" && (
+        {sheet !== null && (
           <AddSheet
             job={job}
-            offer={sheet}
+            offered={read.offered}
+            picked={sheet === "list" ? null : sheet}
             problem={calls.problem}
             busy={calls.busy}
-            onAdd={() => void calls.add(sheet, close)}
+            onPick={(offer) => {
+              setSheet(offer ?? "list");
+              calls.setProblem(null);
+            }}
+            onAdd={(offer) =>
+              void calls.add(offer, () => {
+                added.current = offer.code;
+                close();
+              })
+            }
             onClose={close}
           />
         )}

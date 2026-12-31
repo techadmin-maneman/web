@@ -9,6 +9,11 @@
   gap: var(--sp-8);
 }
 
+/* No wider than its word, sending too: the room beside it is the price's. */
+.resend {
+  padding-inline: calc(var(--sp-12) - var(--hairline));
+}
+
 /* Taking one off: the bin alone, a square a glove finds, in red. */
 .bin {
   width: var(--sp-48);
