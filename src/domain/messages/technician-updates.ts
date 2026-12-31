@@ -31,6 +31,7 @@ export const stillHelps = (preset: Preset, writtenAt: Date, now: Date): boolean 
 
 /** A second tap of the same word for the same visit within this long tells the client nothing new. */
 const REPEAT_MINUTES = 10;
+const REPEATED = "the same word went to the client just now";
 
 const CLOSED: readonly string[] = ["completed", "cancelled", "terminated"];
 
@@ -53,17 +54,21 @@ interface Named {
 
 /**
  * Whether the client has this very word, from an earlier try of it whose answer the phone never heard: its message gone,
- * or to go to a client who has not said no since.
+ * or to go to a client who has not said no since; or, where it only repeated one a moment before, that one's.
  */
 export async function wentBefore(db: D1Database, word: Named): Promise<boolean> {
   const row = await db
     .prepare(
       `SELECT 1 FROM technician_updates u
-       JOIN outbound_messages m ON m.subject_kind = 'technician_update' AND m.subject_id = u.id
+       JOIN outbound_messages own ON own.subject_kind = 'technician_update' AND own.subject_id = u.id
+       JOIN technician_updates w ON w.appointment_id = u.appointment_id AND (w.id = u.id OR (own.last_error = ?4
+         AND w.technician_id = u.technician_id AND w.preset = u.preset AND w.minutes IS u.minutes
+         AND unixepoch(u.written_at) - unixepoch(w.written_at) BETWEEN 0 AND ?5))
+       JOIN outbound_messages m ON m.subject_kind = 'technician_update' AND m.subject_id = w.id
        WHERE u.id = ?1 AND u.appointment_id = ?2 AND u.technician_id = ?3 AND ${GOES}
          AND (m.state = 'sent' OR NOT ${saidNoToVisitsSql("m.person_id")})`,
     )
-    .bind(word.eventId, word.appointmentId, word.technicianId)
+    .bind(word.eventId, word.appointmentId, word.technicianId, REPEATED, REPEAT_MINUTES * 60)
     .first();
   return row !== null;
 }
@@ -111,7 +116,6 @@ interface Update extends Named {
 }
 
 const LATE = "the word reached us too late to tell the client";
-const REPEATED = "the same word went to the client just now";
 const OVERTAKEN = "a later word went to the client first";
 
 /** Why a word tells the client nothing new, by the last one they were told; null where it does. */

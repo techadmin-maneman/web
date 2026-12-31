@@ -62,12 +62,14 @@ export function registerTechUpdates(app: App): void {
       return c.json({ sent: false }, 200);
     }
     const now = c.var.deps.now();
+    const claimed = timeOfUuidV7(eventId) ?? now;
     const { messageId, sent } = await recordTechnicianUpdate(c.env.DB, {
       ...word,
       personId: job.personId,
       preset,
       minutes,
-      writtenAt: timeOfUuidV7(eventId) ?? now,
+      // Never later than now: a phone whose clock runs fast would have the words after it dropped as older.
+      writtenAt: claimed > now ? now : claimed,
       now,
     });
     if (messageId !== null) await queueMessage(c, messageId);

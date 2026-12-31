@@ -5,6 +5,9 @@ import type { EventBody } from "../api.ts";
 import { sameHands } from "./db.ts";
 import type { Queued } from "./replay.ts";
 
+/** How long the API holds the same word back, from its press. */
+export const HELD_MS = 10 * 60_000;
+
 /** A word that went: what it said, when it was pressed and when it went. */
 export interface Went {
   readonly word: EventBody<"update">;
@@ -69,11 +72,17 @@ export function hearAnswered(listener: (answered: Answered) => void): () => void
 /** Whether the API's answer to a word says it was sent. */
 export const isSentIn = (body: unknown): boolean => (body as { readonly sent?: unknown } | null)?.sent === true;
 
+const isRepeat = (last: Went | undefined, word: Went["word"], pressedAt: number): boolean =>
+  last?.word.preset === word.preset && last.word.minutes === word.minutes && pressedAt - last.pressedAt <= HELD_MS;
+
 export function wordAnswered(event: Queued, isSent: boolean): void {
   forgetOthers();
   if (isSent && event.starts_at !== null) {
     const word = event.body as EventBody<"update">;
-    went.set(keyOf(event.job_id, event.starts_at), { word, pressedAt: event.queued_at, at: new Date().toISOString() });
+    const key = keyOf(event.job_id, event.starts_at);
+    // The same again so soon was not sent twice: what the client has is the first, and it is held back from that press.
+    if (!isRepeat(went.get(key), word, event.queued_at))
+      went.set(key, { word, pressedAt: event.queued_at, at: new Date().toISOString() });
     for (const listener of listeners) listener();
   }
   const answered = { event, isSent, isFromHere: pressed.delete(event.id) };

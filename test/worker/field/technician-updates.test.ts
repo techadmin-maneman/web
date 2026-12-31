@@ -217,6 +217,21 @@ describe("a word of a visit that is not as the technician had it", () => {
   });
 });
 
+it("goes after one from a phone whose clock ran fast, once that is put right", async () => {
+  expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(-40, "51"))).json()).toEqual({ sent: true });
+  expect(await (await say({ preset: "running_late", minutes: 20 }, eventAt(0, "52"))).json()).toEqual({ sent: true });
+});
+
+it("is still said to have gone where it repeated one that did, its answer lost and the visit called off since", async () => {
+  await say({ preset: "on_the_way", minutes: 20 }, eventAt(4, "53"));
+  const again = eventAt(1, "54");
+  expect(await (await say({ preset: "on_the_way", minutes: 20 }, again)).json()).toEqual({ sent: true });
+  await setVisit("status", "cancelled");
+  expect(await (await say({ preset: "on_the_way", minutes: 20 }, again)).json()).toEqual({ sent: true });
+  // One that repeated nothing, and never went, is not.
+  expect(await (await say({ preset: "on_the_way", minutes: 45 }, eventAt(1, "55"))).json()).toEqual({ sent: false });
+});
+
 describe("a word waiting to go", () => {
   it.each([
     ["the visit is another technician's now", () => setVisit("technician_id", SAMEER)],

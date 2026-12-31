@@ -15,14 +15,11 @@ import { job as copy } from "../content.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { queue, type Queued, replay } from "../store/outbox.ts";
-import { pressedHere } from "../store/words.ts";
+import { HELD_MS, pressedHere } from "../store/words.ts";
 import styles from "./tell-client.module.css";
 import { useWent } from "./words.ts";
 
 type Preset = EventBody<"update">["preset"];
-
-/** How long the API holds the same word back, from its press. */
-const HELD_MS = 10 * 60_000;
 
 const phoneNow = (): number => Date.now();
 

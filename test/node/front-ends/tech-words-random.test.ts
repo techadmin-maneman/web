@@ -17,6 +17,7 @@ import {
 
 const SEEDS = Array.from({ length: 60 }, (_, seed) => seed + 1);
 const STEPS = 40;
+const MINUTE = 60_000;
 const VISITS = ["a", "b"] as const;
 const STARTS = ["2030-07-01T05:00:00.000Z", "2030-07-02T05:00:00.000Z"] as const;
 
@@ -52,8 +53,18 @@ function toldFrom(story: readonly Happened[]) {
         ]
       : [],
   );
+  // The same word again within ten minutes tells the client nothing: the one they have is the first.
   const last = (visit: string, start: string) =>
-    answers.findLast(({ event, isSent }) => isSent && event.job_id === visit && event.starts_at === start)?.event;
+    answers
+      .filter(({ event, isSent }) => isSent && event.job_id === visit && event.starts_at === start)
+      .map(({ event }) => event)
+      .reduce<Queued | undefined>((held, event) => {
+        const isRepeat =
+          held !== undefined &&
+          JSON.stringify(held.body) === JSON.stringify(event.body) &&
+          event.queued_at - held.queued_at <= 10 * MINUTE;
+        return isRepeat ? held : event;
+      }, undefined);
   return { answers, last };
 }
 
@@ -80,7 +91,7 @@ it.each(SEEDS)("keeps the last word that went and tells each answer once, in any
         kind: "update",
         state: "waiting",
         body: { preset: pick(["on_the_way", "running_late"]), minutes: pick([10, 20, 45]) },
-        queued_at: presses,
+        queued_at: presses * 2 * MINUTE,
       } as unknown as Queued;
       waiting.push(event);
       // The other window's words are answered here too, where this one's round sends them.
