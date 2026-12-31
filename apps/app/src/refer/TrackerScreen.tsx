@@ -62,7 +62,7 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
     });
   return (
     <div>
-      {refused !== null && <Refusal said={refused} className={styles.refused} />}
+      {refused !== null && <Refusal said={refused} className={styles.notOff} />}
       <Button variant="secondary" size="control" className={styles.primary} busy={busy} onClick={() => void revoke()}>
         {copy.open}
       </Button>

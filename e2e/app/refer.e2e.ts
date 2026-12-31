@@ -448,6 +448,30 @@ test("makes their own card, records one consent and asks for one card, when Allo
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
 });
 
+// The sheet is drawn inside the page that opens it, whose own rules for a refusal never reach it.
+for (const from of ["Rewards", "who has been fitted"] as const) {
+  test(`a refused consent stands clear of its line, the sheet opened from ${from}`, async ({ page }) => {
+    await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
+    outsideContract("PATCH /api/consents/photos_referral_cards 429");
+    await page.route("**/api/consents/*", (route) =>
+      route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "e2e" } } }),
+    );
+    await toRefer(page);
+    if (from === "Rewards") {
+      await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
+    } else {
+      await page.getByRole("link", { name: appCopy.refer.tracker }).click();
+      await page.getByRole("button", { name: appCopy.refer.share, exact: true }).click();
+    }
+    await page.getByRole("radio", { name: /My before and after/ }).click();
+    await page.getByRole("button", { name: appCopy.refer.consent.allow }).click();
+    const sheet = page.getByRole("dialog", { name: appCopy.refer.consent.title });
+    const refusal = await sheet.getByRole("alert").locator("../..").boundingBox();
+    const line = await sheet.locator("p").first().boundingBox();
+    expect((refusal?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0))).toBe(16);
+  });
+}
+
 /**
  * One of the local mm-api's answers on the app's host, with `change` made to it. Only the browser resolves
  * app.localhost, so the answer is fetched from the app's server by its address, on the app's own host.
