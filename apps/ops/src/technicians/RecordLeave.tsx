@@ -162,6 +162,22 @@ const asSent = (entry: Entry) => ({
 /** Whether the leave a write answered with is in the list, read again since; null where the list had no answer. */
 export type Found = (id: string) => Promise<boolean | null>;
 
+/** How long the drawer waits for that read once the leave is recorded. */
+export const READ_WAITS_MS = 4000;
+
+/** What the read found, or null where it has not come in that time: the list behind the drawer shows it once it does. */
+function inTime(read: Promise<boolean | null>): Promise<boolean | null> {
+  let late: number | undefined;
+  const limit = new Promise<null>((resolve) => {
+    late = window.setTimeout(() => {
+      resolve(null);
+    }, READ_WAITS_MS);
+  });
+  return Promise.race([read, limit]).finally(() => {
+    window.clearTimeout(late);
+  });
+}
+
 /** Leave recorded for a technician, in a drawer beside their page. */
 export function RecordLeave({
   technician,
@@ -203,7 +219,7 @@ export function RecordLeave({
         return;
       }
       // An answer kept from an earlier press may be of leave taken back since. One already ended is never listed.
-      if ((await find(answer.body.id)) === false && leave.to >= todayInIndia(apiNow())) {
+      if ((await inTime(find(answer.body.id))) === false && leave.to >= todayInIndia(apiNow())) {
         setFailed({ code: "unconfirmed" });
         return;
       }
