@@ -48,7 +48,7 @@ export function AssignTask({
   const assign = () =>
     once(async () => {
       setFailed(null);
-      const answer = await tasksApi.setTaskOwner(group, task.id, chosen === "" ? null : chosen);
+      const answer = await tasksApi.setTaskOwner(group, task.id, chosen === "" ? null : chosen, owner);
       if (!answer.ok) {
         setFailed(answer);
         return;

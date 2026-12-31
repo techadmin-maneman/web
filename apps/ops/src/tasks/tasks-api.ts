@@ -18,9 +18,9 @@ type TaskClosing = Sent<paths["/api/tasks/{group}/{id}/close"]["post"]>;
 export type CallAsk = Success<paths["/api/call-asks/{id}"]["get"]>;
 
 export const tasksApi = {
-  /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092). */
-  setTaskOwner: (group: TaskGroup["group"], id: string, owner: string | null) =>
-    client.put("/api/tasks/{group}/{id}/owner", { path: { group, id }, body: { owner } }),
+  /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092); `was`: whose the page showed it to be. */
+  setTaskOwner: (group: TaskGroup["group"], id: string, owner: string | null, was?: string | null) =>
+    client.put("/api/tasks/{group}/{id}/owner", { path: { group, id }, body: { owner, was } }),
   /**
    * A visit left partly done, closed without a follow-up; the reason is kept with it, under the caller's name. A
    * guarantee claim's may say why its hair system failed, which marks it failed (ADR 0273); a failed refund's says the

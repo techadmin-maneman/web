@@ -58,7 +58,7 @@ async function eachOf(chosen: readonly Chosen[], change: (one: Chosen) => Promis
 const ownedBy =
   (owner: string) =>
   async ({ row, acting }: Chosen) => {
-    const answer = await tasksApi.setTaskOwner(row.group, row.task.id, owner);
+    const answer = await tasksApi.setTaskOwner(row.group, row.task.id, owner, acting.owner);
     if (!answer.ok) return answer;
     acting.onOwner(answer.body.owner);
     return { ok: true } as const;

@@ -167,7 +167,7 @@ describe("a task’s own drawers", () => {
     expect(drawer()?.textContent).toContain(tasks.owner.title);
     expect(drawer()?.textContent).toContain(SUBJECT);
     await press(buttonIn(drawer(), tasks.owner.save));
-    expect(sent).toEqual([{ path: `/api/tasks/${group}/${ID}/owner`, body: { owner: ANIL } }]);
+    expect(sent).toEqual([{ path: `/api/tasks/${group}/${ID}/owner`, body: { owner: ANIL, was: null } }]);
     expect(onOwner).toHaveBeenCalledWith(ANIL);
     expect(drawer()).toBeNull();
   });
