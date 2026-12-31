@@ -271,11 +271,10 @@ function useFocusOnAdded(read: Read | null) {
   const rows = useRef<HTMLDivElement>(null);
   const added = useRef<string | null>(null);
   useEffect(() => {
-    const name = read?.added.find((each) => each.code === added.current)?.name;
-    if (name === undefined) return;
+    const at = read?.added.findIndex((each) => each.code === added.current) ?? -1;
+    const row = at < 0 ? undefined : rows.current?.querySelectorAll("li")[at];
+    if (row === undefined) return;
     added.current = null;
-    const row = rows.current?.querySelector<HTMLElement>(`li:has([aria-label="${CSS.escape(copy.removeOne(name))}"])`);
-    if (row === null || row === undefined) return;
     row.tabIndex = -1;
     row.focus();
   }, [read]);
