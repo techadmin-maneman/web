@@ -72,6 +72,9 @@ export const isSetFrame = (frame: Frame): frame is SetFrame => frame.phase !== "
 /** Whether a frame is of a patch that can't be serviced: the close it goes with is work to send, never the frame alone. */
 export const isOfPatch = (frame: Frame): boolean => isSetFrame(frame) && frame.of_patch === true;
 
+/** The door's photograph of a visit, one a visit. */
+export const doorFrameOf = (jobId: string): string => `${jobId}:door`;
+
 interface FrameParts {
   readonly id: string;
   readonly job_id: string;
@@ -106,6 +109,8 @@ export type DeviceRecord =
   | {
       readonly key: "profile_draft";
       readonly job_id: string;
+      /** The visit's start, for when the phone lets the draft go (./jobs.ts); left out by a build that did not keep it. */
+      readonly starts_at?: string;
       /** The page it was left on: one of the first two, or one an earlier build had, which opens on the first. */
       readonly page: "ask" | "measure_and_match" | "measure" | "match" | "history" | "fit";
       readonly fit: FitForm;

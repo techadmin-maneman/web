@@ -2,6 +2,7 @@
 // that did not come is marked first, or how many of it did.
 
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Stepper } from "@maneman/ui/Stepper";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -47,7 +48,7 @@ function SentLine(props: {
     <li className={styles.item}>
       <div className={styles.line}>
         <div className={styles.what}>
-          <p className={typeLook("secondary", classes(strong, styles.name))} id={nameId}>
+          <p className={typeLook("body", classes(styles.name, styles.itemName))} id={nameId}>
             <ItemName name={line.name} />
           </p>
           <p className={typeLook("secondary", styles.note)}>
@@ -62,7 +63,7 @@ function SentLine(props: {
           )}
           <Button
             variant="secondary"
-            size="small"
+            size="control"
             inRow
             aria-describedby={nameId}
             onClick={() => {
@@ -112,13 +113,14 @@ export function DeliverySection(props: {
       else setProblem({ words: kitCopy.notDone, requestId: answer.requestId });
     });
   return (
-    <section className={styles.section} aria-labelledby={headId}>
+    <Card as="section" labelledBy={headId}>
       <SectionHead
+        stands="plain"
         id={headId}
         title={copy.titles[delivery.kind]}
         end={kitCopy.coming.sent(plainDate(indiaDate(delivery.sent_at)))}
       />
-      <ul className={styles.list}>
+      <ul className={styles.rows}>
         {delivery.lines.map((line) => (
           <SentLine
             key={line.transfer_id}
@@ -141,9 +143,9 @@ export function DeliverySection(props: {
           disabled={offline}
           onClick={() => void receive()}
         >
-          {offline ? kitCopy.needsSignal : receiveLabel(delivery.lines, marks)}
+          {receiveLabel(delivery.lines, marks)}
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }

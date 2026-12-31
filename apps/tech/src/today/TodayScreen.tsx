@@ -13,8 +13,8 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
 import { atRisk as atRiskCopy, queue, titles, today as copy } from "../content.ts";
 import { sayNow } from "../lang/index.ts";
-import { heard as heardOf, type Sent, TellNext, type Telling } from "../job/index.ts";
-import { rowState } from "../lib/progress.ts";
+import { heard as heardOf, TellNext, type Telling } from "../job/index.ts";
+import { isBegun, rowState } from "../lib/progress.ts";
 import { keepCards, useDay, useHeldJobs, useNames, useToFix } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
@@ -263,7 +263,6 @@ export function TodayScreen() {
   if (told !== telling) setTelling(told);
   const isChanged = told?.isChanged === true;
   const today = useStill({ ...newest, isChanged }, { ...unread(newest), isChanged });
-  const [sent, setSent] = useState<Readonly<Partial<Record<string, Sent>>>>({});
   const { day, tomorrow, events, names, jobs, states, next, heard } = today;
   const rest = jobs.filter((job) => job !== next);
   const after = rest.find(
@@ -294,6 +293,7 @@ export function TodayScreen() {
             client={next.client_name ?? names.get(next.id)}
             after={after}
             card={today.card}
+            isBegun={today.card !== null && isBegun(today.card, events)}
             onMessage={(job, who) => {
               setTelling({ job, who, startsAt: next.starts_at, isChanged: false });
             }}
@@ -322,11 +322,6 @@ export function TodayScreen() {
           isChanged={today.isChanged}
           events={events}
           offline={today.offline}
-          sent={sent[telling.job.id] ?? {}}
-          onWent={(preset, words) => {
-            const at = new Date().toISOString();
-            setSent((was) => ({ ...was, [telling.job.id]: { ...was[telling.job.id], [preset]: { words, at } } }));
-          }}
           onClose={() => {
             setTelling(null);
           }}

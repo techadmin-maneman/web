@@ -529,7 +529,10 @@ test("says at the foot, and on its button, that a word went only once the API ha
   await expect(sheet.getByRole("button", { name: tell.late(20) })).toBeEnabled();
 });
 
-test("with no signal says a word is saved, and takes no second one until it has gone", async ({ page, context }) => {
+test("with no signal says a word is saved, and sends the last one pressed alone once there is", async ({
+  page,
+  context,
+}) => {
   const { tell } = techCopy.job;
   const fake = await fakeTech(page);
   await page.goto("/");
@@ -543,13 +546,30 @@ test("with no signal says a word is saved, and takes no second one until it has 
   // In the sheet, over its words, and in the message at the foot.
   await expect(sheet.getByRole("status").filter({ hasText: techCopy.today.offline.bar }).first()).toBeVisible();
   await expect(page.locator("span", { hasText: techCopy.today.offline.bar }).last()).toBeVisible();
-  for (const words of [tell.onTheWay(20), tell.late(20)]) {
-    await expect(sheet.getByRole("button", { name: words })).toBeDisabled();
-  }
+  await sheet.getByRole("button", { name: tell.late(20) }).click();
+  await expect(sheet).toHaveCount(0);
   fake.online = true;
   await context.setOffline(false);
-  await expect(sheet.getByRole("button", { name: tell.late(20) })).toBeEnabled();
-  expect(fake.writes.filter((write) => write.path.endsWith("/updates"))).toHaveLength(1);
+  const words = () => fake.writes.filter((write) => write.path.endsWith("/updates")).map((write) => write.body);
+  await expect.poll(words).toEqual([{ preset: "running_late", minutes: 20 }]);
+  await messageSheet(page, "Rohit");
+  await expect(sheet.getByRole("button", { name: /^Sent at / })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: tell.onTheWay(20) })).toBeEnabled();
+  expect(words()).toHaveLength(1);
+});
+
+test("offers no message to the client while the check-in is still on the phone", async ({ page }) => {
+  await fakeTech(page);
+  const unavailable = { status: 503, json: { error: { code: "unavailable", request_id: "test" } } };
+  await page.route("**/api/tech/jobs/*/checkin", (route) => route.fulfill(unavailable));
+  await page.goto("/");
+  const message = nextJob(page).getByRole("button", { name: techCopy.today.message("Rohit") });
+  await expect(message).toBeVisible();
+  const id = "01000000-0000-7000-8000-000000000033";
+  await queuedOnPhone(page, [{ id, kind: "check_in", route: "checkin", body: {} }]);
+  await page.reload();
+  await expect(nextJob(page).getByRole("link", { name: techCopy.today.call("Rohit") })).toBeVisible();
+  await expect(message).toHaveCount(0);
 });
 
 test("the sheet of words stays with its client as the next job changes, and sends nothing for one done with", async ({

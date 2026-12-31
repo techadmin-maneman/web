@@ -11,14 +11,24 @@
 
 import type { CheckIn, Job, JobState, JobSummary, OutcomeRequest, VisitToFix } from "../api.ts";
 import { choiceIn } from "../lib/progress.ts";
-import { dayAfter } from "../lib/when.ts";
+import { dayAfter, dayBefore, todayInIndia } from "../lib/when.ts";
 import { all, clear, get, put, remove, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
 import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
-import { isOfPatch, type KeptArrival, type KeptClosure, type KeptDay, type LetGo } from "./records.ts";
+import {
+  doorFrameOf,
+  type Frame,
+  isOfPatch,
+  type KeptArrival,
+  type KeptClosure,
+  type KeptDay,
+  type LetGo,
+} from "./records.ts";
+import type { Queued } from "./replay.ts";
 import { isRefused, type Mark, notRefused, refuse, tellRefused } from "./refused.ts";
 import { allOfTheirs, oneOfTheirs } from "./settled.ts";
+import { closeAlertsOf } from "./shown-alerts.ts";
 
 const keptDays = async () =>
   (await allKnown("days", (day: KeptDay) => day.date)).map((day) => ({ ...day, jobs: notRefused(day.jobs) }));
@@ -87,13 +97,37 @@ export const landings = (): number => landedCount;
 /** Whether a write of the job's landed since `asked` of them had: an answer asked for then may be from before it. */
 export const landedSince = (asked: number, jobId: string): boolean => (landedAt.get(jobId) ?? 0) > asked;
 
+/** Whether a no-show of the visit is on the phone, waiting or stopped: the photograph of the door goes with it. */
+const hasNoShow = (queued: readonly Queued[], id: string): boolean =>
+  queued.some((event) => event.job_id === id && event.kind === "no_show" && event.state !== "early");
+
+/** Lets go of the door's photograph of a visit no no-show will go with. */
+export async function dropDoorPhoto(id: string): Promise<void> {
+  if (!hasNoShow(await all("outbox"), id)) await remove("frames", doorFrameOf(id));
+}
+
+/** Whether work of the visit waits to be sent. An outbox that will not be read may hold its no-show. */
+function hasWork(id: string, queued: readonly Queued[] | null, frames: readonly Frame[]): boolean {
+  const isDoorKept = queued === null || hasNoShow(queued, id);
+  const waiting = frames.filter((frame) => isDoorKept || frame.id !== doorFrameOf(id));
+  return [...(queued ?? []), ...waiting].some(({ job_id }) => job_id === id);
+}
+
 /** Lets go of the phone's copies of a refused visit, each on its own, so one the store will not delete keeps no other. */
 async function dropCopies(id: string, theirs: () => boolean): Promise<void> {
   const days = await all("days").catch(() => []);
   const card = await get("cards", id).catch(() => null);
   const visit = days.flatMap(({ jobs }) => jobs).find((job) => job.id === id) ?? card;
-  const work = [await all("outbox").catch(() => []), await all("frames").catch(() => [])].flat();
+  const isWaiting = hasWork(id, await all("outbox").catch(() => null), await all("frames").catch(() => []));
   const drops = [
+    // Before any copy goes, so an app shut between the two can still say whose work waits.
+    async () => {
+      if (visit === null || !isWaiting) return;
+      const { starts_at, type, one_visit, sector } = visit;
+      const others = (await letGo()).filter((each) => each.id !== id);
+      if (theirs())
+        await put("device", { key: "let_go", visits: [...others, { id, starts_at, type, one_visit, sector }] });
+    },
     // The API may have given it back meanwhile, and its card been kept again.
     async () => (isRefused(id) ? remove("cards", id) : undefined),
     () =>
@@ -110,13 +144,7 @@ async function dropCopies(id: string, theirs: () => boolean): Promise<void> {
       const draft = await get("device", "profile_draft");
       if (draft?.key === "profile_draft" && draft.job_id === id && isRefused(id)) await remove("device", draft.key);
     },
-    async () => {
-      if (visit === null || !work.some(({ job_id }) => job_id === id)) return;
-      const { starts_at, type, one_visit, sector } = visit;
-      const others = (await letGo()).filter((each) => each.id !== id);
-      if (theirs())
-        await put("device", { key: "let_go", visits: [...others, { id, starts_at, type, one_visit, sector }] });
-    },
+    async () => (isRefused(id) ? dropDoorPhoto(id) : undefined),
   ];
   for (const drop of drops) if (theirs()) await drop().catch(() => undefined);
   if (theirs()) tellRefused();
@@ -129,6 +157,7 @@ async function dropCopies(id: string, theirs: () => boolean): Promise<void> {
 export function heedRefusal(id: string, mark: Mark): boolean {
   if (!refuse(id, mark)) return false;
   void dropCopies(id, mark.theirs);
+  closeAlertsOf(id).catch(() => undefined);
   return true;
 }
 
@@ -328,6 +357,11 @@ export async function forgetOld(today: string, unsent: ReadonlySet<string>): Pro
   await update("device", "let_go", (kept) =>
     kept?.key === "let_go" ? { ...kept, visits: kept.visits.filter(({ id }) => unsent.has(id)) } : null,
   );
+  // A visit left open yesterday can still be finished, so what was typed of it stays.
+  const draft = await get("device", "profile_draft");
+  if (draft?.key === "profile_draft" && draft.starts_at !== undefined && !jobs.has(draft.job_id)) {
+    if (todayInIndia(new Date(draft.starts_at)) < dayBefore(today)) await remove("device", draft.key);
+  }
   // A photograph of a patch, taken and its sheet put away, keeps no card (./outbox.ts, unsentJobs), and goes with it.
   for (const frame of await all("frames")) {
     if (isOfPatch(frame) && !jobs.has(frame.job_id)) await remove("frames", frame.id);

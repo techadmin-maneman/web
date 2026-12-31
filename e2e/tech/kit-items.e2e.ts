@@ -100,8 +100,9 @@ test.describe("what ops sent", () => {
       .toEqual([{ not_received: [] }]);
     const said = page.getByRole("status").filter({ hasText: copy.arriving.done });
     await expect(said).toBeVisible();
-    await expect(said).toBeFocused();
     await expect(arriving).toHaveCount(0);
+    // The button pressed went with its card.
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 
   test("is received less what did not come, marked a line or so many of it", async ({ page }) => {
@@ -427,7 +428,7 @@ test.describe("the tools", () => {
     await expect
       .poll(() => writesTo(fake, "tools/check").map((write) => write.body))
       .toEqual([{ have: ["T-0001"], missing: ["T-0002"] }]);
-    await expect(tools.getByRole("status")).toHaveText(copy.tools.checked);
+    await expect(page.getByRole("status").filter({ hasText: copy.tools.checked })).toBeVisible();
     await expect(tools).not.toContainText(copy.tools.checkBy("31 Dec"));
     await expect(line(page, copy.tools.title, "Hair dryer")).toContainText(copy.tools.missing);
 
@@ -435,13 +436,19 @@ test.describe("the tools", () => {
     const check = tools.getByRole("button", { name: copy.tools.check });
     await check.click();
     await expect(tools.getByRole("button", { name: copy.tools.confirm(2, 1) })).toBeVisible();
-    await tools.getByRole("button", { name: copy.tools.cancel }).click();
-    await expect(check).toBeFocused();
+    // Cancel may stand where the check was pressed: a second tap there counts only once it has stood a moment.
+    const cancel = tools.getByRole("button", { name: copy.tools.cancel });
+    await expect(async () => {
+      if (await cancel.isVisible()) await cancel.click({ timeout: 500 });
+      await expect(check).toBeFocused({ timeout: 300 });
+    }).toPass();
   });
 });
 
 for (const language of ["en", "hi"] as const) {
-  test(`gives how an item stands room past its words on a small phone, in ${language}`, async ({ page }) => {
+  test(`keeps how an item stands on one line on a small phone, its letters drawn wider, in ${language}`, async ({
+    page,
+  }) => {
     await page.addInitScript((chosen) => {
       window.localStorage.setItem("mm-tech-language", chosen);
     }, language);
@@ -452,15 +459,51 @@ for (const language of ["en", "hi"] as const) {
     const standing = page.getByRole("table").getByRole("row").nth(1).getByRole("cell").last();
     await expect(standing).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const room = await standing.evaluate((cell) => {
-      const words = document.createRange();
-      words.selectNodeContents(cell);
-      const { paddingLeft, paddingRight } = getComputedStyle(cell);
-      const inside = cell.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight);
-      return inside - words.getBoundingClientRect().width;
+    // One machine draws its letters wider than another: a third of a px each here.
+    await standing.evaluate((cell) => {
+      cell.style.letterSpacing = "0.33px";
     });
-    // The few px by which one machine draws its letters wider than another.
-    expect(room).toBeGreaterThanOrEqual(8);
+    expect(await linesOf(standing)).toBe(1);
+    const past = await page.getByRole("table").evaluate((table) => {
+      const room = table.parentElement ?? table;
+      return table.getBoundingClientRect().right - room.getBoundingClientRect().right;
+    });
+    expect(past).toBeLessThanOrEqual(1);
+  });
+}
+
+/** How far each control and line of words in these cards ends past its card, or the screen: the app hides what spills. */
+const pastTheirCards = (cards: Locator) =>
+  cards.evaluateAll((all) =>
+    all.flatMap((card) => {
+      const edge = Math.min(card.getBoundingClientRect().right, window.innerWidth);
+      return [...card.querySelectorAll("button, p, span")]
+        .filter((part) => part.getBoundingClientRect().right > edge + 1)
+        .map((part) => part.textContent || part.getAttribute("aria-label"));
+    }),
+  );
+
+for (const language of ["en", "hi"] as const) {
+  test(`keeps a line marked not received inside its card, with the text at 130%, in ${language}`, async ({ page }) => {
+    await page.addInitScript((chosen) => {
+      window.localStorage.setItem("mm-tech-language", chosen);
+    }, language);
+    const fake = await fakeTech(page);
+    withItems(fake);
+    withADelivery(fake);
+    await page.goto("/kit");
+    const words = language === "hi" ? "नहीं मिला" : copy.arriving.notReceived;
+    const notReceived = page.getByRole("button", { name: words, exact: true });
+    await notReceived.last().click();
+    await notReceived.first().click();
+    await expect(notReceived).toHaveCount(0);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty("zoom", "1.3");
+      });
+      expect(await pastTheirCards(page.locator("main section")), `at ${String(width)} px`).toEqual([]);
+    }
   });
 }
 

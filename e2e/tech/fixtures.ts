@@ -573,6 +573,9 @@ export function tomorrowCard(today: string): Card {
   return { ...card(today, NOTHING_DONE), ...job, progress: NOTHING_DONE };
 }
 
+/** Every day the fake lists, whose visits each have a card (test/node/front-ends/fakes-contract.test.ts). */
+export const DAYS = { yesterday: jobsYesterday, today: jobsToday, tomorrow: jobsTomorrow } as const;
+
 /** Each visit a day here lists but the first, by the card the API has for it. */
 export const OTHER_CARDS: ReadonlyMap<string, (today: string) => Card> = new Map([
   [SECOND_JOB_ID, secondCard],

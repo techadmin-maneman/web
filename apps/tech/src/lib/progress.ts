@@ -73,6 +73,9 @@ const started = (job: Tracked, queued: readonly Queued[]): boolean =>
   queued.some((event) => event.job_id === job.id && event.kind === "start" && event.state === "waiting");
 export const checkedIn = (job: Job, queued: readonly Queued[]): boolean => done(job, queued).has("check_in");
 
+/** Whether they have checked in or started, on its way from the phone included. */
+export const isBegun = (job: Job, queued: readonly Queued[]): boolean => checkedIn(job, queued) || started(job, queued);
+
 /**
  * When the technician checked in, which a visit's length runs from: as the card says; as the API's answer to the
  * check-in did, where it passed and the card was not read again; or, checked in with no signal, when the phone took

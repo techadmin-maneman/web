@@ -9,8 +9,8 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckIn, Job, JobSummary, Me } from "../../../apps/tech/src/api.ts";
 import { keepCards, loadDay, loadJob } from "../../../apps/tech/src/lib/useDay.ts";
-import { dayAfter, todayInIndia } from "../../../apps/tech/src/lib/when.ts";
-import { all, deviceRecord, wipe } from "../../../apps/tech/src/store/db.ts";
+import { dayAfter, dayBefore, todayInIndia } from "../../../apps/tech/src/lib/when.ts";
+import { all, deviceRecord, put, wipe } from "../../../apps/tech/src/store/db.ts";
 import { deviceId, enrolled, enrolledAt, keepMe, keptMe } from "../../../apps/tech/src/store/device.ts";
 import {
   forgetOld,
@@ -224,6 +224,21 @@ describe("what the phone lets go of", () => {
 
     expect((await frames()).map((frame) => frame.id).sort()).toEqual(["a:after:hair", "old:before:front"]);
   });
+
+  it.each([
+    ["two days gone", `${LAST_WEEK}T04:00:00.000Z`, new Set<string>(), false],
+    ["left open yesterday", `${dayBefore(TODAY)}T04:00:00.000Z`, new Set<string>(), true],
+    ["two days gone, its work still to send", `${LAST_WEEK}T04:00:00.000Z`, new Set(["old"]), true],
+    ["kept by a build that did not say when", undefined, new Set<string>(), true],
+  ])(
+    "lets go of a profile half typed once its visit cannot be finished: %s",
+    async (_when, startsAt, unsent, stays) => {
+      const draft = { key: "profile_draft", job_id: "old", page: "ask", fit: {}, history: {} };
+      await put("device", { ...draft, ...(startsAt === undefined ? {} : { starts_at: startsAt }) } as never);
+      await forgetOld(TODAY, unsent);
+      expect((await deviceRecord("profile_draft")) !== null).toBe(stays);
+    },
+  );
 
   it("keeps a job whose work has not reached us, whatever day it was", async () => {
     await keepJob(card("old", LAST_WEEK));

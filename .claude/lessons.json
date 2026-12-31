@@ -11185,6 +11185,20 @@
   },
   {
    "id": "M917",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "sideways spill in an app whose root hides overflow: document.scrollWidth always says 0, so hold each control and line of words against its own card and the screen, in the state that adds a control (a line marked, a long name), and see the measuring find the fault once",
+   "source": "#1263 round 1, UI",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/kit-items.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M918",
    "class": "shared-key",
    "triggers": [
     "code"

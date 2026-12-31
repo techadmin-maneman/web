@@ -1,56 +1,28 @@
-// What becomes of a word sent from Today or the job (apps/tech/src/job/TellNext.tsx): said at the foot, and marked on its button,
-// only where the API answered it sent the client, and never late, since the line names no client. A word that cannot go
-// says why in the sheet. Every name and number is made up.
+// What becomes of a word sent from Today or the job (apps/tech/src/job/TellNext.tsx, job/words.ts, store/words.ts): said at
+// the foot as the API answers it, by the client's name where it comes late or was pressed in another window, and held on its
+// button for as long as the API would hold it back. A word that cannot go says why in the sheet. Every name and number is
+// made up.
 
-import { act, createElement } from "react";
+import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { job as copy, today } from "../../apps/tech/src/content.ts";
 import type { Queued } from "../../apps/tech/src/store/outbox.ts";
+import { clearing } from "../../apps/tech/src/store/db.ts";
+import { lastWent, pressedHere, wordAnswered } from "../../apps/tech/src/store/words.ts";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
 openDialogsAsJsdomCan();
 
 const JOB_ID = "22222222-2222-4222-8222-222222222221";
-const ON_MY_WAY = { preset: "on_the_way", minutes: 20 };
-const WORD = {
-  id: "word",
-  job_id: JOB_ID,
-  kind: "update",
-  state: "waiting",
-  body: ON_MY_WAY,
-  queued_at: Number.MAX_SAFE_INTEGER,
-} as unknown as Queued;
-/** What the queue gives back: this press's word, or one another window had there first. */
-let kept = WORD;
-
-const STOPPED: Queued = { ...WORD, id: "step", kind: "check_in", state: "superseded" };
-
-/** A set of the visit's photographs still on the phone, ahead of the word. */
-const PHOTOS: Queued = { ...WORD, id: "set", kind: "before_photos" };
-
-/** What the queue's round leaves, and how it ends. */
-let left: readonly Queued[] = [];
-let round: () => Promise<{ stopped: string | null; notUp?: boolean }> = () => Promise.resolve({ stopped: null });
-let went: boolean | undefined;
-/** Those told as the queue changes. */
-const watching = new Set<() => void>();
-
-vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
-  queue: () => Promise.resolve(kept),
-  replay: () => round(),
-  events: () => Promise.resolve(left),
-  wordSent: () => went,
-  onChange: (listener: () => void) => {
-    watching.add(listener);
-    return () => watching.delete(listener);
-  },
-}));
-
-const { TellNext } = await import("../../apps/tech/src/job/TellNext.tsx");
+const STARTS_AT = "2030-07-01T05:00:00.000Z";
+const MOVED_TO = "2030-07-02T05:00:00.000Z";
+const NOW = Date.parse("2030-07-01T04:10:00.000Z");
+const MINUTE = 60_000;
 
 const JOB = {
   id: JOB_ID,
@@ -58,28 +30,80 @@ const JOB = {
   progress: { checked_in_at: null, started_at: null, outcome: null },
 } as unknown as Job;
 
+interface Pressed {
+  readonly preset?: "on_the_way" | "running_late";
+  readonly minutes?: number;
+  readonly queued_at?: number;
+  readonly starts_at?: string;
+}
+let words = 0;
+const wordOf = ({ preset = "on_the_way", minutes = 20, queued_at = Date.now(), starts_at = STARTS_AT }: Pressed = {}) =>
+  ({
+    id: `word ${String((words += 1))}`,
+    job_id: JOB_ID,
+    kind: "update",
+    state: "waiting",
+    body: { preset, minutes },
+    queued_at,
+    starts_at,
+  }) as unknown as Queued;
+
+/** What the queue holds after a round, and how the round ends. */
+let left: (word: Queued) => readonly Queued[] = () => [];
+let round: () => Promise<{ stopped: string | null; notUp?: boolean }> = () => Promise.resolve({ stopped: null });
+/** What the API answers the word pressed in the round that follows, if it does. */
+let answer: boolean | null = null;
+let last: Queued = wordOf();
+let kept: Job | null = JOB;
+
+vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
+  queue: (_kind: string, _id: string, body: { preset: "on_the_way"; minutes: number }, starts_at: string) => {
+    last = wordOf({ ...body, starts_at });
+    return Promise.resolve(last);
+  },
+  replay: async () => {
+    const ended = await round();
+    if (answer !== null) {
+      wordAnswered(last, answer);
+      answer = null;
+    }
+    return ended;
+  },
+  events: () => Promise.resolve(left(last)),
+}));
+vi.mock("../../apps/tech/src/store/jobs.ts", () => ({ keptJob: () => Promise.resolve(kept) }));
+
+const { TellNext } = await import("../../apps/tech/src/job/TellNext.tsx");
+const { useWordsSaid } = await import("../../apps/tech/src/job/words.ts");
+
+function Says(): null {
+  useWordsSaid();
+  return null;
+}
+
 let page: HTMLDivElement;
 let root: Root;
-const marked: string[] = [];
 
-/** The sheet, with what the queue holds of the visit, and whether there is signal. */
-function open(events: readonly Queued[], offline = false): void {
+/** The sheet over the app that says what became of a word, with what the queue holds of the visit. */
+function open(events: readonly Queued[] = [], { offline = false, startsAt = STARTS_AT } = {}): void {
   const props = {
-    telling: { job: JOB, who: "Rohit" },
+    telling: { job: JOB, who: "Rohit", startsAt },
     isChanged: false,
     events,
     offline,
-    sent: {},
-    onWent: (preset: string) => marked.push(preset),
     onClose: () => undefined,
-  } as unknown as Parameters<typeof TellNext>[0];
+  };
   act(() => {
-    root.render(createElement(TellNext, props));
+    root.render(createElement(Fragment, null, createElement(Says), createElement(TellNext, props)));
   });
 }
 
-const word = (label: string) =>
-  [...document.querySelectorAll<HTMLButtonElement>("dialog button")].find((each) => each.textContent.trim() === label);
+const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("dialog button")];
+const word = (label: string) => buttons().find((each) => each.textContent.trim() === label);
+const held = () =>
+  buttons()
+    .filter((each) => each.textContent.startsWith("Sent at"))
+    .map((each) => each.disabled);
 
 async function press(label = copy.tell.onTheWay(20)): Promise<void> {
   await act(async () => {
@@ -88,14 +112,30 @@ async function press(label = copy.tell.onTheWay(20)): Promise<void> {
   });
 }
 
+const choose = (minutes: number) => {
+  act(() => {
+    document.querySelectorAll<HTMLElement>("dialog [role=radio]").forEach((each) => {
+      if (each.textContent.trim() === copy.tell.minute(minutes)) each.click();
+    });
+  });
+};
+
+/** A word the API answers with no sheet of its own waiting on it. */
+async function lands(event: Queued, isSent = true): Promise<void> {
+  await act(async () => {
+    wordAnswered(event, isSent);
+    await answered();
+  });
+}
+
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
-  left = [];
-  went = undefined;
-  kept = WORD;
+  vi.spyOn(Date, "now").mockReturnValue(NOW);
+  clearing();
+  left = () => [];
+  answer = null;
+  kept = JOB;
   round = () => Promise.resolve({ stopped: null });
-  marked.length = 0;
-  watching.clear();
   forgetSaid();
   hearSaid();
   page = document.createElement("div");
@@ -111,96 +151,156 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("a word sent to a client", () => {
-  it("is said to be sent, and marked, once the API has sent it", async () => {
-    went = true;
-    open([]);
+const SENT = copy.tell.sent(copy.tell.onTheWay(20));
+
+describe("what became of a word", () => {
+  it.each([
+    ["sent", true, { words: SENT, tone: "done" }],
+    ["not sent", false, { words: copy.tell.notSent, tone: "failed" }],
+  ])("is said as it was pressed just now: %s", async (_it, isSent, said) => {
+    answer = isSent;
+    open();
     await press();
-    expect(saidNow()?.words).toBe(copy.tell.sent(copy.tell.onTheWay(20)));
-    expect(marked).toEqual(["on_the_way"]);
+    expect(saidNow()).toMatchObject(said);
+    expect(held()).toEqual(isSent ? [true] : []);
   });
 
-  it("says nothing of its own, and marks nothing, where the API refused it: the strip for stopped work does", async () => {
-    left = [{ ...WORD, state: "refused" }];
-    open([]);
-    await press();
-    expect(saidNow()).toBeNull();
-    expect(marked).toEqual([]);
-  });
-
-  it("is marked and not said where its round took longer than fifteen seconds, as behind photographs", async () => {
-    went = true;
-    const pressed = Date.now();
-    round = async () => {
-      await Promise.resolve();
-      vi.spyOn(Date, "now").mockReturnValue(pressed + 16_000);
-      return { stopped: null };
-    };
-    open([]);
+  it("is not said of one the API refused: the strip for stopped work does", async () => {
+    left = (each) => [{ ...each, state: "refused" }];
+    open();
     await press();
     expect(saidNow()).toBeNull();
-    expect(marked).toEqual(["on_the_way"]);
-  });
-
-  it("is said not to have gone, and marked as nothing, where another window's word was waiting in its place", async () => {
-    went = true;
-    open([]);
-    await press(copy.tell.late(20));
-    expect(saidNow()).toMatchObject({ words: copy.tell.unsent, tone: "failed" });
-    expect(marked).toEqual([]);
-  });
-
-  it("is said not to have gone, and marked as nothing, where the API answers that the client does not have it", async () => {
-    went = false;
-    open([]);
-    await press();
-    expect(saidNow()).toMatchObject({ words: copy.tell.notSent, tone: "failed" });
-    expect(marked).toEqual([]);
+    expect(held()).toEqual([]);
   });
 
   it.each([
-    ["behind photographs that would not go up, with signal", [PHOTOS, WORD], true, false, undefined],
-    ["behind them with none", [PHOTOS, WORD], true, true, today.offline.bar],
-    ["its own try failing at our end, another visit's photographs held", [WORD], true, true, undefined],
-    ["alone", [WORD], false, false, today.offline.bar],
-  ])("says there is no signal only where there is none: %s", async (_where, waiting, notUp, offline, said) => {
-    left = waiting;
+    ["sent", true, `Rohit · ${plain(SENT)}`],
+    ["not sent", false, `Rohit · ${copy.tell.notSent}`],
+  ])("names the client where it lands late: %s", async (_it, isSent, said) => {
+    const event = wordOf({ queued_at: NOW - 16_000 });
+    pressedHere(event);
+    open();
+    await lands(event, isSent);
+    expect(plain(saidNow()?.words ?? "")).toBe(said);
+  });
+
+  it("names the client of a word another window of the app was pressed for", async () => {
+    open();
+    await lands(wordOf());
+    expect(plain(saidNow()?.words ?? "")).toBe(`Rohit · ${plain(SENT)}`);
+  });
+
+  it("is not said late where the phone no longer keeps the visit", async () => {
+    kept = null;
+    open();
+    await lands(wordOf({ queued_at: NOW - 16_000 }));
+    expect(saidNow()).toBeNull();
+  });
+
+  it("is said once the screens are here, of a word answered before them", async () => {
+    wordAnswered(wordOf(), true);
+    open();
+    await act(answered);
+    expect(plain(saidNow()?.words ?? "")).toBe(`Rohit · ${plain(SENT)}`);
+  });
+
+  it.each([
+    ["behind photographs that would not go up, with signal", true, true, false, undefined],
+    ["behind them with none", true, true, true, today.offline.bar],
+    ["its own try failing at our end, another visit's photographs held", false, true, true, undefined],
+    ["alone", false, false, false, today.offline.bar],
+  ])("says there is no signal only where there is none: %s", async (_where, isBehind, notUp, offline, said) => {
+    left = (each) => (isBehind ? [{ ...each, id: "set", kind: "before_photos" }, each] : [each]);
     round = () => Promise.resolve({ stopped: "offline", notUp });
-    open([], offline);
+    open([], { offline });
     await press();
     expect(saidNow()?.words).toBe(said);
-    expect(marked).toEqual([]);
+    expect(held()).toEqual([]);
   });
 
-  it.each([
-    ["sent the client", true, ["on_the_way"]],
-    ["did not", false, []],
-  ])("kept with no signal, is marked as it lands later, once, and only where the API %s", async (_it, sent, marks) => {
-    left = [WORD];
+  it("says nothing of a word whose place a later one took", async () => {
+    left = () => [wordOf({ minutes: 45 })];
     round = () => Promise.resolve({ stopped: "offline" });
-    open([], true);
+    open([], { offline: true });
     await press();
-    const change = () => {
-      for (const listener of watching) listener();
-    };
-    change();
-    expect(marked).toEqual([]);
-
-    forgetSaid();
-    left = [];
-    went = sent;
-    change();
-    change();
-    expect(marked).toEqual(marks);
-    expect(watching.size).toBe(0);
     expect(saidNow()).toBeNull();
   });
+});
+
+describe("a word that went", () => {
+  it("holds its own button, for the minutes that went alone", async () => {
+    open();
+    await lands(wordOf());
+    expect(held()).toEqual([true]);
+    expect(word(copy.tell.late(20))?.disabled).toBe(false);
+    choose(45);
+    expect(held()).toEqual([]);
+    expect(word(copy.tell.onTheWay(45))?.disabled).toBe(false);
+  });
+
+  it("gives its button back once another word has gone", async () => {
+    open();
+    await lands(wordOf());
+    await lands(wordOf({ preset: "running_late" }));
+    expect(word(copy.tell.onTheWay(20))?.disabled).toBe(false);
+    expect(held()).toEqual([true]);
+  });
 
   it.each([
-    ["with signal", [STOPPED], false],
-    ["with none, a word waiting too", [STOPPED, WORD], true],
-  ])("cannot be pressed behind a step of the visit that was stopped, %s, and says so", (_signal, events, offline) => {
-    open(events, offline);
+    ["just under ten minutes", 10 * MINUTE - 1, [true]],
+    ["ten minutes", 10 * MINUTE, []],
+  ])("holds its button from its press, not from when it went: %s", async (_long, ago, isHeld) => {
+    open();
+    await lands(wordOf({ queued_at: NOW - ago }));
+    expect(held()).toEqual(isHeld);
+  });
+
+  it("marks nothing of the visit at another start", async () => {
+    open([], { startsAt: MOVED_TO });
+    await lands(wordOf());
+    expect(held()).toEqual([]);
+    expect(lastWent(JOB_ID, STARTS_AT)?.word.minutes).toBe(20);
+  });
+
+  it("is forgotten as the phone changes hands, and not said to the next", async () => {
+    wordAnswered(wordOf(), true);
+    clearing();
+    expect(lastWent(JOB_ID, STARTS_AT)).toBeUndefined();
+    open();
+    await act(answered);
+    expect(saidNow()).toBeNull();
+    expect(held()).toEqual([]);
+  });
+});
+
+describe("a word that waits", () => {
+  it("gives the last that went its button back, to take the waiting one's place", async () => {
+    open();
+    await lands(wordOf());
+    expect(held()).toEqual([true]);
+    open([wordOf({ minutes: 45 })]);
+    expect(held()).toEqual([]);
+    expect(word(copy.tell.onTheWay(20))?.disabled).toBe(false);
+  });
+
+  it.each([
+    ["with none", true],
+    ["with signal", false],
+  ])("leaves every word live, and says there is no signal only where there is none: %s", (_signal, offline) => {
+    open([wordOf()], { offline });
+    expect(word(copy.tell.onTheWay(20))?.disabled).toBe(false);
+    expect(word(copy.tell.late(20))?.disabled).toBe(false);
+    const said = document.querySelector("dialog")?.textContent;
+    expect(said?.includes(today.offline.bar)).toBe(offline);
+    expect(said).not.toContain(copy.tell.unsent);
+  });
+
+  it.each([
+    ["with signal", false],
+    ["with none, a word waiting too", true],
+  ])("holds every word behind a step of the visit that was stopped, %s, and says so", (_signal, offline) => {
+    const step: Queued = { ...wordOf(), kind: "check_in", state: "superseded" };
+    open(offline ? [step, wordOf()] : [step], { offline });
     expect(document.querySelector("dialog")?.textContent).toContain(copy.tell.unsent);
     expect(document.querySelector("dialog")?.textContent).not.toContain(today.offline.bar);
     expect(word(copy.tell.onTheWay(20))?.disabled).toBe(true);

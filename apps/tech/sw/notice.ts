@@ -139,12 +139,39 @@ function wordsOf(alert: PushedAlert, now: number): { title: string; body: string
   }
 }
 
+/** Whether the alert says its visit is no longer theirs to do. */
+const isGone = ({ kind }: PushedAlert): boolean => kind === "job_cancelled" || kind === "job_reassigned";
+
 /** The page a tap on the alert opens: its job while the job is the technician's, its day, the kit, or the inbox. */
 function pageOf(alert: PushedAlert): string {
   if (alert.kind in OF_THE_KIT) return "/kit";
   if (alert.kind === "day_ahead" && alert.date !== null) return `/week/${alert.date}`;
-  const gone = alert.kind === "job_cancelled" || alert.kind === "job_reassigned";
-  return alert.job_id === null || gone ? "/alerts" : `/jobs/${alert.job_id}`;
+  return alert.job_id === null || isGone(alert) ? "/alerts" : `/jobs/${alert.job_id}`;
+}
+
+/** The pages of the visits whose newest alert says they were cancelled or went to another; the API's list is newest first. */
+export function pagesGone(alerts: readonly PushedAlert[]): ReadonlySet<string> {
+  const newest = new Map<string, PushedAlert>();
+  for (const alert of alerts) if (alert.job_id !== null && !newest.has(alert.job_id)) newest.set(alert.job_id, alert);
+  return new Set([...newest].filter(([, alert]) => isGone(alert)).map(([id]) => `/jobs/${id}`));
+}
+
+/** A notification on the lock screen, the parts read here: only the worker's own types name it whole. */
+interface Shown {
+  readonly data: unknown;
+  readonly close: () => void;
+}
+
+/** Closes each notification shown that opens one of these pages. */
+export async function closeShown(
+  registration: { readonly getNotifications: () => Promise<readonly Shown[]> },
+  pages: ReadonlySet<string>,
+): Promise<void> {
+  if (pages.size === 0) return;
+  for (const shown of await registration.getNotifications()) {
+    const data = shown.data as { readonly open?: string } | null;
+    if (data?.open !== undefined && pages.has(data.open)) shown.close();
+  }
 }
 
 const noticeFor = (alert: PushedAlert, now: number): Notice => ({
@@ -156,7 +183,7 @@ const noticeFor = (alert: PushedAlert, now: number): Notice => ({
 
 /**
  * The notifications a push shows, newest first: each alert not yet read, written within the hour a push could still
- * bring it, and not shown before. A push must show one, so with none new the newest such alert is shown again in its place, or, where none
+ * bring it, and not shown before, but none that opens a visit since gone. A push must show one, so with none new the newest such alert is shown again in its place, or, where none
  * could be read, the one that says to open the app. `noted` is every alert to remember as shown: those shown, and those
  * too old to show, whose push this phone missed.
  */
@@ -165,7 +192,8 @@ export function noticesOf(
   shown: ReadonlySet<string>,
   now: number,
 ): { readonly notices: Notice[]; readonly noted: string[] } {
-  const unread = (alerts ?? []).filter((alert) => !alert.read);
+  const gone = pagesGone(alerts ?? []);
+  const unread = (alerts ?? []).filter((alert) => !alert.read && !gone.has(pageOf(alert)));
   const fresh = unread.filter((alert) => now - Date.parse(alert.sent_at) <= FRESH_MS);
   const stale = unread.filter((alert) => !fresh.includes(alert)).map((alert) => alert.id);
   const fresher = fresh.filter((alert) => !shown.has(alert.id));

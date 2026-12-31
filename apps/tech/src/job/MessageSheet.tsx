@@ -1,5 +1,5 @@
 // The words a technician may send a visit's client on WhatsApp, from our number (docs/decisions/0145-technician-presets.md):
-// the minutes, then "On my way, 20 min" or "Running 20 min late". Each goes once.
+// the minutes, then "On my way, 20 min" or "Running 20 min late". One that just went is not sent again.
 
 import { Button } from "@maneman/ui/Button";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -8,19 +8,20 @@ import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { typeLook } from "@maneman/ui/type";
 import { usePressed } from "@maneman/ui/usePressed";
+import { useMinute } from "@maneman/ui/useMinute";
 import { useState } from "react";
-import type { Job } from "../api.ts";
+import type { EventBody, Job } from "../api.ts";
 import { job as copy } from "../content.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { queue, type Queued, replay } from "../store/outbox.ts";
+import { HELD_MS, pressedHere } from "../store/words.ts";
 import styles from "./tell-client.module.css";
+import { useWent } from "./words.ts";
 
-type Preset = "on_the_way" | "running_late";
+type Preset = EventBody<"update">["preset"];
 
-export type Sent = Readonly<Partial<Record<Preset, { readonly words: string; readonly at: string }>>>;
-
-export type OnSent = (preset: Preset, words: string, kept: Queued, pressed: number) => void;
+const phoneNow = (): number => Date.now();
 
 const MINUTES = [10, 20, 30, 45, 60] as const;
 
@@ -28,43 +29,61 @@ const MINUTES = [10, 20, 30, 45, 60] as const;
 export const takesUpdates = (job: Job): boolean =>
   job.client?.whatsapp === true && job.progress.outcome === null && job.progress.checked_in_at === null;
 
+/** When a word went, while it is the last that did and would be held back; null for one that can be pressed. */
+function useHeld(jobId: string, startsAt: string): (preset: Preset, minutes: number) => string | null {
+  const now = useMinute(phoneNow);
+  const went = useWent(jobId, startsAt);
+  return (preset, minutes) =>
+    went?.word.preset === preset && went.word.minutes === minutes && now - went.pressedAt < HELD_MS ? went.at : null;
+}
+
+interface MessageSheetProps {
+  readonly job: Job;
+  readonly who: string;
+  /** The visit's start as Message was pressed: a word goes only while it is still that. */
+  readonly startsAt: string;
+  readonly isChanged: boolean;
+  /** Whether a step of the visit was stopped, which holds all behind it. */
+  readonly isStopped: boolean;
+  /** Whether a word waits on the phone: any other, the last that went included, may take its place. */
+  readonly isWaiting: boolean;
+  readonly whyNot: string | null;
+  readonly onKept: (word: Queued) => void;
+  readonly onClose: () => void;
+}
+
 export function MessageSheet({
   job,
   who,
-  sent,
+  startsAt,
   isChanged,
+  isStopped,
+  isWaiting,
   whyNot,
-  onSent,
+  onKept,
   onClose,
-}: {
-  readonly job: Job;
-  readonly who: string;
-  readonly sent: Sent;
-  readonly isChanged: boolean;
-  readonly whyNot: string | null;
-  readonly onSent: OnSent;
-  readonly onClose: () => void;
-}) {
+}: MessageSheetProps) {
   const [minutes, setMinutes] = useState<number>(20);
   const [busy, keep] = useSheetKeeps(onClose);
-  const tell = (preset: Preset, words: string) =>
+  const heldSince = useHeld(job.id, startsAt);
+  const tell = (preset: Preset) =>
     keep(async () => {
-      const pressed = Date.now();
-      const kept = await queue("update", job.id, { preset, minutes });
+      const kept = await queue("update", job.id, { preset, minutes }, startsAt);
+      pressedHere(kept);
       void replay();
-      onSent(preset, words, kept, pressed);
+      onKept(kept);
     });
   const pressed = usePressed(busy);
   const word = (preset: Preset, words: string) => {
-    const at = sent[preset]?.at;
+    const at = isWaiting ? null : heldSince(preset, minutes);
     return (
       <Button
         variant={preset === "on_the_way" ? "primary" : "secondary"}
         size="action"
         className={styles.word}
-        {...pressed(preset, () => void tell(preset, words), at !== undefined || isChanged || whyNot !== null)}
+        {...pressed(preset, () => void tell(preset), at !== null || isChanged || isStopped)}
       >
-        {at === undefined ? words : copy.tell.sentAt(clock(at))}
+        {at === null ? words : copy.tell.sentAt(clock(at))}
       </Button>
     );
   };
