@@ -221,6 +221,51 @@ for (const size of SIZES) {
     expect(beneath, "switches under their words, not beside them").toBe(0);
   });
 
+  test(`the Account page and its sheets hold at ${named(size)}`, async ({ page }) => {
+    let change: Record<string, unknown> | null = null;
+    await passedThrough(page, "**/api/profile", (now: object) => ({ ...now, number_change: change, deletion: null }));
+    const at = "2027-01-02T06:30:00.000Z";
+    const device = (id: number, name: string | null) => ({
+      ...{ id: `6a000000-0000-4000-8000-00000000000${String(id)}`, device: name, this_device: id === 1 },
+      ...{ signed_in_at: at, last_used_at: at },
+    });
+    const sessions = [device(1, "Chrome on Android"), device(2, "Samsung Internet on Android"), device(3, null)];
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: { sessions } }));
+    await signedIn(page);
+    await page.goto("/profile/account");
+    await expect(page.getByRole("button", { name: profile.sessions.signOutOthers })).toBeVisible();
+    await holds(page, size, "account");
+
+    const reaches = async (sheet: Locator, ...names: string[]) => {
+      for (const name of names) await expect(sheet.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    };
+    await page.getByRole("button", { name: profile.data.raise }).click();
+    const concern = page.getByRole("dialog", { name: profile.data.raise });
+    await concern.getByRole("button", { name: profile.data.send }).click();
+    await expect(concern.getByRole("alert")).toBeVisible();
+    await reaches(concern, profile.data.cancel, profile.data.send);
+    await holds(page, size, "a concern");
+    await concern.getByRole("button", { name: profile.data.cancel }).click();
+
+    await page.getByRole("button", { name: profile.change.start }).click();
+    const number = page.getByRole("dialog", { name: profile.change.label });
+    await number.getByRole("button", { name: profile.change.start }).click();
+    await expect(number.getByText(profile.change.invalid)).toBeVisible();
+    await reaches(number, EDITING.cancel, profile.change.start);
+    await holds(page, size, "the new number");
+
+    change = {
+      ...{ request_id: "6a000000-0000-4000-8000-000000000009", state: "verifying", new_mobile: "+91 98xxx x0001" },
+      ...{ old_verified: false, new_verified: false, asked_here: true },
+    };
+    await page.reload();
+    await page.getByRole("button", { name: profile.change.check }).click();
+    await number.getByRole("button", { name: profile.change.check }).click();
+    await expect(number.getByRole("alert").first()).toBeVisible();
+    await reaches(number, EDITING.cancel, profile.change.check);
+    await holds(page, size, "the two codes");
+  });
+
   test(`the visit's day on Home holds at ${named(size)}, at every stage`, async ({ page }) => {
     test.setTimeout(180_000);
     // The next visit answered as on its day, as each stage has it; an answer with no visit is left as it was.
