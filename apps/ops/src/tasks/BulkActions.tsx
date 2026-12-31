@@ -9,11 +9,13 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { useAsksFirst } from "@maneman/ui/leave-first";
 import { PickList } from "@maneman/ui/PickList";
 import { Popover } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
 import { say } from "@maneman/ui/say";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -94,50 +96,65 @@ function saidOf(
 /** Whether what a panel chose is on its way, or something chosen beside it is. */
 type Sending = Pick<Pressed, "busy" | "settling">;
 
-/** The reason, in the right drawer, held open until every task is answered; the tasks stay chosen where it is left. */
-function CloseDrawer(
-  props: Sending & {
-    readonly words: ReturnType<typeof closeWords>;
-    readonly count: number;
-    readonly onSend: (why: string) => Promise<void>;
-    readonly onLeave: () => void;
-  },
-) {
-  const { words, busy, settling, onLeave } = props;
+interface CloseProps extends Sending {
+  readonly words: ReturnType<typeof closeWords>;
+  readonly count: number;
+  readonly onSend: (why: string) => Promise<void>;
+  readonly onLeave: () => void;
+}
+
+/** The reason, asked about before it is left; the tasks stay chosen where it is. */
+function CloseForm({ words, count, busy, settling, onSend, onLeave }: CloseProps) {
   const [reason, setReason] = useState("");
+  const box = useFocusOnMount<HTMLInputElement>();
+  const first = useAsksFirst("changing", busy, false);
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
   const send = missing.press(() => {
     // What the bar has on its way ends first; the drawer and its reason wait for it.
     if (busy || settling) return;
-    void props.onSend(reason.trim()).then(onLeave);
+    void onSend(reason.trim()).then(onLeave);
   });
   return (
-    <Drawer title={words.open} sub={tables.chosen(props.count)} busy={busy} onClose={onLeave}>
-      <form onSubmit={send}>
-        <Field label={words.label} error={missing.at("reason")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              // The drawer opens to be typed in.
-              autoFocus
-              disabled={busy}
-              maxLength={REASON_MAX_CHARS}
-              value={reason}
-              onChange={(event) => {
-                setReason(event.currentTarget.value);
-              }}
-            />
-          )}
-        </Field>
-        <ActionBar cancel={<CancelButton disabled={busy} onClick={onLeave} />}>
-          <Button type="submit" variant="primary" busy={busy} settling={settling}>
-            {copy.close(props.count)}
-          </Button>
-        </ActionBar>
-      </form>
-    </Drawer>
+    <form {...first.listens} onSubmit={send}>
+      <Field label={words.label} error={missing.at("reason")}>
+        {(control) => (
+          <TextInput
+            {...control}
+            ref={box}
+            disabled={busy}
+            maxLength={REASON_MAX_CHARS}
+            value={reason}
+            onChange={(event) => {
+              setReason(event.currentTarget.value);
+            }}
+          />
+        )}
+      </Field>
+      <ActionBar
+        cancel={
+          <CancelButton
+            disabled={busy}
+            onClick={() => {
+              first.ask(onLeave);
+            }}
+          />
+        }
+      >
+        <Button type="submit" variant="primary" busy={busy} settling={settling}>
+          {copy.close(count)}
+        </Button>
+      </ActionBar>
+      {first.question}
+    </form>
   );
 }
+
+/** The right drawer it is asked in, held open until every task is answered. */
+const CloseDrawer = (props: CloseProps) => (
+  <Drawer title={props.words.open} sub={tables.chosen(props.count)} busy={props.busy} onClose={props.onLeave}>
+    <CloseForm {...props} />
+  </Drawer>
+);
 
 /** One reason for every task chosen, where all are of one group that closes. */
 function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: (why: string) => Promise<void> }) {

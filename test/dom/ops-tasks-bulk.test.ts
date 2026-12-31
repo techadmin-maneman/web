@@ -10,7 +10,7 @@ import { BulkActions } from "../../apps/ops/src/tasks/BulkActions.tsx";
 import { tasksApi } from "../../apps/ops/src/tasks/tasks-api.ts";
 import type { Row } from "../../apps/ops/src/tasks/task-views.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, LEAVING } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
@@ -94,6 +94,18 @@ it("left, closes nothing and lets none go", async () => {
   await press(DISMISS.cancel, drawer());
   expect(drawer()).toBeNull();
   expect([onClear.mock.calls, onKeep.mock.calls]).toEqual([[], []]);
+});
+
+it("asks before a reason typed is lost, and keeps it where they stay", async () => {
+  await press(tasks.close.open);
+  expect(document.activeElement).toBe(drawer()?.querySelector("input"));
+  type("Moved away.");
+  await press(DISMISS.cancel, drawer());
+  await press(LEAVING.no, drawer());
+  expect(drawer()?.querySelector("input")?.value).toBe("Moved away.");
+  await press(DISMISS.cancel, drawer());
+  await press(LEAVING.yes, drawer());
+  expect(drawer()).toBeNull();
 });
 
 it("says first that one was changed by someone else, whatever another was refused for, and reads the page again", async () => {
