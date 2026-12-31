@@ -11499,6 +11499,19 @@
    "added": "2026-12-31",
    "ref": "test/dom/ops-task-foot-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M940",
+   "class": "layout",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "buttons moved from the body to a pinned foot: what came of a press, said in the body, is brought into sight, on a small phone and from the end of a long script",
+   "source": "PR 1274, round 1",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/tasks-call-asks.e2e.ts",
+   "automate": "test"
   }
  ]
 }
