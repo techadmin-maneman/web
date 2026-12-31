@@ -117,8 +117,9 @@ export function useReceipt(props: ReceiveProps) {
         return;
       }
       const latest = await props.readAgain();
+      // Not to be told to tick a check the form may not have.
       if (latest === null) {
-        setFailure(refused);
+        setFailure({ code: "unknown" });
         return;
       }
       const checks = latest.orders.receipt_checks;

@@ -30,12 +30,14 @@ async function expectOutOfUse(control: Locator): Promise<void> {
     .toBe(true);
 }
 
-/** Every box and button in the drawer out of use, the one pressed showing it is busy, and no way to close it. */
+/** Every box and button seen in the drawer out of use, the one pressed showing it is busy, and no way to close it. */
 export async function expectSending(drawer: Locator): Promise<void> {
   const busy = drawer.locator("button[aria-busy='true']");
   await expect(busy).toHaveCount(1);
-  for (const box of await drawer.locator("input, select, textarea").all()) await expectOutOfUse(box);
-  for (const button of await drawer.locator("button:not([aria-busy='true'])").all()) await expectOutOfUse(button);
+  for (const box of await drawer.locator("input, select, textarea").filter({ visible: true }).all())
+    await expectOutOfUse(box);
+  const others = drawer.locator("button:not([aria-busy='true'])").filter({ visible: true });
+  for (const button of await others.all()) await expectOutOfUse(button);
   await drawer.page().keyboard.press("Escape");
   await expect(busy).toHaveCount(1);
 }

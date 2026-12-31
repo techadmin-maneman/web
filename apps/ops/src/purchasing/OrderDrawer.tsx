@@ -5,6 +5,7 @@
 import { skusOf } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Note } from "@maneman/ui/Note";
@@ -203,20 +204,34 @@ function useToTitle(titleId: string): () => void {
   };
 }
 
+const supplierOf = ({ orders, order }: Read): string =>
+  orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
+
+const titleOf = (read: Read): string => `${copy.number(read.order.number)} · ${supplierOf(read)}`;
+
 export function OrderDrawer(props: Props) {
-  const { onClose } = props;
   const titleId = useId();
+  const toTitle = useToTitle(titleId);
   const { read, own, retry, readAgain, take } = useOrder(props);
-  if (read === null) {
-    return (
-      <Drawer wide title={copy.sheet.title} titleId={titleId} onClose={onClose}>
-        {own.state === "loading" && <PanelLoading />}
-        {own.state === "failed" && <PanelFailed onRetry={retry} requestId={own.requestId} />}
-        {own.state === "loaded" && <PanelMissing line={copy.sheet.missing} />}
-      </Drawer>
-    );
-  }
-  return <OpenOrder {...read} titleId={titleId} readAgain={readAgain} take={take} {...props} orders={read.orders} />;
+  const tryAgain = () => {
+    retry();
+    toTitle();
+  };
+  // One drawer from the first, so it never closes and opens again as the order comes.
+  return (
+    <Drawer
+      wide
+      title={read === null ? copy.sheet.title : titleOf(read)}
+      titleId={titleId}
+      sub={read === null ? undefined : standingOf(read.order)}
+      onClose={props.onClose}
+    >
+      {read === null && own.state === "loading" && <PanelLoading />}
+      {read === null && own.state === "failed" && <PanelFailed onRetry={tryAgain} requestId={own.requestId} />}
+      {read === null && own.state === "loaded" && <PanelMissing line={copy.sheet.missing} />}
+      {read !== null && <OpenOrder {...props} {...read} titleId={titleId} readAgain={readAgain} take={take} />}
+    </Drawer>
+  );
 }
 
 type OpenProps = Props & Read & Pick<ReturnType<typeof useOrder>, "readAgain" | "take"> & { readonly titleId: string };
@@ -270,29 +285,11 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
 }
 
 function OpenOrder(props: OpenProps) {
-  const { orders, order, titleId, readAgain, take } = props;
+  const { orders, order, readAgain, take } = props;
   const { can, step, refused, done, movedOn, acts, open, back } = useStepOf(props);
   const [printing, setPrinting] = useState(false);
-  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
-  const title = `${copy.number(order.number)} · ${supplier}`;
   return (
-    <Drawer
-      wide
-      title={title}
-      titleId={titleId}
-      sub={standingOf(order)}
-      onClose={props.onClose}
-      foot={
-        <OrderFoot
-          order={order}
-          can={can}
-          onStep={open}
-          onPrint={() => {
-            setPrinting(true);
-          }}
-        />
-      }
-    >
+    <>
       {order.custom_order !== null && <CustomFor custom={order.custom_order} />}
       <DeliveredTo order={order} orders={orders} onMoved={(next) => void take(next)} />
       <LinesTable orders={orders} order={order} />
@@ -306,10 +303,10 @@ function OpenOrder(props: OpenProps) {
         </Notice>
       )}
       {step !== null && step !== "receive" && (
-        <AskStep key={step} step={step} order={order} supplier={supplier} acts={acts} onNo={back} />
+        <AskStep key={step} step={step} order={order} supplier={supplierOf(props)} acts={acts} onNo={back} />
       )}
       {step === "receive" && (
-        <DrawerStep title={copy.receive.open} sub={title} onBack={back}>
+        <DrawerStep title={copy.receive.open} sub={titleOf(props)} onBack={back}>
           <ReceiveForm
             orders={orders}
             order={order}
@@ -319,6 +316,16 @@ function OpenOrder(props: OpenProps) {
           />
         </DrawerStep>
       )}
+      <ActionBar>
+        <OrderFoot
+          order={order}
+          can={can}
+          onStep={open}
+          onPrint={() => {
+            setPrinting(true);
+          }}
+        />
+      </ActionBar>
       {printing && (
         <OrderSheet
           orders={orders}
@@ -328,6 +335,6 @@ function OpenOrder(props: OpenProps) {
           }}
         />
       )}
-    </Drawer>
+    </>
   );
 }

@@ -299,6 +299,19 @@ describe("an order the list leaves out", () => {
     await press(states.retry);
     expect(drawer()?.textContent).toContain(copy.sheet.missing);
   });
+
+  it("comes into the drawer that waited for it, the keyboard on its title once tried again", async () => {
+    isLeftOut = true;
+    areReadsLost = true;
+    await show({ state: "sent" });
+    const waited = drawer();
+    areReadsLost = false;
+    await press(states.retry);
+    expect(title()?.textContent).toBe(`${PO} · Kesh Supplies`);
+    expect(drawer()).toBe(waited);
+    expect(document.activeElement).toBe(title());
+    expect(named(copy.receive.open)).toHaveLength(1);
+  });
 });
 
 describe("receiving", () => {
