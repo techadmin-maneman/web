@@ -11295,6 +11295,35 @@
    "merged": [
     "M921"
    ]
+  },
+  {
+   "id": "M925",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async",
+    "money"
+   ],
+   "check": "automated",
+   "text": "A write whose answer was lost can land at any later time: before the next press's look, during that press, after it, or once another has been recorded. Each order of landing has a case, and the random run lands late ones during a press too; what is said names the press it is of, and one found after another was recorded is never said to be the one meant.",
+   "source": "LOGIC FAIL on dd2dcc0e9 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M926",
+   "class": "security",
+   "triggers": [
+    "api",
+    "query"
+   ],
+   "check": "automated",
+   "text": "An idempotency key is never shown: an ID made of one is its digest, in every answer, log and page. A kept answer is given to the signed-in person who made the write alone; a key that others can make (as Send again's) is refused to them and the screen reads again.",
+   "source": "SECURITY FAIL on dd2dcc0e9 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/worker/purchasing/receipts.test.ts",
+   "automate": "test"
   }
  ]
 }
