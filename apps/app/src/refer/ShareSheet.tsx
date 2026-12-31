@@ -1,5 +1,5 @@
 // Sharing an invite: which card, the consent its own photographs need, and then the preview
-// of the invite. The card choice and the preview fill the screen, as drawn; the consent is a sheet over it.
+// of the invite. The card choice and the preview are one sheet, the whole screen; the consent is a sheet over it.
 //
 // Choosing their own card without having agreed to the cards' lines opens those lines instead of choosing
 // it. What the sheet does is ./share-flow.ts, and how each step draws it ./ShareSteps.tsx.
@@ -11,38 +11,39 @@
 import { Sheet } from "@maneman/ui/Sheet";
 import { useEffect, useRef } from "react";
 import type { Refer } from "../api.ts";
-import { focusIfLost } from "@maneman/ui/arrival";
+import { refer } from "../content.ts";
 import { useShareFlow } from "./share-flow.ts";
-import { ChoiceStep, ConsentStep, ShareStep, TITLE_ID } from "./ShareSteps.tsx";
-import styles from "./refer.module.css";
+import { ChoiceStep, ConsentStep, ContinueButton, ShareStep, Ways } from "./ShareSteps.tsx";
 
 export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: (changed: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const flow = useShareFlow(opened);
-  const { step } = flow;
+  const { step, problem, shareFailed } = flow;
+  const isSharing = step === "share";
 
-  // Each step's heading takes the focus the last step's button took with it.
+  // What is refused is said at the body's end, which a small screen or larger text puts out of sight.
   useEffect(() => {
-    focusIfLost(dialog.current?.querySelector("h2") ?? null);
-  }, [step]);
+    dialog.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
+  }, [problem, shareFailed]);
 
-  const close = () => dialog.current?.close();
-  const asks = step === "consent" || step === "composing";
   return (
     <>
       <Sheet
         ref={dialog}
-        labelledBy={TITLE_ID}
-        className={styles.dialog}
+        title={isSharing ? refer.preview.title : refer.card.title}
+        closeLabel={refer.close}
+        whole
         busy={flow.busy}
-        says={step === "share" ? "share" : "choice"} // the two have one heading's id between them
+        foot={isSharing ? <Ways flow={flow} /> : <ContinueButton flow={flow} />}
         onClose={() => {
           onClose(flow.changed());
         }}
       >
-        {step === "share" ? <ShareStep flow={flow} onClose={close} /> : <ChoiceStep flow={flow} onClose={close} />}
+        {isSharing ? <ShareStep flow={flow} /> : <ChoiceStep flow={flow} />}
       </Sheet>
-      {asks && <ConsentStep flow={flow} onClose={close} />}
+      {(step === "consent" || step === "composing") && (
+        <ConsentStep flow={flow} onClose={() => dialog.current?.close()} />
+      )}
     </>
   );
 }

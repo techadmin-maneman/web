@@ -40,24 +40,6 @@
   color: inherit;
 }
 
-/* The ways to send it: WhatsApp the page's width, then the link and other apps side by side. */
-.ways {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-}
-
-.waysRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8);
-}
-
-.way {
-  flex: 1;
-  gap: var(--sp-8);
-}
-
 /* The invite as the friend sees it: the picture over its words, edged. */
 .preview {
   margin-top: var(--sp-8);

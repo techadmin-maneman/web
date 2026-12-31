@@ -133,16 +133,16 @@ export function ShareButton({
  * card is chosen and its photographs agreed to, except the link, copied here. */
 function ShareActions({ link, onShare }: { link: string; onShare: () => void }) {
   return (
-    <div className={styles.ways}>
+    <div className={shared.ways}>
       <Button variant="primary" size="action" className={shared.share} onClick={onShare}>
         <Icon d={BRAND_MARKS.whatsapp} size="md" />
         {refer.inviteOnWhatsApp}
       </Button>
-      <div className={styles.waysRow}>
+      <div className={shared.waysRow}>
         <Button
           variant="secondary"
           size="control"
-          className={styles.way}
+          className={shared.way}
           onClick={() => {
             // A phone that will not copy has the sheet's other ways.
             navigator.clipboard.writeText(link).then(() => {
@@ -154,7 +154,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
           <Icon d={GLYPHS.copy} size="sm" />
           {refer.preview.copy}
         </Button>
-        <Button variant="secondary" size="control" className={styles.way} onClick={onShare}>
+        <Button variant="secondary" size="control" className={shared.way} onClick={onShare}>
           <Icon d={GLYPHS.share} size="sm" />
           {refer.preview.other}
         </Button>

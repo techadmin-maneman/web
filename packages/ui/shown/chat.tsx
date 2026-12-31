@@ -1,8 +1,10 @@
 // A message about to be sent, and what is said in a chat, each kind in its place, for the library page's messages (./messages.tsx).
 
+import { useState } from "react";
 import { Bubble } from "../Bubble.tsx";
 import { Button } from "../Button.tsx";
 import { MessagePreview } from "../MessagePreview.tsx";
+import { faceWithHair } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { nothing, shown } from "./sample.tsx";
 import { LONG_NAME, SAID, STATES } from "./words.ts";
@@ -15,8 +17,18 @@ const again = (
   </Button>
 );
 
+/** A message with its link's card over it. */
+function Linked() {
+  const [src] = useState(faceWithHair);
+  const picture = <img className={styles.picture} src={src} alt="" />;
+  return <MessagePreview over={{ picture, ...SAID.linkCard }}>{SAID.preview}</MessagePreview>;
+}
+
 export const chatSaid = [
-  ...shown("MessagePreview", [[STATES.rest, () => <MessagePreview>{SAID.preview}</MessagePreview>]]),
+  ...shown("MessagePreview", [
+    [STATES.rest, () => <MessagePreview>{SAID.preview}</MessagePreview>],
+    ["With its link’s card", () => <Linked />],
+  ]),
   ...shown(
     "Bubble",
     [
