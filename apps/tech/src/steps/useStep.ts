@@ -72,10 +72,7 @@ interface Standing<K extends InJobStep> {
   readonly sentBack: string | null;
   /** Every write still on the phone, of every job. */
   readonly queued: readonly Queued[];
-  /**
-   * Queues this step's write, once however often it is tapped, and opens the next screen; null where there is nothing
-   * new to send.
-   */
+  /** Queues this step's write, once however often it is tapped, and opens the next screen; given null it only opens it. */
   readonly finish: (body: EventBody<WrittenAs<K>> | null) => Promise<void>;
   /** Closes the job from this step, as "Can't fit today" does at the piece, and opens the close-out; again, where the
    * API refused the close. */
