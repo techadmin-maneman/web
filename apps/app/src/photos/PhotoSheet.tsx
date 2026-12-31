@@ -41,7 +41,9 @@ function Download({ url, name }: { url: string; name: string }) {
       {photos.download}
     </>
   );
-  if (file !== null && navigator.canShare({ files: [file] })) {
+  // Missing in some browsers, whatever its type says.
+  const phone: Partial<Navigator> = navigator;
+  if (file !== null && phone.canShare?.({ files: [file] }) === true) {
     return (
       <Button
         variant="primary"
