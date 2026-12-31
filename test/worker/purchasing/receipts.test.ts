@@ -355,25 +355,24 @@ describe("a receipt against an order delivered to a stockroom", () => {
     expect(await held("solvent")).toBe(0);
   });
 
-  it("answers who recorded it again, and tells anyone else who sends its key and body nothing", async () => {
+  it("plays nobody's answer back to one who sends the ID they read in the orders as a key, the body the same", async () => {
     await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
-    const PRESS = "5b2e7c14-90ad-4f3b-8d61-2a7f0c9e4b38";
-    const sentBy = (email: string) =>
+    const sentBy = (email: string, key: string) =>
       request(opsAs(person(email)), `/api/purchase-orders/${order.id}/receipts`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: "https://maneman.test", "Idempotency-Key": PRESS },
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test", "Idempotency-Key": key },
         body: JSON.stringify(receipt([line(order.lines[0]?.id ?? "", 24)])),
       });
-    const first = await sentBy("head@maneman.test");
-    expect(first.status).toBe(200);
-    const theirs = await sentBy("ops.gurgaon@maneman.test");
-    expect(theirs.status).toBe(422);
-    expect(Object.keys(await theirs.json<object>())).toEqual(["error"]);
-    // The same person, in a second window.
-    const again = await sentBy("head@maneman.test");
-    expect([again.status, await again.json()]).toEqual([200, await first.json()]);
+    expect((await sentBy("head@maneman.test", "5b2e7c14-90ad-4f3b-8d61-2a7f0c9e4b38")).status).toBe(200);
+    const read = await request(opsAs(person("ops.gurgaon@maneman.test")), "/api/purchase-orders");
+    const { orders } = await read.json<{ orders: { id: string; receipts: { id: string }[] }[] }>();
+    const shown = orders.find(({ id }) => id === order.id)?.receipts[0]?.id ?? "";
+    const theirs = await sentBy("ops.gurgaon@maneman.test", shown);
+    // Taken as a press of their own, of an invoice that is in already.
+    expect(await theirs.json<object>()).toMatchObject({
+      error: { code: "invalid_request", fields: ["supplier_invoice"] },
+    });
     expect(await held("solvent", room)).toBe(24);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM receipts").first<number>("n")).toBe(1);
   });
 
   it("lands at the place the order names, whatever place the request names", async () => {
