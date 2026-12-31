@@ -2,7 +2,7 @@
 // against the address (src/policy/check-in.ts), from the job's opening time. A check-in that passes, or one waiting for
 // signal, goes on to At the door; one measured too far stays on the job, saying how far.
 
-import { ProblemCard } from "@maneman/ui/ProblemCard";
+import { Notice } from "@maneman/ui/Notice";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -149,10 +149,10 @@ function helperOf(job: Job, state: { readonly noPosition: boolean; readonly open
 /** A check-in the API measured too far from the door, or could not measure, and how near it must be. */
 export function CheckInFailed({ distance, radius }: { distance: number | null; radius: number | null }) {
   return (
-    <div className={styles.failed}>
-      <ProblemCard title={copy.failed.title} live>
+    <div>
+      <Notice tone="bad" title={copy.failed.title} live>
         {distance === null ? copy.failed.unmeasured : copy.failed.away(metres(distance))} {copy.arrived.body(radius)}
-      </ProblemCard>
+      </Notice>
       <ReachOps className={styles.reach} />
     </div>
   );

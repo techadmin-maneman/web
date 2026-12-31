@@ -416,6 +416,24 @@ describe("a day’s jobs", () => {
 
     expect((await keptDay(TODAY))?.[0]?.minutes).toBeNull();
   });
+
+  it.each([
+    ["the signal goes", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["our end fails", () => Promise.resolve(Response.json({ error: { code: "unavailable" } }, { status: 503 }))],
+    ["our end is busy", () => Promise.resolve(Response.json({ error: { code: "rate_limited" } }, { status: 429 }))],
+  ])("overtaken by a write as it was answered, stands where %s before it is asked again", async (_why, second) => {
+    await keepDay(TODAY, [summary("a", TODAY), summary("given away", TODAY)], true);
+    let asked = 0;
+    vi.stubGlobal("fetch", async () => {
+      asked += 1;
+      if (asked > 1) return second();
+      await keepWhatLanded({ job_id: "a", kind: "check_in", body: null }, null, null);
+      return Response.json({ date: TODAY, jobs: [summary("a", TODAY)], settled: true, sent_back: [] });
+    });
+    const day = await loadDay(TODAY);
+    expect(asked).toBe(2);
+    expect(day).toMatchObject({ state: "loaded", fromPhone: false, value: [{ id: "a" }] });
+  });
 });
 
 describe("a job’s card", () => {

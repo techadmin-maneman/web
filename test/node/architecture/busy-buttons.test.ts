@@ -71,7 +71,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "apps/ops/src/supply-plan/LineDrawer.tsx": ["props.onReject"],
   "apps/ops/src/tasks/ClientChoice.tsx": ["props.onChange"],
   "apps/tech/src/camera/CaptureScreen.tsx": ["props.onRetake"],
-  "apps/tech/src/job/DoorScreen.tsx": ["() => { setConfirming(true); }"],
   "apps/tech/src/kit/Arriving.tsx": ["props.onScan"],
   "apps/tech/src/kit/Tools.tsx": ["props.onCancel"],
 };

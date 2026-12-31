@@ -1,12 +1,12 @@
-// The job in the new look (docs/prompts/tech-redesign.md, "Job"; docs/decisions/0243-job-and-the-door.md): the map's
-// place, the address and its landmark, the way in with Copy, the client's note, then Navigate, Call and Message; the
+// The job in the new look (docs/prompts/tech-redesign.md, "Job"; docs/decisions/0243-job-and-the-door.md): the
+// address, the drive there and its landmark, the way in with Copy, the client's note, then Navigate, Call and Message; the
 // client's record; the client block the prototype draws for the kind of visit (docs/decisions/0270-the-design-checks-
 // api-side.md), and a consultation's options. A job further out has none of it: the API withholds the address and the
 // client until the day before, so the job says when they open.
 
 import { GLYPHS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
-import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { SectionHead } from "@maneman/ui/SectionHead";
@@ -17,15 +17,17 @@ import { firstNameOf } from "@rules/lib/names.ts";
 import { useCallback, useId, useState } from "react";
 import type { HairProfile, Job } from "../api.ts";
 import { badges, job as copy, options as optionsCopy, profile as profileCopy } from "../content.ts";
+import frame from "../frame/frame.module.css";
 import { theirs } from "../lang/index.ts";
-import type { OnSheet } from "../lib/still.ts";
 import { todayInIndia, where } from "../lib/when.ts";
 import { keptDay } from "../store/jobs.ts";
 import { HowDone } from "../guides/index.ts";
 import { screensOf } from "../visit/index.ts";
 import { ClientRecord } from "./ClientRecord.tsx";
+import { driveLine, type Drive } from "./drive-line.ts";
 import { Reschedule } from "./Reschedule.tsx";
 import { TellClient } from "./TellClient.tsx";
+import type { SheetNews } from "./useJobPage.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./job-card.module.css";
@@ -113,12 +115,8 @@ function answersOf({ type, profile }: Job): Block | null {
   return { title: copy.fromClient, meta: plainDate(todayInIndia(new Date(profile.recorded_at))), lines };
 }
 
-function Rows({ lines }: { lines: readonly Line[] }) {
-  return <DescriptionList items={lines.map((line) => ({ term: line.key, details: line.value }))} />;
-}
-
 /** The drive to the job, its minutes and km, from the day's list the phone keeps; null where it does not know it. */
-function useDrive(job: Job): { readonly minutes: number | null; readonly km: number | null } {
+function useDrive(job: Job): Drive {
   const read = useCallback(async () => {
     const listed = (await keptDay(job.date))?.find((each) => each.id === job.id);
     return { minutes: listed?.drive_minutes ?? null, km: listed?.drive_km ?? null };
@@ -126,18 +124,9 @@ function useDrive(job: Job): { readonly minutes: number | null; readonly km: num
   return valueOr(useAsync(read)[0], { minutes: null, km: null });
 }
 
-/** Where a map will be: the drive there, or that the address has no pin to show. */
-function MapSlot({ job }: { job: Job }) {
-  const drive = useDrive(job);
-  const pinned = job.address?.lat !== null;
-  return (
-    <div className={styles.map} role="img" aria-label={pinned ? copy.map.label : copy.map.noPin}>
-      <Icon className={styles.mapIcon} d={GLYPHS.navigate} size="md" />
-      <span className={typeLook("secondary", styles.mapLine)}>
-        {pinned ? copy.map.line(drive.minutes, drive.km) : copy.map.noPin}
-      </span>
-    </div>
-  );
+function DriveLine({ job }: { job: Job }) {
+  const line = driveLine(job.address?.lat !== null, useDrive(job));
+  return line === null ? null : <p className={typeLook("secondary", styles.landmark)}>{line}</p>;
 }
 
 /** The way in from the access notes, with Copy for a gate's keypad. */
@@ -167,23 +156,23 @@ function ClientBlock({ block }: { block: Block | null }) {
   const titleId = useId();
   if (block === null || block.lines.length === 0) return null;
   return (
-    <section className={styles.section} aria-labelledby={titleId}>
-      <SectionHead title={block.title} id={titleId} {...(block.meta === null ? {} : { end: block.meta })} />
-      <Rows lines={block.lines} />
-    </section>
+    <Card as="section" labelledBy={titleId}>
+      <SectionHead stands="plain" title={block.title} id={titleId} end={block.meta ?? undefined} />
+      <DescriptionList items={block.lines.map((line) => ({ term: line.key, details: line.value }))} />
+    </Card>
   );
 }
 
-export function JobCard({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
+export function JobCard({ job, sheets }: { job: Job; sheets: SheetNews }) {
   if (job.address === null) {
     // A past visit's card has locked again, and opens no more: only one to come opens, at its hour.
     const past = job.day === "past";
     return (
-      <section className={styles.locked}>
+      <Card>
         <p className={typeLook("card", styles.lockedTitle)}>{past ? copy.locked.pastTitle : copy.locked.title}</p>
         {!past && <p className={typeLook("secondary", styles.lockedBody)}>{copy.locked.opens(job.unlocks_at)}</p>}
         <p className={typeLook("body", styles.sector)}>{where(job.sector)}</p>
-      </section>
+      </Card>
     );
   }
   const client = job.client;
@@ -191,9 +180,9 @@ export function JobCard({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
   const landmark = job.address.landmark?.trim() ?? "";
   return (
     <>
-      <MapSlot job={job} />
-      <section className={styles.place}>
+      <Card>
         <p className={typeLook("card", styles.address)}>{addressLine(job.address)}</p>
+        <DriveLine job={job} />
         {landmark !== "" && <p className={typeLook("secondary", styles.landmark)}>{landmark}</p>}
         {job.access_notes !== null && <WayIn notes={job.access_notes} />}
         {client !== null && note !== null && (
@@ -202,16 +191,18 @@ export function JobCard({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
             {note}
           </p>
         )}
-        <TellClient job={job} />
-        <Reschedule job={job} onSheet={onSheet} />
-      </section>
+        <TellClient job={job} sheets={sheets} />
+        <Reschedule job={job} sheets={sheets} />
+      </Card>
       <ClientRecord job={job} />
       <ClientBlock block={answersOf(job)} />
       <ClientBlock block={blockOf(job)} />
       {job.type === "consultation" && (
-        <ListRows className={styles.rowList}>
-          <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} />
-        </ListRows>
+        <Card>
+          <ListRows className={frame.rowAlone}>
+            <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} />
+          </ListRows>
+        </Card>
       )}
       {/* Last, as the prototype orders the card: the way the visit is done, its steps counted. */}
       {job.type !== null && <HowDone to={`/guides/${job.type}`} steps={screensOf(job).length} />}

@@ -1,17 +1,16 @@
-// Telling the next job's client something from Today: the job's own sheet of words (../job/TellClient.tsx), which stays with
-// the client it was opened for whatever the list does, and says why where a word cannot go; then, at the foot, what became
+// Telling a visit's client something, from Today or from the job: the sheet of words (./MessageSheet.tsx), which stays with
+// the client it was opened for whatever is read since, and says why where a word cannot go; then, at the foot, what became
 // of the word. "Sent" is said, and marked, only of one the API answered it sent.
 
 import { say } from "@maneman/ui/say";
 import type { EventBody, Job } from "../api.ts";
 import { job as jobCopy, today as copy } from "../content.ts";
-import { MessageSheet, type OnSent, type Sent } from "../job/index.ts";
 import { useFocusAfter } from "../lib/after-sheet.ts";
 import type { RowState } from "../lib/progress.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import type { useDay } from "../lib/useDay.ts";
-import { useSession } from "../session.ts";
 import { events as queuedNow, type Queued, replay, wordSent } from "../store/outbox.ts";
+import { MessageSheet, type OnSent, type Sent } from "./MessageSheet.tsx";
 
 /** The visit whose client is being told, and when it was to start as Message was pressed. */
 export interface Telling {
@@ -56,17 +55,13 @@ function whyNot(jobId: string, events: readonly Queued[], isOffline: boolean): s
 /** How long what became of a word is waited for: the line names no client, so it is not said later. */
 const SAID_WITHIN_MS = 15_000;
 
-/**
- * What became of the word in the queue's next round; null for one still to go, or stopped, which other lines say. Its
- * first try alone: one sent again after its answer was lost is answered as not sent, though the client was told.
- */
 async function roundOf(word: Queued, isOffline: boolean): Promise<"sent" | "not-sent" | "no-signal" | null> {
-  const { stopped } = await replay();
+  const { stopped, notUp } = await replay();
   const left = await queuedNow();
   if (left.some((event) => event.id === word.id)) {
-    // A photograph that would not go up ends a round as no signal does, and holds the words after it.
+    // A photograph that would not go up holds its own visit's words, and no other's.
     const isBehindASet = left.some((event) => event.job_id === word.job_id && isSetWrite(event));
-    return stopped === "offline" && (isOffline || !isBehindASet) ? "no-signal" : null;
+    return stopped === "offline" && (notUp !== true || (isOffline && isBehindASet)) ? "no-signal" : null;
   }
   const went = wordSent(word.id);
   if (went === undefined) return null;
@@ -80,44 +75,40 @@ function wordsOf(word: Queued): string | null {
   return preset === "on_the_way" ? jobCopy.tell.onTheWay(minutes) : jobCopy.tell.late(minutes);
 }
 
-async function sayWhatBecame(word: Queued, words: string, isOffline: boolean, onWent: () => void): Promise<void> {
-  const pressed = Date.now();
-  const became = await roundOf(word, isOffline).catch(() => null);
-  if (became === "sent") onWent();
-  if (became === null || Date.now() - pressed > SAID_WITHIN_MS) return;
-  if (became === "sent") say({ words: jobCopy.tell.sent(words) });
-  else if (became === "no-signal") say({ words: copy.offline.bar });
-  else say({ words: jobCopy.tell.notSent, tone: "failed" });
-}
-
 export function TellNext(props: {
-  readonly telling: Telling;
+  readonly telling: Pick<Telling, "job" | "who">;
   readonly isChanged: boolean;
   readonly events: readonly Queued[];
+  readonly offline: boolean;
   readonly sent: Sent;
   /** A word the API sent, to be marked on its button. */
   readonly onWent: (preset: keyof Sent, words: string) => void;
   readonly onClose: () => void;
 }) {
-  const { telling, onWent, onClose } = props;
-  const { offline } = useSession();
+  const { telling, offline, onWent, onClose } = props;
   useFocusAfter();
-  const kept: OnSent = (preset, words, word) => {
+  const kept: OnSent = (preset, words, word, pressed) => {
     onClose();
     if (wordsOf(word) !== words) {
       say({ words: jobCopy.tell.unsent, tone: "failed" });
       return;
     }
-    void sayWhatBecame(word, words, offline, () => {
-      onWent(preset, words);
-    });
+    const hear = (became: Awaited<ReturnType<typeof roundOf>>) => {
+      if (became === "sent") onWent(preset, words);
+      if (became === null || Date.now() - pressed > SAID_WITHIN_MS) return;
+      if (became === "sent") say({ words: jobCopy.tell.sent(words) });
+      else if (became === "no-signal") say({ words: copy.offline.bar });
+      else say({ words: jobCopy.tell.notSent, tone: "failed" });
+    };
+    roundOf(word, offline).then(hear, () => undefined);
   };
   return (
     <MessageSheet
       job={telling.job}
       who={telling.who}
       sent={props.sent}
-      whyNot={props.isChanged ? jobCopy.changed.title : whyNot(telling.job.id, props.events, offline)}
+      isChanged={props.isChanged}
+      whyNot={whyNot(telling.job.id, props.events, offline)}
       onSent={kept}
       onClose={onClose}
     />

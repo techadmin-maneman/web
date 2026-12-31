@@ -418,13 +418,9 @@ export const job = localised({
   arrive: (range: string) => `Arrive ${range}`,
   // The board writes "1 slot"; the visit's length says more.
   minutes: lengthOf,
-  /** The map's place at the top: the drive there when the day's list knows it; an address with no pin says so. */
-  map: {
-    label: "Map with a pin at the client’s address",
-    noPin: "No map pin for this address",
-    /** "Map · 6.2 km, 18 min drive"; the minutes alone where the km are not known. */
-    line: (drive: number | null, km: number | null) => (drive === null ? "Map" : `Map · ${driveWords(drive, km)}`),
-  },
+  noPin: "No map pin for this address",
+  /** "6.2 km, 18 min drive"; the minutes alone where the km are not known. */
+  drive: (minutes: number, km: number | null) => driveWords(minutes, km),
   navigate: "Navigate",
   /** The way in, from the access notes: copied whole, for a gate's keypad. */
   copyWayIn: "Copy access notes",
@@ -561,8 +557,6 @@ export const notHome = localised({
     notTaken: "Not taken",
     take: "Take",
     note: "Note for ops (optional)",
-    waitFirst: "Available when the wait ends",
-    evidenceFirst: "Call and take the door photo first",
     close: "Close as no-show",
     theClient: "the client",
   },
@@ -715,8 +709,6 @@ export const steps = localised({
     },
     /** Where a demo changed into the service has its payment link out, not paid. */
     linkCloses: "The payment link closes too.",
-    /** Above the close while it waits for the photograph. */
-    photoFirst: "Take a photo of the hair patch first",
     close: {
       prepaid: "Close and refund",
       credit: "Close visit",
@@ -831,8 +823,6 @@ export const steps = localised({
       title: "Can’t fit today",
       why: "Why?",
       close: "Close and tell ops",
-      /** Above the close while it waits for a reason, as a step's foot says what is missing. */
-      pickFirst: "Pick a reason",
       dismiss: "Close",
     },
     /**
@@ -1541,7 +1531,6 @@ export const reschedule = localised({
   reasonsAfter: { client_asked: "client asked", running_late: "running late", kit_problem: "kit problem" },
   send: "Send to ops",
   close: "Close",
-  needsSignal: "Needs signal",
   failed: "That didn’t reach ops. Try again.",
   closed: "This visit is closed or called off.",
   gone: "This visit isn’t yours any more.",
