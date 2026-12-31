@@ -118,6 +118,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "client.current_patch": "Hair patch recorded",
   "client.lost": "Lead lost",
   "client.lost_taken_back": "Lead no longer lost",
+  "client.wrong_number_taken_off": "Wrong number taken off",
   "client.sharing_stop": "Sharing with Google and Meta stopped",
   "photo.view": "Photographs opened",
   "pincode.launch": "Pincode launched",

@@ -4,6 +4,7 @@
 // - GET /api/clients/{id}/attribution: how a client found us, and what they told ops (Customer Care · View).
 // - POST /api/clients/{id}/heard-from: what they told ops, asked at the consultation (Customer Care · Act).
 // - POST /api/clients/{id}/lost: the lead lost, why and in what words, or taken back (Customer Care · Act).
+// - POST /api/clients/{id}/number-wrong/take-off: staff's note that their number is wrong, taken off (Customer Care · Act).
 // - POST /api/clients/{id}/stop-sharing: nothing more of theirs to Google or Meta, as they asked (Customer Care · Manage).
 
 import { opsRoute } from "../../http/session-routes.ts";
@@ -12,7 +13,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { clientAttribution, setHeardFrom, stopSharing } from "../../domain/attribution/attribution.ts";
 import { isCityToSay } from "../../domain/clients/said-city.ts";
-import { leadStages, setLost } from "../../domain/leads/lead-stages.ts";
+import { leadStages, setLost, takeOffWrongNumber } from "../../domain/leads/lead-stages.ts";
 import { leadLostReasons } from "../../domain/leads/lost-words.ts";
 import { leadFromCall } from "../../domain/leads/call-lead.ts";
 import { enqueue } from "../../domain/platform/enqueue.ts";
@@ -156,6 +157,11 @@ const readRoute = opsRoute({
             }),
             lost_objection: z.union([z.string(), z.null()]),
             lost_at: z.union([z.iso.datetime(), z.null()]),
+            number_wrong_at: z.union([z.iso.datetime(), z.null()]).openapi({
+              description:
+                "When staff noted their number as somebody else's. Null too while their lead is lost for it: that is " +
+                "taken back instead.",
+            }),
           })
           .strict()
           .openapi("ClientAttribution"),
@@ -233,6 +239,32 @@ const lostRoute = opsRoute({
   },
 });
 
+const numberRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/number-wrong/take-off",
+  summary: "Take off staff's note that the client's number is somebody else's, as it was read",
+  request: {
+    params: Id,
+    body: {
+      required: true,
+      ...json(
+        z
+          .object({
+            noted_at: z.iso.datetime().openapi({ description: "The note's number_wrong_at, as it was read." }),
+          })
+          .strict()
+          .openapi("WrongNumberTakenOff"),
+      ),
+    },
+  },
+  responses: {
+    204: { description: "Taken off" },
+    404: errorResponse(
+      "not_found: no such client within the caller's cities, or no such note of theirs: taken off, noted again since, or their lead is lost for it",
+    ),
+  },
+});
+
 const stopRoute = opsRoute({
   method: "post",
   path: "/api/clients/{id}/stop-sharing",
@@ -260,6 +292,7 @@ const EMPTY = {
   lost_reason: null,
   lost_objection: null,
   lost_at: null,
+  number_wrong_at: null,
 };
 
 export function registerOpsAttribution(app: App): void {
@@ -330,6 +363,14 @@ export function registerOpsAttribution(app: App): void {
     if (set === "asked_not") return refuse(c, "invalid_request", ["try_on"]);
     if (no === true) await queueCrmContact(c, id);
     return c.body(null, 204);
+  });
+
+  app.openapi(numberRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const { noted_at: notedAt } = c.req.valid("json");
+    const taken = await takeOffWrongNumber(c.env.DB, { ...changeOf(c), personId: id, notedAt });
+    return taken ? c.body(null, 204) : refuse(c, "not_found");
   });
 
   app.openapi(stopRoute, async (c) => {

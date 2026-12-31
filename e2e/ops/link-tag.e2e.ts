@@ -69,6 +69,7 @@ const FOUND: Found = {
   lost_reason_label: null,
   lost_objection: null,
   lost_at: null,
+  number_wrong_at: null,
 };
 const TAGGED: Found = {
   ...FOUND,

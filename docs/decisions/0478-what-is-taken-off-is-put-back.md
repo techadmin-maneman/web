@@ -20,7 +20,8 @@ question, and only typing it again brought one back.
 4. **A visit's code is entered again as a new use,** by the checks of entering it and in the name of whoever first gave it: a use is
    kept as it was written (migration 0279). The visit's add-ons under the old use move to it, so its one limit covers both.
 5. **A Care member's leave is written again only as the entry of its deletion holds it,** by ID, person and days. The log does not
-   say its kind, which may say someone is ill.
+   say its kind, which may say someone is ill: the kind goes to whoever took the leave back and returns with the Undo, unchecked, as
+   they may record any kind anew.
 6. **A link to a Frappe application is let go only once the application is known to be cancelled.** A push that takes leave back ends by
    queuing it again if it stands by then, and Frappe's news of our own cancel (`modified_by` our user) takes no leave off.
 7. **Taking off asks nothing first:** one press, then Undo (`apps/ops/src/lib/put-back.ts`). An Undo with no answer is offered again

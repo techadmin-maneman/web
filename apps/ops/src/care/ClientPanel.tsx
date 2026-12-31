@@ -3,6 +3,7 @@
 // Care book, move or take payment; and their use of the site and the app (ADR 0366).
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { useLoad } from "@maneman/ui/useLoad";
 import { clockOf, fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -15,7 +16,6 @@ import { care } from "../content/care.ts";
 import { dispatch } from "../content/dispatch.ts";
 import { clientPath, type ClientTab } from "../route.ts";
 import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import styles from "./care.module.css";
 
 const copy = care.panel;
@@ -52,30 +52,23 @@ export function ClientPanel(props: { readonly personId: string; readonly answers
   const [last] = record?.visits.past ?? [];
   // Who answers them is the chat's own, so it stands while the client's record is read, or where it cannot be.
   return (
-    <dl className={typeLook("secondary", styles.facts)} aria-label={copy.title}>
+    <DescriptionList size="small" aria-label={copy.title}>
       {record !== null && (
         <>
           {record.lead !== null && (
             <>
-              <dt>{copy.leadSince}</dt>
-              <dd>{fullDate(indiaDate(record.lead.since))}</dd>
-              <dt>{copy.source}</dt>
-              <dd>{copy.sources[record.lead.source]}</dd>
+              <Fact term={copy.leadSince} details={fullDate(indiaDate(record.lead.since))} />
+              <Fact term={copy.source} details={copy.sources[record.lead.source]} />
             </>
           )}
-          <dt>{copy.next}</dt>
-          <dd>{next === undefined ? copy.none : visitLine(next)}</dd>
-          <dt>{copy.last}</dt>
-          <dd>{last === undefined ? copy.none : visitLine(last)}</dd>
-          <dt>{copy.credits}</dt>
-          <dd>{record.credits === null ? copy.none : record.credits.visits}</dd>
-          <dt>{copy.city}</dt>
-          <dd>{record.city.name ?? record.address?.city ?? copy.noCity}</dd>
+          <Fact term={copy.next} details={next === undefined ? copy.none : visitLine(next)} />
+          <Fact term={copy.last} details={last === undefined ? copy.none : visitLine(last)} />
+          <Fact term={copy.credits} details={record.credits === null ? copy.none : record.credits.visits} />
+          <Fact term={copy.city} details={record.city.name ?? record.address?.city ?? copy.noCity} />
         </>
       )}
-      <dt>{answers[0]}</dt>
-      <dd>{answers[1]}</dd>
-    </dl>
+      <Fact term={answers[0]} details={answers[1]} />
+    </DescriptionList>
   );
 }
 
@@ -90,23 +83,18 @@ export function ClientUse({ personId }: { readonly personId: string }) {
   if (use.state !== "loaded" || !use.value.measured) return null;
   const usage = use.value;
   const [latest] = usage.actions ?? [];
+  const action = latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at));
   const recorded = latest !== undefined && latest.recording_url !== null;
   return (
     <>
       <div className={styles.use}>
-        <h4 id={titleId} className={typeLook("body", classes(strong, styles.useTitle))}>
+        <h4 id={titleId} className={typeLook("body", strong)}>
           {siteUse.title}
         </h4>
-        <dl className={typeLook("secondary", styles.facts)} aria-labelledby={titleId}>
-          <dt>{siteUse.cohorts}</dt>
-          <dd>{cohortLines(usage)}</dd>
-          <dt>{siteUse.latest}</dt>
-          <dd>
-            {usage.actions === null && siteUse.unread}
-            {usage.actions !== null &&
-              (latest === undefined ? siteUse.none : siteUse.action(latest.name, whenOf(latest.at)))}
-          </dd>
-        </dl>
+        <DescriptionList size="small" aria-labelledby={titleId}>
+          <Fact term={siteUse.cohorts} details={cohortLines(usage)} />
+          <Fact term={siteUse.latest} details={usage.actions === null ? siteUse.unread : action} />
+        </DescriptionList>
       </div>
       {(recorded || usage.person_url !== null) && (
         <div className={styles.panelLinks}>

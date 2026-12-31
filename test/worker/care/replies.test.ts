@@ -51,6 +51,7 @@ const post = (
   path: string,
   body: unknown,
   settings: Partial<Settings["messaging"]> = {},
+  key?: string,
 ) =>
   request(
     appFor(
@@ -62,7 +63,11 @@ const post = (
     path,
     {
       method: "POST",
-      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      headers: {
+        Origin: "https://maneman.test",
+        "Content-Type": "application/json",
+        ...(key === undefined ? {} : { "Idempotency-Key": key }),
+      },
       body: JSON.stringify(body),
     },
     { CRM_QUEUE: crmQueue },
@@ -104,6 +109,34 @@ describe("a reply", () => {
     expect(thread.items).toEqual([expect.objectContaining({ kind: "out", delivery: "failed" })]);
     const row = await env.DB.prepare("SELECT failure FROM chat_messages").first();
     expect(row).toEqual({ failure: "HTTP 400 not on WhatsApp" });
+  });
+
+  it("sent again by one key from two windows, the first still with the provider, goes once, and each hears how", async () => {
+    const { messaging, sent } = provider();
+    const reached = Promise.withResolvers<undefined>();
+    const letGo = Promise.withResolvers<undefined>();
+    const slow: MessagingProvider = {
+      ...messaging,
+      reply: async (to, text) => {
+        sent.push({ to, text });
+        reached.resolve(undefined);
+        await letGo.promise;
+        return { ok: false, transient: false, detail: "HTTP 400 not on WhatsApp" };
+      },
+    };
+    const again = () =>
+      post(slow, `/api/conversations/${THREAD}/replies`, { text: "Hello" }, {}, `again-${THREAD}-${NOW.toISOString()}`);
+    const first = again();
+    await reached.promise;
+    const second = await again();
+    expect(second.status).toBe(409);
+    expect(await second.json()).toMatchObject({ error: { code: "idempotency_in_progress" } });
+    letGo.resolve(undefined);
+    expect((await first).status).toBe(200);
+    // Failed again, it is a new message in the chat; the same key is only told so.
+    const third = await (await again()).json<Thread>();
+    expect(third.items).toEqual([expect.objectContaining({ kind: "out", delivery: "failed" })]);
+    expect(sent).toHaveLength(1);
   });
 
   // MSG91 holds a reply in our own words to WhatsApp's window: 24 hours from the client's last WhatsApp message.

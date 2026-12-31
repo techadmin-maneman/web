@@ -11199,6 +11199,19 @@
   },
   {
    "id": "M918",
+   "class": "shared-key",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "A write that brings its own Idempotency-Key gives it to no other write and takes none from another: a lost answer of one of two writes with the same body never answers for the other, and letting one go never lets the other's go.",
+   "source": "#1264 round 1, logic",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-send-again-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M919",
    "class": "async",
    "triggers": [
     "async"

@@ -30,7 +30,8 @@ of reasons a client does not go ahead after their consultation, which ops keep i
    suitable, no response, other) are ops' to set there. Choosing "Not lost" takes it back; a lead never lost is left as
    it is. A lead still lost keeps the day it was first lost however its reason or words change.
 3. **The client's page shows them** in a Lead panel after How they found us, in the console's rows: the stages to read,
-   Lost to choose, the day it was lost, and the objection to type once lost.
+   Lost to choose, the day it was lost, and the objection to type once lost. A wrong number staff noted, on a lead no longer lost
+   for it, stands there with its day, and is taken off after a question (ADR 0479).
 
 ## Consequences
 

@@ -299,5 +299,18 @@ export const SAID = {
   requestId: "7f2a41c0-5b6c-7d8e-9f00-112233445566",
   waits: "Two photos to go",
   left: "2 days left",
+  chat: {
+    theirs: "Can I come a little later on Saturday?",
+    ours: `Yes. ${keptWhole("4:30 pm")} is free.`,
+    automatic: `Your visit is on Sat 26 Dec at ${keptWhole("2:30 pm")}.`,
+    buttons: ["Move it", "Cancel it"],
+    note: "Prefers the evening.",
+    whenTheirs: "Rohan · 11:02 am",
+    whenOurs: "Asha · 11:06 am",
+    whenAutomatic: "Automatic · 9:12 am",
+    whenNote: "Note · Asha · 11:08 am",
+    failed: "Not sent",
+    again: "Send again",
+  },
   preview: `Hi Rohan, your visit is on Sat 26 Dec at ${keptWhole("2:30 pm")}.\n\nReply here to change it.`,
 } as const;

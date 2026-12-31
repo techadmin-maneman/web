@@ -12,7 +12,7 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -24,7 +24,6 @@ import { driving as copy } from "../content/driving.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
 import { drivingApi, type Driving, type DrivingBy, type DrivingWeeks } from "./driving-api.ts";
-import styles from "./driving.module.css";
 
 const WEEKS: readonly DrivingWeeks[] = ["1", "4", "8"];
 const isWeeks = (value: string): value is DrivingWeeks => WEEKS.some((weeks) => weeks === value);
@@ -103,7 +102,7 @@ function ByCity({ report, by, everyCity }: Shown) {
         <>
           <Narrowing view={view} label={copy.narrow.cities} />
           <TableScroll labelledBy="driving-cities">
-            <Table className={styles.table}>
+            <Table>
               <thead>
                 <tr>
                   <SortHeads view={view} />
@@ -112,9 +111,7 @@ function ByCity({ report, by, everyCity }: Shown) {
               <tbody>
                 {view.shown.map((row) => (
                   <tr key={`${row.city}/${row.period}`}>
-                    <th scope="row" className={styles.who}>
-                      {row.city}
-                    </th>
+                    <RowHead>{row.city}</RowHead>
                     <td>{plainDay(row.period)}</td>
                     <Figures row={row} />
                   </tr>
@@ -142,7 +139,7 @@ function ByTechnician({ report, by, everyCity }: Shown) {
     <Panel titleId="driving-technicians" title={copy.byTechnician}>
       <Narrowing view={view} label={copy.narrow.technicians} />
       <TableScroll labelledBy="driving-technicians">
-        <Table className={styles.table}>
+        <Table>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -151,9 +148,7 @@ function ByTechnician({ report, by, everyCity }: Shown) {
           <tbody>
             {view.shown.map((row) => (
               <tr key={`${row.technician_id}/${row.period}`}>
-                <th scope="row" className={styles.who}>
-                  {row.name}
-                </th>
+                <RowHead>{row.name}</RowHead>
                 <td>{row.city}</td>
                 <td>{plainDay(row.period)}</td>
                 <Figures row={row} />
@@ -195,7 +190,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
         <>
           <Narrowing view={view} label={copy.narrow.learned} />
           <TableScroll labelledBy="driving-learned">
-            <Table className={styles.table}>
+            <Table>
               <thead>
                 <tr>
                   <SortHeads view={view} />
@@ -204,9 +199,7 @@ function Learned({ report, everyCity }: Omit<Shown, "by">) {
               <tbody>
                 {view.shown.map((row) => (
                   <tr key={`${row.city}/${row.day_kind}/${String(row.hour)}`}>
-                    <th scope="row" className={styles.who}>
-                      {row.city}
-                    </th>
+                    <RowHead>{row.city}</RowHead>
                     <td>{copy.dayKinds[row.day_kind]}</td>
                     <td>{clockAt(`${String(row.hour).padStart(2, "0")}:00`)}</td>
                     <td className={FIGURE}>{copy.pace(row.factor_pct)}</td>

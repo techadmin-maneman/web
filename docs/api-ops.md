@@ -18127,6 +18127,130 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/number-wrong/take-off
+
+Take off staff's note that the client's number is somebody else's, as it was read
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/WrongNumberTakenOff"
+}
+```
+
+**204**: Taken off
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or no such note of theirs: taken off, noted again since, or their lead is lost for it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found",
+                "taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/stop-sharing
 
 Send nothing more of the client's to Google or Meta, as they asked; whatever was waiting is let go
@@ -81843,6 +81967,18 @@ Request body:
           "type": "null"
         }
       ]
+    },
+    "number_wrong_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When staff noted their number as somebody else's. Null too while their lead is lost for it: that is taken back instead."
     }
   },
   "required": [
@@ -81864,7 +82000,8 @@ Request body:
     "lost_reason",
     "lost_reason_label",
     "lost_objection",
-    "lost_at"
+    "lost_at",
+    "number_wrong_at"
   ],
   "additionalProperties": false
 }
@@ -82115,6 +82252,25 @@ Request body:
   },
   "required": [
     "lost_reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### WrongNumberTakenOff
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "noted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "The note's number_wrong_at, as it was read."
+    }
+  },
+  "required": [
+    "noted_at"
   ],
   "additionalProperties": false
 }
@@ -98145,6 +98301,7 @@ Request body:
         "client.current_patch",
         "client.lost",
         "client.lost_taken_back",
+        "client.wrong_number_taken_off",
         "cohort.send",
         "photo.view",
         "pincode.launch",

@@ -125,7 +125,7 @@ function Tab(props: TabProps) {
     return (
       <>
         <FoundUs clientId={clientId} name={record.name} />
-        <LeadStages clientId={clientId} reasons={record.lost_reasons} />
+        <LeadStages clientId={clientId} name={record.name} reasons={record.lost_reasons} />
         <Invite
           clientId={clientId}
           invite={record.invite}

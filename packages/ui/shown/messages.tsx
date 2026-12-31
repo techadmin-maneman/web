@@ -14,7 +14,6 @@ import { EmptyState } from "../EmptyState.tsx";
 import { ErrorBoundary } from "../ErrorBoundary.tsx";
 import { ErrorRef } from "../ErrorRef.tsx";
 import { InlineMessage } from "../InlineMessage.tsx";
-import { MessagePreview } from "../MessagePreview.tsx";
 import { Messages } from "../Messages.tsx";
 import { Missing } from "../Missing.tsx";
 import { Note } from "../Note.tsx";
@@ -30,6 +29,7 @@ import { Toast } from "../Toast.tsx";
 import { typeLook } from "../type.ts";
 import { UpdateReady } from "../UpdateReady.tsx";
 import { VisuallyHidden } from "../VisuallyHidden.tsx";
+import { chatSaid } from "./chat.tsx";
 import { stillToFill } from "./missing.tsx";
 import { FRAME } from "./page-words.ts";
 import {
@@ -421,6 +421,6 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
   ...shown("PanelMissing", [[STATES.empty, () => <PanelMissing line={SAID.missing} />]], CARD),
   ...shown("PanelFailed", [[STATES.wrong, () => <PanelFailed requestId={SAID.reference} onRetry={nothing} />]], CARD),
   ...shown("UpdateReady", [["None waiting", () => <UpdateReady resting={false} copy={SAID.update} />]]),
-  ...shown("MessagePreview", [[STATES.rest, () => <MessagePreview>{SAID.preview}</MessagePreview>]]),
+  ...chatSaid,
   ...shown("VisuallyHidden", [["Heard, not seen", () => <VisuallyHidden>{SAID.saved}</VisuallyHidden>]]),
 ]);
