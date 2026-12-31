@@ -9,7 +9,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { unnamedTechnician } from "../../policy/hindi-messages.ts";
 import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
-import { NO_VISITS_CONSENT, unlessSaidNo, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
+import { unlessSaidNo, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
 
 export const PRESETS = ["on_the_way", "at_gate", "running_late"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -118,12 +118,12 @@ interface Update extends Named {
 }
 
 /**
- * How many words the client was told of visit ?2 at its start now, but for word ?1. One who said no to messages (?8) is
- * told in their app, so theirs count though the message is skipped.
+ * How many words the client was told of visit ?2 at its start now, but for word ?1: each whose message was once to go, as
+ * their app tells them of it at once, whatever becomes of the message.
  */
 const TOLD_SQL = `(SELECT COUNT(*) FROM technician_updates w
   JOIN outbound_messages m ON m.subject_kind = 'technician_update' AND m.subject_id = w.id
-  WHERE w.appointment_id = ?2 AND w.id <> ?1 AND (${GOES} OR m.last_error = ?8) AND NOT ${startChangedSinceSql("w")})`;
+  WHERE w.appointment_id = ?2 AND w.id <> ?1 AND m.queued_at IS NOT NULL AND NOT ${startChangedSinceSql("w")})`;
 
 const LATE = "the word reached us too late to tell the client";
 const OVERTAKEN = "a later word went to the client first";
@@ -156,7 +156,7 @@ export async function recordTechnicianUpdate(
     db
       .prepare(
         `INSERT INTO technician_updates (id, appointment_id, technician_id, preset, minutes, written_at, created_at)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ?9 IS NULL OR ${TOLD_SQL} < ?9 ON CONFLICT DO NOTHING`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ?8 IS NULL OR ${TOLD_SQL} < ?8 ON CONFLICT DO NOTHING`,
       )
       .bind(
         update.eventId,
@@ -166,7 +166,6 @@ export async function recordTechnicianUpdate(
         update.minutes,
         update.writtenAt.toISOString(),
         at,
-        NO_VISITS_CONSENT,
         why === null ? update.most : null,
       ),
     db

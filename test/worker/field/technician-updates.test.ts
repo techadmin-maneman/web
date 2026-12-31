@@ -312,12 +312,27 @@ describe("how many words of a visit its client is told", () => {
     expect(await kept()).toBe(4);
   });
 
-  it("counts none that came too late or failed", async () => {
+  it("counts none that came too late", async () => {
     await setMost(3);
     await answered(twenty, eventAt(45, "701"));
-    await word(10);
-    await env.DB.prepare("UPDATE outbound_messages SET state = 'failed' WHERE state = 'queued'").run();
     expect([await word(20), await word(30), await word(40), await word(50)]).toEqual([sent, sent, sent, notSent]);
+  });
+
+  // Their app has told them of each as it was recorded, whatever became of its message.
+  it.each([
+    ["failed", "the number is not on WhatsApp"],
+    ["skipped", "a later word went to the client first"],
+    ["skipped", "messaging is off"],
+  ])("counts one whose message then %s: %s", async (state, why) => {
+    await setMost(3);
+    for (const minutes of [10, 20, 30]) {
+      await word(minutes);
+      await env.DB.prepare("UPDATE outbound_messages SET state = ?1, last_error = ?2 WHERE state = 'queued'")
+        .bind(state, why)
+        .run();
+    }
+    expect(await word(40)).toEqual(notSent);
+    expect([await kept(), (await clientInboxOf(env.DB, PERSON, NOW)).length]).toEqual([3, 3]);
   });
 
   it("begins again once the visit has moved, and goes on with the technician it is given to", async () => {
@@ -333,11 +348,15 @@ describe("how many words of a visit its client is told", () => {
   it("holds for a client who said no, whose app is told of each", async () => {
     await aConsent(PERSON, { granted: 0 });
     await setMost(3);
-    for (const minutes of [10, 20, 30]) {
+    // As the send leaves each: skipped for their no, or for the word after it.
+    for (const [minutes, why] of [
+      [10, "a later word went to the client first"],
+      [20, NO_VISITS_CONSENT],
+      [30, NO_VISITS_CONSENT],
+    ] as const) {
       await word(minutes);
-      // As the send leaves it.
       await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped', last_error = ?1 WHERE state = 'queued'")
-        .bind(NO_VISITS_CONSENT)
+        .bind(why)
         .run();
     }
     await word(40);
