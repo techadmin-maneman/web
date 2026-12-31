@@ -136,6 +136,8 @@ describe("sending what the phone holds", () => {
     await replay();
     expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual([
       "POST /api/tech/jobs/a/start",
+      // Once for whose it is (apps/tech/src/api.ts, askCard), and once for its new start.
+      "GET /api/tech/jobs/a",
       "GET /api/tech/jobs/a",
     ]);
     expect(await keptJob("a")).toMatchObject({ starts_at: card.starts_at });
@@ -168,7 +170,7 @@ describe("sending what the phone holds", () => {
     await replay();
     await replay();
 
-    expect(sent).toHaveLength(1);
+    expect(sent.filter(({ method }) => method === "POST")).toHaveLength(1);
     expect(await events()).toEqual([expect.objectContaining({ kind: "no_show", state: "early" })]);
     expect(await held()).toEqual([]);
     expect(await unsentJobs()).toEqual(new Set());

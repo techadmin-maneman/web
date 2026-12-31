@@ -6,10 +6,11 @@
 // network opens on it at once, and when the API cannot be reached. Any other
 // answer is the API's: a 401 ends the session, and App wipes the phone
 // (apps/tech/src/App.tsx); a 404 says the job is not this technician's. Showing
-// what the phone kept after either would show what the API has just refused.
+// what the phone kept after either would show what the API has just refused. A visit refused since a page last read is
+// taken off what the page draws (../store/refused.ts).
 
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { api, unreachable, type Job, type JobSummary, type VisitToFix } from "../api.ts";
 import {
   forgetOld,
@@ -20,13 +21,18 @@ import {
   keptDaySettled,
   keptJob,
   keptJobs,
+  keptLetGo,
   keptNames,
+  keptToFix,
   landedSince,
   landings,
   type HeldJob,
 } from "../store/jobs.ts";
 import { sameHands } from "../store/db.ts";
 import { unsentJobs } from "../store/outbox.ts";
+import { givenBackCount, isRefused, notRefused, onRefused, refusedNow } from "../store/refused.ts";
+import { useStill } from "./still.ts";
+import type { useOutbox } from "./useOutbox.ts";
 import { todayInIndia } from "./when.ts";
 
 interface Failed {
@@ -159,9 +165,8 @@ export async function loadJob(id: string): Promise<KeptLoad<Job>> {
     if (theirs()) keepJob(card).catch(() => undefined);
     return { state: "loaded", value: card, fromPhone: false };
   }
-  if (!unreachable(answer)) return failed(answer.requestId, answer.code === "not_found");
-  const kept = await keptJob(id).catch(() => null);
-  return kept === null ? failed(answer.requestId) : { state: "loaded", value: kept, fromPhone: true };
+  const kept = unreachable(answer) ? await keptJob(id).catch(() => null) : null;
+  return kept === null ? failed(answer.requestId, isRefused(id)) : { state: "loaded", value: kept, fromPhone: true };
 }
 
 /** A load that throws, as a store that would not open can, fails as one nothing answered. */
@@ -190,11 +195,25 @@ function useKeptFirst<T>(
   return [shown, retry];
 }
 
+/** The visits the API has refused, as they were when a Safety sheet, or the page's own, opened over the page. */
+export function useRefused(hasSheet = false): ReadonlySet<string> {
+  const now = useSyncExternalStore(onRefused, refusedNow);
+  return useStill(now, now, hasSheet);
+}
+
 /** A day's jobs; `watch` reads them again when it changes, the last answer standing while it does. */
 export function useDay(date: string, watch: unknown = null): readonly [KeptLoad<readonly JobSummary[]>, () => void] {
   const load = useCallback(() => loadDay(date), [date]);
   const readKept = useCallback(() => keptDay(date).catch(() => null), [date]);
-  return useKeptFirst(readKept, load, watch);
+  const [loaded, retry] = useKeptFirst(readKept, load, watch);
+  const refused = useRefused();
+  const shown = useMemo((): typeof loaded => {
+    if (loaded.state !== "loaded" || refused.size === 0) return loaded;
+    const { value, sentBack } = loaded;
+    const back = sentBack === undefined ? {} : { sentBack: notRefused(sentBack, refused) };
+    return { ...loaded, value: notRefused(value, refused), ...back };
+  }, [loaded, refused]);
+  return [shown, retry];
 }
 
 /**
@@ -224,18 +243,31 @@ async function keepCard(id: string): Promise<void> {
 /**
  * One job's card. `watch` re-reads it: a write that lands changes what the job
  * has done, and the card is where the screens read that from, so the outbox's
- * own signature is passed in (apps/tech/src/lib/useOutbox.ts).
+ * own signature is passed in (apps/tech/src/lib/useOutbox.ts). A visit given back is read again too. One refused goes
+ * from the page once no sheet is over it: `hasSheet`, for one of the page's own.
  */
-export function useJob(id: string, watch: unknown = null): readonly [KeptLoad<Job>, () => void] {
+export function useJob(
+  id: string,
+  watch: string | number = "",
+  hasSheet = false,
+): readonly [KeptLoad<Job>, () => void] {
   const load = useCallback(() => loadJob(id), [id]);
   const readKept = useCallback(() => keptJob(id).catch(() => null), [id]);
-  return useKeptFirst(readKept, load, watch);
+  const given = useSyncExternalStore(onRefused, givenBackCount);
+  const [loaded, retry] = useKeptFirst(readKept, load, `${String(watch)} ${String(given)}`);
+  const isGone = useRefused(hasSheet).has(id) && loaded.state !== "loading";
+  const shown = useMemo(() => (isGone ? failed(null, true) : loaded), [isGone, loaded]);
+  return [shown, retry];
 }
 
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_JOBS: ReadonlyMap<string, HeldJob> = new Map();
+const NONE_TO_FIX: readonly VisitToFix[] = [];
 
-/** What a read of IndexedDB answers, read again whenever `watch` changes. A store that will not open gives nothing. */
+/**
+ * What a read of IndexedDB answers, read again whenever `watch` changes. A store that will not open gives nothing. Until it
+ * is read again it is what it was, so each read below takes a visit refused since off what it gives.
+ */
 function useStored<T>(read: () => Promise<T>, nothing: T, watch: unknown): T {
   return valueOr(useAsync(read, watch)[0], nothing);
 }
@@ -246,10 +278,33 @@ function useStored<T>(read: () => Promise<T>, nothing: T, watch: unknown): T {
  * before the day's list carried names.
  */
 export function useNames(watch: unknown = null): ReadonlyMap<string, string> {
-  return useStored(keptNames, NO_NAMES, watch);
+  const refused = useRefused();
+  const names = useStored(keptNames, NO_NAMES, watch);
+  return useMemo(() => new Map([...names].filter(([id]) => !refused.has(id))), [names, refused]);
 }
 
-/** Each job the phone holds, locked or not, for the screens that must name a job whose card has gone. */
-export function useHeldJobs(watch: unknown = null): ReadonlyMap<string, HeldJob> {
-  return useStored(keptJobs, NO_JOBS, watch);
+/** The visits with steps ops sent back, as the phone last kept them. */
+export function useToFix(watch: unknown): readonly VisitToFix[] {
+  const refused = useRefused();
+  return notRefused(useStored(keptToFix, NONE_TO_FIX, watch), refused);
+}
+
+const noneLetGo = () => Promise.resolve(NO_JOBS);
+
+/**
+ * Each job the phone holds, locked or not, for the screens that must name a job whose card has gone; a refused one's
+ * client never. What was let go of is read only where something waits of a visit the days and cards do not name, and
+ * apart from them, so no name waits for it.
+ */
+export function useHeldJobs(waiting: ReturnType<typeof useOutbox>): ReadonlyMap<string, HeldJob> {
+  // Read again beneath a Safety sheet too: what a refused visit is called by is kept a moment after its refusal is heard.
+  const refused = useSyncExternalStore(onRefused, refusedNow);
+  const watch = useMemo(() => [waiting, refused], [waiting, refused]);
+  const held = useStored(keptJobs, NO_JOBS, watch);
+  const hasUnnamed = held !== NO_JOBS && [...waiting.events, ...waiting.frames].some((each) => !held.has(each.job_id));
+  const letGo = useStored(hasUnnamed ? keptLetGo : noneLetGo, NO_JOBS, watch);
+  return useMemo(() => {
+    const named = [...held].map(([id, job]) => [id, refused.has(id) ? { ...job, client: null } : job] as const);
+    return new Map([...letGo, ...named]);
+  }, [held, letGo, refused]);
 }

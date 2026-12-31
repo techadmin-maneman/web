@@ -173,6 +173,11 @@ export interface ClientOptions {
    * run out. The redirect is not followed, and the call answers as no connection, so nothing counts it as refused.
    */
   readonly onAccessLapsed?: () => void;
+  /**
+   * A call as it is really sent, not as it is asked for: one held behind an Undo is told as it goes, and one shared by
+   * two askers once. What it gives back hears the answer before any asker does.
+   */
+  readonly onAsk?: (url: string) => (answer: Answer<unknown>) => void;
   /** The code of a refusal that carried none, by its status: the technician app counts a bare 409 as superseded. */
   readonly missingCode?: (status: number) => string;
   /**
@@ -510,6 +515,14 @@ function sharedCalls<A extends { readonly ok: boolean }>(
   };
 }
 
+/** Hands an answer on as it came, once `hears` has had it. */
+const tellingTo =
+  (hears: ReturnType<NonNullable<ClientOptions["onAsk"]>> | undefined) =>
+  <A extends Answer<unknown>>(answer: A): A => {
+    hears?.(answer);
+    return answer;
+  };
+
 export function createClient<Paths, Code extends string = string>(options: ClientOptions = {}): Client<Paths, Code> {
   const sessionEnded = options.sessionEnded ?? isSessionEnded;
   const redirect = options.redirect ?? (options.onAccessLapsed === undefined ? undefined : "manual");
@@ -554,6 +567,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
 
   async function send<T>(method: string, url: string, init: Asking = {}): Promise<Answer<T, Code>> {
     const askedIn = options.sessionNow?.();
+    const told = tellingTo(options.onAsk?.(url));
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
@@ -579,7 +593,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       unreached(init);
       return heard(OFFLINE);
     }
-    return heard(await read<T>(reached.response, init, askedIn).finally(reached.finished));
+    return heard(told(await read<T>(reached.response, init, askedIn).finally(reached.finished)));
   }
 
   const request = sharedCalls(send, options);

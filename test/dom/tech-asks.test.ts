@@ -60,7 +60,7 @@ describe("the technician's asks on the job", () => {
 
   const draw = (asked: Job["reschedule_asked"]) => {
     act(() => {
-      root.render(createElement(Reschedule, { job: job(asked) }));
+      root.render(createElement(Reschedule, { job: job(asked), onSheet: () => undefined }));
     });
   };
 
