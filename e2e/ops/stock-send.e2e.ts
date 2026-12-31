@@ -104,6 +104,22 @@ test("sends a transfer as it is filled in, once however it is pressed, and its r
   await expect(panel(page).getByRole("heading", { name: copy.title })).toBeFocused();
 });
 
+test("asks by the amount before it sends, and No or a box changed sends nothing", async ({ page }) => {
+  const sent = bodies(page, "/api/stock/transfers");
+  await openThen(page, (moves) => moves);
+  await act(page, TO_KARAN);
+  const question = drawer(page).getByRole("heading", { name: `${copy.asked("transfer", "1 bottle")}?` });
+  await press(page, copy.drawer.send.transfer);
+  await expect(question).toBeVisible();
+  await press(page, DISMISS.cancel);
+  await expect(question).toHaveCount(0);
+  await expect(drawer(page).getByRole("textbox")).toHaveValue("1");
+  await press(page, copy.drawer.send.transfer);
+  await drawer(page).getByRole("textbox").fill("2");
+  await expect(question).toHaveCount(0);
+  expect(sent).toEqual([]);
+});
+
 test("stays open while it sends, with nothing in it to press", async ({ page }) => {
   const sending = heldBack(json(SHORT_STOCK));
   await openThen(page, (moves) => moves, { "POST /api/stock/transfers": sending.reply });
