@@ -20,7 +20,8 @@ const again = (
 /** A message with its link's card over it. */
 function Linked() {
   const [src] = useState(faceWithHair);
-  const picture = <img className={styles.picture} src={src} alt="" />;
+  // Short, as the page of messages is near the tallest picture that can be taken of it.
+  const picture = <img className={styles.linkPicture} src={src} alt="" />;
   return <MessagePreview over={{ picture, ...SAID.linkCard }}>{SAID.preview}</MessagePreview>;
 }
 
