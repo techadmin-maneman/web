@@ -1,7 +1,7 @@
 // A technician's word to the client from the job card (docs/decisions/0145-technician-presets.md): on the way, at the
 // gate, or running late, sent from our number. Recorded once by the phone's event ID, and sent as a message about the
 // visit, unless the client said no to them. Word that reaches us too late to help is kept, unsent; word of a visit that
-// is no longer the technician's, at another time or closed is neither.
+// is no longer the technician's, at another time or closed is neither, nor is one past how many a visit may have.
 
 import { saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
@@ -9,7 +9,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { unnamedTechnician } from "../../policy/hindi-messages.ts";
 import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
-import { unlessSaidNo, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
+import { NO_VISITS_CONSENT, unlessSaidNo, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
 
 export const PRESETS = ["on_the_way", "at_gate", "running_late"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -113,7 +113,17 @@ interface Update extends Named {
   readonly minutes: number | null;
   readonly writtenAt: Date;
   readonly now: Date;
+  /** How many words of one visit its client may be told. */
+  readonly most: number;
 }
+
+/**
+ * How many words the client was told of visit ?2 at its start now, but for word ?1. One who said no to messages (?8) is
+ * told in their app, so theirs count though the message is skipped.
+ */
+const TOLD_SQL = `(SELECT COUNT(*) FROM technician_updates w
+  JOIN outbound_messages m ON m.subject_kind = 'technician_update' AND m.subject_id = w.id
+  WHERE w.appointment_id = ?2 AND w.id <> ?1 AND (${GOES} OR m.last_error = ?8) AND NOT ${startChangedSinceSql("w")})`;
 
 const LATE = "the word reached us too late to tell the client";
 const OVERTAKEN = "a later word went to the client first";
@@ -131,7 +141,8 @@ function whyNotNew(word: Update, last: Latest | null): string | null {
 /**
  * Records the word and its message, once however often the phone sends it. The message's ID to queue, null where none is
  * to go; and whether the client is told on WhatsApp: by that message, or already, by an earlier try or a tap of the same
- * words. For one who said no the message is queued all the same, since their app tells them beside it, and never sent.
+ * words. A new word past `most` is not kept: the count is taken as it is written, so two at once never share the last
+ * place. For one who said no the message is queued all the same, since their app tells them beside it, and never sent.
  */
 export async function recordTechnicianUpdate(
   db: D1Database,
@@ -145,7 +156,7 @@ export async function recordTechnicianUpdate(
     db
       .prepare(
         `INSERT INTO technician_updates (id, appointment_id, technician_id, preset, minutes, written_at, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT DO NOTHING`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ?9 IS NULL OR ${TOLD_SQL} < ?9 ON CONFLICT DO NOTHING`,
       )
       .bind(
         update.eventId,
@@ -155,6 +166,8 @@ export async function recordTechnicianUpdate(
         update.minutes,
         update.writtenAt.toISOString(),
         at,
+        NO_VISITS_CONSENT,
+        why === null ? update.most : null,
       ),
     db
       .prepare(
@@ -162,7 +175,7 @@ export async function recordTechnicianUpdate(
            last_error)
          SELECT ?1, ?2, ?3, 'technician_update', 'technician_update', ?4, ?5, ?6, ?7
          WHERE NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_kind = 'technician_update'
-           AND m.subject_id = ?4)`,
+           AND m.subject_id = ?4) AND EXISTS (SELECT 1 FROM technician_updates u WHERE u.id = ?4)`,
       )
       .bind(
         messageId,
@@ -176,7 +189,7 @@ export async function recordTechnicianUpdate(
   ]);
   if (why === REPEATED) return { messageId: null, sent: !saidNo };
   if (why === null && (recorded?.meta.changes ?? 0) === 1) return { messageId, sent: !saidNo };
-  // Another try of this word may have been recorded since the first look.
+  // Another try of this word may have been recorded since the first look; else it is one too many.
   return { messageId: null, sent: await wentBefore(db, update) };
 }
 
