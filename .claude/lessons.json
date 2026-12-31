@@ -11196,6 +11196,19 @@
    "added": "2026-12-31",
    "ref": "e2e/tech/kit-items.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M918",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "an answer that comes once its screen has gone on (the time run out, the step left, another hold or visit in its place): it is said nowhere and does nothing there. What is said carries the thing and the step it is of, in one place, so that no way out has to clear it; and a late way out never closes, or lets go, what stands there now",
+   "source": "plan/78g-booking-look, review 1 (31 Dec 2026)",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-review-presses.test.ts",
+   "automate": "test"
   }
  ]
 }
