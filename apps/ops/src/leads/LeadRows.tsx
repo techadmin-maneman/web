@@ -16,7 +16,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
-import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { areaWhole, dotted, joinedEnds, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
@@ -149,7 +149,7 @@ export function OwnerCell({ owner }: Pick<Lead, "owner">) {
   return (
     <td className={givesWay(CITY_AND_OWNER)}>
       {owner === null ? (
-        <span className={typeLook("secondary")}>{keptWhole(copy.page.owner.none)}</span>
+        <span className={typeLook("secondary")}>{joinedEnds(copy.page.owner.none)}</span>
       ) : (
         staffName(owner)
       )}
