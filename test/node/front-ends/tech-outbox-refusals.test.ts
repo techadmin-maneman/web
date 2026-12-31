@@ -52,6 +52,8 @@ describe("a closed job's photographs left on the phone", () => {
     expect(await replay()).toMatchObject({ sent: 1, superseded: 1, stopped: null });
     expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual([
       "POST /api/tech/jobs/old/photos/upload-url",
+      // Whose the closed one is now, asked beside the round (apps/tech/src/api.ts, askCard).
+      "GET /api/tech/jobs/old",
       "POST /api/tech/jobs/new/checklist",
     ]);
     expect(await events()).toMatchObject([{ job_id: "old", state: "superseded", note: "already_closed" }]);

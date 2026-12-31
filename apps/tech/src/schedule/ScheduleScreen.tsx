@@ -26,7 +26,7 @@ import { kindName } from "../lib/kind.ts";
 import { rowState } from "../lib/progress.ts";
 import { closedAs } from "../lib/today.ts";
 import { useStill } from "../lib/still.ts";
-import { useNames } from "../lib/useDay.ts";
+import { useNames, useRefused } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
 import { useScreen } from "../lib/useScreen.ts";
@@ -37,6 +37,7 @@ import { redirect } from "../route.ts";
 import { useSession } from "../session.ts";
 import { keptDay, keptDaySettled } from "../store/jobs.ts";
 import type { Queued } from "../store/outbox.ts";
+import { notRefused } from "../store/refused.ts";
 import { driveBlock } from "./drive-block.tsx";
 import { pastBlocksOf, readPast, weekStartOf } from "./past-week.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -295,7 +296,10 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
   const { events } = useOutbox();
   const drawn = { loaded: newest, events, names: useNames(0), minute: minuteOf(apiDate().toISOString()) };
   const { loaded, ...rest } = useStill(drawn, { ...drawn, loaded: { state: "loading" } });
-  const days = loaded.state === "loaded" ? loaded.value : [];
+  const refused = useRefused();
+  const days = (loaded.state === "loaded" ? loaded.value : []).map((day): Day =>
+    day.past || day.jobs === null ? day : { ...day, jobs: notRefused(day.jobs, refused) },
+  );
   const shown = days.find((day) => day.date === date) ?? days[0];
   const jobs = days.reduce((count, day) => count + (day.jobs?.length ?? 0), 0);
   return (
