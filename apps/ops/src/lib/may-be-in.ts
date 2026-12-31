@@ -24,7 +24,7 @@ export function heardOfAdd<Body>(answer: Added<Body>): Added<Body> {
 export const READ_WAITS_MS = 4000;
 
 /** What that read found, or null where it has not come in that time: the page behind the drawer shows it once it does. */
-export function inTime(read: Promise<boolean | null>): Promise<boolean | null> {
+export function inTime<Found>(read: Promise<Found>): Promise<Found | null> {
   let late: number | undefined;
   const limit = new Promise<null>((resolve) => {
     late = window.setTimeout(() => {

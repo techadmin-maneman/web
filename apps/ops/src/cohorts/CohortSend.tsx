@@ -11,12 +11,13 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { COHORT_TEMPLATE_NAMES, renderMessage, type CohortTemplate } from "@rules/config/message-templates.ts";
 import { inForce } from "@rules/config/template-versions.ts";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL } from "../content/common.ts";
 import { cohorts as words } from "../content/cohorts.ts";
+import { inTime } from "../lib/may-be-in.ts";
 import { REACHED_STATUSES } from "@rules/policy/lead-groups.ts";
 import type { Asked } from "./CohortDrawer.tsx";
 import type { CohortSendAnswer, CohortSendAsked, CohortSendResult } from "./cohorts-api.ts";
@@ -124,6 +125,7 @@ function Asking(props: { readonly preview: Preview; readonly onRetry: () => void
 function usePreview<Template extends CohortTemplate>(message: CohortMessage<Template>, among: Asked["among"]) {
   const [preview, setPreview] = useState<Preview>({ state: "asking" });
   const [attempt, setAttempt] = useState(0);
+  const lastCount = useRef(0);
   useEffect(() => {
     let current = true;
     void askEach(message, among).then((answer) => {
@@ -139,10 +141,11 @@ function usePreview<Template extends CohortTemplate>(message: CohortMessage<Temp
       setPreview({ state: "asking" });
       setAttempt((count) => count + 1);
     },
-    /** The counts stay as they are where they cannot be had again. */
+    /** The counts stay as they are where they cannot be had again. One slow to come gives way to any asked for since. */
     countAgain: async () => {
+      const nth = (lastCount.current += 1);
       const counted = await askEach(message, among);
-      if (counted.state === "asked") setPreview(counted);
+      if (counted.state === "asked" && nth === lastCount.current) setPreview(counted);
     },
   };
 }
@@ -209,7 +212,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
       }
       setRefused(answer.code);
       // Some may have gone before it failed, or been sent it by someone else: whom it still reaches is counted again.
-      await countAgain();
+      await inTime(countAgain());
     });
 
   return (

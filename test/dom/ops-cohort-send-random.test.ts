@@ -1,7 +1,7 @@
 // A cohort's message sent (apps/ops/src/cohorts/CohortSend.tsx) by chance, the same for each seed: answered, failed part
-// way, its answer lost, or lost on its way there; the count after it had or not; a colleague sending it meanwhile; and
-// pressed again. The API here does a write once a key and writes to nobody twice, as the real one does. Everyone in it
-// is made up.
+// way, its answer lost, or lost on its way there; the count after it had, or made and lost; a colleague sending it and
+// someone new joining meanwhile; pressed again; and opened again once sent. The API here answers a key once, a count's
+// too (src/http/idempotency.ts), and writes to nobody twice, as the real one does. Everyone in it is made up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -10,6 +10,7 @@ import { CohortSend, type CohortMessage } from "../../apps/ops/src/cohorts/Cohor
 import { cohortsApi } from "../../apps/ops/src/cohorts/cohorts-api.ts";
 import type { WhomChosen } from "../../apps/ops/src/cohorts/Whom.tsx";
 import { cohorts } from "../../apps/ops/src/content/cohorts.ts";
+import { READ_WAITS_MS } from "../../apps/ops/src/lib/may-be-in.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { review } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -31,7 +32,7 @@ interface Someone {
 
 /** The API's side: the people, and what each key was answered with. */
 let people: Someone[];
-let byKey: Map<string, object>;
+let byKey: Map<string, ReturnType<typeof counted>>;
 let goes: (typeof WAYS)[number];
 let isCountLost: boolean;
 
@@ -70,9 +71,13 @@ function write(whom: string, most = Infinity) {
 
 function answerTo(_url: string, init: RequestInit): Promise<Response> | Response {
   const asked = JSON.parse(init.body as string) as { confirm: boolean; whom: string };
-  if (!asked.confirm) return isCountLost ? lost() : Response.json(counted());
-  if (goes === "never arrived") return lost();
   const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
+  if (!asked.confirm) {
+    const count = byKey.get(key) ?? counted();
+    if (key !== "") byKey.set(key, count);
+    return isCountLost ? lost() : Response.json(count);
+  }
+  if (goes === "never arrived") return lost();
   let answer = byKey.get(key);
   if (answer === undefined) {
     if (goes === "failed part way") {
@@ -146,7 +151,14 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+const messageTo = (cohort: number): CohortMessage<"cohort_app_v1"> => ({
+  templates: ["cohort_app_v1"],
+  question: "Send it?",
+  send: (template, asked) => cohortsApi.send(cohort, { from: "", to: "" }, template, asked),
 });
 
 const seen = new Set<string>();
@@ -157,21 +169,21 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
     status: next() < 0.6 ? ("not_contacted" as const) : ("contacted" as const),
     ...{ onWhatsApp: next() < 0.8, had: 0 },
   }));
-  const message: CohortMessage<"cohort_app_v1"> = {
-    templates: ["cohort_app_v1"],
-    question: "Send it?",
-    send: (template, asked) => cohortsApi.send(seed, { from: "", to: "" }, template, asked),
-  };
-  await act(async () => {
-    root.render(createElement(Check, { message }));
-    await answered();
-  });
+  const message = messageTo(seed);
+  let opened = 0;
+  const open = () =>
+    act(async () => {
+      said = [];
+      root.render(createElement(Check, { key: (opened += 1), message }));
+      await answered();
+    });
+  await open();
   /** What a person there was last told: the counts, whom it is for, and why the last press failed. */
   let told = counted();
   let whom: WhomChosen = "both";
   let failed: keyof typeof copy.errors | null = null;
   const steps: string[] = [];
-  for (let step = 0; step < 10 && !isSent(); step += 1) {
+  for (let step = 0; step < 16; step += 1) {
     const chance = next();
     const other = (["not_contacted", "contacted", "both"] as const)[Math.floor(next() * 3)] ?? "both";
     if (chance < 0.25) {
@@ -182,6 +194,9 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
     } else if (chance < 0.35) {
       steps.push("a colleague sent it");
       write("both");
+    } else if (chance < 0.45) {
+      steps.push("someone new joined");
+      people.push({ status: "not_contacted", onWhatsApp: true, had: 0 });
     } else {
       goes = WAYS[Math.floor(next() * WAYS.length)] ?? "answered";
       isCountLost = next() < 0.4;
@@ -198,27 +213,92 @@ it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))("counts and sends to ea
       }
       isCountLost = false;
     }
-    const where = `seed ${String(seed)}: ${steps.join("; ")}`;
-    expect(Math.max(...people.map((each) => each.had)), where).toBeLessThanOrEqual(1);
+    const where = () => `seed ${String(seed)}: ${steps.join("; ")}`;
+    expect(Math.max(...people.map((each) => each.had)), where()).toBeLessThanOrEqual(1);
     if (isSent()) {
-      const went = [...byKey.values()].map((each) => {
-        const { not_contacted: first, contacted: rest } = each as ReturnType<typeof counted>;
-        return copy.done(first.sending + rest.sending);
-      });
-      expect(said, where).toHaveLength(1);
-      expect(went, where).toContain(said[0]);
-      break;
+      const went = [...byKey.values()]
+        .filter(({ sent }) => sent)
+        .map(({ not_contacted: first, contacted: rest }) => copy.done(first.sending + rest.sending));
+      expect(said, where()).toHaveLength(1);
+      expect(went, where()).toContain(said[0]);
+      steps.push("opened again");
+      await open();
+      [told, whom, failed] = [counted(), "both", null];
     }
     const chosen = PARTS.filter((part) => whom === "both" || whom === part).map((part) => told[part]);
     const sum = (of: "sending" | "members" | "to_call") => chosen.reduce((all, part) => all + part[of], 0);
-    expect(page.textContent, where).toContain(copy.reach(sum("sending"), sum("members"), sum("to_call")));
-    expect(sendButton()?.disabled, where).toBe(sum("sending") === 0);
+    expect(page.textContent, where()).toContain(copy.reach(sum("sending"), sum("members"), sum("to_call")));
+    expect(sendButton()?.disabled, where()).toBe(sum("sending") === 0);
     for (const code of ["unconfirmed", "nobody_to_send"] as const)
-      expect(page.textContent.includes(copy.errors[code]), `${where}: says ${code}`).toBe(failed === code);
+      expect(page.textContent.includes(copy.errors[code]), `${where()}: says ${code}`).toBe(failed === code);
   }
 });
 
 it("met every way a press can go, its count had and lost", () => {
   const ways = WAYS.flatMap((way) => [`${way}, count had`, `${way}, count lost`]);
   expect([...seen].sort()).toEqual(ways.sort());
+});
+
+const FOUR: () => Someone[] = () =>
+  Array.from({ length: 4 }, () => ({ status: "not_contacted", onWhatsApp: true, had: 0 }));
+const openOn = (key: number, message: CohortMessage<"cohort_app_v1">) =>
+  act(async () => {
+    root.render(createElement(Check, { key, message }));
+    await answered();
+  });
+
+it("counts those who joined since, though the count after a lost send was lost with it", async () => {
+  people = FOUR();
+  const message = messageTo(901);
+  await openOn(1, message);
+  [goes, isCountLost] = ["answer lost", true];
+  await press(sendButton());
+  [goes, isCountLost] = ["answered", false];
+  await press(sendButton());
+  expect(said).toEqual([copy.done(4)]);
+  people.push(...FOUR());
+  await openOn(2, message);
+  expect(page.textContent).toContain(copy.reach(4, 8, 0));
+  expect(sendButton()?.disabled).toBe(false);
+});
+
+it("lets go of a send whose count hangs, and takes that count when it comes, unless a newer one has", async () => {
+  // Its four seconds pass in 20 ms; every other wait is as long as it was.
+  const wait = window.setTimeout.bind(window);
+  const waits = vi
+    .spyOn(window, "setTimeout")
+    .mockImplementation(((run: () => void, ms?: number) =>
+      wait(run, ms === READ_WAITS_MS ? 20 : ms)) as typeof window.setTimeout);
+  people = FOUR();
+  await openOn(1, messageTo(902));
+  const hung: (() => void)[] = [];
+  const answerAtOnce = globalThis.fetch;
+  const holdCounts = () => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const answer = await answerAtOnce(url, init);
+      if ((init.body as string).includes('"confirm":false')) await new Promise<void>((go) => hung.push(go));
+      return answer;
+    });
+  };
+  goes = "failed part way";
+  holdCounts();
+  await press(sendButton());
+  await act(async () => {
+    await new Promise((go) => wait(go, 40));
+  });
+  expect(waits).toHaveBeenCalledWith(expect.any(Function), READ_WAITS_MS);
+  expect(page.textContent).toContain(copy.errors.unconfirmed);
+  expect(page.textContent).toContain(copy.reach(4, 4, 0));
+
+  // The next fails too, its count had at once: the first's, come late, is of a time before it.
+  vi.stubGlobal("fetch", answerAtOnce);
+  await press(sendButton());
+  expect(page.textContent).toContain(copy.reach(0, 4, 0));
+  await act(async () => {
+    hung.forEach((go) => {
+      go();
+    });
+    await answered();
+  });
+  expect(page.textContent).toContain(copy.reach(0, 4, 0));
 });
