@@ -237,6 +237,18 @@ describe("answers that crossed", () => {
     expect(await isHeld()).toBe(false);
   });
 
+  it("has a visit's card out once at a time, however many answers leave it open", async () => {
+    const out = held();
+    const asked = [api.clientHistory(JOB_ID), api.options(JOB_ID)];
+    await next(out);
+    await next(out);
+    await Promise.all(asked);
+    expect(out, "the card, once").toHaveLength(1);
+    fake.card = notTheirs;
+    await next(out);
+    expect(await isHeld()).toBe(false);
+  });
+
   it("one asked for before a sign-out says nothing to whoever signs in next", async () => {
     const out = held();
     const refused = ask(`/api/tech/jobs/${JOB_ID}/position`);

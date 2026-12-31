@@ -21,6 +21,7 @@ import { SessionContext } from "../../apps/tech/src/session.ts";
 import { CloseOut } from "../../apps/tech/src/steps/CloseOut.tsx";
 import { wipe } from "../../apps/tech/src/store/db.ts";
 import {
+  dropCards,
   forgetOld,
   keepArrival,
   keepClosed,
@@ -331,6 +332,18 @@ describe("the phone's copies of a visit the API has refused", () => {
     expect((await keptJobs()).has(JOB_ID)).toBe(false);
   });
 
+  it("leave nothing of the visit to the next technician, though its work is set aside", async () => {
+    await loaded();
+    api.isTheirs = false;
+    await queue("checklist", JOB_ID, { done: [] });
+    await replay();
+    await turns();
+    expect((await keptJobs()).has(JOB_ID)).toBe(true);
+    await dropCards();
+    expect((await keptJobs()).has(JOB_ID)).toBe(false);
+    expect(await events()).toHaveLength(1);
+  });
+
   it("go without what waits to be sent: its photographs and check-in stay, and are sent", async () => {
     await keepArrival(JOB_ID, { passed: true } as Parameters<typeof keepArrival>[1]);
     await keepFrame({ jobId: JOB_ID, angle: "front" satisfies Angle, phase: "before", frame: new Blob(["front"]) });
@@ -422,6 +435,16 @@ describe("a page open as the visit is refused", () => {
       expect(page.says()).toMatch(ROHIT);
     },
   );
+
+  it("Today's Message sheet says the visit changed, and sends its client nothing", async () => {
+    await loaded();
+    const today = await open(TodayScreen, {});
+    await today.press("Message Rohit");
+    expect(document.querySelector("dialog")?.textContent).not.toContain(jobCopy.changed.title);
+    await refusedMeanwhile();
+    expect(document.querySelector("dialog")?.textContent).toContain(jobCopy.changed.title);
+    expect(await events()).toEqual([]);
+  });
 
   it("Today opened on a list asked for before leaves it out", async () => {
     await loaded();
