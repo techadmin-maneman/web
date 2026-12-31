@@ -12,7 +12,7 @@ import { during } from "@maneman/web-kit/mid-act";
 import { loadCheckout, type Paid } from "./checkout.ts";
 import { usage } from "../lib/usage.ts";
 import { holdOf, type BookingEvent, type Step } from "./flow.ts";
-import { useHoldLapse, useLookAgain, usePollHold } from "./hold-clocks.ts";
+import { sayIfSlow, useHoldLapse, useLookAgain, usePollHold } from "./hold-clocks.ts";
 import { holdLeaving, useHoldStanding, type HoldStanding, type Stands } from "./hold-standing.ts";
 import { paysNothing, throughCheckout } from "./pay.ts";
 
@@ -99,6 +99,66 @@ async function startPaying(
   return throughCheckout(context.dialog.current, stepAside, checkout, hold.pay_by);
 }
 
+/** The end of the hold's count, and what became of it. `looksAgain`: it is still asked, which is said meanwhile. */
+function useTimeOver(
+  held: Hold | null,
+  context: Paying,
+  { leftOn, look, letGo }: HoldStanding & Pick<ReturnType<typeof holdLeaving>, "letGo">,
+  starting: { readonly current: boolean },
+) {
+  // The hold whose time ran out with a press unanswered or an order on it, until the API says what became of it.
+  const [lookingAt, setLookingAt] = useState<string | null>(null);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    shown.current = held?.id ?? null;
+  }, [held]);
+
+  // A function, so TypeScript does not take the ref as unchanged across an await.
+  const isPaying = () => starting.current;
+
+  /** What became of the hold is asked until it is known, and said to be, while it is still the one shown. */
+  const goOnAsking = (hold: Hold) => {
+    if (shown.current !== hold.id || isPaying()) return;
+    context.setProblem(booking.checkingAgain);
+    setLookingAt(hold.id);
+  };
+
+  /**
+   * The hold's time has run out. A payment Razorpay took in time keeps the hold, so the API is asked first; and asked
+   * again until it says, where a press may have booked it. Still held, by a phone a moment ahead of the API, is answer
+   * enough where there is something to pay: a press leaves no more than an order then, and Checkout is over.
+   */
+  const lapse = async (hold: Hold) => {
+    if (isPaying()) return;
+    const stands = await sayIfSlow(look(hold), () => {
+      goOnAsking(hold);
+    });
+    // The client went on to another step while the API was answering, or a look beside this one has said it.
+    if (shown.current !== hold.id) return;
+    if (stands.how === "taken") {
+      shown.current = null;
+      context.dispatch({ kind: "paid", hold: stands.hold, paidIn: stands.hold.paid });
+      return;
+    }
+    // The client tapped Pay while the API was answering.
+    if (isPaying()) return;
+    const mayBeBooked = stands.how === "unread" || (stands.how === "held" && paysNothing(stands.hold));
+    if (mayBeBooked && leftOn(hold) !== null) {
+      goOnAsking(hold);
+      return;
+    }
+    // What the payment was refused is not said of the next time picked.
+    shown.current = null;
+    context.setProblem(null);
+    context.dispatch({ kind: "lapsed" });
+    letGo(hold);
+  };
+
+  useHoldLapse(held, (hold) => void lapse(hold));
+  useLookAgain(held !== null && lookingAt === held.id ? held : null, lapse);
+  return { lapse, looksAgain: (hold: Hold): boolean => lookingAt === hold.id };
+}
+
 /**
  * Paying for the step's hold: `payFor` to start, the ways out of it (./hold-standing.ts), `changed` once money moved or
  * a visit was booked, or may have been, and `isAside` while the sheet makes way for Checkout. `hasOrder`: the hold has a
@@ -109,7 +169,7 @@ async function startPaying(
  */
 export function usePay(step: Step, context: Paying) {
   const standing = useHoldStanding();
-  const { changed, leftOn, look } = standing;
+  const { changed, leftOn } = standing;
   const [isAside, setAside] = useState(false);
   // Drawn before the sheet closes, which a sheet still held would open again (packages/ui/useWaysOut.ts).
   const stepAside = (is: boolean) => {
@@ -120,44 +180,9 @@ export function usePay(step: Step, context: Paying) {
   // True from the tap until Checkout has answered, so the hold's lapse waits for that answer (ADR 0057).
   const starting = useRef(false);
   const [dismissedOn, setDismissedOn] = useState<string | null>(null);
-  // The hold whose time ran out with a press unanswered or an order on it, until the API says what became of it.
-  const [lookingAt, setLookingAt] = useState<string | null>(null);
   const { dispatch } = context;
   const leaving = holdLeaving(standing, dispatch);
-  const held = holdOf(step);
-  const shown = useRef<string | null>(null);
-  useEffect(() => {
-    shown.current = held?.id ?? null;
-  }, [held]);
-
-  // A function, so TypeScript does not take the ref as unchanged across an await.
-  const isPaying = () => starting.current;
-
-  /**
-   * The hold's time has run out. A payment Razorpay took in time keeps the hold, so the API is asked first; and asked
-   * again until it says, where a press may have booked it.
-   */
-  const lapse = async (hold: Hold) => {
-    if (isPaying()) return;
-    const stands = await look(hold);
-    // The client went on to another step while the API was answering.
-    if (shown.current !== hold.id) return;
-    if (stands.how === "taken") {
-      dispatch({ kind: "paid", hold: stands.hold, paidIn: stands.hold.paid });
-      return;
-    }
-    // The client tapped Pay while the API was answering.
-    if (isPaying()) return;
-    if (stands.how !== "gone" && leftOn(hold) !== null) {
-      context.setProblem(booking.checkingAgain);
-      setLookingAt(hold.id);
-      return;
-    }
-    // What the payment was refused is not said of the next time picked.
-    context.setProblem(null);
-    dispatch({ kind: "lapsed" });
-    leaving.letGo(hold);
-  };
+  const { lapse, looksAgain } = useTimeOver(holdOf(step), context, { ...standing, ...leaving }, starting);
 
   // A move is counted once the API has booked the new time.
   const moved = step.kind === "confirmed" && context.movingId !== undefined;
@@ -165,8 +190,6 @@ export function usePay(step: Step, context: Paying) {
     if (moved) usage({ name: "visit_rescheduled" });
   }, [moved]);
 
-  useHoldLapse(held, (hold) => void lapse(hold));
-  useLookAgain(held !== null && lookingAt === held.id ? held : null, lapse);
   usePollHold(step.kind === "confirming" ? step.hold : null, dispatch);
 
   // Home is read again as the sheet closes; an app closed on this step opens on the booking all the same.
@@ -202,7 +225,6 @@ export function usePay(step: Step, context: Paying) {
       else if (outcome === "dismissed") setDismissedOn(hold.id);
     });
 
-  const looksAgain = (hold: Hold): boolean => lookingAt === hold.id;
   const hasOrder = (hold: Hold): boolean => {
     const left = leftOn(hold);
     return left === "order" || left === "unread" || looksAgain(hold);

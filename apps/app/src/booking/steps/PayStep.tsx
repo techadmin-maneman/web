@@ -188,17 +188,19 @@ function HeldFacts(props: {
   );
 }
 
-/** The time held, counting down; said once, a minute before it lapses. */
+/** The time held, counting down, and gone at its end; said once, a minute before it lapses. */
 function HoldLine({ left }: { left: number }) {
   return (
     <>
-      <p className={typeLook("caption", styles.holding)}>
-        <Icon d={CLIENT_ICONS.lock} size="sm" />
-        <span>
-          {booking.pay.holding}
-          <b>{minutesAndSeconds(left)}</b>
-        </span>
-      </p>
+      {left > 0 && (
+        <p className={typeLook("caption", styles.holding)}>
+          <Icon d={CLIENT_ICONS.lock} size="sm" />
+          <span>
+            {booking.pay.holding}
+            <b>{minutesAndSeconds(left)}</b>
+          </span>
+        </p>
+      )}
       <LastMinute left={left} />
     </>
   );

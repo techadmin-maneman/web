@@ -47,7 +47,7 @@ const lost = (): Response => {
 };
 
 /** The API as each test has it: what starting the booking answers, and the hold as it stands now. */
-let answers: { booked: () => Response; hold: () => Response };
+let answers: { booked: () => Response; hold: () => Response | Promise<Response> };
 
 /** How many times Home was read, for the phone to keep. */
 let homes: number;
@@ -440,6 +440,25 @@ describe("the time run out", () => {
     });
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
     expect(problems.at(-1)).toBeNull();
+    rendered.unmount();
+  });
+
+  it("is said once, however many looks are answered together: one slow, and the next that shares its answer", async () => {
+    let comes: (response: Response) => void = () => undefined;
+    const slow = new Promise<Response>((resolve) => {
+      comes = resolve;
+    });
+    answers.hold = () => slow;
+    const rendered = await runsOut(false);
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect([events, problems.at(-1)]).toEqual([[], booking.checkingAgain]);
+    await act(async () => {
+      comes(Response.json(holdOf({ state: "expired" })));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
+    expect([problems.at(-1), releases]).toEqual([null, 1]);
     rendered.unmount();
   });
 

@@ -14,7 +14,7 @@ const POLL_FOR_MS = 60_000;
 /** How often the hold's deadline is read again, so a phone that slept, whose timers fall behind, lapses on waking. */
 const LAPSE_CHECK_MS = 1_000;
 
-/** How long after an answer, or none, a hold whose time ran out is looked at again. */
+/** How long after an answer, or none, a hold whose time ran out is looked at again; and how long a look goes unsaid. */
 const LOOK_AGAIN_MS = 3_000;
 
 /**
@@ -72,6 +72,14 @@ export function useLookAgain(hold: Hold | null, look: (hold: Hold) => Promise<vo
       document.removeEventListener("visibilitychange", now);
     };
   }, [hold]);
+}
+
+/** What became of a hold whose time ran out, `say` called where the API takes more than three seconds to tell it. */
+export async function sayIfSlow<T>(asked: Promise<T>, say: () => void): Promise<T> {
+  const slow = window.setTimeout(say, LOOK_AGAIN_MS);
+  return asked.finally(() => {
+    window.clearTimeout(slow);
+  });
 }
 
 /** Paid, or free: asks every two seconds, for a minute, whether the visit is booked, and says what it heard. */

@@ -290,6 +290,61 @@ describe("a time over that is still being asked about", () => {
     tick();
     expect(said()).toEqual([booking.checkingAgain]);
   });
+
+  /** Checkout closed with nothing paid, and the count at its end over an API that answers so. */
+  async function runsOut(first: Answer) {
+    const soon = holdOf({ expires_at: new Date(Date.now() + 400).toISOString() });
+    await review(soon);
+    tick();
+    await press(payIt(soon), order(soon));
+    act(() => {
+      checkout.closes();
+    });
+    await answered();
+    expect(sheet().textContent).toContain(pay.holding);
+    answers = [first, as({ ...soon, state: "expired" })];
+  }
+  const becomes = (words: string) =>
+    vi.waitFor(
+      async () => {
+        await answered();
+        expect(sheet().textContent).toContain(words);
+      },
+      { timeout: 4_500 },
+    );
+
+  // A phone's clock may be a moment ahead of the API's, which holds the time still.
+  it("says the time is released at once, where a payment was not made and the API still holds it", async () => {
+    await runsOut(as(holdOf()));
+    await vi.waitFor(async () => {
+      await answered();
+      expect(sheet().textContent).toContain(booking.expired.title);
+    });
+    expect(sent.filter((each) => each.startsWith("GET"))).toHaveLength(1);
+  });
+
+  it.each([
+    ["is lost", true],
+    ["is slow to come", false],
+  ])(
+    "says it is asking, and counts no more, where the API's answer %s; then what became of it",
+    async (_, isLost) => {
+      let comes: (response: Response) => void = () => undefined;
+      const slow = new Promise<Response>((resolve) => {
+        comes = resolve;
+      });
+      await runsOut(isLost ? lost : () => slow);
+      await becomes(booking.checkingAgain);
+      // The count is drawn anew each second.
+      await vi.waitFor(() => {
+        expect(sheet().textContent).not.toContain(pay.holding);
+      });
+      comes(Response.json(holdOf({ state: "expired" })));
+      await becomes(booking.expired.title);
+      expect(said()).toEqual([`${booking.expired.title}${booking.expired.line}`]);
+    },
+    12_000,
+  );
 });
 
 describe("while a press is on its way", () => {

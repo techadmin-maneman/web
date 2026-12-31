@@ -53,8 +53,10 @@ async function live(seed: number): Promise<void> {
   const api = { state: "held" as Hold["state"], isTaken: false, hasOrder: false, isUnbookable: false };
   let late: (() => void)[] = [];
   let slow: (() => void)[] = [];
+  // The phone may be a moment ahead of it. An order keeps the time from others past its end, and the client's is over.
+  const apiEnds = ends + pick([0, 1_500]);
   const isHeld = () => {
-    if (api.state === "held" && !api.isTaken && !api.hasOrder && Date.now() >= ends) api.state = "expired";
+    if (api.state === "held" && !api.isTaken && Date.now() >= apiEnds) api.state = "expired";
     return api.state === "held" && !api.isTaken;
   };
   const book = (): Response => {
@@ -204,10 +206,13 @@ async function live(seed: number): Promise<void> {
     const name = pick([...Object.keys(events), "pay", "leaves", "time", "time"]);
     names.push(name);
     act(() => events[name]?.());
-    await settle(name === "time" ? pick([5_000, 40_000, 95_000]) : 0);
+    // By some seconds, or to just past the count's end, where the API may hold the time still.
+    const toItsEnd = Math.max(0, ends - Date.now()) + 200;
+    await settle(name === "time" ? pick([5_000, 40_000, 95_000, toItsEnd, toItsEnd]) : 0);
     if (step.kind === "when" || step.kind === "expired" || step.kind === "broken")
       expect(api.isTaken, `${at()}: ${step.kind}, and it is booked`).toBe(false);
-    if (step.kind === "expired") expect(api.hasOrder, `${at()}: said to be released, with an order on it`).toBe(false);
+    if (step.kind === "expired")
+      expect(Date.now() >= ends || api.state !== "held", `${at()}: said to be released, and it is held`).toBe(true);
     if (step.kind === "confirming") expect(api.isTaken, `${at()}: said to be booked`).toBe(true);
     if (isOnReview() && api.hasOrder && !isBusy) {
       const { hasOrder, mayLand } = pays.current();
