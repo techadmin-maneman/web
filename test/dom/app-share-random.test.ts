@@ -207,6 +207,10 @@ async function live(seed: number): Promise<void> {
     if (drawn === "example") {
       expect(sent, `${at()}: the example drawn`).toBe("example");
       expect(told.state, `${at()}: the example, over a card of theirs that stands`).toBe("house");
+      // What another phone does is seen as the app is come back to; what this sheet did stands at the API as it is drawn.
+      if (!names.some((each) => /elsewhere|no longer/.test(each))) {
+        expect(card.state, `${at()}: the example, and a link that shows theirs`).toBe("house");
+      }
     } else {
       // Not read, it goes as the words alone.
       const named = sent === undefined ? drawn : cardUrl(CODE, Number(sent.replace("card ", "")));

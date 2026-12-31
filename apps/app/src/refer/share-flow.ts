@@ -7,7 +7,6 @@
 // invite must never carry photographs the client thinks are gone.
 
 import { say } from "@maneman/ui/say";
-import { isRefused } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
 import { api, cardUrl, makeCard, storedCard, type Refer } from "../api.ts";
@@ -135,29 +134,32 @@ function useInvite(opened: Refer) {
 const isStill = (now: Refer["card"], was: Refer["card"]) =>
   now.state === "personal" && was.state === "personal" && now.version === was.version;
 
+/** Does `look` once the app is come back to: at once while `isOn`, else as soon as it is, once for all the returns before. */
 function useOnReturn(isOn: boolean, look: () => void) {
-  const latest = useRef(look);
+  const [returns, setReturns] = useState(0);
+  const looked = useRef(0);
   useEffect(() => {
-    latest.current = look;
-  });
-  useEffect(() => {
-    if (!isOn) return undefined;
     const back = () => {
-      if (document.visibilityState === "visible") latest.current();
+      if (document.visibilityState === "visible") setReturns((before) => before + 1);
     };
     document.addEventListener("visibilitychange", back);
     return () => {
       document.removeEventListener("visibilitychange", back);
     };
-  }, [isOn]);
+  }, []);
+  useEffect(() => {
+    if (!isOn || looked.current === returns) return;
+    looked.current = returns;
+    look();
+  });
 }
 
-/** The invite once a card was asked for, by what is stored where no answer came; null where nobody could be asked. */
+/** The invite once a card was asked for, as it is stored; null where the card was not said to be made, nor the invite read. */
 async function madeOrNot(was: Refer, answer: Awaited<ReturnType<typeof makeCard>>, read: () => Promise<Refer | null>) {
   const now = await read();
   if (now !== null) return now;
   if (answer.ok) return { ...was, card: { state: "personal" as const, version: answer.body.version, consented: true } };
-  return isRefused(answer.status) ? was : null;
+  return null;
 }
 
 /** Why a consent, or a card taken down, is not done; null once it is. Not known is never said to be undone. */
@@ -233,21 +235,18 @@ export function useShareFlow(opened: Refer) {
       await toShare(isTheirs ? "mine" : "house", isTheirs ? null : refer.cardFailed, now, own);
     });
 
-  /** The example: any card of theirs comes down first, and until it has, nothing is shared. */
+  /** The example: any card of theirs, or that may have been made here, comes down first; until it has, nothing is shared. */
   const takeTheExample = () =>
     once(async () => {
       setProblem(null);
-      if (state.card.state === "personal") {
+      if (state.card.state === "personal" || changed.current) {
         if (!(await stands(became(api.revokeCard, isDown, true)))) return;
         await changedInvite();
       }
       await toShare("house", null);
     });
 
-  /**
-   * Their own card, read again before it is sent. Another now, or none: that one, or the example, and nothing is sent until
-   * it is ready. Not read, or as it was, it stays, `reached` or up.
-   */
+  /** Their own card, read again before it is sent. Not read, or as it was, it stays; else what now stands, once ready. */
   async function theirsNow(reached: boolean) {
     const fresh = await api.refer();
     if (!fresh.ok || isStill(fresh.body.card, state.card)) {
@@ -260,7 +259,7 @@ export function useShareFlow(opened: Refer) {
     sending.setShareFailed(null);
     await toShare(fresh.body.card.state === "personal" ? "mine" : "house", null, fresh.body, null);
   }
-  useOnReturn(step === "share" && which === "mine", () => void once(() => theirsNow(false)));
+  useOnReturn(step === "share" && which === "mine" && !busy, () => void once(() => theirsNow(false)));
 
   function continueToShare() {
     if (which === "house") void takeTheExample();

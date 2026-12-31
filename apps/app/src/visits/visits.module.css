@@ -41,7 +41,6 @@
   margin-top: calc(var(--sp-8) + (var(--tap) - 1lh) / 2);
 }
 
-/* A card's own heading. */
 .title {
   margin: 0 0 var(--sp-8);
 }

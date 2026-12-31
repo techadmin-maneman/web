@@ -12,11 +12,18 @@ import { SessionContext } from "../../apps/app/src/session.ts";
 import { contractChecked, olderApi } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
-const calls = vi.hoisted(() => ({ refer: vi.fn(), photos: vi.fn(), storedCard: vi.fn(), makeCard: vi.fn() }));
+const calls = vi.hoisted(() => ({
+  ...{ refer: vi.fn(), photos: vi.fn(), storedCard: vi.fn(), makeCard: vi.fn(), revokeCard: vi.fn() },
+}));
 vi.mock("../../apps/app/src/api.ts", async (original) => {
   const real = await original<typeof import("../../apps/app/src/api.ts")>();
   const { storedCard, makeCard } = calls;
-  return { ...real, storedCard, makeCard, api: { ...real.api, refer: calls.refer, photos: calls.photos } };
+  return {
+    ...real,
+    storedCard,
+    makeCard,
+    api: { ...real.api, refer: calls.refer, photos: calls.photos, revokeCard: calls.revokeCard },
+  };
 });
 
 // The app's own picture, read without a server.
@@ -170,6 +177,7 @@ it("can still send the invite's words where the example does not come whole", as
 const NONE = invite("house", 3);
 it.each([
   ["is refused", 429, NONE, ["share", "house", "example"], refer.cardFailed],
+  ["is refused, and the invite is not to be read", 429, null, ["choice", "mine", undefined], booking.notChecked],
   ["was lost, and it was not made", 0, NONE, ["share", "house", "example"], refer.cardFailed],
   ["was lost, and it was made", 0, invite("personal", 4), ["share", "mine", "card 4"], null],
   ["was lost, and is not to be read", 0, null, ["choice", "mine", undefined], booking.notChecked],
@@ -190,4 +198,64 @@ it.each([
     expect(flow.busy).toBe(false);
   });
   expect([flow.step, flow.which, await flow.file?.text(), flow.problem]).toEqual([...sent, said]);
+});
+
+it("takes their card down before the example is sent, where nobody could say whether it was made", async () => {
+  opened = NONE;
+  act(() => {
+    root.render(createElement(SessionContext, { value: session }, createElement(Probe, { key: "not known" })));
+  });
+  await answered();
+  act(() => {
+    flow.choose("mine");
+  });
+  // The card is made, and neither that nor the invite's next read comes back.
+  calls.makeCard.mockResolvedValue(LOST);
+  reads(null);
+  await reached();
+  expect([flow.step, flow.problem]).toEqual(["choice", booking.notChecked]);
+  act(() => {
+    flow.choose("house");
+  });
+  calls.revokeCard.mockReset().mockResolvedValue({ ok: false, status: 429 });
+  reads(invite("personal", 4));
+  await reached();
+  expect([flow.step, flow.problem]).toEqual(["choice", refer.notChanged]);
+  calls.revokeCard.mockImplementation(() => {
+    reads(invite("house", 5));
+    return Promise.resolve({ ok: true, body: null });
+  });
+  await reached();
+  expect(calls.revokeCard).toHaveBeenCalledTimes(2);
+  expect(await sends()).toEqual(["share", "house", "house", "example"]);
+});
+
+it.each([
+  ["the invite is being read as they came back before", "invite"],
+  ["their card is on its way to the share step", "card"],
+])("looks again at a return while %s", async (_when, waits) => {
+  reads(OURS);
+  let answers: () => void = () => undefined;
+  if (waits === "invite") await reached();
+  const slow = (body: unknown) => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    answers = () => {
+      resolve({ ok: true, body });
+    };
+    return promise;
+  };
+  if (waits === "invite") {
+    calls.refer.mockReset().mockImplementationOnce(() => slow(OURS));
+    await back();
+  } else {
+    calls.storedCard.mockImplementationOnce(() => slow(new Blob(["card 3"])));
+    await reached();
+  }
+  // Taken down on another phone, and back again before the older answer.
+  reads(invite("house", 4));
+  await back();
+  answers();
+  await answered();
+  await answered();
+  expect(await sends()).toEqual(["share", "house", "house", "example"]);
 });

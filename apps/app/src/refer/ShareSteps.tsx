@@ -72,7 +72,6 @@ export function ChoiceStep({ flow }: StepProps) {
   );
 }
 
-/** The choice's one button, busy while a card is made or taken down. */
 export function ContinueButton({ flow }: StepProps) {
   return (
     <Button variant="primary" size="action" busy={flow.busy} onClick={flow.continueToShare}>
