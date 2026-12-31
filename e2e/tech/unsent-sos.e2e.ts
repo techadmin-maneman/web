@@ -25,15 +25,34 @@ async function hold(page: Page): Promise<void> {
   await page.mouse.up();
 }
 
-/**
- * An SOS held on a visit's step and its sheet closed: no answer comes until `answer`, which says whether it went, was
- * lost, or was lost with the API holding it.
- */
-async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "goes" | "lost" | "kept") => void }> {
+/** A visit's step, its shield in the head. */
+async function onAStep(page: Page): Promise<Fake> {
   const fake = await fakeTech(page);
   await atTheDoor(page);
   startedThrough(fake, "before_photos");
   await page.goto(`/jobs/${JOB_ID}/checklist`);
+  return fake;
+}
+
+/** At the door, checked in, its shield in the head. */
+async function onTheDoor(page: Page): Promise<Fake> {
+  const fake = await fakeTech(page);
+  await atTheDoor(page);
+  await page.goto(`/jobs/${JOB_ID}`);
+  await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.notHome.door.title })).toBeVisible();
+  return fake;
+}
+
+/**
+ * An SOS held on a visit's step, or where `open` leaves them, and its sheet closed: no answer comes until `answer`, which says whether it went, was
+ * lost, or was lost with the API holding it.
+ */
+async function raisedAndLeft(
+  page: Page,
+  open = onAStep,
+): Promise<{ fake: Fake; answer: (how: "goes" | "lost" | "kept") => void }> {
+  const fake = await open(page);
   await page.getByRole("button", { name: safety.open }).click();
   const { promise, resolve } = Promise.withResolvers<"goes" | "lost" | "kept">();
   await page.route("**/api/tech/sos", async (route) => {
@@ -53,6 +72,14 @@ async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "g
 
 const closeSheet = (page: Page) =>
   sheet(page).getByRole("button", { name: safety.close, exact: true }).click({ timeout: 500 });
+
+/** Its cross pressed until it counts, whatever stays open beneath. */
+async function closeOver(page: Page): Promise<void> {
+  await expect(async () => {
+    if (await sheet(page).isVisible()) await closeSheet(page);
+    await expect(sheet(page)).toHaveCount(0, { timeout: 300 });
+  }).toPass();
+}
 
 /** Back to Today by the screens' own way back, the app never read again. */
 async function toToday(page: Page): Promise<void> {
@@ -143,6 +170,28 @@ for (const over of ["today", "kit"] as const) {
   });
 }
 
+for (const how of ["lost", "goes"] as const) {
+  test(`comes over the door's camera, which takes its photograph as it closes, where it ${how}`, async ({ page }) => {
+    const { answer } = await raisedAndLeft(page, onTheDoor);
+    const { door, camera } = techCopy.notHome;
+    await page.getByRole("button", { name: door.take, exact: true }).click();
+    const title = page.getByRole("heading", { level: 2, name: camera.title });
+    await expect(title).toBeVisible();
+    answer(how);
+    const said = how === "lost" ? failed(page) : sheet(page).getByRole("status");
+    await expect(said).toContainText(how === "lost" ? safety.failed : /SOS sent \d{1,2}:\d{2}\s[ap]m/);
+    await expect(title).toBeAttached();
+    await closeOver(page);
+    await expect(title).toBeVisible();
+    const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
+    await expect(shutter).toBeEnabled({ timeout: 10_000 });
+    await expect(async () => {
+      if (await shutter.isVisible()) await shutter.click({ timeout: 500 });
+      await expect(page.getByText(/^Taken \d{1,2}:\d{2}\s[ap]m$/)).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  });
+}
+
 test("is said over a sheet that is open, which stays as it was", async ({ page }) => {
   const { answer } = await raisedAndLeft(page);
   await toToday(page);
@@ -164,10 +213,7 @@ test("is said over a sheet that is open, which stays as it was", async ({ page }
     .getByRole("button", { name: new RegExp(`^${safety.sos}`) })
     .click({ trial: true });
 
-  await expect(async () => {
-    if (await sheet(page).isVisible()) await closeSheet(page);
-    await expect(sheet(page)).toHaveCount(0, { timeout: 300 });
-  }).toPass();
+  await closeOver(page);
   await expect(beneath.getByRole("radio").first()).toBeVisible();
   // A phone's Back closes that sheet and stays on the screen, as before.
   await page.goBack();

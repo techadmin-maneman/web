@@ -29,7 +29,7 @@ export const stillHelps = (preset: Preset, writtenAt: Date, now: Date): boolean 
 /** A second tap of the same word for the same visit within this long tells the client nothing new. */
 const REPEAT_MINUTES = 10;
 
-/** Whether the same word for the same visit already went to the client a moment ago, from another tap. */
+/** The words of this kind the client has of the visit: this very one, from an earlier try of it, and any a moment ago. */
 async function saidJustNow(
   db: D1Database,
   update: {
@@ -38,24 +38,23 @@ async function saidJustNow(
     readonly preset: Preset;
     readonly writtenAt: Date;
   },
-): Promise<boolean> {
+): Promise<readonly { readonly id: string; readonly minutes: number | null }[]> {
   const since = new Date(update.writtenAt.getTime() - REPEAT_MINUTES * MINUTE_MS).toISOString();
-  const earlier = await db
+  const { results } = await db
     .prepare(
-      `SELECT 1 FROM technician_updates u
+      `SELECT u.id, u.minutes FROM technician_updates u
        JOIN outbound_messages m ON m.subject_kind = 'technician_update' AND m.subject_id = u.id
-       WHERE u.appointment_id = ?1 AND u.preset = ?2 AND u.id <> ?3 AND u.written_at >= ?4
-         AND m.state NOT IN ('skipped', 'failed')
-       LIMIT 1`,
+       WHERE u.appointment_id = ?1 AND u.preset = ?2 AND (u.id = ?3 OR u.written_at >= ?4)
+         AND m.state NOT IN ('skipped', 'failed')`,
     )
     .bind(update.appointmentId, update.preset, update.eventId, since)
-    .first();
-  return earlier !== null;
+    .all<{ id: string; minutes: number | null }>();
+  return results;
 }
 
 /**
- * Records the word and its message, once however often the phone sends it. The message's ID to queue; null when it was
- * recorded before, or reached us too late to tell the client.
+ * Records the word and its message, once however often the phone sends it. The message's ID to queue, null where none is
+ * to go; and whether the client is told: by that message, or already, by an earlier try or a tap of the same words.
  */
 export async function recordTechnicianUpdate(
   db: D1Database,
@@ -69,9 +68,9 @@ export async function recordTechnicianUpdate(
     readonly writtenAt: Date;
     readonly now: Date;
   },
-): Promise<string | null> {
+): Promise<{ readonly messageId: string | null; readonly sent: boolean }> {
   const late = tooLate(update.preset, update.writtenAt, update.now);
-  const repeated = !late && (await saidJustNow(db, update));
+  const repeated = !late && (await saidJustNow(db, update)).some((said) => said.id !== update.eventId);
   const skipped = late || repeated;
   const why = late ? "the word reached us too late to tell the client" : "the same word went to the client just now";
   const messageId = crypto.randomUUID();
@@ -109,7 +108,10 @@ export async function recordTechnicianUpdate(
         skipped ? why : null,
       ),
   ]);
-  return (recorded?.meta.changes ?? 0) === 1 && !skipped ? messageId : null;
+  if ((recorded?.meta.changes ?? 0) === 1 && !skipped) return { messageId, sent: true };
+  // Read again: another try of this word may have been recorded since the first look.
+  const said = await saidJustNow(db, update);
+  return { messageId: null, sent: said.some(({ id, minutes }) => id === update.eventId || minutes === update.minutes) };
 }
 
 /** The message a word sends, or why none goes, as the visit and the client's consent stand now. */

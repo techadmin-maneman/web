@@ -195,10 +195,10 @@ function useKeptFirst<T>(
   return [shown, retry];
 }
 
-/** The visits the API has refused, as they were when a Safety sheet, or the page's own, opened over the page. */
-export function useRefused(hasSheet = false): ReadonlySet<string> {
+/** The visits the API has refused, as they were when a Safety sheet opened over the page. */
+export function useRefused(): ReadonlySet<string> {
   const now = useSyncExternalStore(onRefused, refusedNow);
-  return useStill(now, now, hasSheet);
+  return useStill(now, now);
 }
 
 /** A day's jobs; `watch` reads them again when it changes, the last answer standing while it does. */
@@ -243,19 +243,15 @@ async function keepCard(id: string): Promise<void> {
 /**
  * One job's card. `watch` re-reads it: a write that lands changes what the job
  * has done, and the card is where the screens read that from, so the outbox's
- * own signature is passed in (apps/tech/src/lib/useOutbox.ts). A visit given back is read again too. One refused goes
- * from the page once no sheet is over it: `hasSheet`, for one of the page's own.
+ * own signature is passed in (apps/tech/src/lib/useOutbox.ts). A visit given back is read again too. One refused is
+ * gone once no Safety sheet is over the page.
  */
-export function useJob(
-  id: string,
-  watch: string | number = "",
-  hasSheet = false,
-): readonly [KeptLoad<Job>, () => void] {
+export function useJob(id: string, watch: string | number = ""): readonly [KeptLoad<Job>, () => void] {
   const load = useCallback(() => loadJob(id), [id]);
   const readKept = useCallback(() => keptJob(id).catch(() => null), [id]);
   const given = useSyncExternalStore(onRefused, givenBackCount);
   const [loaded, retry] = useKeptFirst(readKept, load, `${String(watch)} ${String(given)}`);
-  const isGone = useRefused(hasSheet).has(id) && loaded.state !== "loading";
+  const isGone = useRefused().has(id) && loaded.state !== "loading";
   const shown = useMemo(() => (isGone ? failed(null, true) : loaded), [isGone, loaded]);
   return [shown, retry];
 }

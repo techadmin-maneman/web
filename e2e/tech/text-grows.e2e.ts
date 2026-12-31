@@ -5,6 +5,7 @@ import * as techCopy from "../../apps/tech/src/content.ts";
 import { growsWith, holds, LARGER_TEXT, named } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { fakeTech } from "./fake-tech.ts";
+import { JOB_ID } from "./fixtures.ts";
 
 test("Today holds its words at larger text", async ({ page }) => {
   await fakeTech(page);
@@ -24,7 +25,7 @@ for (const language of ["en", "hi"])
     }, language);
     await page.reload();
     await page.getByRole("button", { name: /Rohit/ }).and(page.locator("[aria-label]")).first().click();
-    const minutes = page.getByRole("dialog").getByRole("group").getByRole("button");
+    const minutes = page.getByRole("dialog").getByRole("radio");
     await expect(minutes).toHaveCount(5);
     for (const size of [
       { width: 390, zoom: 1 },
@@ -59,3 +60,30 @@ test("a payslip's month stands whole on one line, its net pay beneath where ther
     expect(lines, `${String(width)} px, text at ${String(text * 100)}%`).toEqual([1, 1]);
   }
 });
+
+for (const language of ["en", "hi"])
+  test(`keeps the three tiles in one row, their words whole, at 360 px with the text at 130%, in ${language}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((lang) => {
+      window.localStorage.setItem("mm-tech-language", lang);
+    }, language);
+    await fakeTech(page);
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto(`/jobs/${JOB_ID}`);
+    const call = page.locator('main a[href^="tel:"]');
+    await expect(call).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("zoom", "1.3");
+    });
+    const tiles = await call.evaluate((tile) =>
+      [...(tile.parentElement?.children ?? [])].map((each) => {
+        const word = each.querySelector("span:last-of-type")?.getBoundingClientRect();
+        const { top, left, right } = each.getBoundingClientRect();
+        return { top, isWhole: word !== undefined && word.left >= left && word.right <= right };
+      }),
+    );
+    expect(tiles).toHaveLength(3);
+    expect(new Set(tiles.map(({ top }) => top)).size).toBe(1);
+    expect(tiles.every(({ isWhole }) => isWhole)).toBe(true);
+  });

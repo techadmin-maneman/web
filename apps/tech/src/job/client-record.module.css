@@ -1,13 +1,5 @@
-/* The client's record on the job (./ClientRecord.tsx), as the prototype draws it: the alerts in a problem card, the
-   handoff note with its visit's photographs as labelled tiles, and the history one line between hairlines. */
-
-.record {
-  padding: var(--sp-24) var(--screen-gutter) 0;
-}
-
-.alerts {
-  margin-bottom: var(--sp-24);
-}
+/* The client's record on the job (./ClientRecord.tsx): the alerts, then the handoff note with its visit's photographs as
+   labelled tiles, and the history. */
 
 .alertList {
   margin: 0;
@@ -25,27 +17,7 @@
   color: var(--ui-text-soft);
 }
 
-/* The history: one line 52 px tall between hairlines, its count and chevron at the end. */
 .history {
-  display: flex;
-  gap: var(--sp-12);
-  align-items: center;
-  justify-content: space-between;
-  min-height: calc(var(--sp-48) + var(--sp-4));
-  margin-top: var(--sp-16);
+  margin: var(--sp-12) 0 calc(-1 * var(--sp-16));
   border-top: var(--hairline) solid var(--ui-line);
-  border-bottom: var(--hairline) solid var(--ui-line);
-  color: var(--ui-strong);
-  text-decoration: none;
-}
-
-.historyTitle {
-  color: var(--ui-text);
-}
-
-.historyEnd {
-  display: flex;
-  gap: calc(var(--sp-4) + var(--sp-2));
-  align-items: center;
-  color: var(--ui-text-soft);
 }

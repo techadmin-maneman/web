@@ -233,3 +233,8 @@
   margin: var(--sp-4) 0 0;
   color: var(--ui-text);
 }
+
+/* The ways to end the visit beneath the first task. */
+.ends {
+  margin-inline: var(--screen-gutter);
+}

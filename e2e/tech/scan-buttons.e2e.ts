@@ -21,26 +21,23 @@ const boxOf = (button: Locator) =>
     return { left, right, top, bottom, cut: each.scrollWidth > each.clientWidth };
   });
 
-/** Those that go on stand on one line, or at larger text one beneath another, and the one that ends the step beneath
- *  them; 12 px between any two, and each whole. */
-async function standApart(page: Page, goesOn: readonly Locator[], ends: Locator): Promise<void> {
+/** They share a line, or at larger text stand one beneath another; 8 px between any two, each whole. */
+async function standApart(page: Page, buttons: readonly Locator[]): Promise<void> {
   for (const { width, text } of SIZES) {
     const size = `${String(width)} px, text at ${String(text * 100)}%`;
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate((by) => {
       document.documentElement.style.fontSize = `${String(by * 100)}%`;
     }, text);
-    const line = await Promise.all(goesOn.map(boxOf));
-    const last = await boxOf(ends);
-    if (text === 1) expect(new Set(line.map(({ top }) => Math.round(top))).size, `one line at ${size}`).toBe(1);
-    for (const [index, box] of line.slice(1).entries()) {
-      const before = line[index] ?? box;
+    const boxes = await Promise.all(buttons.map(boxOf));
+    if (text === 1) expect(new Set(boxes.map(({ top }) => Math.round(top))).size, `one line at ${size}`).toBe(1);
+    for (const [index, box] of boxes.slice(1).entries()) {
+      const before = boxes[index] ?? box;
       expect(Math.max(box.left - before.right, box.top - before.bottom), `apart at ${size}`).toBeGreaterThanOrEqual(
-        11.5,
+        7.5,
       );
     }
-    expect(last.top - Math.max(...line.map(({ bottom }) => bottom)), `beneath at ${size}`).toBeGreaterThanOrEqual(11.5);
-    for (const box of [...line, last]) {
+    for (const box of boxes) {
       expect(box.bottom - box.top, `a gloved tap high at ${size}`).toBeGreaterThanOrEqual(48);
       expect(box.right, `inside the phone at ${size}`).toBeLessThanOrEqual(width);
       expect(box.cut, `whole at ${size}`).toBe(false);
@@ -64,7 +61,7 @@ for (const language of ["en", "hi"] as const)
       return page.getByRole("button", { name, exact: true });
     };
     await expect(said(typeCode)).toBeVisible();
-    await standApart(page, [said(typeCode), said(noLabel)], said(cannotFit.action));
+    await standApart(page, [said(typeCode), said(noLabel), said(cannotFit.action)]);
     for (const { width, height, text } of [
       { width: 360, height: 844, text: 130 },
       { width: 390, height: 664, text: 100 },
@@ -90,7 +87,7 @@ for (const language of ["en", "hi"] as const)
     await page.reload();
     await said(noLabel).click();
     await expect(said(scanInstead)).toBeVisible();
-    await standApart(page, [said(scanInstead)], said(cannotFit.action));
+    await standApart(page, [said(scanInstead), said(cannotFit.action)]);
   });
 
 /** The camera reads this once the page is told `label-shown`: a fake camera shows its decoder no label. */

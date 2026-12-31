@@ -13,6 +13,7 @@ import { fullDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as jobCopy, profile as profileCopy, steps } from "../content.ts";
+import frame from "../frame/frame.module.css";
 import { sayKnown } from "../lang/index.ts";
 import { paidFor, profileNamesAnother } from "../lib/paid-for.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
@@ -21,6 +22,7 @@ import type { Looked } from "./PieceFields.tsx";
 import { cameOff, cameOffEarly, given, type Choice, type PieceForm } from "./piece-form.ts";
 import { CameOffEarly } from "./CameOffEarly.tsx";
 import { typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./piece-scan.module.css";
 
 const copy = steps.piece;
@@ -238,29 +240,26 @@ export function Scanner(props: {
           props.onCode(asLabel(text));
         }}
       />
-      <div className={styles.links}>
-        <div className={styles.goesOn}>
-          <Button
-            variant="secondary"
-            size="small"
-            inRow
-            aria-expanded={typed}
-            onClick={() => {
-              // Open for a code misread, it is asked for all the same: it takes the keyboard rather than closing.
-              const opens = misread || !typing;
-              setAsked(opens);
-              setTyping(opens);
-              if (opens) box.current?.querySelector("input")?.focus();
-            }}
-          >
-            {copy.typeCode}
+      <div className={classes(frame.boxes, styles.links)}>
+        <Button
+          variant="secondary"
+          size="control"
+          aria-expanded={typed}
+          onClick={() => {
+            // Open for a code misread, it is asked for all the same: it takes the keyboard rather than closing.
+            const opens = misread || !typing;
+            setAsked(opens);
+            setTyping(opens);
+            if (opens) box.current?.querySelector("input")?.focus();
+          }}
+        >
+          {copy.typeCode}
+        </Button>
+        {props.onNoLabel !== undefined && (
+          <Button variant="secondary" size="control" onClick={props.onNoLabel}>
+            {copy.noLabel}
           </Button>
-          {props.onNoLabel !== undefined && (
-            <Button variant="secondary" size="small" inRow onClick={props.onNoLabel}>
-              {copy.noLabel}
-            </Button>
-          )}
-        </div>
+        )}
         {props.cannotFit}
       </div>
       {typed && (
@@ -287,8 +286,8 @@ export function Scanner(props: {
 export function NoLabel(props: { readonly cannotFit: ReactNode; readonly onScan: () => void }) {
   return (
     <div className={styles.scanner}>
-      <div className={styles.links}>
-        <Button variant="secondary" size="small" inRow onClick={props.onScan}>
+      <div className={classes(frame.boxes, styles.links)}>
+        <Button variant="secondary" size="control" onClick={props.onScan}>
           {copy.scanInstead}
         </Button>
         {props.cannotFit}

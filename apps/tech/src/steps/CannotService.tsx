@@ -7,20 +7,22 @@ import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
-import { StepMark } from "@maneman/ui/StepMark";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { OnePhoto } from "../camera/index.ts";
 import { steps, whatStopped } from "../content.ts";
+import frame from "../frame/frame.module.css";
+import { Needed } from "../frame/Needed.tsx";
 import { buzz } from "../lib/haptics.ts";
+import { useStill } from "../lib/still.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
 import { redirect } from "../route.ts";
 import { dropFrame, keepFrame, STUCK, type Queued } from "../store/outbox.ts";
 import { stoppedOf, type Stopped } from "./stopped.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.cannotService;
@@ -62,6 +64,7 @@ function CannotServiceSheet(props: {
   const [busy, keep] = useSheetKeeps(props.onCancel);
   const [asking, setAsking] = useState(false);
   const { job, taken, problem } = props;
+  const missing = useMissing({ photo: taken ? null : "" });
   const back = givenBack(job.badge);
   const close = () => keep(props.onClose);
   // Only a demo changed into the service has a link, sent as its client agreed.
@@ -76,12 +79,11 @@ function CannotServiceSheet(props: {
         <Button
           variant="primary"
           size="action"
-          disabled={!taken}
           busy={busy}
-          onClick={() => {
+          onClick={missing.press(() => {
             if (back === null) void close();
             else setAsking(true);
-          }}
+          })}
         >
           {copy.close[job.badge]}
         </Button>
@@ -90,22 +92,22 @@ function CannotServiceSheet(props: {
     >
       <div className={styles.panel}>
         {problem !== null && <ProblemCard title={problem.title}>{problem.said}</ProblemCard>}
-        <div className={styles.photo}>
-          <StepMark state={taken ? "done" : "todo"} />
-          <span className={styles.words}>
-            <span className={typeLook("secondary", classes(strong, styles.name))}>{copy.photo}</span>
-            <span className={typeLook("secondary", styles.state)}>
-              {taken ? copy.taken(props.takenAt) : copy.notTaken}
-            </span>
-          </span>
-          {!taken && (
-            <Button variant="secondary" size="control" onClick={props.onTake}>
-              {copy.take}
-            </Button>
-          )}
-        </div>
+        <ul className={frame.needs}>
+          <Needed
+            done={taken}
+            isMissed={missing.at("photo") !== null}
+            title={copy.photo}
+            state={taken ? copy.taken(props.takenAt) : copy.notTaken}
+            action={
+              !taken && (
+                <Button variant="secondary" size="control" onClick={props.onTake}>
+                  {copy.take}
+                </Button>
+              )
+            }
+          />
+        </ul>
         {line !== null && <p className={typeLook("secondary", styles.body)}>{line}</p>}
-        {!taken && <p className={typeLook("secondary", styles.missing)}>{copy.photoFirst}</p>}
       </div>
       {asking && (
         <ConfirmSheet
@@ -146,6 +148,8 @@ export function CannotService({
   const problem =
     refused === null || retaken ? null : stoppedOf(refused, whatStopped({ ...refused, unserviced: true }));
   const [showing, setShowing] = useState<"sheet" | "camera" | null>(refused === null ? null : "sheet");
+  // Kept beneath a Safety sheet, a photograph opens the sheet again as that one closes.
+  const drawn = useStill(showing, null);
   const photo = usePatchPhoto(job.id);
   const standing = {
     // A close our end failed may have sent its photograph first, which the phone then holds no more.
@@ -160,9 +164,7 @@ export function CannotService({
       {offered && (
         <Button
           variant="secondary"
-          size="small"
-          inRow
-          className={styles.action}
+          size="control"
           onClick={() => {
             setShowing("sheet");
           }}
@@ -170,7 +172,7 @@ export function CannotService({
           {copy.action}
         </Button>
       )}
-      {showing === "sheet" && (
+      {drawn === "sheet" && (
         <CannotServiceSheet
           job={job}
           {...(asSent ?? standing)}
@@ -189,7 +191,7 @@ export function CannotService({
           }}
         />
       )}
-      {showing === "camera" && (
+      {drawn === "camera" && (
         <OnePhoto
           words={copy.camera}
           onTaken={async (taken) => {

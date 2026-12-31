@@ -61,17 +61,18 @@ test.describe("the hair system step", () => {
     await page.getByRole("button", { name: words.action }).click();
     const asked = page.getByRole("dialog", { name: words.title });
     const close = asked.getByRole("button", { name: words.close });
-    // Off until a reason is picked, saying so.
-    await expect(close).toBeDisabled();
-    await expect(asked.getByText(words.pickFirst, { exact: true })).toBeVisible();
+    // Pressed with no reason, it marks them and goes to the first.
+    await close.click();
+    await expect(asked.locator("[data-missing]")).toBeVisible();
+    await expect(asked.getByRole("radio").first()).toBeFocused();
     expect(await axeViolations(page)).toEqual([]);
     await asked.getByRole("button", { name: words.dismiss, exact: true }).click();
     await expect(asked).toHaveCount(0);
     expect(writesTo(fake, "outcome")).toEqual([]);
 
     await page.getByRole("button", { name: words.action }).click();
-    await asked.getByRole("button", { name: "Hair patch damaged" }).click();
-    await expect(asked.getByText(words.pickFirst, { exact: true })).toHaveCount(0);
+    await asked.getByRole("radio", { name: "Hair patch damaged" }).click();
+    await expect(asked.locator("[data-missing]")).toHaveCount(0);
     await close.click();
     await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.not_fitted })).toBeVisible();
     // The close names why, and what follows, as the prototype lists it.
