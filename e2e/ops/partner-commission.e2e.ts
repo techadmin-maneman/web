@@ -203,3 +203,15 @@ test("keeps the statements to the page on a narrow screen, what has no column be
   await expect(row(page).getByText(`${copy.columns.fitted}: 2`)).toBeVisible();
   await expect(row(page).getByText("UTR0905").filter({ visible: true })).toHaveCount(1);
 });
+
+test("keeps the panel's title on one line on a phone, the month and its file beneath it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const title = page.getByRole("heading", { name: copy.monthTitle, exact: true });
+  await expect(title).toBeVisible();
+  // One box to a line of words.
+  expect(await title.evaluate((words) => words.getClientRects().length)).toBe(1);
+  const month = await page.getByLabel(copy.month, { exact: true }).boundingBox();
+  const file = await page.getByRole("button", { name: copy.download, exact: true }).boundingBox();
+  expect(file?.y).toBe(month?.y);
+});

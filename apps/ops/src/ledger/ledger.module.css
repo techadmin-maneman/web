@@ -24,7 +24,9 @@
   overflow-wrap: anywhere;
 }
 
-/* Beneath the date, on the narrowest table: the client, and what they paid for. */
+/* Beneath the date, on the narrowest table: the client, and what they paid for. A word too long for the column breaks,
+   rather than pushing a badge beneath the row's button. */
 .beneathWrap {
   white-space: normal;
+  overflow-wrap: anywhere;
 }

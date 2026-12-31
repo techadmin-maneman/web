@@ -15,3 +15,10 @@
     width: 40%;
   }
 }
+
+/* On a phone the month and its file take a line of their own beneath the panel's title, which stays whole. */
+@media (max-width: 600px) {
+  .month {
+    flex-basis: calc(100% - var(--sp-48) - var(--sp-16));
+  }
+}

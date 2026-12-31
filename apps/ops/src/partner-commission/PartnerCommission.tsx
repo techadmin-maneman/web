@@ -300,7 +300,7 @@ const monthWords = (statements: PartnerStatements): string =>
 
 function MonthChoice({ statements, onMonth }: { statements: Months; onMonth: (month: string) => void }) {
   return (
-    <Field label={copy.month} labelHidden>
+    <Field label={copy.month} labelHidden className={styles.month}>
       {(control) => (
         <Select
           {...control}
