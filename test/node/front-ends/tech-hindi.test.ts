@@ -342,7 +342,9 @@ describe("the app's own Hindi", () => {
     // A line begun in lower case inside another finds the key with its capital.
     const lines = [...new Set([...everyLine(), ...linesFromElsewhere()])].map((line) => plain(line).toLowerCase());
     const shows = (words: string): boolean => {
-      const parts = words.split(/\{\w+\}/).map((part) => part.toLowerCase());
+      const parts = plain(words)
+        .split(/\{\w+\}/)
+        .map((part) => part.toLowerCase());
       return lines.some((line) => {
         let from = 0;
         return parts.every((part) => {

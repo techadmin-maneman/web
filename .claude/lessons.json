@@ -11291,10 +11291,7 @@
    "source": "UI FAIL on 0dcabeb11 (#1266), and the sweep after it",
    "added": "2026-12-31",
    "ref": "e2e/tech/borrowed-parts.e2e.ts",
-   "automate": "test",
-   "merged": [
-    "M921"
-   ]
+   "automate": "test"
   },
   {
    "id": "M926",
@@ -11460,6 +11457,91 @@
   },
   {
    "id": "M937",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "money"
+   ],
+   "check": "automated",
+   "text": "A state of money or of a send stands whole on one line at 320, 360 and 390 px, 100% and 130%, in both languages, inside its own column and card; what stands beside it drops beneath. Broken after \"not\", it reads as paid. It shares its line only with 16 px to spare, by its own width (min-content and its margin) and never by a counted one: CI's fonts draw letters wider than Windows does, and the 8 px counted for them failed there again, so the test draws each state 8 and 24 px wider too.",
+   "source": "UI FAIL on 1af3e3bdb (#1271)",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/steps-money.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M938",
+   "class": "async",
+   "triggers": [
+    "async",
+    "code"
+   ],
+   "check": "automated",
+   "text": "A body the phone kept is sent again only without what the API will always refuse: once refused for a line the card no longer offers, that line is left out as the step reopens and after a delete of the work, and one that landed is kept. Else every press is refused and the visit cannot close.",
+   "source": "logic FAIL on 1af3e3bdb (#1271)",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/tech-counts-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M939",
+   "class": "async",
+   "triggers": [
+    "async",
+    "code"
+   ],
+   "check": "automated",
+   "text": "What a person typed on an open screen, and what the API is known to have, are each kept apart from what is read again or in doubt: a card read again, a delete of the work or more being expected takes neither away. Else a count typed is lost, or one that landed is given back to the kit.",
+   "source": "logic FAIL on 434bf6da8 (#1271)",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/tech-counts-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M940",
+   "class": "async",
+   "triggers": [
+    "async",
+    "code"
+   ],
+   "check": "automated",
+   "text": "A refusal of a list says which of its lines it refuses, beside the field, so the one that sent it leaves out those and no other. Else a line that was right goes with the wrong one, and the stock or the money it stood for with it.",
+   "source": "logic FAIL on 434bf6da8 (#1271)",
+   "added": "2026-12-31",
+   "ref": "test/worker/field/consumable-shortfall.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M941",
+   "class": "midnight-in-india",
+   "triggers": [
+    "india-day",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "A test takes today's year, month or day from India's (yearInIndia, todayInIndia), never from the machine, which is a day behind until 5:30 am; and a day it expects in words is written by the app's own plainDay, or under a clock set to that day, since this year's days are said without their year.",
+   "source": "CI on 598e61680 (#1271)",
+   "added": "2026-12-31",
+   "ref": "test/node/architecture/indias-day.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M942",
+   "class": "timing",
+   "triggers": [
+    "tests",
+    "async"
+   ],
+   "check": "automated",
+   "text": "A test that opens a page with a part refused waits for the app's own one reload (load-or-reload.ts) before it opens the next: the refusal is on screen before that reload, and a page opened over it is interrupted.",
+   "source": "CI on 598e61680 (#1271)",
+   "added": "2026-12-31",
+   "ref": "e2e/tech/offline.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M943",
    "class": "security",
    "triggers": [
     "api",
@@ -11473,7 +11555,7 @@
    "automate": "test"
   },
   {
-   "id": "M938",
+   "id": "M944",
    "class": "async",
    "triggers": [
     "write",
@@ -11488,7 +11570,7 @@
    "automate": "test"
   },
   {
-   "id": "M939",
+   "id": "M945",
    "class": "state",
    "triggers": [
     "async"
@@ -11501,7 +11583,7 @@
    "automate": "test"
   },
   {
-   "id": "M940",
+   "id": "M946",
    "class": "layout",
    "triggers": [
     "async"

@@ -76,7 +76,7 @@ async function dropAllButWork(): Promise<void> {
 }
 
 /** What a technician leaves half done, under the device store's keys. */
-const HALF_DONE = ["finish_asks", "profile_draft", "checklist_draft", "options_draft"] as const;
+const HALF_DONE = ["finish_asks", "counts", "profile_draft", "checklist_draft", "options_draft"] as const;
 
 /** All another technician left. Who they were goes last, so one stopped part-way still finds it another's next time. */
 async function dropWork(): Promise<void> {

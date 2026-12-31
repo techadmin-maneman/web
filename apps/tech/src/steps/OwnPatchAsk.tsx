@@ -115,6 +115,7 @@ export function Agreed({ job }: { readonly job: Job }) {
         <AskWaiting
           jobId={job.id}
           title={copy.agreed}
+          isDone
           line={link?.paid === true ? copy.linkPaid : sent}
           unsent={null}
         />

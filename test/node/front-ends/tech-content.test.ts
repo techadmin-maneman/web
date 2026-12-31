@@ -81,6 +81,7 @@ describe("the technician app’s content", () => {
     expect(amounts.map((path) => path.replaceAll("\\", "/")).sort()).toEqual([
       "apps/tech/src/me/PayslipsScreen.tsx",
       "apps/tech/src/me/Standing.tsx",
+      "apps/tech/src/steps/AddOnSheet.tsx",
       "apps/tech/src/steps/AddOns.tsx",
       "apps/tech/src/steps/Advance.tsx",
       "apps/tech/src/steps/OptionsList.tsx",

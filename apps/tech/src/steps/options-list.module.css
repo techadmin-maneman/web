@@ -14,8 +14,16 @@
 
 /* As much room above as below, 14 px, as the prototype pads a product: a pick alone stands midway between its rules. */
 .product {
-  padding: calc((var(--sp-12) + var(--sp-16)) / 2) 0;
+  --room: calc((var(--sp-12) + var(--sp-16)) / 2);
+
+  padding: var(--room) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+/* A pick takes the press over that room too: 48 px at least, for a glove. */
+.pick {
+  margin-block: calc(-1 * var(--room));
+  padding-block: var(--room);
 }
 
 [role="radiogroup"] .product:last-child {

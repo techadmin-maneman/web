@@ -1,6 +1,6 @@
 // What is told of a call somebody else changed while it was open (apps/ops/src/content/calls.ts).
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calls } from "../../../../apps/ops/src/content/calls.ts";
 
 const TODAY = "2026-12-21";
@@ -18,6 +18,14 @@ const told = (at: string) =>
     },
     { who: () => "Arjun", today: TODAY, own: null },
   );
+
+// The year its days are in, so that none of them is said with it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(`${TODAY}T12:00:00Z`), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("when somebody changed a call that is open", () => {
   it.each([

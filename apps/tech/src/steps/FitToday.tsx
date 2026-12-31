@@ -7,6 +7,7 @@
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Card } from "@maneman/ui/Card";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -15,6 +16,7 @@ import { closeOut, steps } from "../content.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { clock } from "../lib/when.ts";
 import { go } from "../route.ts";
+import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./close-out.module.css";
 
@@ -119,6 +121,7 @@ function Ended({ ending, focus }: { readonly ending: Ending; readonly focus: boo
 }
 
 export function FitToday({ job }: { readonly job: Job }) {
+  const { noNetwork } = useSession();
   const { offer, ending } = useFitToday(job, true);
   const [ended, setEnded] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -140,28 +143,29 @@ export function FitToday({ job }: { readonly job: Job }) {
   };
   if (ending !== null) {
     return (
-      <section className={styles.section} aria-labelledby="closed-fit-today">
-        <SectionHead id="closed-fit-today" title={copy.title} />
+      <Card as="section" labelledBy="closed-fit-today">
+        <SectionHead id="closed-fit-today" title={copy.title} stands="plain" />
         <Ended ending={ending} focus={ended} />
-      </section>
+      </Card>
     );
   }
   if (offer === null) return null;
   const offered = (
     <>
-      <p className={typeLook("secondary", styles.fitLine)}>
+      <p className={typeLook("secondary", styles.said)}>
         {copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}
       </p>
       <p className={typeLook("secondary", styles.fitPays)}>{paysLine(offer.pays_by)}</p>
     </>
   );
   return (
-    <section className={styles.section} aria-labelledby="closed-fit-today">
-      <SectionHead id="closed-fit-today" title={copy.title} />
+    <Card as="section" labelledBy="closed-fit-today">
+      <SectionHead id="closed-fit-today" title={copy.title} stands="plain" />
       {offered}
       <Button
         variant="secondary"
         size="action"
+        disabled={noNetwork}
         onClick={() => {
           setAsking(true);
         }}
@@ -176,12 +180,13 @@ export function FitToday({ job }: { readonly job: Job }) {
           yes={copy.action}
           sending={copy.booking}
           no={steps.cancel}
+          ready={!noNetwork}
           onYes={book}
           onNo={() => {
             setAsking(false);
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }

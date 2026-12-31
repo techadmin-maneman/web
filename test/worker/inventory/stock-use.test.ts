@@ -274,7 +274,7 @@ describe("a job's use", () => {
       "event-consumables-01",
     );
     expect(unknown.status).toBe(400);
-    expect(await unknown.json()).toMatchObject({ error: { code: "invalid_request", fields: ["items"] } });
+    expect(await unknown.json()).toMatchObject({ error: { code: "invalid_request", fields: ["items", "items.glue"] } });
 
     await job.opsPost("/api/consumables/solvent/retire", { from: "2026-09-21" });
     const retired = await job.post(

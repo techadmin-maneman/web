@@ -51,6 +51,28 @@ describe("an item a visit used", () => {
   });
 });
 
+describe("counts naming items ops deleted", () => {
+  it("are refused naming each of those beside the field, and never one only retired", async () => {
+    for (const [name, end, body] of [
+      ["Glue", "retire", { from: "2026-09-21" }],
+      ["Dye", "delete", undefined],
+      ["Wax", "delete", undefined],
+    ] as const) {
+      expect((await job.opsPost("/api/consumables", { name, unit: "tube", sku_cost: 100 })).status).toBe(200);
+      const ended = await job.opsPost(`/api/consumables/${name.toLowerCase()}/${end}`, body);
+      expect(ended.status, `${end} ${name}`).toBeLessThan(300);
+    }
+    const items = ["dye", "tape_strips", "glue", "wax"].map((code) => ({ code, quantity: 1 }));
+    const refused = await step({ items, short_reason: "other" });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      error: { code: "invalid_request", fields: ["items", "items.dye", "items.wax"] },
+    });
+    const known = items.filter((item) => item.code === "tape_strips" || item.code === "glue");
+    expect((await step({ items: known, short_reason: "other" }, "event-consumables-02")).status).toBe(202);
+  });
+});
+
 describe("a job short of what its service expects", () => {
   it("is refused without a reason, and taken with one, which gives ops a task naming what was short", async () => {
     const short = { items: [{ code: "tape_strips", quantity: 4 }] };

@@ -16,7 +16,7 @@ import { sayNow } from "../lang/index.ts";
 import { clock, stamp } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
 import { EndWord } from "./Lines.tsx";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { NotDone, type Problem } from "../frame/NotDone.tsx";
 import styles from "./kit.module.css";
 
 const copy = kitCopy.requested;

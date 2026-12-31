@@ -5,7 +5,7 @@ import type { Locator } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { JOB_ID } from "./fixtures.ts";
-import { startedThrough } from "./steps-fixtures.ts";
+import { startedThrough, stepAction } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 /** How far a part stands beneath another, or beneath the top of the one it stands in. */
@@ -46,4 +46,33 @@ test("a task's instructions in Guides stand clear of the page's head, ruled bene
   await expect(lines.getByRole("listitem")).toHaveCount(3);
   expect(await between(page.locator("main header"), lines), "over the instructions").toBe(16);
   expect(await ruleBeneath(lines.locator("xpath=.."))).toBe("1px");
+});
+
+/** The rule beneath each row of a list of radios: the row is all that holds that radio and no other. */
+const rulesBeneath = (radios: Locator) =>
+  radios.evaluateAll((all) =>
+    all.map((radio) => {
+      let row = radio;
+      while (row.parentElement !== null && all.filter((each) => row.parentElement?.contains(each)).length === 1)
+        row = row.parentElement;
+      return getComputedStyle(row).borderBottomWidth;
+    }),
+  );
+
+test("on the outcome, neither the products to pick nor a list of choices is ruled beneath its last", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  startedThrough(fake, "before_photos", "checklist", "consumables", "profile");
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  const products = page.getByRole("region", { name: techCopy.options.prices }).getByRole("radio");
+  await expect(products.first()).toBeVisible();
+  const rules = await rulesBeneath(products);
+  expect(rules.length).toBeGreaterThan(1);
+  expect(rules).toEqual([...rules.slice(1).map(() => "1px"), "0px"]);
+
+  await stepAction(page).click();
+  await expect(page.getByRole("radio", { name: techCopy.steps.outcome.yes, exact: true })).toBeVisible();
+  expect(await rulesBeneath(page.getByRole("radio"))).toEqual(["1px", "0px"]);
 });

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PriceTable } from "../../apps/app/src/booking/PriceTable.tsx";
 import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
+import { yearInIndia } from "../../packages/web-kit/dates.ts";
 
 vi.mock("../../apps/app/src/api.ts", async (real) => ({
   ...(await real<object>()),
@@ -94,7 +95,7 @@ const ask = (advance: number) => {
     ...{ price: price(2_480_000), list_price: price(2_580_000) },
     list_parts: { hair_system: price(2_300_000), service_visit: price(200_000) },
     add_ons: [{ code: "dye", name: "Dye", price: price(80_000), list_price: price(80_000) }],
-    ...{ advance, advance_paid_on: `${String(new Date().getFullYear())}-11-20` },
+    ...{ advance, advance_paid_on: `${String(yearInIndia(Date.now()))}-11-20` },
   };
   const session = { me: {}, refresh: vi.fn() } as unknown as ContextType<typeof SessionContext>;
   const visit = { id: "v1", type: "first_fit", fit_approval } as never;

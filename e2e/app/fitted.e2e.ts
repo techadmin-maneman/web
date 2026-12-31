@@ -1,4 +1,4 @@
-import { dayMonth, fullDate, listMonth, weekdayName } from "../../packages/web-kit/dates.ts";
+import { dayMonth, fullDate, listMonth, weekdayName, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -194,7 +194,7 @@ test("Home keeps a visit done but not yet closed, and shows the credit tile and 
   await expect(page.getByRole("button", { name: appCopy.home.note })).toHaveCount(0);
   await expect(page.getByText("2 free service visits")).toBeVisible();
   await expect(page.getByText("1 to use by 3 Jan 2028")).toBeVisible();
-  const month = listMonth(client.piece.due.slice(0, 7), new Date().getFullYear());
+  const month = listMonth(client.piece.due.slice(0, 7), yearInIndia(Date.now()));
   await expect(page.getByText(`Your replacement is due in ${month}.`)).toBeVisible();
   // The API prompts the replacement only once its month may be booked, so the prompt always offers it, beside the
   // app's own page on what a replacement involves.
@@ -241,7 +241,7 @@ test("Visits heads the client’s own record with the month their replacement fa
   await page.getByRole("radio", { name: appCopy.visits.past }).click();
 
   const record = page.getByRole("region", { name: appCopy.visits.record.label });
-  const month = listMonth(client.piece.due.slice(0, 7), new Date().getFullYear());
+  const month = listMonth(client.piece.due.slice(0, 7), yearInIndia(Date.now()));
   await expect(record.getByText(`Your replacement is due in ${month}.`)).toBeVisible();
   // Never the day, however the month is written.
   await expect(record).not.toContainText(fullDate(client.piece.due));

@@ -10,15 +10,18 @@
 //
 // Each count is said as it changes, and each stepper names the count it
 // changes, so a screen reader hears "Tape strips: 2" rather than nothing.
+//
+// Opened again it stands at the last counts this phone gave (../store/counts.ts).
 
-import { IconButton } from "@maneman/ui/IconButton";
 import { ICONS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
+import { useAsync } from "@maneman/ui/useAsync";
 import { useMissing } from "@maneman/ui/useMissing";
 import { Button } from "@maneman/ui/Button";
-import { Field, NumberInput } from "@maneman/ui/Field";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { useId, useState } from "react";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { Sheet } from "@maneman/ui/Sheet";
+import { Stepper } from "@maneman/ui/Stepper";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
 import { steps as copy } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
@@ -29,194 +32,78 @@ import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
-import styles from "./consumables.module.css";
 import { fitsNothingToday } from "../lib/progress.ts";
+import { byCode, type Counts, countsOn, sameCounts } from "../store/counts.ts";
+import { lastCounts, type LastCounts } from "../store/deliver-counts.ts";
 import { needsReason, shortfallOf, SHORT_REASONS, type ShortReason } from "@rules/policy/consumable-shortfall.ts";
 import { Chips, NoteCard } from "./ProfileFields.tsx";
 import { stoppedOf } from "./stopped.ts";
 
 type Offered = Job["consumables"][number];
 
+const NONE_TAKEN: ReadonlyMap<string, number> = new Map();
+
 /** The stepper stops here, as the API does. */
 const MOST = 999;
 
-/** What one tap moves a measure by: solvent is used in fives of millilitres, tape strips one at a time. */
+/** What one tap moves a measure by, landing on its own figures: solvent goes in fives, tape strips one at a time. */
 const STEP_BY_UNIT: Readonly<Record<string, number>> = { ml: 5, g: 5 };
 
-/** One step on from a count, landing on the step's own figures: 12 ml goes up to 15 and down to 10. */
-function stepped(count: number, step: number, by: 1 | -1): number {
-  const next = by > 0 ? Math.floor(count / step) * step + step : Math.ceil(count / step) * step - step;
-  return Math.min(MOST, Math.max(0, next));
-}
-
-/** The count, which a tap turns into a box to type it in; what is typed counts once the box is left. */
-function Figure({ name, count, onChange }: { name: string; count: number; onChange: (count: number) => void }) {
-  const [typing, setTyping] = useState<string | null>(null);
-  const done = () => {
-    const typed = Number.parseInt(typing ?? "", 10);
-    if (Number.isFinite(typed)) onChange(Math.min(MOST, Math.max(0, typed)));
-    setTyping(null);
-  };
-  if (typing === null) {
-    return (
-      <Button
-        variant="secondary"
-        size="control"
-        className={shared.number}
-        aria-label={copy.consumables.type(theirs(name))}
-        onClick={() => {
-          setTyping(String(count));
-        }}
-      >
-        {count}
-      </Button>
-    );
-  }
-  return (
-    <Field label={copy.consumables.type(theirs(name))} labelHidden>
-      {(control) => (
-        <NumberInput
-          {...control}
-          autoFocus
-          className={shared.number}
-          inputMode="numeric"
-          min={0}
-          max={MOST}
-          value={typing}
-          onChange={(event) => {
-            setTyping(event.target.value);
-          }}
-          onBlur={done}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") done();
-          }}
-        />
-      )}
-    </Field>
-  );
-}
-
-/** What a refused step sent, by code, so the technician corrects it rather than counting again. */
-function sentBefore(refused: Queued | null): Map<string, number> | null {
-  const items = (refused?.body as { items?: unknown } | null | undefined)?.items;
-  if (!Array.isArray(items)) return null;
-  return new Map(
-    items.flatMap((item: unknown) => {
-      const line = item as { code?: unknown; quantity?: unknown };
-      return typeof line.code === "string" && typeof line.quantity === "number" ? [[line.code, line.quantity]] : [];
-    }),
-  );
-}
-
-function Stepper({
+/** One consumable: its name, what is expected and what the kit holds, and its count. */
+function Counted({
   consumable,
   count,
+  taken,
   onChange,
 }: {
   consumable: Offered;
   count: number;
+  /** What this visit has already taken of it, which the kit's own figure leaves out. */
+  taken: number;
   onChange: (count: number) => void;
 }) {
-  const said = useId();
   // The console's name, in the language now where the catalog holds it ("Tape strips").
-  const name = sayKnown(consumable.name);
+  const name = theirs(sayKnown(consumable.name));
   const { unit } = consumable;
   const step = STEP_BY_UNIT[unit] ?? 1;
-  const change = (by: 1 | -1) => {
-    onChange(stepped(count, step, by));
-  };
   return (
     <li className={shared.count}>
       <span className={shared.countLabel}>
-        {name}
+        {sayKnown(consumable.name)}
         <span className={typeLook("body", shared.countUnit)}>
           {copy.consumables.unit(consumable.unit, consumable.expected)}
         </span>
-        <span
-          className={
-            count > consumable.in_kit ? typeLook("body", shared.countOver) : typeLook("body", shared.countUnit)
-          }
-        >
+        <span className={typeLook("body", count > consumable.in_kit + taken ? shared.countOver : shared.countUnit)}>
           {copy.consumables.inKit(consumable.in_kit, consumable.unit)}
         </span>
       </span>
-      <span className={shared.stepper}>
-        <IconButton
-          edged
-          className={styles.step}
-          d={ICONS.minus}
-          label={copy.consumables.less(theirs(name), step, unit)}
-          aria-describedby={said}
-          onClick={() => {
-            change(-1);
-          }}
-        />
-        <Figure name={name} count={count} onChange={onChange} />
-        <IconButton
-          edged
-          className={styles.step}
-          d={ICONS.plus}
-          label={copy.consumables.more(theirs(name), step, unit)}
-          aria-describedby={said}
-          onClick={() => {
-            change(1);
-          }}
-        />
-        <VisuallyHidden id={said} role="status">
-          {copy.consumables.count(theirs(name), count)}
-        </VisuallyHidden>
-      </span>
+      <Stepper
+        value={count}
+        step={step}
+        max={MOST}
+        onChange={onChange}
+        onType={onChange}
+        typeLabel={copy.consumables.type(name)}
+        lessLabel={copy.consumables.less(name, step, unit)}
+        moreLabel={copy.consumables.more(name, step, unit)}
+        said={copy.consumables.count(name, count)}
+      />
     </li>
   );
 }
 
-/** What else the kit holds, each one tap to add to the visit's use. */
-function Picks({
-  others,
-  onPick,
-}: {
-  others: readonly { readonly code: string; readonly name: string }[];
-  onPick: (code: string) => void;
-}) {
-  return (
-    <ul className={shared.picks}>
-      {others.map((each) => (
-        <li key={each.code}>
-          <Button
-            variant="secondary"
-            size="control"
-            className={shared.pick}
-            aria-label={copy.consumables.addOne(theirs(sayKnown(each.name)))}
-            onClick={() => {
-              onPick(each.code);
-            }}
-          >
-            {sayKnown(each.name)}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** What the steppers shown say was used, each one counted above none. */
-const usedOf = (shown: readonly string[], counts: ReadonlyMap<string, number>) =>
-  shown.flatMap((code) => {
-    const quantity = counts.get(code) ?? 0;
-    return quantity > 0 ? [{ code, quantity }] : [];
-  });
-
-/** Whether the step owes a reason (src/policy/consumable-shortfall.ts), and the one picked, held to what is counted. */
-function useWhyShort(job: Job, used: readonly { readonly code: string; readonly quantity: number }[]) {
+/** The reason the step owes (src/policy/consumable-shortfall.ts): as picked, or as sent before if nothing new is short. */
+function useWhyShort(job: Job, items: Counts["items"], { last, expected }: LastCounts) {
   const [picked, setPicked] = useState<ShortReason | null>(null);
   const shortfall = shortfallOf({
     type: job.one_visit ? "first_fit" : (job.type ?? "service"),
     expected: job.consumables,
-    used: new Map(used.map((each) => [each.code, each.quantity])),
-    total: used.reduce((sum, each) => sum + each.quantity, 0),
+    used: byCode({ items }),
+    total: items.reduce((sum, each) => sum + each.quantity, 0),
   });
   const owed = needsReason(shortfall);
-  const reason = owed ? picked : null;
+  const isNew = shortfall.short.some((each) => expected?.includes(each.code) === false);
+  const reason = owed ? (picked ?? (isNew ? null : (last?.short_reason ?? null))) : null;
   return { owed, short: shortfall.short.length > 0, reason, waiting: owed && reason === null, pick: setPicked };
 }
 
@@ -234,62 +121,93 @@ function WhyShort({ why, isMissed }: { why: ReturnType<typeof useWhyShort>; isMi
   );
 }
 
-/** "Add item", and what it opens: an item picked shuts it. */
-function AddItem({ others, onPick }: Parameters<typeof Picks>[0]) {
+/** "Add item", and the sheet it opens: what else the kit holds, each added at one by a tap, which shuts it. */
+function AddItem({ others, onPick }: { others: readonly Offered[]; onPick: (code: string) => void }) {
   const [adding, setAdding] = useState(false);
+  const shut = () => {
+    setAdding(false);
+  };
   return (
-    <Card>
+    <>
       <Button
         variant="secondary"
-        size="small"
-        inRow
+        size="control"
         icon={ICONS.plus}
-        aria-expanded={adding}
         onClick={() => {
-          setAdding(!adding);
+          setAdding(true);
         }}
       >
         {copy.consumables.add}
       </Button>
       {adding && (
-        <Picks
-          others={others}
-          onPick={(code) => {
-            onPick(code);
-            setAdding(false);
-          }}
-        />
+        <Sheet title={copy.consumables.add} closeLabel={copy.addOns.dismiss} onClose={shut}>
+          <ListRows label={copy.consumables.add}>
+            {others.map((each) => (
+              <ListRow
+                key={each.code}
+                title={sayKnown(each.name)}
+                label={copy.consumables.addOne(theirs(sayKnown(each.name)))}
+                chevron={false}
+                onClick={() => {
+                  onPick(each.code);
+                  shut();
+                }}
+              />
+            ))}
+          </ListRows>
+        </Sheet>
       )}
-    </Card>
+    </>
   );
+}
+
+/** Puts the focus on the figure of an item just added: its row is where the technician goes on. */
+function useFocusOnAdded(offered: readonly Offered[]) {
+  const [added, setAdded] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const name = offered.find((each) => each.code === added)?.name;
+  useEffect(() => {
+    if (name === undefined) return;
+    const figure = copy.consumables.type(theirs(sayKnown(name)));
+    list.current?.querySelector<HTMLElement>(`[aria-label="${CSS.escape(figure)}"]`)?.focus();
+  }, [name]);
+  return { list, setAdded };
 }
 
 /** The step once the job is in hand: its steppers start from the job, so they are made with it. */
 function Counting({
   job,
+  before: kept,
   refused,
   onFinish,
   onBack,
 }: {
   job: Job;
+  before: LastCounts;
   refused: Queued | null;
-  onFinish: (body: EventBody<"consumables">) => Promise<void>;
+  /** Null where nothing is new to send. */
+  onFinish: (body: EventBody<"consumables"> | null) => Promise<void>;
   onBack: () => void;
 }) {
   const offered = job.consumables;
-  const before = sentBefore(refused);
-  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(
-    () => before ?? new Map(offered.map((each) => [each.code, each.expected])),
-  );
-  const [shown, setShown] = useState<readonly string[]>(() =>
-    offered.filter((each) => each.expected > 0 || (before?.get(each.code) ?? 0) > 0).map((each) => each.code),
-  );
+  const { last, landed } = kept;
+  // Only what is changed or added here is held: the rest follows the card, which may be read again meanwhile.
+  const [counts, setCounts] = useState(NONE_TAKEN);
+  const { shown, countOf, items } = countsOn(offered, kept, counts);
+
+  const { list, setAdded } = useFocusOnAdded(offered);
 
   const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
-  const used = usedOf(shown, counts);
-  const why = useWhyShort(job, used);
+  const why = useWhyShort(job, items, kept);
   const missing = useMissing({ why: why.waiting ? "" : null });
+
+  const isDone = job.progress.steps_done.includes("consumables");
+  const taken = isDone ? byCode(landed) : NONE_TAKEN;
+  const body: Counts = why.reason === null ? { items } : { items, short_reason: why.reason };
+  // Sent from another phone, whose counts this one does not know: the expected ones, looked at, are no news.
+  const isLookedAt = last === null && isDone && !job.sent_back.some((one) => one.kind === "consumables");
+  const expected = offered.flatMap((each) => (each.expected > 0 ? [{ code: each.code, quantity: each.expected }] : []));
 
   return (
     <StepFrame
@@ -298,16 +216,17 @@ function Counting({
       missing={missing}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
-      onAction={() => onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason })}
+      onAction={() => onFinish(isLookedAt && sameCounts(body, { items: expected }) ? null : body)}
     >
       {listed.length > 0 && (
         <Card>
-          <ul className={shared.list}>
+          <ul className={shared.list} ref={list}>
             {listed.map((consumable) => (
-              <Stepper
+              <Counted
                 key={consumable.code}
                 consumable={consumable}
-                count={counts.get(consumable.code) ?? 0}
+                count={countOf(consumable.code)}
+                taken={taken.get(consumable.code) ?? 0}
                 onChange={(count) => {
                   setCounts(new Map(counts).set(consumable.code, count));
                 }}
@@ -321,8 +240,8 @@ function Counting({
         <AddItem
           others={others}
           onPick={(code) => {
-            setShown([...shown, code]);
-            setCounts(new Map(counts).set(code, Math.max(1, counts.get(code) ?? 0)));
+            setAdded(code);
+            setCounts(new Map(counts).set(code, Math.max(1, countOf(code))));
           }}
         />
       )}
@@ -333,11 +252,15 @@ function Counting({
 
 export function Consumables({ id }: { id: string }) {
   const { loaded, retry, refused, queued, finish, back } = useStep(id, "consumables");
+  const read = useCallback(() => lastCounts(id), [id]);
+  // Read again as a step waiting is refused under the open screen, which says what goes no more.
+  const [before, readAgain] = useAsync(read, refused?.id);
 
-  if (loaded.state === "loading") return <ScreenLoading />;
+  if (loaded.state === "loading" || before.state === "pending") return <ScreenLoading />;
   if (loaded.state === "failed") {
     return <JobFailed failed={loaded} onRetry={retry} />;
   }
+  if (before.state === "failed") return <JobFailed failed={{ requestId: null, gone: false }} onRetry={readAgain} />;
   // A consultation and fit that fitted nothing today, declined or booked for later, is counted as the consultation it
   // ends as: nothing is expected of the kit, and nothing used asks no reason, as the API asks none.
   const job = fitsNothingToday(loaded.value, queued)
@@ -348,5 +271,5 @@ export function Consumables({ id }: { id: string }) {
         consumables: loaded.value.consumables.map((each) => ({ ...each, expected: 0 })),
       }
     : loaded.value;
-  return <Counting job={job} refused={refused} onFinish={finish} onBack={back} />;
+  return <Counting job={job} before={before.value} refused={refused} onFinish={finish} onBack={back} />;
 }

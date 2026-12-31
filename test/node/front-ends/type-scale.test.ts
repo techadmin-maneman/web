@@ -148,7 +148,6 @@ const TITLES: Readonly<Record<string, readonly string[]>> = {
   "apps/tech/src/login/SignIn.tsx": ["page"],
   "apps/tech/src/me/MeScreen.tsx": ["page"],
   "apps/tech/src/schedule/ScheduleScreen.tsx": ["page"],
-  "apps/tech/src/steps/CloseOut.tsx": ["page"],
   "apps/tech/src/today/TodayScreen.tsx": ["page"],
 };
 
@@ -170,6 +169,11 @@ describe("a page's title", () => {
 
   it("is the page style on a tab and the section style under one, from the head the apps share", () => {
     expect(read("packages/ui/ScreenHead.tsx")).toMatch(/typeLook\(props\.size === "tab" \? "page" : "section"/);
+  });
+
+  it("is the page style where an ending heads its page, as a visit's close does", () => {
+    expect(read("packages/ui/Outcome.tsx")).toMatch(/typeLook\(isPage \? "page" : "section"/);
+    expect(read("apps/tech/src/steps/CloseOut.tsx")).toMatch(/<Ending\s+ground="page"/);
   });
 
   it("is the page style on every page of the console, from the one head they share", () => {

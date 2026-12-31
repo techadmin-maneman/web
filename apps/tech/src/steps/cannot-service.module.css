@@ -12,13 +12,6 @@
   color: var(--ui-text-soft);
 }
 
-/* What the close waits for, centred over it as a step's foot says it. */
-.missing {
-  margin: 0;
-  color: var(--ui-text-soft);
-  text-align: center;
-}
-
 /* The sheet that changes a demo into the service (./ServiceInstead.tsx): its line close under its facts. */
 .accepts {
   margin-top: 0;

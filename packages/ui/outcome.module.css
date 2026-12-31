@@ -17,6 +17,13 @@
     background: var(--ink);
   }
 
+  /* Heading a page, its words over the words of the cards beneath. */
+  .onPage {
+    align-items: start;
+    padding: var(--sp-48) var(--sp-4) var(--sp-8);
+    text-align: start;
+  }
+
   .disc {
     display: flex;
     flex: none;
@@ -40,6 +47,11 @@
 
   .closed {
     background: var(--ui-shade);
+  }
+
+  /* The page's grey is the shade's own: a step darker, so the empty disc is seen on it. */
+  .onPage .closed {
+    background: var(--ui-line);
   }
 
   .title {

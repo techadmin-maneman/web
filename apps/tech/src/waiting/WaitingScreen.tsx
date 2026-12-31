@@ -26,7 +26,8 @@ import { apiDate, clock, stamp } from "../lib/when.ts";
 import { lastSynced } from "../store/last-sync.ts";
 import { go, STEP_PATHS, stepPath, type InJobStep } from "../route.ts";
 import { useSession } from "../session.ts";
-import { account, forget, replay, sendAgain, STUCK, type EventKind, type JobAccount } from "../store/outbox.ts";
+import { deleteWork } from "../store/deliver-counts.ts";
+import { account, replay, sendAgain, STUCK, type EventKind, type JobAccount } from "../store/outbox.ts";
 import { IN_A_SET, isSetWrite, photoSets, sentOf, type PhotoSet } from "../lib/sets.ts";
 import { ProgressLine } from "@maneman/ui/Progress";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -285,7 +286,8 @@ export function WaitingScreen() {
           yes={copy.forget.delete}
           no={copy.forget.keep}
           onYes={() => {
-            void forget(forgetting);
+            // A delete the store refuses leaves the row, under the line above every screen.
+            deleteWork(forgetting).catch(() => undefined);
             setForgetting(null);
           }}
           onNo={() => {

@@ -4,6 +4,7 @@
 import { sayKnown } from "../lang/index.ts";
 import { Card } from "@maneman/ui/Card";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import type { Choices, FitForm, greyBox } from "@maneman/web-kit/hair-profile";
 import { useId } from "react";
@@ -47,23 +48,22 @@ interface Pills<T> {
   readonly many?: boolean;
   /** A press found none chosen where one is needed. */
   readonly isMissed?: boolean;
-  readonly className?: string | undefined;
 }
 
 /**
- * A field's choices under its title, one tap each. One of them, as a radio group, where a tap on the one chosen keeps
- * it, so a stray tap never clears what the last profile said; or `many`, as buttons each pressed or not. Either way the group is named by its title, so a screen reader says which "Straight".
+ * A field's choices, one tap each. One of them, as a radio group, where a tap on the one chosen keeps it, so a stray tap
+ * never clears what the last profile said; or `many`, as buttons each pressed or not. Either way the group is named by
+ * its title, so a screen reader says which "Straight".
  */
-export function PillField<T extends string | number>({
+function Choosing<T extends string | number>({
+  titleId,
   title,
   options,
   isChosen,
   onChoose,
   many = false,
   isMissed = false,
-  className,
-}: Pills<T>) {
-  const titleId = useId();
+}: Pills<T> & { readonly titleId: string }) {
   const pills = options.map((option) => (
     <ToggleButton
       key={option.id}
@@ -75,29 +75,40 @@ export function PillField<T extends string | number>({
       {sayKnown(option.label)}
     </ToggleButton>
   ));
+  return many ? (
+    <div className={frame.reasons} role="group" aria-labelledby={titleId}>
+      {pills}
+    </div>
+  ) : (
+    <Reasons why={title} isMissed={isMissed}>
+      {pills}
+    </Reasons>
+  );
+}
+
+/** A field of choices in a card with others, under the label a box's field has. */
+export function PillField<T extends string | number>({
+  className,
+  ...pills
+}: Pills<T> & { readonly className?: string | undefined }) {
+  const titleId = useId();
   return (
     <section className={className} aria-labelledby={titleId}>
       <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={titleId}>
-        {title}
+        {pills.title}
       </h2>
-      {many ? (
-        <div className={frame.reasons} role="group" aria-labelledby={titleId}>
-          {pills}
-        </div>
-      ) : (
-        <Reasons why={title} isMissed={isMissed}>
-          {pills}
-        </Reasons>
-      )}
+      <Choosing titleId={titleId} {...pills} />
     </section>
   );
 }
 
-/** A field of choices in a card of its own. */
+/** A question in a card of its own, under the head any card has. */
 export function Chips<T extends string | number>(props: Pills<T>) {
+  const titleId = useId();
   return (
-    <Card>
-      <PillField {...props} />
+    <Card as="section" labelledBy={titleId}>
+      <SectionHead id={titleId} title={props.title} stands="plain" className={shared.fieldTitle} />
+      <Choosing titleId={titleId} {...props} />
     </Card>
   );
 }

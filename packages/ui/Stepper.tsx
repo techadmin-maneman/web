@@ -48,6 +48,7 @@ function TypedFigure(props: {
   readonly min: number;
   readonly max: number;
   readonly label: string;
+  readonly saidId: string;
   readonly onType: (value: number) => void;
 }) {
   const [typing, setTyping] = useState<string | null>(null);
@@ -73,6 +74,7 @@ function TypedFigure(props: {
         type="button"
         className={typeLook("section", classes(styles.figure, styles.typed))}
         aria-label={props.label}
+        aria-describedby={props.saidId}
         onClick={() => {
           setTyping(String(props.value));
         }}
@@ -186,7 +188,7 @@ export function Stepper({
           <Rolling value={value} />
         </span>
       ) : (
-        <TypedFigure value={value} min={min} max={max} label={typeLabel} onType={onType} />
+        <TypedFigure value={value} min={min} max={max} label={typeLabel} saidId={saidId} onType={onType} />
       )}
       <Key
         icon={ICONS.plus}

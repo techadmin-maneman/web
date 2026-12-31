@@ -58,23 +58,6 @@
   color: var(--ui-error);
 }
 
-.stepper {
-  display: flex;
-  gap: var(--sp-4);
-  align-items: center;
-}
-
-/* The count between the steppers, a tap to type it: the shared button, then its box, at the stepper's square. */
-.number {
-  width: var(--tech-stepper);
-  min-width: var(--tech-stepper);
-  height: var(--tech-stepper);
-  padding: 0;
-  font-size: var(--fs-22);
-  font-variant-numeric: lining-nums;
-  text-align: center;
-}
-
 .note {
   margin: var(--sp-12) 0 0;
   color: var(--ui-text-soft);
@@ -114,20 +97,6 @@
 }
 
 /* The client's pieces, one 56 px row each, from the card. */
-.picks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  margin: var(--sp-12) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pick {
-  justify-content: flex-start;
-  width: 100%;
-}
-
 /* A choice is the shared ToggleButton at the primary's height, its words at the start. */
 .choice {
   display: flex;
@@ -182,4 +151,9 @@
 .watchLine {
   margin: var(--sp-4) 0 0;
   color: var(--ui-text);
+}
+
+/* A state of money or of a send, on one line: "Sent · not paid" broken after "not" reads as paid. */
+.whole {
+  white-space: nowrap;
 }
