@@ -7,7 +7,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { approvePlanLine } from "../../../src/domain/purchasing/supply-plan-lines.ts";
+import { approvePlanLine, rejectPlanLine } from "../../../src/domain/purchasing/supply-plan-lines.ts";
 import { draftPlan } from "../../../src/domain/purchasing/supply-plan.ts";
 import { A_NUMBER, NOW, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
@@ -231,6 +231,133 @@ describe("the supply plan", () => {
       });
       expect(await approvePlanLine(env.DB, id, skus, BY)).toMatchObject({ ok: false });
       expect(await moves()).toEqual(moved);
+    });
+
+    /** The database, whose call of this number is made, or not, and has no answer; and whether it came to that call. */
+    const losing = (nth: number, isMade: boolean) => {
+      let calls = 0;
+      const real = new WeakMap<object, D1PreparedStatement>();
+      const answered = async <Answer>(call: () => Promise<Answer>) => {
+        calls += 1;
+        if (calls !== nth) return call();
+        if (isMade) await call();
+        throw new Error("D1_ERROR: network connection lost");
+      };
+      const lossy = (statement: D1PreparedStatement): D1PreparedStatement => {
+        const made = {
+          bind: (...values: unknown[]) => lossy(statement.bind(...values)),
+          first: (...column: [string]) => answered(() => statement.first(...column)),
+          run: () => answered(() => statement.run()),
+          all: () => answered(() => statement.all()),
+        } as unknown as D1PreparedStatement;
+        real.set(made, statement);
+        return made;
+      };
+      const db = {
+        prepare: (sql: string) => lossy(env.DB.prepare(sql)),
+        batch: (writes: D1PreparedStatement[]) =>
+          answered(() => env.DB.batch(writes.map((write) => real.get(write) ?? write))),
+      } as unknown as D1Database;
+      return { db, isLost: () => calls >= nth };
+    };
+    /** Proposals like the plan's first of this kind, each its own line, with stock enough for them all. */
+    const proposals = async (kind: string) => {
+      await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted: 90 });
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      // An order's own lines are drafted for what the stock counted above would have covered.
+      const template = {
+        transfer: "'transfer', 'Gurgaon', 'delhi-room', 'gurgaon-room', NULL",
+        order: "'order', NULL, NULL, NULL, (SELECT id FROM suppliers LIMIT 1)",
+      }[kind];
+      return async (id: string) => {
+        await env.DB.prepare(
+          `INSERT INTO plan_lines (id, run_id, consumable_code, kind, city, from_place, to_place, supplier_id, proposed,
+             usable, need, safety, state, drafted_at)
+           SELECT ?1, 'run-1', 'solvent', ${template ?? ""}, 24, 0, 10, 5, 'proposed', ?2`,
+        )
+          .bind(id, NOW.toISOString())
+          .run();
+        return id;
+      };
+    };
+    const made = async (id: string) =>
+      env.DB.prepare(
+        `SELECT (SELECT COUNT(*) FROM stock_transfers WHERE id = ?1) + (SELECT COUNT(*) FROM purchase_orders WHERE id = ?1)`,
+      )
+        .bind(id)
+        .raw<[number]>()
+        .then(([row]) => row?.[0]);
+    const stateOf = async (id: string) => (await plan()).lines.find((line) => line.id === id)?.state;
+
+    it.each([
+      { kind: "transfer", skus: 1, isMade: true },
+      { kind: "transfer", skus: 1, isMade: false },
+      { kind: "order", skus: 24, isMade: true },
+      { kind: "order", skus: 24, isMade: false },
+    ])(
+      "says a $kind is sent only where it is, and sends it once, whichever call is lost (made: $isMade)",
+      async ({ kind, skus, isMade }) => {
+        const proposal = await proposals(kind);
+        let nth = 0;
+        for (let isLost = true; isLost;) {
+          nth += 1;
+          const id = await proposal(`lost-${String(nth)}`);
+          const lossy = losing(nth, isMade);
+          await Promise.allSettled([approvePlanLine(lossy.db, id, skus, BY)]);
+          isLost = lossy.isLost();
+          const where = `call ${String(nth)}`;
+          expect(await stateOf(id), where).toBe((await made(id)) === 1 ? "approved" : "proposed");
+          await approvePlanLine(env.DB, id, skus, BY);
+          expect([await stateOf(id), await made(id)], where).toEqual(["approved", 1]);
+          expect(await approvePlanLine(env.DB, id, skus, BY), where).toMatchObject({ ok: false, code: "order_state" });
+        }
+        expect(nth).toBeGreaterThan(4);
+      },
+    );
+
+    it.each([
+      { kind: "transfer", skus: 1 },
+      { kind: "order", skus: 24 },
+    ])("makes one $kind of two approvals at once", async ({ kind, skus }) => {
+      const id = await (await proposals(kind))("twice");
+      const before = await moves();
+      await Promise.all([approvePlanLine(env.DB, id, skus, BY), approvePlanLine(env.DB, id, skus, BY)]);
+      expect([await stateOf(id), await made(id)]).toEqual(["approved", 1]);
+      expect(before).toEqual({ transfers: 0, orders: 0 });
+      expect(await moves()).toEqual({ transfers: kind === "transfer" ? 1 : 0, orders: kind === "order" ? 1 : 0 });
+    });
+
+    it("neither rejects nor replaces a line sent, or being approved, and does both a minute on", async () => {
+      const proposal = await proposals("transfer");
+      const [sent, held] = [await proposal("sent"), await proposal("held")];
+      // Sent, and held by an approval, neither of which was answered to the end.
+      await env.DB.prepare(
+        `INSERT INTO stock_transfers (id, consumable_code, quantity, from_place, to_place, state, sent_by, sent_at)
+         VALUES ('sent', 'solvent', 1, 'delhi-room', 'gurgaon-room', 'in_transit', 'test', ?1)`,
+      )
+        .bind(NOW.toISOString())
+        .run();
+      await env.DB.prepare("UPDATE plan_lines SET decided_at = ?1 WHERE id IN ('sent', 'held')")
+        .bind(NOW.toISOString())
+        .run();
+      const at = (seconds: number) => ({ ...BY, now: new Date(NOW.getTime() + seconds * 1000) });
+      for (const id of [sent, held]) {
+        expect(await rejectPlanLine(env.DB, id, "Not now.", at(10)), id).toMatchObject({ code: "order_state" });
+      }
+      await draftPlan(env.DB, "run-1", at(10).now, 7);
+      expect([await stateOf(sent), await stateOf(held)]).toEqual(["approved", "proposed"]);
+      expect(await rejectPlanLine(env.DB, sent, "Not now.", at(90))).toMatchObject({ code: "order_state" });
+      await draftPlan(env.DB, "run-1", at(90).now, 7);
+      expect(await stateOf(held)).toBeUndefined();
+    });
+
+    it("leaves a line approved before its transfer had its ID as it is", async () => {
+      const id = await (await proposals("transfer"))("older");
+      await env.DB.prepare("UPDATE plan_lines SET state = 'approved', quantity = 1, decided_at = ?1 WHERE id = ?2")
+        .bind(NOW.toISOString(), id)
+        .run();
+      expect(await approvePlanLine(env.DB, id, 1, BY)).toMatchObject({ code: "order_state" });
+      expect([await stateOf(id), await made(id)]).toEqual(["approved", 0]);
     });
   });
 

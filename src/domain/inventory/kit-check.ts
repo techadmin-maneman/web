@@ -16,6 +16,7 @@ import { latestFits } from "../clients/hair-profiles.ts";
 import type { KitCheck } from "../../policy/kit-check.ts";
 import { downToSkus, upToSkus } from "../../policy/supply-plan.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
+import { approvingSince, openLine } from "../purchasing/supply-plan-lines.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode } from "./hair-systems.ts";
 import { addTheWeek } from "./kit-week.ts";
 import { tierOf } from "../../config/visit-types.ts";
@@ -257,6 +258,9 @@ export async function checkTomorrowsKits(
       link: "/supply-plan",
     });
   }
-  await db.batch([db.prepare("DELETE FROM plan_lines WHERE state = 'proposed' AND run_id = ?1").bind(run), ...lines]);
+  await db.batch([
+    db.prepare(`DELETE FROM plan_lines WHERE ${openLine("?2")} AND run_id = ?1`).bind(run, approvingSince(now)),
+    ...lines,
+  ]);
   return short;
 }
