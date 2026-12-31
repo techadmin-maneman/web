@@ -46,7 +46,16 @@ test("cancels an order, with why", async ({ page }) => {
 
 for (const step of ["cancel", "receive"] as const) {
   test(`shows an order that has moved on as it now is, its drawer open and saying why: ${step}`, async ({ page }) => {
-    const sent = { ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", second_approved_by: "b@maneman.in" };
+    // Longer than the drawer, so why stands far down it.
+    await page.setViewportSize({ width: 390, height: 664 });
+    const lines = Array.from({ length: 8 }, (_, nth) => ({ ...ORDER.lines[0], id: `pl-${String(nth + 1)}` }));
+    const sent = {
+      ...ORDER,
+      lines,
+      state: "sent" as const,
+      approved_by: "a@maneman.in",
+      second_approved_by: "b@maneman.in",
+    };
     const cancelled = { ...sent, state: "cancelled" as const, cancel_reason: "Out of stock" };
     const movedOn = changedBy({ ...BOOK, orders: [sent] }, { ...BOOK, orders: [cancelled] }, fails(409, "order_state"));
     await open(page, {
@@ -65,6 +74,7 @@ for (const step of ["cancel", "receive"] as const) {
       .click();
     await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
     await expect(panel.getByRole("alert")).toHaveText(copy.errors.order_state);
+    await expect(panel.getByRole("alert")).toBeInViewport({ ratio: 1 });
     await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);

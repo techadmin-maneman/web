@@ -184,7 +184,12 @@ function useOrder({ id, orders, onOrders }: Props) {
   return { read: found ?? last, own, retry, readAgain, take };
 }
 
-/** Moves the keyboard to the drawer's title once what was pressed has gone from it, each time it is called. */
+const whyId = (titleId: string): string => `${titleId}-why`;
+
+/**
+ * Moves the keyboard to the drawer's title once what was pressed has gone from it, each time it is called, and brings
+ * into view why the act was refused: the order's own part is hidden until its step has gone.
+ */
 function useToTitle(titleId: string): () => void {
   const [times, setTimes] = useState(0);
   useEffect(() => {
@@ -195,6 +200,7 @@ function useToTitle(titleId: string): () => void {
       if (title === null) return;
       title.tabIndex = -1;
       title.focus({ preventScroll: true });
+      document.getElementById(whyId(titleId))?.scrollIntoView({ block: "nearest" });
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -299,7 +305,7 @@ function OpenOrder(props: OpenProps) {
       <ReceiptList orders={orders} order={order} />
       {/* No Refusal: one that says the order has changed reads the whole page again, and this drawer with it. */}
       {refused !== null && (
-        <Notice tone="bad" live className={styles.refused}>
+        <Notice tone="bad" live id={whyId(props.titleId)} className={styles.refused}>
           {refused}
         </Notice>
       )}
