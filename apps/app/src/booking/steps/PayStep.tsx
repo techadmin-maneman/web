@@ -288,7 +288,7 @@ interface ReviewActions {
   /** The sheet's one-tap guard (packages/ui/useOneAtATime.ts), which a code shares. */
   readonly once: (work: () => Promise<void>) => Promise<void>;
   /** Why a code did not come off, for the line over Pay. */
-  readonly onSay: (why: string, of: Hold) => void;
+  readonly onSay: (why: string) => void;
   readonly onPay: () => void;
   /** The hold priced again, once a discount code is applied or removed. */
   readonly onHold: (hold: Hold) => void;

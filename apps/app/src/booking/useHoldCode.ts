@@ -23,7 +23,7 @@ export function useHoldCode(
   hold: Hold,
   onHold: (hold: Hold) => void,
   once: (work: () => Promise<void>) => Promise<void>,
-  say: (why: string, of: Hold) => void,
+  say: (why: string) => void,
 ) {
   const [{ doing, refused }, setStanding] = useState<{ doing: Doing; refused: string | null }>({
     doing: "nothing",
@@ -66,7 +66,7 @@ export function useHoldCode(
         turnTo("removing");
         const why = await change(null);
         turnTo("nothing");
-        if (why !== null) say(why, hold);
+        if (why !== null) say(why);
       }),
     /** The code's sheet closed with nothing sent. */
     leave: () => {

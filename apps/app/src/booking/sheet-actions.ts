@@ -4,22 +4,28 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api, type Hold, type Wanted } from "../api.ts";
 import { booking } from "../content.ts";
-import type { BookingEvent } from "./flow.ts";
+import { holdOf, type BookingEvent, type Step } from "./flow.ts";
 import type { Days } from "./useDays.ts";
 
 /**
- * What the sheet says over its button. `say` is of one hold, and said only while that one is `shown`: its answer may come
- * once the time is gone. It gives way to a time that is over, said until what became of it is known.
+ * What the last press came to, said over the sheet's button, and only where it was pressed: on the same hold and the same
+ * step. `setProblem` is of the step it was drawn on, so what a press says once that has gone, though the same step has come
+ * again, is said nowhere, and no way out has to clear it. Words give way to a time that is over, said until what became of
+ * it is known.
  */
-export function useProblem(shown: Hold | null) {
-  const [now, setNow] = useState<{ words: string | null; of: string | null }>({ words: null, of: null });
+export function useProblem(step: Step) {
+  const place = holdOf(step)?.id ?? step.kind;
+  const [now, setNow] = useState<{ place: string; visit: number; words: string | null }>({
+    ...{ place, visit: 0, words: null },
+  });
+  if (now.place !== place) setNow({ place, visit: now.visit + 1, words: null });
   const setProblem = (words: string | null) => {
-    setNow({ words, of: null });
+    setNow((last) => {
+      const isElsewhere = last.visit !== now.visit;
+      return isElsewhere || (words !== null && last.words === booking.checkingAgain) ? last : { ...last, words };
+    });
   };
-  const say = (words: string, { id }: Hold) => {
-    setNow((last) => (last.words === booking.checkingAgain ? last : { words, of: id }));
-  };
-  return { problem: now.of === null || now.of === shown?.id ? now.words : null, setProblem, say };
+  return { problem: now.words, setProblem };
 }
 
 /**
@@ -69,8 +75,8 @@ interface Leaves {
 
 /**
  * Stepping back, from the day and time to the service, or from the review, back or to change the address, which lets
- * the time held go for someone else; either way what went wrong on the step left is no longer said. `leavingBy`: the way
- * out of the review that is waiting for the API's word, whose own button shows it.
+ * the time held go for someone else. `leavingBy`: the way out of the review that is waiting for the API's word, whose own
+ * button shows it.
  */
 export function useStepsBack(sheet: {
   pays: Leaves;
@@ -84,7 +90,6 @@ export function useStepsBack(sheet: {
     leaveReview: (hold: Hold, event: BookingEvent) => {
       const go = () => {
         sheet.pays.letGo(hold);
-        sheet.setProblem(null);
         sheet.dispatch(event);
       };
       if (!sheet.pays.mayLand(hold)) {
@@ -99,7 +104,6 @@ export function useStepsBack(sheet: {
       });
     },
     stepBack: () => {
-      sheet.setProblem(null);
       sheet.dispatch({ kind: "back" });
     },
   };

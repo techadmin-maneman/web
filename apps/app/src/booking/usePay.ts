@@ -103,15 +103,16 @@ async function startPaying(
 function useTimeOver(
   held: Hold | null,
   context: Paying,
-  { leftOn, look, letGo }: HoldStanding & Pick<ReturnType<typeof holdLeaving>, "letGo">,
+  {
+    leftOn,
+    look,
+    letGo,
+    shown,
+  }: HoldStanding & Pick<ReturnType<typeof holdLeaving>, "letGo"> & { readonly shown: { current: string | null } },
   starting: { readonly current: boolean },
 ) {
   // The hold whose time ran out with a press unanswered or an order on it, until the API says what became of it.
   const [lookingAt, setLookingAt] = useState<string | null>(null);
-  const shown = useRef<string | null>(null);
-  useEffect(() => {
-    shown.current = held?.id ?? null;
-  }, [held]);
 
   // A function, so TypeScript does not take the ref as unchanged across an await.
   const isPaying = () => starting.current;
@@ -147,9 +148,7 @@ function useTimeOver(
       goOnAsking(hold);
       return;
     }
-    // What the payment was refused is not said of the next time picked.
     shown.current = null;
-    context.setProblem(null);
     context.dispatch({ kind: "lapsed" });
     letGo(hold);
   };
@@ -181,8 +180,14 @@ export function usePay(step: Step, context: Paying) {
   const starting = useRef(false);
   const [dismissedOn, setDismissedOn] = useState<string | null>(null);
   const { dispatch } = context;
-  const leaving = holdLeaving(standing, dispatch);
-  const { lapse, looksAgain } = useTimeOver(holdOf(step), context, { ...standing, ...leaving }, starting);
+  // The hold on Review, read once an answer comes: the client may have gone on to another meanwhile.
+  const held = holdOf(step);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    shown.current = held?.id ?? null;
+  }, [held]);
+  const leaving = holdLeaving(standing, dispatch, shown);
+  const { lapse, looksAgain } = useTimeOver(held, context, { ...standing, ...leaving, shown }, starting);
 
   // A move is counted once the API has booked the new time.
   const moved = step.kind === "confirmed" && context.movingId !== undefined;
