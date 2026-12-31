@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AUTO_REPLY } from "../../../src/domain/care/after-hours.ts";
 import type { App } from "../../../src/http/context.ts";
+import { numberFoundWrongSql } from "../../../src/lib/asked-not.ts";
 import { captureLogs, eraseByMobile, fakeQueue, markDatabase, request } from "../helpers.ts";
 import { aVisit } from "../fixtures/visits.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
@@ -221,6 +222,26 @@ describe("staff's note of a wrong number", () => {
     await env.DB.prepare("UPDATE person_attribution SET lost_reason = 'price'").run();
     expect(await noted()).toBe(at);
     expect((await takeOff(at ?? "")).status).toBe(204);
+  });
+
+  it("goes while a call of ours that found the number wrong still stops messages", async () => {
+    const isWrong = () =>
+      env.DB.prepare(`SELECT ${numberFoundWrongSql("?1")} AS wrong`)
+        .bind(KNOWN)
+        .first("wrong");
+    const at = await aNote();
+    await env.DB.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+         placed_at, ended_at, result, seconds, created_at)
+       VALUES ('rung', ?1, 'credits', 'first', 1, 'ended', 1, 1, ?2, 'bolna', ?2, ?2, 'wrong_number', 8, ?2)`,
+    )
+      .bind(KNOWN, at)
+      .run();
+    expect((await takeOff(at)).status).toBe(204);
+    expect(await noted()).toBeNull();
+    expect(await isWrong()).toBe(1);
+    await env.DB.prepare("DELETE FROM calls").run();
+    expect(await isWrong()).toBe(0);
   });
 
   it("is left alone by who may not mark a lead lost", async () => {

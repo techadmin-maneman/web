@@ -1,6 +1,6 @@
 // A chat's replies by chance, the same for each seed: Send again (apps/ops/src/care/SendAgain.tsx) and the reply box with
 // the same words, each answered, failed at the provider, refused, its answer lost, or lost on its way there, while a
-// colleague's window sends the same one again and the client writes. The API here keeps a key's success and frees one
+// colleague's window sends the same one again, the client writes and another chat is opened. The API here keeps a key's success and frees one
 // refused (src/http/idempotency.ts), as the real one does. Everyone in it is made up.
 
 import { act, createElement } from "react";
@@ -11,7 +11,7 @@ import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
-import { ARJUN } from "./ops-messages-fixtures.ts";
+import { ARJUN, STRANGER } from "./ops-messages-fixtures.ts";
 import { answered } from "./render-hook.ts";
 
 drawMessages();
@@ -37,6 +37,9 @@ let byKey: Map<string, object>;
 let goes: (typeof WAYS)[number];
 /** Whether a colleague's window sends the same reply again just before ours arrives. */
 let isBeaten: boolean;
+/** Whether answers wait, and the one waiting, lost when called. */
+let isHeld: boolean;
+let lose: () => void;
 let minute: number;
 /** What the reply box was told of its last press, by the key it went by. */
 let boxKeys: string[];
@@ -89,6 +92,7 @@ beforeEach(() => {
   boxKeys = [];
   minute = 0;
   isBeaten = false;
+  isHeld = false;
   say("out", "failed", "the first");
   vi.stubGlobal(
     "fetch",
@@ -100,6 +104,13 @@ beforeEach(() => {
         if (pressed === "box") boxKeys.push(key);
         met.add(`${pressed}, ${goes}`);
         const answer = take(key, goes);
+        if (isHeld) {
+          return new Promise<Response>((_give, fail) => {
+            lose = () => {
+              fail(new TypeError("Failed to fetch"));
+            };
+          });
+        }
         return answer === null ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(answer);
       }
       if (pathname === `/api/conversations/${ARJUN.id}`) return Promise.resolve(Response.json(threadNow()));
@@ -143,6 +154,67 @@ function type(words: string) {
   });
 }
 
+const open = async (conversation: typeof ARJUN) => {
+  act(() => {
+    root.render(createElement(Thread, { key: conversation.id, conversation }));
+  });
+  await answered();
+};
+
+/** Send again, its answer lost only once `meanwhile` is over. */
+async function pressAgainLate(meanwhile: () => Promise<void>) {
+  isHeld = true;
+  await press(copy.thread.sendAgain, "again");
+  isHeld = false;
+  await meanwhile();
+  await act(async () => {
+    lose();
+    await answered();
+  });
+}
+
+const sendInBox = async (way: typeof goes) => {
+  goes = way;
+  type(WORDS);
+  await press(copy.compose.send, "box");
+};
+
+/** What reached the client since the reply that failed. */
+const reached = () => said.filter(({ kind, delivery }) => kind === "out" && delivery === "sent").length;
+
+it("a reply whose answer was lost goes once, pressed again in the box beneath a failed one of the same words", async () => {
+  await open(ARJUN);
+  await sendInBox("answer lost");
+  // Another chat and back: the lost one shows now, and Send again went from the failed one.
+  await open(STRANGER);
+  await open(ARJUN);
+  expect(button(copy.thread.sendAgain)).toBeUndefined();
+  await sendInBox("sent");
+  expect(reached()).toBe(1);
+});
+
+it.each([
+  ["the button went", () => sendInBox("sent"), 2],
+  ["another chat was opened", () => open(STRANGER), 1],
+])("the same words are a new reply after Send again's answer was lost once %s", async (_when, meanwhile, before) => {
+  await open(ARJUN);
+  goes = "sent";
+  await pressAgainLate(meanwhile);
+  await open(ARJUN);
+  expect(reached()).toBe(before);
+  await sendInBox("sent");
+  expect(reached()).toBe(before + 1);
+  expect(document.body.textContent).toContain(copy.compose.sent);
+});
+
+it("Send again pressed twice, its first answer lost, is one message", async () => {
+  await open(ARJUN);
+  goes = "answer lost";
+  await press(copy.thread.sendAgain, "again");
+  if (button(copy.thread.sendAgain) !== undefined) await press(copy.thread.sendAgain, "again");
+  expect(reached()).toBe(1);
+});
+
 /** Every way a send went in the runs, by where it was pressed. */
 const met = new Set<string>();
 const SEEDS = Array.from({ length: 60 }, (_, seed) => seed + 1);
@@ -150,17 +222,23 @@ const SEEDS = Array.from({ length: 60 }, (_, seed) => seed + 1);
 it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed %i", async (seed) => {
   const next = numbers(seed);
   const pick = <T>(from: readonly T[]) => from[Math.floor(next() * from.length)] as T;
-  act(() => {
-    root.render(createElement(Thread, { conversation: ARJUN }));
-  });
-  await answered();
-  /** The key of the box's last press, where its answer was lost. */
+  await open(ARJUN);
+  /** The key of the box's last press, where its answer was lost, and each it went by. */
   let lostKey: string | null = null;
+  const boxed = new Set<string>();
   for (let step = 0; step < 10; step += 1) {
     goes = pick(WAYS);
     isBeaten = false;
-    const did = pick(["again", "again", "box", "client writes"] as const);
+    const did = pick(["again", "again", "again late", "box", "client writes", "another chat"] as const);
     if (did === "client writes") say("in", null);
+    if (did === "another chat") {
+      await open(STRANGER);
+      await open(ARJUN);
+    }
+    if (did === "again late" && button(copy.thread.sendAgain) !== undefined) {
+      await pressAgainLate(() => open(STRANGER));
+      await open(ARJUN);
+    }
     if (did === "again" && button(copy.thread.sendAgain) !== undefined) {
       const stood = newest();
       isBeaten = next() < 0.3;
@@ -180,7 +258,11 @@ it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed
       // The same words written in the box are another reply, never one sent again; and pressed again after an answer
       // that was lost they go by the key they went by, whatever the chat has shown since.
       expect(key, `step ${String(step)}`).not.toContain("again-");
-      if (lostKey !== null) expect(key, `step ${String(step)}`).toBe(lostKey);
+      if (lostKey === null) expect(boxed, `step ${String(step)}`).not.toContain(key);
+      else expect(key, `step ${String(step)}`).toBe(lostKey);
+      boxed.add(key);
+      // "Sent." is said only of a reply the client has.
+      if (goes === "sent") expect(said.map((each) => each.key)).toContain(key);
       lostKey = goes === "answer lost" || goes === "never arrived" ? key : null;
       const isNew = !answeredBefore.has(key);
       if (isNew && (goes === "sent" || goes === "failed")) expect(said.length).toBe(before + 1);
