@@ -548,8 +548,6 @@ test("draws Refer, its preview and its tracker, with no count, where the answers
   await changed(page, "/api/refer", (refer) => ({ ...refer, fitted: [{ first_name: "Karan", month: "2026-09" }] }));
   await toRefer(page);
   await expect(page.getByText("When a friend is fitted, we tell you.")).toBeVisible();
-  // How it works ends on the same reward, never one the promise does not make.
-  await expect(page.getByText(appCopy.refer.how.steps(null)[2])).toBeVisible();
 
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.refer.card.title });

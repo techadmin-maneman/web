@@ -1,7 +1,7 @@
 // Rewards (design/client-redesign, the rewards screen): what a referral earns, as ops set it
 // (docs/decisions/0107-referral-rewards-in-the-console.md), the free service visits left and earned, the ways to send
 // an invite (the share sheet behind them, where the card is chosen and its photographs agreed to), the invite as the
-// friend sees it, the friends fitted, with the whole tracker a page of its own (/rewards/invited), and how it works. The tracker shows completed fits only (docs/decisions/0048-referrals.md). A client who came through an invite whose credits ops are reviewing,
+// friend sees it, the friends fitted, with the whole tracker a page of its own (/rewards/invited), and the offer’s terms. The tracker shows completed fits only (docs/decisions/0048-referrals.md). A client who came through an invite whose credits ops are reviewing,
 // or refused, is told so beneath the credit (docs/decisions/0074-hand-offs-and-messages.md; the board draws none).
 //
 // Refer opens at the client's first consultation (ADR 0218): before it a client has nothing to vouch for, and the
@@ -9,13 +9,12 @@
 // came with while its visits wait on their fit.
 
 import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
-import { Button } from "@maneman/ui/Button";
-import { NumberedSteps } from "@maneman/ui/NumberedSteps";
+import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Icon } from "@maneman/ui/Icon";
 import { say } from "@maneman/ui/say";
-import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, listMonth, yearInIndia } from "@maneman/web-kit/dates";
@@ -43,13 +42,13 @@ function RewardCard({ state }: { state: Refer }) {
   const expiry = state.credits.earliest_expiry;
   const earned = state.fitted.reduce((sum, friend) => sum + friend.visits, 0);
   return (
-    <section className={styles.card} data-ground="ink" aria-labelledby="reward">
-      <h2 className={styles.promise} id="reward">
+    <Card as="section" look="ink" labelledBy="reward">
+      <h2 className={typeLook("page", styles.promise)} id="reward">
         {refer.promise(rewardOf(me))}
       </h2>
       <dl className={styles.figures}>
         <div className={styles.figure}>
-          <dt>
+          <dt className={typeLook("caption")}>
             {expiry === null || state.credits.visits === 0
               ? refer.left
               : refer.leftUseBy(listDate(indiaDate(expiry), yearInIndia(apiNow())))}
@@ -57,11 +56,11 @@ function RewardCard({ state }: { state: Refer }) {
           <dd>{state.credits.visits}</dd>
         </div>
         <div className={styles.figure}>
-          <dt>{refer.earned}</dt>
+          <dt className={typeLook("caption")}>{refer.earned}</dt>
           <dd>{earned}</dd>
         </div>
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -69,9 +68,11 @@ function RewardCard({ state }: { state: Refer }) {
 function Fitted({ state }: { state: Refer }) {
   if (state.fitted.length === 0) return null;
   return (
-    <section aria-labelledby="fitted">
-      <SectionHead size="group" stands="plain" id="fitted" title={refer.fittedTitle} />
-      <ListRows>
+    <Card as="section" labelledBy="fitted">
+      <h2 className={typeLook("card", styles.title)} id="fitted">
+        {refer.fittedTitle}
+      </h2>
+      <ListRows inPanel className={styles.friends}>
         {state.fitted.map((friend, index) => (
           <ListRow
             key={`${friend.month}-${String(index)}`}
@@ -87,7 +88,7 @@ function Fitted({ state }: { state: Refer }) {
           />
         ))}
       </ListRows>
-    </section>
+    </Card>
   );
 }
 
@@ -166,8 +167,10 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
 function FriendSees({ state, onChange }: { state: Refer; onChange: () => void }) {
   const { me } = useSession();
   return (
-    <section aria-labelledby="friend-sees">
-      <SectionHead size="group" stands="plain" id="friend-sees" title={refer.sees.title} />
+    <Card as="section" labelledBy="friend-sees">
+      <h2 className={typeLook("card", styles.title)} id="friend-sees">
+        {refer.sees.title}
+      </h2>
       <div className={styles.preview}>
         <CardPreview shown={sentCard(state, null)} />
         <div className={typeLook("secondary", styles.previewText)}>
@@ -177,24 +180,10 @@ function FriendSees({ state, onChange }: { state: Refer; onChange: () => void })
         </div>
       </div>
       <p className={typeLook("caption", styles.note)}>{refer.sees.note}</p>
-      <Button variant="secondary" size="small" inRow className={styles.change} onClick={onChange}>
+      <Button variant="secondary" size="control" className={styles.change} onClick={onChange}>
         {refer.sees.change}
       </Button>
-    </section>
-  );
-}
-
-/** How an invite goes, from the link to the visits, and the offer's terms on the site. */
-function HowItWorks() {
-  const { me } = useSession();
-  return (
-    <section aria-labelledby="how">
-      <SectionHead size="group" stands="plain" id="how" title={refer.how.label} />
-      <NumberedSteps className={styles.steps} steps={refer.how.steps(rewardOf(me))} />
-      <TextLink className={styles.terms} href={LEGAL_URLS[import.meta.env.MM_ENV].offerTerms} newTab>
-        {refer.offerTerms}
-      </TextLink>
-    </section>
+    </Card>
   );
 }
 
@@ -212,10 +201,12 @@ function Invite({ state, onChanged }: { state: Refer; onChanged: () => void }) {
       <ShareActions link={state.link} onShare={share} />
       <FriendSees state={state} onChange={share} />
       <Fitted state={state} />
-      <TextLink className={styles.tracker} to="/rewards/invited">
+      <ButtonLink variant="secondary" size="control" className={shared.share} to="/rewards/invited">
         {refer.tracker}
+      </ButtonLink>
+      <TextLink className={styles.terms} href={LEGAL_URLS[import.meta.env.MM_ENV].offerTerms} newTab>
+        {refer.offerTerms}
       </TextLink>
-      <HowItWorks />
       {sharing && (
         <ShareSheet
           refer={state}
@@ -239,7 +230,7 @@ function OpenInvite() {
 export function ReferScreen() {
   const { me } = useSession();
   return (
-    <Shell header={{ kind: "tab", title: refer.title }} tab="/rewards">
+    <Shell header={{ kind: "tab", title: refer.title }} tab="/rewards" ground="page">
       {me.refers ? (
         <OpenInvite />
       ) : (

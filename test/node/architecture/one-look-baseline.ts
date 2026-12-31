@@ -85,7 +85,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/payments": 8,
   "apps/app/src/photos": 1,
   "apps/app/src/profile": 6,
-  "apps/app/src/refer": 31,
+  "apps/app/src/refer": 26,
   "apps/app/src/visits": 4,
   "apps/ops/src/activity": 2,
   "apps/ops/src/areas": 3,
@@ -136,7 +136,7 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // A count being typed, an amount paid or still owed, a clock running, a time to be there by, a count earned.
   "apps/app/src/payments/entry-screen.module.css": ["--fs-40"],
   "apps/app/src/payments/payments-screen.module.css": ["--fs-22"],
-  "apps/app/src/refer/refer-screen.module.css": ["--fs-24", "--fs-24"],
+  "apps/app/src/refer/refer-screen.module.css": ["--fs-24"],
   "apps/tech/src/job/door.module.css": ["--fs-40"],
   "apps/tech/src/steps/steps.module.css": ["--fs-18", "--fs-22"],
   "apps/tech/src/today/today.module.css": ["--fs-34"],
