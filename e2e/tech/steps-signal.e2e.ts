@@ -79,7 +79,15 @@ test("an add-on's Resend, Remove and Add; the list still opens", async ({ page, 
   await page.goto(`/jobs/${JOB_ID}/plan`);
   const remove = button(page, copy.removeOne(DYE.name));
   const opens = page.getByRole("button", { name: new RegExp(`^${copy.add}`) });
-  await greyed(context, [button(page, copy.resendOne(DYE.name)), remove], [opens]);
+  const resend = button(page, copy.resendOne(DYE.name));
+  await greyed(context, [resend, remove], [opens]);
+  // The bin's red is for one that can be pressed.
+  const ink = (of: Locator) => of.evaluate((each) => getComputedStyle(each).color);
+  await context.setOffline(true);
+  await expect(remove).toBeDisabled();
+  await expect.poll(() => ink(remove)).toBe(await ink(resend));
+  await context.setOffline(false);
+  await expect(remove).toBeEnabled();
 
   await remove.click();
   const sure = page.getByRole("dialog", { name: copy.sure.title(DYE.name) });

@@ -19,6 +19,9 @@
   width: var(--sp-48);
   min-width: var(--sp-48);
   padding-inline: 0;
+}
+
+.bin:enabled {
   color: var(--ui-error);
 }
 
