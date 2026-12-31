@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hold } from "../../apps/app/src/api.ts";
 import type { Paid } from "../../apps/app/src/booking/checkout.ts";
 import type { BookingEvent, Step } from "../../apps/app/src/booking/flow.ts";
+import { paysNothing } from "../../apps/app/src/booking/pay.ts";
 import { usePay } from "../../apps/app/src/booking/usePay.ts";
 import { booking } from "../../apps/app/src/content.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
@@ -224,6 +225,26 @@ describe("paying for a hold", () => {
     await pay(holdOf({ credit: { remaining: 0 } }));
     expect(events.map((event) => event.kind)).toEqual(["held"]);
     expect(problems).toEqual([null, booking.creditGone]);
+  });
+
+  it("opens Checkout for the amount on the button alone: for another, the price now is shown, and why", async () => {
+    const now = holdOf({ price: { amount_ex_gst: 200000, amount: 200000, gst_percent: 0 } });
+    answers.hold = () => Response.json(now);
+    await pay(holdOf({ price: { amount_ex_gst: 180000, amount: 180000, gst_percent: 0 } }));
+    expect(checkout.held).toEqual([]);
+    expect(events).toEqual([{ kind: "held", hold: now }]);
+    expect(problems).toEqual([null, booking.priceChanged]);
+  });
+
+  it.each([
+    ["as the hold now stands", holdOf({ credit: { remaining: 0 }, under_way: true })],
+    ["at nothing, the hold not read", null],
+  ])("says no payment is on its way where a priced visit was taken free: %s", async (_, fresh) => {
+    answers.booked = () => Response.json({ hold_id: holdOf().id, checkout: null }, { status: 201 });
+    answers.hold = () => (fresh === null ? error("unavailable", 503) : Response.json(fresh));
+    await pay(holdOf());
+    const [event] = events;
+    expect(event?.kind === "paid" && paysNothing(event.hold)).toBe(true);
   });
 
   it("says the booking could not start when the hold cannot be read again after its credit went", async () => {

@@ -331,6 +331,8 @@ export const booking = {
   failedToStart: "That didn’t go through. Try again.",
   /** The times a client may hold in an hour are spent. */
   heldTooOften: "Too many tries this hour. Try again later.",
+  /** Pay would charge another amount than it said, so nothing was opened: the price now stands on it. */
+  priceChanged: "The price has changed.",
   creditGone: "Free service visit already used. This visit is charged.",
   close: "Close",
   /** Asked before a time held and not paid for is closed on. */

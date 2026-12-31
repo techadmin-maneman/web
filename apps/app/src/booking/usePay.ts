@@ -33,19 +33,29 @@ interface Refs {
   readonly ordered: { current: string | null };
 }
 
-/** The visit credit this hold counted on went on another booking: the client sees the price before Checkout opens. */
-async function showPriceInstead(holdId: string, context: Paying): Promise<void> {
-  const fresh = await api.holdById(holdId);
+/** The order is for another amount than Pay said, or a credit went on another booking: they see the price before Checkout opens. */
+async function showPriceInstead(hold: Hold, context: Paying): Promise<void> {
+  const fresh = await api.holdById(hold.id);
   if (!fresh.ok) {
     context.setProblem(booking.failedToStart);
     return;
   }
   context.dispatch({ kind: "held", hold: fresh.body });
-  context.setProblem(booking.creditGone);
+  context.setProblem(hold.credit === null ? booking.priceChanged : booking.creditGone);
 }
 
-/** The booking started, and Checkout's answer; null when the API would not start it, or the price must show first. */
-async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Paid | null> {
+/** The hold taken with nothing to pay after all, so that no payment is said to be on its way. */
+async function takenFree(hold: Hold): Promise<{ readonly free: Hold }> {
+  if (paysNothing(hold)) return { free: hold };
+  const fresh = await api.holdById(hold.id);
+  return { free: fresh.ok ? fresh.body : { ...hold, price: { ...hold.price, amount: 0, amount_ex_gst: 0 } } };
+}
+
+/**
+ * The booking started: taken free, or Checkout's answer; null when the API would not start it, or the price must show
+ * first, as Checkout opens for the amount on the button alone.
+ */
+async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Paid | { readonly free: Hold } | null> {
   const started =
     context.movingId === undefined ? await api.book(hold.id) : await api.startMove(context.movingId, hold.id);
   if (!started.ok) {
@@ -54,10 +64,10 @@ async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Pai
     return null;
   }
   const checkout = started.body.checkout;
-  if (checkout === null) return "paid";
+  if (checkout === null) return takenFree(hold);
   refs.ordered.current = hold.id;
-  if (paysNothing(hold)) {
-    await showPriceInstead(hold.id, context);
+  if (paysNothing(hold) || checkout.amount !== hold.price.amount) {
+    await showPriceInstead(hold, context);
     return null;
   }
   return throughCheckout(context.dialog.current, refs.paying, checkout, hold.pay_by);
@@ -134,9 +144,9 @@ export function usePay(step: Step, context: Paying) {
       const outcome = await during("paying", () => startPaying(hold, context, { paying, ordered })).finally(() => {
         starting.current = false;
       });
-      if (outcome === "paid") {
+      if (outcome === "paid" || (outcome !== null && typeof outcome === "object")) {
         changed.current = true;
-        dispatch({ kind: "paid", hold });
+        dispatch({ kind: "paid", hold: outcome === "paid" ? hold : outcome.free });
         return;
       }
       // The hold's time may have run out while the client was paying, and its lapse waited for this answer.
