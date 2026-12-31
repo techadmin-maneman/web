@@ -1462,7 +1462,8 @@ export const ownPatch = localised({
   /** Over the first task once they have agreed to the price, and where its link stands. */
   agreed: "The client agreed",
   linkSent: "Payment link sent",
-  linkNotMade: "Payment link not sent yet",
+  /** Its state held together, so "not" never ends a line. */
+  linkNotMade: "Payment link not\u00a0sent\u00a0yet",
   linkPaid: "Paid",
 } as const);
 

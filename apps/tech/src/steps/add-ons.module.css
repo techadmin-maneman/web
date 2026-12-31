@@ -4,6 +4,11 @@
   margin-block: calc(-1 * var(--sp-8));
 }
 
+/* With no Resend beside it a row says a longer state, "waiting for the client". */
+.rows li:not(:has(.resend)) {
+  --row-words-least: calc(var(--fs-16) * 9.5);
+}
+
 .ends {
   display: flex;
   gap: var(--sp-8);
@@ -23,11 +28,6 @@
 
 .bin:enabled {
   color: var(--ui-error);
-}
-
-/* A link not paid, on one line: "sent · not paid" broken after "not" reads as paid. */
-.kept {
-  white-space: nowrap;
 }
 
 .none {

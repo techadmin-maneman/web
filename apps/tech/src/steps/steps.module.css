@@ -152,3 +152,8 @@
   margin: var(--sp-4) 0 0;
   color: var(--ui-text);
 }
+
+/* A state of money or of a send, on one line: "Sent · not paid" broken after "not" reads as paid. */
+.whole {
+  white-space: nowrap;
+}

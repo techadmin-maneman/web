@@ -64,7 +64,7 @@
     "This demo can’t be changed now. Call ops.": "यह डेमो अब नहीं बदला जा सकता। ऑप्स को कॉल करें।",
     "The client agreed": "क्लाइंट ने मंज़ूरी दी",
     "Payment link sent": "पेमेंट लिंक भेजा गया",
-    "Payment link not sent yet": "पेमेंट लिंक अभी नहीं भेजा गया",
+    "Payment link not\u00a0sent\u00a0yet": "पेमेंट लिंक अभी\u00a0नहीं\u00a0भेजा\u00a0गया",
     "Not sent yet": "अभी नहीं भेजा गया",
     "The payment link closes too.": "पेमेंट लिंक भी बंद होगा।",
     "Link closed, not paid": "लिंक बंद, पेमेंट नहीं हुआ",

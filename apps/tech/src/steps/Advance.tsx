@@ -20,6 +20,7 @@ import { strong, typeLook } from "@maneman/ui/type";
 import { useSession } from "../session.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import sheetLook from "./cannot-service.module.css";
+import shared from "./steps.module.css";
 import styles from "./close-out.module.css";
 
 const copy = closeOut.advance;
@@ -212,11 +213,15 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   const known = standing === "not_sent" && sends.unsure ? null : lineOf(standing);
   const state = standing === "sent" && sends.notSent ? copy.notSent : known;
   const blocked = standing === "no_system" || standing === "unpriced";
+  // Why none can be sent is a sentence, and breaks as one.
+  const whole = blocked || standing === "held" ? undefined : shared.whole;
   return (
     <Card as="section" labelledBy="closed-advance">
       <SectionHead id="closed-advance" title={copy.title} stands="plain" />
       <div className={styles.linkLine}>
-        <span className={typeLook("secondary", classes(strong, paid ? styles.paid : styles.notPaid))}>{state}</span>
+        <span className={typeLook("secondary", classes(strong, whole, paid ? styles.paid : styles.notPaid))}>
+          {state}
+        </span>
         {button !== undefined && !blocked && (
           <Button
             variant="secondary"

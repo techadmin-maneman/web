@@ -24,6 +24,7 @@ import type { Problem } from "../frame/NotDone.tsx";
 import { useSession } from "../session.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import { AddSheet, priceOf } from "./AddOnSheet.tsx";
+import shared from "./steps.module.css";
 import own from "./add-ons.module.css";
 
 const copy = steps.addOns;
@@ -40,10 +41,7 @@ const failedOf = (answer: { readonly status: number; readonly code: string }): F
   return unreachable(answer) ? "unknown" : "not_offered";
 };
 
-/**
- * The row's line, where its link is not paid, with that kept on one line: "sent · not paid" broken after "not" reads as
- * paid. The rest breaks between its words, beside Resend and Remove at any text size.
- */
+/** The row's line, where it stands kept whole. The rest breaks between its words, beside Resend and Remove at any size. */
 function LineKept({ line: said, state }: { readonly line: string; readonly state: string }) {
   // The price's figure and its two words after it each whole, apart: "Rs. 1,500" / "incl. GST ·", never "incl." alone.
   const line = said.replace(/(\d)\u00a0(\S+) (\S+)(?= · )/, "$1 $2\u00a0$3");
@@ -53,7 +51,7 @@ function LineKept({ line: said, state }: { readonly line: string; readonly state
   return (
     <>
       {before}
-      <span className={state === copy.notPaid ? own.kept : undefined}>{state}</span>
+      <span className={shared.whole}>{state}</span>
     </>
   );
 }

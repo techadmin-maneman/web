@@ -31,6 +31,7 @@
 
 .linkLine {
   display: flex;
+  flex-wrap: wrap; /* the button beneath, where the state leaves it no room */
   gap: var(--sp-16);
   align-items: center;
   justify-content: space-between;
