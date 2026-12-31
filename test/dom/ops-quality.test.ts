@@ -12,6 +12,8 @@ import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
+import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 
@@ -159,7 +161,13 @@ async function show() {
     aside: null,
   };
   act(() => {
-    root.render(createElement(PageHead.Provider, { value: head }, createElement(QualityScreen)));
+    root.render(
+      createElement(
+        PageHead.Provider,
+        { value: head },
+        createElement(QuestionPlace, { value: QuestionDrawer }, createElement(QualityScreen)),
+      ),
+    );
   });
   await answered();
 }
@@ -202,6 +210,10 @@ describe("the Quality page", () => {
     expect(drawer?.textContent).toContain("Rohit Malhotra");
     answers = [{ ...DETAIL, closed_at: "2026-09-22T06:30:00.000Z" }];
     await press(button(copy.close));
+    expect(document.body.textContent).toContain(copy.askClose);
+    expect(posted).toEqual([]);
+    const yes = [...document.body.querySelectorAll("button")].filter((each) => each.textContent.trim() === copy.close);
+    await press(yes.at(-1));
     expect(posted).toEqual([{ path: "/api/recalls/rc-1/close", body: null }]);
     expect(document.body.textContent).toContain(copy.closedSaid);
     expect(button(copy.close)).toBeUndefined();

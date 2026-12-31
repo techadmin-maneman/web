@@ -7,6 +7,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { sumOf } from "@maneman/web-kit/figures";
 import { codeWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Button } from "@maneman/ui/Button";
@@ -34,6 +35,7 @@ import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
 import { type Access, useAccess } from "../lib/access.ts";
 import { AskFoot } from "../lib/AskFirst.tsx";
+import { useAsk, whyRefused } from "../lib/ask.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { qualityApi } from "./quality-api.ts";
@@ -197,24 +199,31 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   );
 }
 
-/** A recall closed once it is dealt with; a refusal said above its button. */
+/** A recall closed once it is dealt with, asked first. */
 function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
-  const [busy, once] = useOneAtATime();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const close = async () => {
-    setFailure(null);
-    const answer = await qualityApi.closeRecall(id);
-    if (answer.ok) onClosed(answer.body, copy.closedSaid);
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
+  const { asking, ask, close } = useAsk();
+  const send = () =>
+    whyRefused(copy.errors, qualityApi.closeRecall(id), (answer) => {
+      close();
+      onClosed(answer.body, copy.closedSaid);
+    });
   return (
     <>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <ActionBar>
-        <Button words variant="secondary" busy={busy} onClick={() => void once(close)}>
+        <Button words variant="secondary" onClick={ask}>
           {copy.close}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="recall.close"
+          title={copy.askClose}
+          yes={copy.close}
+          body={copy.closeMeans}
+          onYes={send}
+          onNo={close}
+        />
+      )}
     </>
   );
 }
