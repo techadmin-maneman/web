@@ -207,7 +207,7 @@
 
 /* As wide as its word: its spinner, as it waits, stands over it rather than keep room beside it. */
 .changeAddress {
-  padding-inline: var(--sp-12);
+  min-width: calc(var(--sp-16) * 5);
 }
 
 .amount {
