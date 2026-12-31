@@ -70142,7 +70142,7 @@
             }
           },
           "503": {
-            "description": "unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept",
+            "description": "unavailable: the provider sends no free text yet, or a photograph to an Instagram chat",
             "content": {
               "application/json": {
                 "schema": {

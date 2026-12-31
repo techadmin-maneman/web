@@ -126,9 +126,7 @@ const replyRoute = opsRoute({
     409: errorResponse(
       "window_closed: the client has not written there within the time a reply in our own words may go (WhatsApp's and Instagram's 24 hours); words from the app do not count",
     ),
-    503: errorResponse(
-      "unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept",
-    ),
+    503: errorResponse("unavailable: the provider sends no free text yet, or a photograph to an Instagram chat"),
     504: errorResponse("unconfirmed: it may have gone, and what became of it could not be kept or read"),
   },
 });
@@ -229,12 +227,12 @@ function registerAnswers(app: App): void {
     };
     const answered = await answer().catch((error: unknown) => {
       c.var.log.error("reply_not_answered", { asked: isAsked, error });
-      // Refused as unavailable, its key is let go.
+      // Its key is let go, and its words say to try again.
       if (error instanceof NotSent) return "not_sent" as const;
       if (isAsked) return "unconfirmed" as const;
       throw error;
     });
-    if (answered === "not_sent") return refuse(c, "unavailable");
+    if (answered === "not_sent") return refuse(c, "internal_error");
     if (answered === "unconfirmed") return refuse(c, "unconfirmed");
     const { replied, thread } = answered;
     if (replied === "no_photo") return refuse(c, "invalid_request", ["photo_id"]);

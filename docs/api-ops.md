@@ -14156,7 +14156,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept
+**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat
 
 ```json
 {

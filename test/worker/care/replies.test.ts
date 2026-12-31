@@ -215,7 +215,7 @@ describe("a reply", () => {
     it("is not sent where what became of it could not be kept, and goes when pressed again", async () => {
       const { messaging, sent } = provider();
       await refuseWrites("UPDATE ON idempotency");
-      expect(await code(await press(messaging))).toBe("unavailable");
+      expect(await code(await press(messaging))).toBe("internal_error");
       expect(sent).toHaveLength(0);
       await mend();
       expect((await press(messaging)).status).toBe(200);
@@ -242,7 +242,7 @@ describe("a reply", () => {
       const { messaging, sent } = provider();
       const taken = "UPDATE idempotency SET created_at = 'another' WHERE key = NEW.key";
       await env.DB.prepare(`CREATE TRIGGER taking AFTER INSERT ON idempotency BEGIN ${taken}; END`).run();
-      expect(await code(await press(messaging))).toBe("unavailable");
+      expect(await code(await press(messaging))).toBe("internal_error");
       expect(sent).toHaveLength(0);
       expect(await env.DB.prepare("SELECT created_at FROM idempotency").first()).toEqual({ created_at: "another" });
     });
@@ -250,7 +250,7 @@ describe("a reply", () => {
     it("refused by WhatsApp and not written, goes again when pressed again, as the client has nothing", async () => {
       const { messaging, sent } = provider({ ok: false, transient: false, detail: "HTTP 400" });
       await refuseWrites("INSERT ON chat_messages");
-      expect(await code(await press(messaging))).toBe("unavailable");
+      expect(await code(await press(messaging))).toBe("internal_error");
       await mend();
       expect((await press(messaging)).status).toBe(200);
       expect(sent).toHaveLength(2);

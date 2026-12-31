@@ -10482,7 +10482,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept */
+                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat */
                 503: {
                     headers: {
                         [name: string]: unknown;
