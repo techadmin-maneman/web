@@ -287,7 +287,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
   const question = main.locator("[data-question]");
   await expect(question).toContainText("Switch off Imran Qureshi?");
   await expect(question).toContainText(opsCopy.technicians.switchOff.warning(2));
-  await question.getByRole("button", { name: DISMISS.cancel }).click();
+  await main.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   await expect(question).toHaveCount(0);
   await expect(main.getByRole("button", { name: "Switch off Imran Qureshi" })).toBeFocused();
   await main.getByRole("button", { name: "Switch off Imran Qureshi" }).click();
@@ -309,7 +309,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
       },
     ],
   };
-  await question.getByRole("button", { name: opsCopy.technicians.switchOff.confirm, exact: true }).click();
+  await main.getByRole("button", { name: opsCopy.technicians.switchOff.confirm, exact: true }).click();
 
   // The drawer shuts once switched, and the page says what went back on the board.
   await expect(main).toBeHidden();

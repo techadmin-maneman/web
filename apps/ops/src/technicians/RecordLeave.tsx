@@ -26,7 +26,6 @@ import { WAITING_FOR } from "../content/common.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
 import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
 import { TimeField } from "./TechnicianHours.tsx";
-import styles from "./technician-leave.module.css";
 import shared from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
 
@@ -126,7 +125,7 @@ function LeaveWhen({
           }}
         >
           <DateRangeField
-            className={classes(form.field, styles.leaveDates)}
+            className={classes(form.field, form.wide)}
             presets={false}
             error={errorAt("days")}
             // Part of a day has no period: its day is in its own box.

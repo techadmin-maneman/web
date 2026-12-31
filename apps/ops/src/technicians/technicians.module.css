@@ -230,6 +230,15 @@ td:has(.base) {
   padding: var(--sp-16) 0 var(--sp-4);
 }
 
+/* What stops them signing in, over their phones, whose list has the rule between the two. */
+.stopped {
+  margin-bottom: var(--sp-12);
+}
+
+.stopped + ul {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
 /* The grades that did not load, in the add form's column rather than a panel's padding. */
 .gradesUnread {
   margin-block: var(--sp-12);

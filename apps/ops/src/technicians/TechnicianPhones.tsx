@@ -7,6 +7,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { Badge } from "@maneman/ui/Badge";
+import { classes } from "@maneman/ui/classes";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -20,7 +21,6 @@ import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
-import styles from "./technician-phones.module.css";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
@@ -137,7 +137,7 @@ function SignInStopped(props: {
   };
 
   return (
-    <div className={styles.phone}>
+    <div className={classes(shared.tabBody, shared.stopped)}>
       <p className={typeLook("secondary", shared.warning)}>{why}</p>
       {mayAllow && (
         <div className={shared.actions}>
@@ -184,9 +184,11 @@ export function Phones({ technician, onTechnician }: { technician: Technician; o
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {technician.devices.length === 0 ? (
-        <EmptyState look="panel" line={copy.none} />
+        <div className={shared.tabBody}>
+          <EmptyState look="panel" line={copy.none} />
+        </div>
       ) : (
-        <ListRows>
+        <ListRows inPanel>
           {technician.devices.map((phone) => (
             <Phone key={phone.device_id} phone={phone} technician={technician} onTechnician={onTechnician} />
           ))}
