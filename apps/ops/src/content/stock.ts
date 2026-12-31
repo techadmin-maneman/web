@@ -125,6 +125,8 @@ export const stock = {
     lot: (lot: string, was: string, now: string) => keptWhole(`Lot ${lot}: ${was} → ${now}`),
     onItsWay: (place: string) => keptWhole(`${place}: arrives once scanned in`),
     same: "Matches what’s held.",
+    /** Of the same movement recorded before, whose answer never came: "Already recorded once, 4:12 pm." */
+    already: (time: string) => keptWhole(`Already recorded once, ${time}.`),
   },
   recorded: "Recorded.",
   /** Movements from a file (docs/decisions/0349-stock-movements-from-a-file.md). */

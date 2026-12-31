@@ -50,7 +50,7 @@ const BOXES = ["received", "note"];
  */
 function useReceipt({ stock, transfer, onDone }: ReceivingProps) {
   const { asking, ask, close } = useAsk();
-  const { lost, heard } = useUnsure(asking);
+  const { unsure, lost, heard } = useUnsure(asking);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const send = async (receipt: ReturnType<typeof receiptOf>): Promise<Failure | null> => {
@@ -72,7 +72,7 @@ function useReceipt({ stock, transfer, onDone }: ReceivingProps) {
     close();
     return null;
   };
-  return { failure: failure ?? lost, busy, record, recordLost, asking, ask, close };
+  return { failure: failure ?? lost, isHeld: busy || unsure, busy, record, recordLost, asking, ask, close };
 }
 
 /** How many arrived: typed, or as many as were scanned. */
@@ -112,7 +112,7 @@ function Receiving(props: ReceivingProps) {
   const [typed, setArrived] = useState(String(transfer.quantity / each));
   const [units, setUnits] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
-  const { failure, busy, record, recordLost, asking, ask, close } = useReceipt(props);
+  const { failure, isHeld, busy, record, recordLost, asking, ask, close } = useReceipt(props);
   const consumable = stock.consumables.find((each) => each.code === transfer.consumable_code);
   const arrived = units.length > 0 ? String(units.length) : typed;
   const figure = Number(arrived) * each;
@@ -125,7 +125,7 @@ function Receiving(props: ReceivingProps) {
   const missing = useMissing({ received: ready ? null : (wrong ?? "") }, (box) => boxError(copy.errors, failure, box));
   return (
     <>
-      <Fieldset className={form.fields} legend={copy.receive} legendLook="hidden" disabled={busy}>
+      <Fieldset className={form.fields} legend={copy.receive} legendLook="hidden" disabled={isHeld}>
         {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} amongFields />}
         <ArrivedBox
           label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}

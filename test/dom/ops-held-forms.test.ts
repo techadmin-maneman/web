@@ -16,6 +16,8 @@ import { care } from "../../apps/ops/src/content/care.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
+import { ReceivingDrawer } from "../../apps/ops/src/stock/ReceivingDrawer.tsx";
 import { StockForm } from "../../apps/ops/src/stock/StockForm.tsx";
 import { STOCK } from "../../e2e/ops/fixtures/stock.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
@@ -25,11 +27,20 @@ import { contractChecked, notTheApi, spoiltOnItsWay } from "./contract-fetch.ts"
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
-vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
+vi.mock("../../apps/ops/src/lib/access.ts", () => ({
+  useAccess: () => ({ mayCall: () => true }),
+  whoami: () => Promise.resolve({ ok: false, code: "offline" }),
+}));
 openDialogsAsJsdomCan();
 
 const ID = "96000000-0000-4000-8000-000000000072";
 const nothing = () => undefined;
+/** Five sachets on their way, of which two arrive. */
+const TRANSFER: Stock["in_transit"][number] = {
+  id: ID,
+  ...{ consumable_code: "shampoo_sachet", quantity: 5, from: "central", to: "central" },
+  ...{ sent_at: "2026-09-20T06:00:00.000Z", sent_by: "asha.menon@example.test" },
+};
 const NONE_SENT = { given_back: 0, sent: 0, failed: 0, asked: 0 };
 
 let page: HTMLElement;
@@ -136,6 +147,16 @@ const FORMS: Readonly<Record<string, Form>> = {
     box: care.remedy.note,
     says: care.remedy.errors.unconfirmed,
   },
+  "stock/ReceivingDrawer.tsx": {
+    draws: createElement(ReceivingDrawer, { stock: STOCK as unknown as Stock, transfer: TRANSFER, onDone: nothing }),
+    fill: () => {
+      type(stockTransit.arrived, "2");
+      return Promise.resolve();
+    },
+    asks: stockTransit.confirm,
+    box: stockTransit.arrived,
+    says: stockTransit.errors.unconfirmed,
+  },
   "stock/StockForm.tsx": {
     draws: createElement(Drawer, {
       title: stock.record.title,
@@ -179,10 +200,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Those with no box to hold: a row's button, whose question is all that is asked. */
+const NO_BOXES = ["stock/ToSend.tsx"];
+
 it("has a row for every form that holds its boxes", () => {
   const holds = globSync("apps/ops/src/**/*.tsx").filter((file) => readFileSync(file, "utf8").includes("= useUnsure("));
   expect(holds.map((file) => file.replaceAll("\\", "/").replace("apps/ops/src/", "")).sort()).toEqual(
-    Object.keys(FORMS).sort(),
+    [...Object.keys(FORMS), ...NO_BOXES].sort(),
   );
 });
 
