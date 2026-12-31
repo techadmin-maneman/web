@@ -39,7 +39,6 @@
 
 .storyTitle {
   margin: 0 0 var(--sp-8);
-  font-weight: var(--weight-medium);
 }
 
 /* Beneath a step: who took it, with why it was sent back and its Send back. */

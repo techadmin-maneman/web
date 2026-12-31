@@ -8,13 +8,14 @@ import { clockOf } from "@maneman/web-kit/dates";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Timeline, type TimelineTone } from "@maneman/ui/Timeline";
 import { Button } from "@maneman/ui/Button";
+import { classes } from "@maneman/ui/classes";
 import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { OpsLink } from "../frame/Shell.tsx";
 import { dispatch } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { rowPath } from "@maneman/ui/target";
 import { clientPath, sectionOf } from "../route.ts";
-import { typeLook } from "@maneman/ui/type";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
 import { dispatchApi, type SentBackKind } from "./dispatch-api.ts";
 import { SendBack } from "./SendBack.tsx";
@@ -136,7 +137,7 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
   const lastOf = (kind: string) => steps.findLastIndex((one) => one.kind === kind);
   return (
     <section className={styles.story} aria-labelledby={`story-${visitId}`}>
-      <h3 id={`story-${visitId}`} className={typeLook("body", styles.storyTitle)}>
+      <h3 id={`story-${visitId}`} className={typeLook("body", classes(strong, styles.storyTitle))}>
         {copy.title}
       </h3>
       {steps.length === 0 ? (
