@@ -169,6 +169,16 @@ export const buttons: readonly Sample[] = [
       </ButtonLink>
     )),
   ),
+  ...shown("ButtonLink", [
+    [
+      STATES.busy,
+      () => (
+        <ButtonLink variant="primary" size="control" busy href={here}>
+          {ACTS.book}
+        </ButtonLink>
+      ),
+    ],
+  ]),
   ...shown("CancelButton", [
     ...touched(() => <CancelButton onClick={nothing} />),
     ["Keep", () => <CancelButton keep onClick={nothing} />],

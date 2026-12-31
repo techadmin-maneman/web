@@ -129,7 +129,7 @@ function BusyWords(props: {
   const other = late ? children : busyLabel;
   return (
     <span className={classes(styles.cell, props.inPair && styles.inPair)}>
-      <span className={styles.shown}>
+      <span className={classes(styles.shown, late && styles.late)}>
         {late ? <Spinner size="sm" atOnce /> : icon}
         <span className={styles.words}>{late ? busyLabel : children}</span>
       </span>
@@ -257,8 +257,14 @@ type ButtonLinkProps = Look &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className"> & {
     /** A page of the app, gone to in place; `href` for anywhere else. */
     readonly to?: string;
+    /** What it goes to is not ready yet: drawn and said as a busy button is, and a press goes nowhere. */
+    readonly busy?: boolean;
     readonly ref?: Ref<HTMLAnchorElement>;
   };
+
+const goNowhere = (event: MouseEvent) => {
+  event.preventDefault();
+};
 
 /** A link that looks like a button: somewhere to go, such as WhatsApp or a document, rather than something to do. */
 export function ButtonLink({
@@ -271,10 +277,13 @@ export function ButtonLink({
   icon,
   iconSize,
   to,
+  busy,
   children,
   ...rest
 }: ButtonLinkProps) {
   const drawn = useDrawn(variant, icon, words);
+  const late = useLate(busy === true);
+  const mark = drawn.icon === undefined ? undefined : <Icon d={drawn.icon} size={iconSize ?? "sm"} />;
   const inApp =
     to === undefined
       ? {}
@@ -288,11 +297,20 @@ export function ButtonLink({
     <a
       {...rest}
       {...inApp}
+      {...(busy === true ? { "aria-busy": true, onClick: goNowhere } : {})}
       className={buttonLook({ variant, size, tone, iconOnly: drawn.iconOnly, inRow, className })}
       data-tip={drawn.iconOnly ? (rest["aria-label"] ?? textOf(children)) : undefined}
     >
-      {drawn.icon !== undefined && <Icon d={drawn.icon} size={iconSize ?? "sm"} />}
-      {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : inBox(children)}
+      {busy !== undefined && !drawn.iconOnly ? (
+        <BusyWords late={late} inPair={false} icon={mark} busyLabel={undefined}>
+          {children}
+        </BusyWords>
+      ) : (
+        <>
+          {mark}
+          {drawn.iconOnly ? <VisuallyHidden>{children}</VisuallyHidden> : inBox(children)}
+        </>
+      )}
     </a>
   );
 }

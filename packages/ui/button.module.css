@@ -193,11 +193,19 @@
     min-width: 100%;
   }
 
-  /* Two lines of words already (./pair.tsx): the spinner comes beside them, not above, so the button keeps its height. */
-  .ofPair[data-wraps] .inPair > .shown > .words {
-    flex-grow: 1;
-    width: min-content;
-    max-width: max-content;
+  /* Two lines of words already (./pair.tsx): the spinner stands in their place and they keep their room, so nothing moves. */
+  .ofPair[data-wraps] .late {
+    position: relative;
+  }
+
+  .ofPair[data-wraps] .late > .words {
+    opacity: 0;
+  }
+
+  .ofPair[data-wraps] .late > :first-child {
+    position: absolute;
+    inset: 0;
+    margin: auto;
   }
 
   .inPair > .room {

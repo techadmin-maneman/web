@@ -313,4 +313,5 @@ export const SAID = {
     again: "Send again",
   },
   preview: `Hi Rohan, your visit is on Sat 26 Dec at ${keptWhole("2:30 pm")}.\n\nReply here to change it.`,
+  linkCard: { title: "Your visit", line: "Move it or cancel it from here.", from: "maneman.in" },
 } as const;
