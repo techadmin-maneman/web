@@ -28,6 +28,7 @@ import { advancePaid } from "./advance-paid.ts";
 import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
 import { fitOfNotes, fitOfOrder, fitPaid } from "./fit-approvals.ts";
 import { refundIfTakenOff } from "./add-on-taken-off.ts";
+import { giveBackIfDropped } from "./dropped-orders.ts";
 import { cancelLinkPaidElsewhere, linkPaid, personOfLink } from "./payment-links-paid.ts";
 import {
   keptRefund,
@@ -206,9 +207,8 @@ async function tellIfPaidTwice(basis: EventBasis, payment: RazorpayPayment): Pro
 }
 
 /**
- * Ops, of a payment made on an order its hold no longer names: Checkout left open on an order that a discount code then
- * replaced (src/domain/money/discount-code-holds.ts). Nothing books it and nothing refunds it, so ops refund it, or
- * book the visit, by hand.
+ * Ops, of a payment whose notes name a hold that has another order, its own not known to be let go (./dropped-orders.ts).
+ * Nothing refunds it by itself, as a client can write the notes, so ops look first: they refund it, or book the visit.
  */
 async function tellIfPaidOffItsOrder(basis: EventBasis, payment: RazorpayPayment, holdId: string): Promise<void> {
   if (typeof payment.order_id !== "string") return;
@@ -267,6 +267,7 @@ async function paymentEvent(basis: EventBasis, event: string, payment: RazorpayP
   const recordExits = books ? await tasksBefore(basis, personOf, "visit_booked") : NOTHING;
   if (status !== null) await recordPayment({ db, payment, status, hashSalt, now });
   if (status === "captured") await tellIfPaidTwice(basis, payment);
+  if (status === "captured" && (await giveBackIfDropped(db, basis, payment, now))) return;
   if (status === "captured") await paidForFit(basis, payment);
   if (holdId === null) return;
   if (books) await bookPaidHold(basis, holdId);

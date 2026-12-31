@@ -35,7 +35,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
-| Payments and refunds | `payments`, `refunds`, `refund_asks`, `refunds_owed`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `refund_asks`, `refunds_owed`, `dropped_orders`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten, as is an order a discount code let go since | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `calls`, `call_stops`, `call_asks`, `call_reviews`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
@@ -152,6 +152,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [discount_codes](#discount_codes): The discount codes ops make: a percentage with an optional cap or an amount, the kinds of visit each covers, its last day and limits, and whether it is switched off (ADR 0108).
 - [dispatch_moves](#dispatch_moves): Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 - [drive_factors](#drive_factors): Each city's drive times learned from its technicians' drives, a row a weekday or the weekend and hour: the middle drive's time as a per cent of its estimate and how many drives stand behind it, written afresh each night (ADR 0294).
+- [dropped_orders](#dropped_orders): The Checkout orders a discount code let go, and a payment made on one since, given back once (ADR 0100).
 - [erasure_follow_ups](#erasure_follow_ups): Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 - [events](#events): What happened, for analysis, with no personal data in its payload.
 - [failure_reasons](#failure_reasons): Why a hair system failed, as ops set them, one they took off kept as retired; none means the committed list (ADR 0273).
@@ -2186,6 +2187,27 @@ Made by `0231_drive_factors.sql`.
 | `factor_pct` | INTEGER | no |  |  |  |
 | `drives` | INTEGER | no |  |  |  |
 | `learned_at` | TEXT | no |  |  |  |
+
+## dropped_orders
+
+The Checkout orders a discount code let go, and a payment made on one since, given back once (ADR 0100).
+
+Made by `0351_dropped_orders.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `order_id` | TEXT | no |  | primary key | Razorpay's own ID for it, which no client can write. |
+| `hold_id` | TEXT | no |  | → `slot_holds.id` |  |
+| `dropped_at` | TEXT | no |  |  |  |
+| `payment_id` | TEXT | yes |  | → `payments.id` | The payment made on it since, and when it was owed back; NULL while there is none. |
+| `owed_at` | TEXT | yes |  |  |  |
+| `settled_at` | TEXT | yes |  |  | When it was sent, or left to Finance; NULL while it is still to be asked for. |
+
+Indexes:
+
+- `dropped_orders_by_hold`: on (`hold_id`)
+- `dropped_orders_by_payment`: on (`payment_id`), where `payment_id IS NOT NULL`
+- `dropped_orders_owed`: on (`owed_at`), where `owed_at IS NOT NULL AND settled_at IS NULL`
 
 ## erasure_follow_ups
 

@@ -981,6 +981,14 @@ export interface Rows {
     readonly drives: number;
     readonly learned_at: string;
   };
+  readonly dropped_orders: {
+    readonly order_id: string;
+    readonly hold_id: string;
+    readonly dropped_at: string;
+    readonly payment_id: string | null;
+    readonly owed_at: string | null;
+    readonly settled_at: string | null;
+  };
   readonly erasure_follow_ups: {
     readonly person_id: string;
     readonly erased_at: string;

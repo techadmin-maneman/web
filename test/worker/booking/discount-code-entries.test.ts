@@ -7,7 +7,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
-import { rupees } from "@maneman/web-kit/money";
 import { appFor, captureLogs, deliverRazorpay, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { technician } from "../clients.ts";
 import {
@@ -196,8 +195,8 @@ describe("the client, at the app's pay step", () => {
       expect(payments.made.orders.map((order) => order.amount)).toEqual([200_000, 180_000]);
     });
 
-    // Checkout left open on the order a code replaced can still be paid; nothing books that payment, so ops are told.
-    it("tells ops of a payment made on the order a code replaced", async () => {
+    // Checkout left open on the order a code replaced can still be paid; nothing books that payment.
+    it("gives back a payment made on the order a code replaced", async () => {
       await make();
       const hold = await heldService(PERSON);
       const first = await pay(hold.id);
@@ -216,9 +215,8 @@ describe("the client, at the app's pay step", () => {
       };
       const event = { entity: "event", event: "payment.captured", payload: { payment: { entity: stale } } };
       expect((await deliverRazorpay(event, { deps })).status).toBe(200);
-      expect(deps.alerts).toEqual([
-        expect.stringContaining(`Refund payment pay_stale of ${rupees(200_000)} from Razorpay's dashboard`),
-      ]);
+      expect(payments.made.refunds).toEqual([{ paymentId: "pay_stale", amount: 200_000 }]);
+      expect(deps.alerts).toEqual([]);
       expect(await orderOf(hold.id)).toBeNull();
     });
 

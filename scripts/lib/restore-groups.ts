@@ -1,6 +1,5 @@
-// What a restore of D1 to an earlier minute undoes, group of tables by group (docs/runbook.md, "Restoring D1"), as
-// docs/schema.md lists it (./schema-doc.ts). Every table is in one group, and may be in more; the schema's test fails on
-// a table in none.
+// What a restore of D1 to an earlier minute undoes, by group of tables (docs/runbook.md, "Restoring D1"), as
+// docs/schema.md lists it (./schema-doc.ts). The schema's test fails on a table in no group.
 
 import { MORE_GROUPS } from "./restore-groups-more.ts";
 
@@ -173,6 +172,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "refunds",
       "refund_asks",
       "refunds_owed",
+      "dropped_orders",
       "razorpay_events",
       "payment_links",
       "advance_links",
@@ -182,7 +182,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "razorpay_settlements",
     ],
     leftAtT:
-      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten",
+      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten, as is an order a discount code let go since",
     putBackBy: "Adding the rows since `<T>`, checked against Razorpay's dashboard",
   },
   {
@@ -397,12 +397,6 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     tables: ["audit_log"],
     leftAtT: "Who did what since `<T>`",
     putBackBy: "Adding the rows since `<T>`: they are only ever added",
-  },
-  {
-    what: "New people, leads, addresses and try-ons",
-    tables: ["people", "leads", "addresses", "tryon_jobs", "crm_contact_updates"],
-    leftAtT: "Bookings and leads made since are lost here; the CRM has the leads",
-    putBackBy: "The rows since `<T>`",
   },
   ...MORE_GROUPS,
 ];
