@@ -39,7 +39,7 @@ export const MY_DATA = {
     },
     second_numbers: {
       title: "Your other numbers",
-      fields: { mobile: text("Mobile"), added_at: time("Since"), number_wrong_at: time("Your number noted as wrong") },
+      fields: { mobile: text("Mobile"), added_at: time("Since"), number_wrong_at: time("Noted as wrong") },
     },
     addresses: {
       title: "Your addresses",
