@@ -13,7 +13,7 @@ import { quality as copy } from "../../apps/ops/src/content/quality.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
-import { DISMISS, LEAVING, states, tables } from "../../packages/ui/words.ts";
+import { DISMISS, states, tables } from "../../packages/ui/words.ts";
 import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { yesTo } from "./question.ts";
@@ -128,7 +128,6 @@ test("says why a recall was refused in its drawer, and waits, saying why, with n
   await expect(asking).toHaveCount(0);
   await expect(raising).toBeVisible();
   await raising.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
-  await page.getByRole("button", { name: LEAVING.yes, exact: true }).click();
   await expect(page.getByRole("button", { name: copy.raise })).toBeFocused();
 
   await answer(page, { "GET /api/recalls": json({ ...BOOK, lots: [] }) });
