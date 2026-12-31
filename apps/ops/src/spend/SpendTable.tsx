@@ -87,7 +87,11 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
 export const SpendFilters = () => <WaitingFilters columns={COLUMNS} label={copy.find} searches />;
 
 /** An entry as its row is named to a person who cannot see it. */
-export const entryName = (entry: SpendEntry): string => copy.entry(...nameOf(entry));
+const entryName = (entry: SpendEntry): string => copy.entry(...nameOf(entry));
+
+/** The question before one is taken off: two of a day, a city and a sum may differ in their channel alone. */
+export const askOf = (entry: SpendEntry): string =>
+  copy.removing.ask(dayWords(entry), entry.city ?? copy.national, channelWords(entry), rupees(entry.amount));
 
 /** The entries chosen are taken off one by one, each the same change as its own button's. */
 const removing = (onRemoved: (ids: ReadonlySet<string>) => void): ChosenAction<SpendEntry> => ({

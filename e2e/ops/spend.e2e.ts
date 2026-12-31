@@ -218,6 +218,9 @@ test("takes an entry off the figures", async ({ page }) => {
   const spend = changedBy(LIST, { ...LIST, entries: [] }, json({ ok: true }));
   await open(page, { "GET /api/spend": spend.read, "POST /api/spend/{id}/remove": spend.write });
   await page.getByRole("button", { name: copy.removeLabel(fullDate("2026-08-14"), "Gurgaon", "Rs. 25,000") }).click();
+  const question = page.getByRole("dialog");
+  await question.getByRole("button", { name: copy.remove, exact: true }).click();
+  await expect(question).toHaveCount(0);
   await expect(page.getByText(copy.none)).toBeVisible();
 });
 

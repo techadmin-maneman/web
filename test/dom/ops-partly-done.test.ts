@@ -12,7 +12,8 @@ import { spend } from "../../apps/ops/src/content/spend.ts";
 import { ClaimSteps } from "../../apps/ops/src/purchasing/ClaimSteps.tsx";
 import { SpendScreen } from "../../apps/ops/src/spend/SpendScreen.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
-import { SAID, tables } from "../../packages/ui/words.ts";
+import { channelNamed } from "../../src/policy/channels.ts";
+import { DISMISS, SAID, tables } from "../../packages/ui/words.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -116,36 +117,48 @@ it("reads the page again where a failure is taken back and the tab is not read, 
   expect(said()).toBe(SAID.saved);
 });
 
-it("takes off a second entry while the first is on its way, and each once however often it is pressed", async () => {
-  let giveAnswers: () => void = () => undefined;
+it("asks before it takes an entry off, by its channel too, and takes it off once however often Yes is pressed", async () => {
+  let giveAnswer: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
-    giveAnswers = resolve;
+    giveAnswer = resolve;
   });
-  let isGiven = false;
-  let hearRead: () => void = () => undefined;
-  const readAgain = new Promise<void>((resolve) => {
-    hearRead = resolve;
-  });
-  answer = (call) => {
-    if (!call.startsWith("GET")) return held.then(() => Response.json({ ok: true }));
-    if (isGiven) hearRead();
-    return Response.json(isGiven ? { ...LIST, entries: [] } : LIST);
-  };
+  answer = (call) => (call.startsWith("GET") ? Response.json(LIST) : held.then(() => Response.json({ ok: true })));
   await draw(createElement(SpendScreen));
-  const labels = [POSTERS, FLYERS].map(({ spent_date }) =>
-    spend.removeLabel(fullDate(spent_date), "Gurgaon", "Rs. 25,000"),
-  );
-  for (const label of [...labels, ...labels]) await press(label);
-  expect(sent).toEqual([POSTERS, FLYERS].map(({ id }) => `POST /api/spend/${id}/remove`));
+  const label = spend.removeLabel(fullDate(FLYERS.spent_date), "Gurgaon", "Rs. 25,000");
+  await press(label);
+  const question = document.querySelector("dialog");
+  expect(question?.textContent).toContain(channelNamed(FLYERS.channel));
+  await press(DISMISS.cancel);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(sent).toEqual([]);
+
+  await press(label);
+  const yes = button(spend.remove);
   await act(async () => {
-    isGiven = true;
-    giveAnswers();
-    // However slow the machine is, it is the read itself that is waited for.
-    await readAgain;
+    yes?.click();
+    yes?.click();
     await answered();
   });
-  for (const label of labels) expect(button(label)).toBeUndefined();
+  expect(sent).toEqual([`POST /api/spend/${FLYERS.id}/remove`]);
+  expect(button(label)).toBeDefined();
+  await act(async () => {
+    giveAnswer();
+    await answered();
+  });
+  expect(button(label)).toBeUndefined();
+  expect(document.querySelector("dialog")).toBeNull();
   expect(said()).toContain(SAID.removed);
+});
+
+it("says in the question why an entry was not taken off, and keeps it on the list", async () => {
+  answer = (call) => (call.startsWith("GET") ? Response.json(LIST) : refusal());
+  await draw(createElement(SpendScreen));
+  const label = spend.removeLabel(fullDate(FLYERS.spent_date), "Gurgaon", "Rs. 25,000");
+  await press(label);
+  await press(spend.remove);
+  expect(document.querySelector("dialog [role=alert]")?.textContent).not.toBe("");
+  expect(button(label)).toBeDefined();
+  expect(said()).not.toContain(SAID.removed);
 });
 
 it("says why a failure was not taken back, and reads nothing again", async () => {
