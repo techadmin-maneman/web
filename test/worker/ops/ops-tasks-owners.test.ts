@@ -9,6 +9,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { assignTask, handBackTask } from "../../../src/domain/ops/task-owners.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import {
@@ -63,12 +64,12 @@ describe("PUT /api/tasks/{group}/{id}/owner", () => {
   const ME = "ops@localhost";
   const PRIYA = "priya@maneman.in";
 
-  const ownerOf = async (group: string, id: string, owner: string | null) => {
+  const ownerOf = async (group: string, id: string, owner: string | null, was?: string | null) => {
     await keepUpVisits();
     return request(ops, `/api/tasks/${group}/${id}/owner`, {
       method: "PUT",
       headers: ORIGIN,
-      body: JSON.stringify({ owner }),
+      body: JSON.stringify({ owner, was }),
     });
   };
 
@@ -132,6 +133,49 @@ describe("PUT /api/tasks/{group}/{id}/owner", () => {
     expect(answer.status).toBe(400);
     expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["owner"] } });
     expect(await ownersIn("grievance")).toEqual([null]);
+  });
+
+  it("changes whose a task is only while it is whose the page showed", async () => {
+    await grievance(GRIEVANCE);
+    await signedIn(PRIYA);
+    const change = async (owner: string | null, was: string | null) => {
+      const answer = await ownerOf("grievance", GRIEVANCE, owner, was);
+      const body = await answer.json<{ owner?: string | null; error?: { code: string } }>();
+      return body.error?.code ?? body.owner;
+    };
+    expect(await change(PRIYA, null)).toBe(PRIYA);
+    // Shown as nobody's, or as one's own, it is Priya's by now.
+    expect(await change(ME, null)).toBe("superseded");
+    expect(await change(null, ME)).toBe("superseded");
+    expect(await ownersIn("grievance")).toEqual([PRIYA]);
+    // The same press sent twice is not refused.
+    expect(await change(PRIYA, null)).toBe(PRIYA);
+    expect(await change(ME, PRIYA)).toBe(ME);
+    expect(await change(null, ME)).toBe(null);
+    expect(await change(null, ME)).toBe(null);
+    expect(await change(PRIYA, ME)).toBe("superseded");
+    expect(await audited()).toHaveLength(3);
+  });
+
+  it("writes and logs nothing where its row has changed since it was looked at", async () => {
+    const task = { group: "grievance", id: GRIEVANCE, episode: "now" } as const;
+    const as = (action: string) => ({
+      now: NOW,
+      audit: { surface: "ops", actor: { kind: "staff", id: ME }, action, subject: null, requestId: "r" } as const,
+    });
+    const give = (owner: string, found: string | null, episode = "now") =>
+      assignTask(env.DB, { ...task, episode }, { ...as("task.assign"), owner, by: ME, found });
+    const row = () => env.DB.prepare("SELECT episode, owner FROM task_owners").first();
+    expect(await give(ME, PRIYA)).toBe(false);
+    expect(await row()).toBeNull();
+    // Left behind by an earlier episode, a row is nobody's now.
+    expect(await give(PRIYA, null, "before")).toBe(true);
+    expect(await handBackTask(env.DB, task, { ...as("task.hand_back"), found: PRIYA })).toBe(false);
+    expect(await give(ME, null)).toBe(true);
+    expect(await give(PRIYA, null)).toBe(false);
+    expect(await handBackTask(env.DB, task, { ...as("task.hand_back"), found: PRIYA })).toBe(false);
+    expect(await row()).toEqual({ episode: "now", owner: ME });
+    expect(await audited()).toHaveLength(2);
   });
 
   it("hands a task back, to nobody, and audits it", async () => {
@@ -258,6 +302,22 @@ describe("PUT /api/tasks/{group}/{id}/owner", () => {
     });
 
     // Its start moves with the days ops set, and it is still the same consultation to follow up.
+    it("takes a lead's task from its Growth owner, and gives it back to them", async () => {
+      await visitOf(CONSULTATION, "consultation", "2026-09-10T04:30:00.000Z");
+      await env.DB.prepare(
+        "INSERT INTO lead_owners (person_id, email, since, assigned_by) VALUES (?1, ?2, ?3, 'system')",
+      )
+        .bind(PERSON, PRIYA, NOW.toISOString())
+        .run();
+      const change = async (owner: string | null, was: string) =>
+        (await ownerOf("first_fit_to_book", PERSON, owner, was)).json();
+      expect(await change(null, PRIYA)).toEqual({ owner: PRIYA });
+      expect(await audited()).toEqual([]);
+      expect(await change(ME, PRIYA)).toEqual({ owner: ME });
+      expect(await change(null, ME)).toEqual({ owner: PRIYA });
+      expect(await ownersIn("first_fit_to_book")).toEqual([PRIYA]);
+    });
+
     it("keeps the owner of a first fit to book when ops change the days it waits", async () => {
       await visitOf(CONSULTATION, "consultation", "2026-09-10T04:30:00.000Z");
       await ownerOf("first_fit_to_book", PERSON, ME);

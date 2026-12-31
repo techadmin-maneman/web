@@ -26461,6 +26461,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description superseded: it is no longer whose `was` says; nothing is changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         post?: never;
@@ -53448,6 +53466,8 @@ export interface components {
         TaskOwnerChange: {
             /** @description A member of staff who has used the console in the last 90 days, by their Access e-mail: one's own to take the task, another's to give it to them; null to hand it back. */
             owner: string | null;
+            /** @description Whose it was on the page, null for nobody's: the change is made only while it still is. */
+            was?: string | null;
         };
         TaskClosing: {
             /** @description Why no follow-up is booked, in ops' words: kept with the closing, blanked if the client is erased, and not kept at all for an erasure finished in the CRM. */
