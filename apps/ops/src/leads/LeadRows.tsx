@@ -361,9 +361,9 @@ const metaOf = (lead: Lead, first: readonly (string | null)[] = []): string =>
     ...first,
     lead.lost?.label ?? stepWords(lead),
     lead.city,
-    lead.no_contact ? keptWhole(copy.neverContact) : null,
+    lead.no_contact ? joinedEnds(copy.neverContact) : null,
     lead.number_checked ? null : keptWhole(copy.numberUnchecked),
-    lead.same_as ? keptWhole(copy.sameAs) : null,
+    lead.same_as ? joinedEnds(copy.sameAs) : null,
   );
 
 /**

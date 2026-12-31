@@ -385,12 +385,23 @@ it("takes no more than the server does", () => {
   expect(box().maxLength).toBe(60);
 });
 
-it("reads out how many were found, and that there are more", async () => {
+it.each([
+  [
+    "how many were found, and that there are more",
+    (search: (typeof asked)[number]) => search.some(true),
+    `${clients.list.sub(1, null)}. ${copy.more}`,
+  ],
+  ["how many were found", (search: (typeof asked)[number]) => search.some(false), clients.list.sub(1, null)],
+  ["that there was no match", (search: (typeof asked)[number]) => search.none(), copy.none("tarun")],
+])("reads out %s, in its one line alone, there before the answer", async (_what, reply, line) => {
   await type("tarun");
   await enter();
-  await asked[0]?.some(true);
-  const read = [...page.querySelectorAll('[role="status"]')].map(({ textContent }) => plain(textContent));
-  expect(read).toContain(plain(`${clients.list.sub(1, null)}. ${copy.more}`));
+  const stood = [...page.querySelectorAll('[role="status"]')];
+  const [search] = asked;
+  if (search !== undefined) await reply(search);
+  const said = [...page.querySelectorAll('[role="status"]')].filter(({ textContent }) => textContent !== "");
+  expect(said.map(({ textContent }) => plain(textContent))).toEqual([plain(line)]);
+  expect(stood).toContain(said[0]);
 });
 
 it("keeps nothing in the history entry once cleared, nor of an answer that comes after the page is left", async () => {
