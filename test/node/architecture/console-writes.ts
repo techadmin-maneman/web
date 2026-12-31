@@ -85,7 +85,7 @@ const APART: Readonly<Record<string, Write>> = {
     },
   },
   "stockApi.receiveTransfer": { answers: { short: "stock.lost", whole: "told" } },
-  "stockApi.recordTransfer": { files: { "stock/StockForm.tsx": "stock.record", "stock/send-run.ts": "stock.send" } },
+  "stockApi.recordTransfer": { files: { "stock/movement-write.ts": "stock.record", "stock/send-run.ts": "stock.send" } },
   "tasksApi.closeTask": { answers: { "a failed refund's": "refund.leave", rest: "repeats" } },
   "tasksApi.decideAsk": { answers: { call: "call.allow", dont_call: "silent" } },
 };
@@ -243,12 +243,9 @@ export const TICKED: readonly string[] = [
 /** Acts of stock, a message or what is for good, each still sent with no question of the one part until it is built. */
 export const LATER: readonly string[] = [
   "care/CareTeam.tsx: care.move-all",
-  "counts/CountTask.tsx: stock.count",
   "deletion-requests/DeletionsScreen.tsx: deletion.keep",
   "dispatch/useMove.ts: visit.move",
   "frame/SosBanner.tsx: sos.handled",
-  "kit-templates/IssueKit.tsx: kit.send",
-  "kit-templates/SendItems.tsx: kit.send",
   "number-changes/NumberChangesScreen.tsx: number-change.approve",
   "referrals/ReferralsScreen.tsx: referral.refuse",
   "tasks/AskDecision.tsx: call.allow",

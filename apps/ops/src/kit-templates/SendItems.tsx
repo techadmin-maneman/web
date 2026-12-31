@@ -4,21 +4,25 @@
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ActionBar } from "@maneman/ui/ActionBar";
+import { CheckWarning } from "@maneman/ui/CheckPanel";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { DrawerChanged } from "@maneman/ui/hold-open";
 import { useLoad } from "@maneman/ui/useLoad";
+import { apiNow } from "@maneman/web-kit/clock";
 import { inSkus, skusFor } from "@maneman/web-kit/figures";
-import { boxError } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useContext, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { kits as copy } from "../content/kits.ts";
 import { AddLine } from "../lib/AddLine.tsx";
+import { useAsk, useUnsure } from "../lib/ask.ts";
 import { ItemLine } from "../lib/ItemLine.tsx";
-import { useWrite } from "../lib/write.ts";
+import { forgetLost, keepLost, startOf } from "./lost-items.ts";
 import { NamedSelect } from "./NamedSelect.tsx";
 import styles from "./kits.module.css";
 import { kitsApi, type KitItem, type Kits, type TechnicianItems } from "./kits-api.ts";
@@ -181,27 +185,44 @@ function Lines(props: {
 function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readonly kit: TechnicianItems }) {
   const [from, setFrom] = useState(kits.places[0]?.id ?? "");
   const [lines, setLines] = useState<readonly Line[]>(() => linesDue(kits, kit));
-  // One sending however often it is tried.
-  const [id] = useState(() => crypto.randomUUID());
-  const { busy, failure, send } = useWrite<TechnicianItems>(props.onSent);
+  // One sending however often it is tried, and one whose answer was lost in a drawer before this.
+  const [{ id, landed }] = useState(() => startOf(props.technicianId, kit.coming, apiNow()));
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const { asking, ask, close } = useAsk();
+  const { lost, heard } = useUnsure(asking);
   const figures = lines.map((line) => ({ code: line.code, quantity: figureOf(line.quantity) ?? 0 }));
   const count = figures.reduce((sum, line) => sum + line.quantity, 0);
   const missing = useMissing(needsOf(kits, lines, from));
   // Sending anything they asked for answers the request.
   const request = kit.request?.items.some((item) => figures.some((line) => line.code === item.code)) === true;
-  const sending = () =>
-    send(() =>
-      kitsApi.send(props.technicianId, {
-        id,
-        kind: "items",
-        template_id: null,
-        request_id: request ? (kit.request?.id ?? null) : null,
-        from,
-        lines: figures.map((line) => ({ consumable_code: line.code, quantity: line.quantity })),
-      }),
-    );
+  const send = async () => {
+    setFailure(null);
+    const body = {
+      id,
+      kind: "items" as const,
+      template_id: null,
+      request_id: request ? (kit.request?.id ?? null) : null,
+      from,
+      lines: figures.map((line) => ({ consumable_code: line.code, quantity: line.quantity })),
+    };
+    const answer = await heard(kitsApi.send(props.technicianId, body));
+    if (!answer.ok && answer.code === "unconfirmed") {
+      const units = new Map(
+        figures.map((line) => [line.code, line.quantity * (itemOf(kits, line.code)?.sku_size ?? 1)]),
+      );
+      keepLost(props.technicianId, { id, units }, kit.coming, apiNow());
+    } else forgetLost(props.technicianId);
+    if (answer.ok) {
+      props.onSent(answer.body);
+      return null;
+    }
+    if (boxError(copy.sendErrors, answer, "from") === null) return errorText(copy.sendErrors, answer);
+    setFailure(answer);
+    close();
+    return null;
+  };
   return (
-    <form noValidate onSubmit={missing.press(sending)}>
+    <form noValidate onSubmit={missing.press(ask)}>
       <div className={form.fields}>
         <NamedSelect
           label={words.from}
@@ -214,12 +235,22 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       </div>
       <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} missing={missing.at} />
       {count > 0 && <Note>{words.toSend(count)}</Note>}
-      <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
-        <Button type="submit" variant="primary" busy={busy}>
+      <Refused errors={copy.sendErrors} failed={failure ?? lost} boxes={["from"]} />
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
+        <Button type="submit" variant="primary">
           {words.send}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="kit.send"
+          yes={words.send}
+          title={words.asked(count)}
+          body={lines.some(({ code }) => landed.has(code)) && <CheckWarning>{words.already}</CheckWarning>}
+          onYes={send}
+          onNo={close}
+        />
+      )}
     </form>
   );
 }
