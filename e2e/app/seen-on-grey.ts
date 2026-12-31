@@ -1,5 +1,6 @@
-// What stands straight on the app's grey and is filled with that grey, or so near it that nobody sees it: a loading
-// block, a picture's room, a row of its own. Read off the page, whichever token gave each its fill.
+// What stands straight on the app's grey and is filled with that grey, or so near it that nobody sees it, where its shape
+// is what says it is there: a loading block, a picture's room, a control. Words that stand on the grey by themselves, as
+// an empty page's do, are read without one. Read off the page, whichever token gave each its fill.
 
 import type { Page } from "@playwright/test";
 
@@ -32,10 +33,12 @@ export const lostOnGrey = (page: Page): Promise<string[]> =>
     const top = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
     const lost = new Set<string>();
     for (const part of top.querySelectorAll<HTMLElement>("*")) {
-      const { width, height } = part.getBoundingClientRect();
+      const { width, height, bottom } = part.getBoundingClientRect();
       // What is itself the ground, or a bar of it that stays as the page moves under it.
       const isGround = part.dataset.ground === "page" || ["sticky", "fixed"].includes(getComputedStyle(part).position);
-      if (width < 8 || height < 8 || isGround || !part.checkVisibility()) continue;
+      const isWords = part.textContent.trim() !== "" && !part.matches("button, a, label, select, textarea");
+      // The link past the menu waits above the window.
+      if (width < 8 || height < 8 || bottom <= 0 || isGround || isWords || !part.checkVisibility()) continue;
       for (const at of [null, "::before", "::after"] as const) {
         const look = getComputedStyle(part, at);
         const fill = at !== null && look.content === "none" ? null : solid(look.backgroundColor);

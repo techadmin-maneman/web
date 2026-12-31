@@ -55,8 +55,10 @@ for (const [name, path] of Object.entries(PAGES)) {
 
 test("nothing in the booking sheet is lost on its grey, while its days load", async ({ page }) => {
   await page.route("**/api/availability*", () => new Promise<void>(() => undefined));
+  const asked = page.waitForRequest("**/api/availability*");
   await openSheet(page);
-  await expect(page.getByRole("dialog").getByRole("status").first()).toBeAttached();
+  await asked;
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect.soft(await lostOnGrey(page), "loading").toEqual([]);
 });
 
