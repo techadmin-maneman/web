@@ -201,12 +201,8 @@ function cellClasses(): ReadonlyMap<string, ReadonlySet<string>> {
   return given;
 }
 
-/**
- * Tables that paint their own: Dispatch's week, a calendar with a place for each day and no row to open, and Marketing's
- * ads beneath a campaign, whose row is tinted under cells that are clear (each state is read in e2e/ops/row-grounds.e2e.ts).
- */
-const PAINTED =
-  /^apps\/ops\/src\/(?:dispatch\/grid\.module\.css |marketing\/marketing\.module\.css \.row\[data-level="2"\]$)/;
+/** A table that paints its own: Dispatch's week, a calendar with a place for each day and no row to open. */
+const PAINTED = /^apps\/ops\/src\/dispatch\/grid\.module\.css /;
 
 it("has no other screen paint a table's row or cell itself, a head's apart", () => {
   const given = cellClasses();
