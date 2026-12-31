@@ -88,6 +88,9 @@ interface FrameParts {
   readonly kept_at: number;
 }
 
+/** What is kept of a visit the API has refused: when, what and where. */
+export type LetGo = Pick<JobSummary, "id" | "starts_at" | "type" | "one_visit" | "sector">;
+
 /** The device store's records, each under its own key. */
 export type DeviceRecord =
   | { readonly key: "device"; readonly id: string; readonly enrolled_at: number | null }
@@ -120,6 +123,8 @@ export type DeviceRecord =
   | { readonly key: "options_draft"; readonly job_id: string; readonly picked: string | null }
   /** The visits with steps ops sent back, as the day's list last said, for Today with no signal (./jobs.ts). */
   | { readonly key: "to_fix"; readonly visits: readonly VisitToFix[] }
+  /** The refused visits with work still waiting to be sent, to say which each is, and nothing of its client (./jobs.ts). */
+  | { readonly key: "let_go"; readonly visits: readonly LetGo[] }
   /** How the technician suggested finishing each visit left partly done, still to reach ops (./finish-asks.ts). */
   | { readonly key: "finish_asks"; readonly asks: Readonly<Record<string, FinishAsk>> }
   /** Every kind of visit's checklist as ops last set it, for Guides with no signal (../guides/checklists.ts). */

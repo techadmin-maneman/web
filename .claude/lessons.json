@@ -10978,6 +10978,60 @@
   },
   {
    "id": "M901",
+   "class": "tests",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a rule the API sets for every call (a refusal, a code) is heard in one place and tested over the API document's own paths, never a list of screens: each path's meaning read from its words, an unknown one asked, and answers that cross, a shared read and a sign-out in between",
+   "source": "PR 83a #1255, rounds 1 to 3, mended in PR 83b #1259: each round found one more screen where a refused visit's copies stayed",
+   "added": "2026-12-31",
+   "ref": "test/dom/tech-refusals-heard.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M902",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page that holds what it last read of a store, when what it holds is withdrawn: every such read is sifted by the withdrawal as it is drawn, not read again and waited for; tried on a page drawn from the phone and on one whose own list did not load, with the notices beside the list",
+   "source": "PR 83b #1259, round 1: all three reviewers; an open Today went on naming the client of a refused visit",
+   "added": "2026-12-31",
+   "ref": "test/dom/tech-refused-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M903",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a part drawn on every page that reads a new record of the phone's store: asked for only where the case it is for is there, apart from what was read before it, so nothing on screen waits for it; counted with a store that does not answer, where nothing of the case is",
+   "source": "PR 83b #1259, CI on 728253ae0: a refused visit's record was read by the strip and the sheet on every page, ahead of the days (store-silent.e2e.ts, six cases)",
+   "added": "2026-12-31",
+   "ref": "test/dom/tech-refused-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M904",
+   "class": "tests",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a fake of the API that lists a thing answers for that thing too, whoever answers the list and whatever switch it is behind: a refused answer now changes the app, so one left out fails far from its cause; held by a test over every fake list",
+   "source": "PR 83b #1259: Today's second visit (round 2), then tomorrow's (CI on 728253ae0, today.e2e.ts:180)",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/fakes-contract.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M905",
    "class": "logic",
    "triggers": [
     "write",
@@ -10991,7 +11045,7 @@
    "automate": "test"
   },
   {
-   "id": "M902",
+   "id": "M906",
    "class": "logic",
    "triggers": [
     "write",
@@ -11005,7 +11059,7 @@
    "automate": "test"
   },
   {
-   "id": "M903",
+   "id": "M907",
    "class": "ui",
    "triggers": [
     "write",
@@ -11019,7 +11073,7 @@
    "automate": "test"
   },
   {
-   "id": "M904",
+   "id": "M908",
    "class": "data",
    "triggers": [
     "write"
@@ -11032,7 +11086,7 @@
    "automate": "test"
   },
   {
-   "id": "M905",
+   "id": "M909",
    "class": "ui",
    "triggers": [
     "ui"

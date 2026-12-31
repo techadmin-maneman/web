@@ -480,7 +480,7 @@ async function withDoorPhoto(event: Queued, theirs: () => boolean): Promise<{ re
   let take = door.take;
   if (take === undefined) {
     const link = await api.doorUploadLink(event.job_id);
-    const sent = link.ok ? await api.uploadDoor(link.body.upload_url, await fileOf(door)) : link;
+    const sent = link.ok ? await api.uploadDoor(event.job_id, link.body.upload_url, await fileOf(door)) : link;
     if (!theirs()) return { kind: "signed_out" };
     if (!sent.ok) {
       const verdict = link.ok ? classifyUpload(sent) : classify(sent);

@@ -12,12 +12,14 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback } from "react";
 import { api } from "../api.ts";
 import type { components } from "../api-schema.ts";
-import { clientRecord as copy } from "../content.ts";
+import { clientRecord as copy, job as jobCopy } from "../content.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { sayKnown, sayNow, useLanguage } from "../lang/index.ts";
 import { countOf, midSentence, namesItsUnit } from "../lib/amounts.ts";
 import { kindName } from "../lib/kind.ts";
+import { useRefused } from "../lib/useDay.ts";
+import { leaveFor } from "../route.ts";
 import { keptJob } from "../store/jobs.ts";
 import { visitsOf } from "./ClientRecord.tsx";
 import { PhotoTiles } from "./PhotoTiles.tsx";
@@ -68,18 +70,30 @@ function VisitEntry({ visit }: { visit: Visit }) {
 export function ClientHistoryScreen({ id }: { id: string }) {
   const read = useCallback(() => api.clientHistory(id), [id]);
   const [loaded, retry] = useLoad(read);
-  // Whose history, and how many visits since when, from the job's card the phone keeps.
+  const isGone = useRefused().has(id);
+  const isDrawn = loaded.state === "loaded" && !isGone;
+  // Whose history, and how many visits since when, from the job's card the phone keeps: said over the history alone.
   const readCard = useCallback(async () => (await keptJob(id)) ?? null, [id]);
-  const card = valueOr(useAsync(readCard)[0], null);
+  const kept = valueOr(useAsync(readCard)[0], null);
+  const card = isDrawn ? kept : null;
   const sub = card === null ? null : visitsOf(card);
   return (
     <CardFrame title={card?.client?.name ?? copy.title} {...(sub === null ? {} : { sub })} back={`/jobs/${id}`}>
       <div className={styles.page}>
-        {loaded.state === "loading" && <Loading />}
-        {loaded.state === "failed" && (
+        {isGone && (
+          <Failed
+            message={jobCopy.gone}
+            retry={jobCopy.backToToday}
+            onRetry={() => {
+              leaveFor("/");
+            }}
+          />
+        )}
+        {!isGone && loaded.state === "loading" && <Loading />}
+        {!isGone && loaded.state === "failed" && (
           <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
         )}
-        {loaded.state === "loaded" && (
+        {isDrawn && (
           <>
             {loaded.value.alerts.length > 0 && (
               <section className={styles.section} aria-labelledby="history-alerts">
