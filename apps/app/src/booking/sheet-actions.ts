@@ -19,6 +19,8 @@ export function useHoldStart(sheet: {
   dispatch: (event: BookingEvent) => void;
   askForAddress: (refused: boolean) => void;
   showNotServed: () => void;
+  /** Refused as no longer theirs to book or move, as where we booked it meanwhile: Home is out of date. */
+  homeOld: { current: boolean };
 }) {
   const { wanted, days } = sheet;
   return () =>
@@ -35,7 +37,10 @@ export function useHoldStart(sheet: {
       else if (answer.code === "not_served") sheet.showNotServed();
       else if (answer.code === "made_to_order") sheet.dispatch({ kind: "madeToOrder" });
       else if (answer.code === "rate_limited") sheet.setProblem(booking.heldTooOften);
-      else sheet.setProblem(booking.failedToStart);
+      else {
+        if (answer.code === "not_bookable" || answer.code === "not_changeable") sheet.homeOld.current = true;
+        sheet.setProblem(booking.failedToStart);
+      }
     });
 }
 

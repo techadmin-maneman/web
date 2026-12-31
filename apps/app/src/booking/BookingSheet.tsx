@@ -355,8 +355,6 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
     focusIfLost(dialog.current?.querySelector<HTMLElement>(`#${TITLE_ID}`) ?? null);
   }, [step.kind, daysShown]);
 
-  const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, askForAddress, showNotServed });
-
   const pays = usePay(step, {
     dialog,
     dispatch,
@@ -366,6 +364,8 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   });
 
   const { payFor, letGo, hasOrder, dismissedOn } = pays;
+  const asks = { askForAddress, showNotServed, homeOld: pays.changed };
+  const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, ...asks });
   const { leaveReview, stepBack } = stepsBack({ letGo, setProblem, dispatch });
   const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, pays, onClose });
 
