@@ -107,6 +107,33 @@ test("opens what the log kept from a row's time", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
 });
 
+for (const [place, words] of [
+  ["its page", activity.today],
+  ["a client's thread", clients.history.activity],
+] as const)
+  test(`opens an entry pressed on its words on ${place}, and a name in it on its own page`, async ({ page }) => {
+    if (words === activity.today) await open(page);
+    else {
+      await page.clock.setFixedTime(NOW);
+      await openClient(page, `/clients/${CLIENT.id}/history`, { ...STAFF, [READ]: narrowed });
+    }
+    const line = page.getByRole("region", { name: words }).getByRole("listitem").filter({ hasText: "Neha Kapoor" });
+    const opener = line.getByRole("button");
+    expect(await opener.evaluate((each) => getComputedStyle(each).textDecorationLine)).toBe("none");
+    await line.getByText(CONSOLE_CALLS["POST /api/clients/{id}/notes"].split("{name}")[0]?.trim() ?? "").click();
+    const details = page.getByRole("dialog", { name: activity.detailsTitle });
+    await expect(details).toContainText("ops.lead@maneman.in");
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await expect(opener).toBeFocused();
+    // Her ID here is no client's, so her page gives way to Today: the way there is what is read.
+    const went: string[] = [];
+    page.on("framenavigated", (frame) => went.push(new URL(frame.url()).pathname));
+    await line.getByRole("link", { name: "Neha Kapoor" }).click();
+    await expect.poll(() => went.some((path) => path.startsWith("/clients/p-neha/"))).toBe(true);
+    await expect(details).toBeHidden();
+  });
+
 test("downloads the entries shown as a file, a row each beneath its columns", async ({ page }) => {
   await open(page);
   const saving = page.waitForEvent("download");
