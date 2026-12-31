@@ -32,7 +32,8 @@ describe("a word from the job card", () => {
   it("goes to the client from our number, once however often the phone sends it", async () => {
     const event = eventAt(2, "1");
     expect(await (await say({ preset: "on_the_way", minutes: 20 }, event)).json()).toEqual({ sent: true });
-    expect(await (await say({ preset: "on_the_way", minutes: 20 }, event)).json()).toEqual({ sent: false });
+    // Its answer lost, the phone sends it again: the client has it.
+    expect(await (await say({ preset: "on_the_way", minutes: 20 }, event)).json()).toEqual({ sent: true });
     expect(await messages()).toEqual([
       { kind: "technician_update", subject_kind: "technician_update", state: "queued" },
     ]);
@@ -54,15 +55,21 @@ describe("a word from the job card", () => {
     ]);
   });
 
-  it("is kept unsent when the same word went to the client a moment before, from another tap", async () => {
-    expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(3, "6"))).json()).toEqual({ sent: true });
-    expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(2, "7"))).json()).toEqual({ sent: false });
+  it("goes once where the same word is tapped again a moment after, and says so of the same minutes alone", async () => {
+    expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(4, "6"))).json()).toEqual({ sent: true });
+    expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(3, "7"))).json()).toEqual({ sent: true });
+    expect(await (await say({ preset: "on_the_way", minutes: 45 }, eventAt(2, "11"))).json()).toEqual({ sent: false });
     expect(await (await say({ preset: "running_late", minutes: 20 }, eventAt(1, "8"))).json()).toEqual({ sent: true });
-    expect(await messages()).toEqual([
-      { kind: "technician_update", subject_kind: "technician_update", state: "queued" },
-      { kind: "technician_update", subject_kind: "technician_update", state: "skipped" },
-      { kind: "technician_update", subject_kind: "technician_update", state: "queued" },
-    ]);
+    expect((await messages()).map(({ state }) => state)).toEqual(["queued", "skipped", "skipped", "queued"]);
+    expect(messageQueue.sent).toHaveLength(2);
+  });
+
+  it.each(["skipped", "failed"])("is not said to have gone, sent again, where its message was %s", async (state) => {
+    const event = eventAt(2, "12");
+    await say({ preset: "on_the_way", minutes: 20 }, event);
+    await env.DB.prepare("UPDATE outbound_messages SET state = ?1 WHERE subject_id = ?2").bind(state, event).run();
+    expect(await (await say({ preset: "on_the_way", minutes: 20 }, event)).json()).toEqual({ sent: false });
+    expect(messageQueue.sent).toHaveLength(1);
   });
 
   it("is kept unsent when it reaches us too late to help", async () => {
