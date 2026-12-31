@@ -4,7 +4,10 @@
 // so (docs/decisions/0282-tasks-chosen-together.md).
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { PickList } from "@maneman/ui/PickList";
 import { Popover } from "@maneman/ui/Popover";
@@ -15,7 +18,7 @@ import { useHeldReads } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
-import { isChanged } from "@maneman/ui/words";
+import { isChanged, tables } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useState } from "react";
@@ -26,7 +29,6 @@ import type { Acting } from "./TaskDetail.tsx";
 import { keyOf } from "./TaskTable.tsx";
 import type { Row } from "./task-views.ts";
 import { tasksApi } from "./tasks-api.ts";
-import styles from "./task-actions.module.css";
 
 const copy = tasks.bulk;
 
@@ -92,64 +94,78 @@ function saidOf(
 /** Whether what a panel chose is on its way, or something chosen beside it is. */
 type Sending = Pick<Pressed, "busy" | "settling">;
 
-/** One reason for every task chosen, where all are of one group that closes: asked for in the panel Close opens. */
-function CloseAll({
-  chosen,
-  busy,
-  settling,
-  onClose,
-}: Sending & {
-  chosen: readonly Chosen[];
-  onClose: (why: string) => void;
+/** The reason, in the right drawer, held open until every task is answered; the tasks stay chosen where it is left. */
+function CloseDrawer(props: {
+  readonly words: ReturnType<typeof closeWords>;
+  readonly count: number;
+  readonly busy: boolean;
+  readonly onSend: (why: string) => Promise<void>;
+  readonly onLeave: () => void;
 }) {
+  const { words, busy, onLeave } = props;
   const [reason, setReason] = useState("");
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
+  const send = missing.press(() => void props.onSend(reason.trim()).then(onLeave));
+  return (
+    <Drawer title={words.open} sub={tables.chosen(props.count)} busy={busy} onClose={onLeave}>
+      <form onSubmit={send}>
+        <Field label={words.label} error={missing.at("reason")}>
+          {(control) => (
+            <TextInput
+              {...control}
+              // The drawer opens to be typed in.
+              autoFocus
+              disabled={busy}
+              maxLength={REASON_MAX_CHARS}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.currentTarget.value);
+              }}
+            />
+          )}
+        </Field>
+        <ActionBar cancel={<CancelButton disabled={busy} onClick={onLeave} />}>
+          <Button type="submit" variant="primary" busy={busy}>
+            {copy.close(props.count)}
+          </Button>
+        </ActionBar>
+      </form>
+    </Drawer>
+  );
+}
+
+/** One reason for every task chosen, where all are of one group that closes. */
+function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: (why: string) => Promise<void> }) {
+  const { chosen, busy, settling, onSend } = props;
+  const [isOpen, setIsOpen] = useState(false);
   const [first] = chosen;
   const group = first === undefined ? null : closableAs(first.row.group);
   const one = chosen.every(({ row, acting }) => acting.closable && row.group === first?.row.group);
   if (group === null || !one || CLOSED_ALONE.has(group)) return null;
   const words = closeWords(group);
-  const held = busy || settling;
   return (
-    <Popover
-      look="field"
-      align="start"
-      icon={VERBS.done}
-      label={words.open}
-      button={words.open}
-      busy={busy}
-      settling={settling}
-    >
-      {(close) => (
-        <form
-          className={styles.closeAll}
-          onSubmit={missing.press(() => {
-            // What the bar has on its way ends first; the panel and its reason wait for it.
-            if (held) return;
-            close();
-            onClose(reason.trim());
-          })}
-        >
-          <Field label={words.label} error={missing.at("reason")}>
-            {(control) => (
-              <TextInput
-                {...control}
-                // The panel opens to be typed in.
-                autoFocus
-                maxLength={REASON_MAX_CHARS}
-                value={reason}
-                onChange={(event) => {
-                  setReason(event.currentTarget.value);
-                }}
-              />
-            )}
-          </Field>
-          <Button type="submit" variant="primary" settling={held}>
-            {copy.close(chosen.length)}
-          </Button>
-        </form>
+    <>
+      <Button
+        icon={VERBS.done}
+        variant="secondary"
+        size="control"
+        aria-haspopup="dialog"
+        settling={settling}
+        onClick={() => {
+          setIsOpen(true);
+        }}
+      >
+        {words.open}
+      </Button>
+      {isOpen && (
+        <CloseDrawer
+          {...{ words, onSend, count: chosen.length, busy: busy || settling }}
+          onLeave={() => {
+            setIsOpen(false);
+          }}
+        />
       )}
-    </Popover>
+    </>
   );
 }
 
@@ -250,13 +266,7 @@ export function BulkActions({
           }}
         />
       )}
-      <CloseAll
-        chosen={chosen}
-        {...sending("close")}
-        onClose={(why) => {
-          pressed("close", () => void run(chosen, closedFor(why), true)).onClick();
-        }}
-      />
+      <CloseAll chosen={chosen} {...sending("close")} onSend={(why) => run(chosen, closedFor(why), true)} />
     </SelectionBar>
   );
 }
