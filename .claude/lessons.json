@@ -10946,6 +10946,19 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-holds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M899",
+   "class": "tests",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a rule the API sets for every call (a refusal, a code) is heard in one place and tested over the API document's own paths, never a list of screens: each path's meaning read from its words, an unknown one asked, and answers that cross, a shared read and a sign-out in between",
+   "source": "PR 83a #1255, rounds 1 to 3, mended in PR 83b #1259: each round found one more screen where a refused visit's copies stayed",
+   "added": "2026-12-31",
+   "ref": "test/dom/tech-refusals-heard.test.ts",
+   "automate": "test"
   }
  ]
 }
