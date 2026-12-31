@@ -126,9 +126,9 @@ test("Photos: before and after at the top, every visit, and a photograph saved t
   await expect.poll(async () => Math.abs(Number(await divider.inputValue()) - 25)).toBeLessThanOrEqual(2);
 
   // The first fit has no hairline photograph: its side stays empty.
-  const hairline = compare.getByRole("button", { name: appCopy.photos.angles.hair, exact: true });
+  const hairline = compare.getByRole("radio", { name: appCopy.photos.angles.hair, exact: true });
   await hairline.click();
-  await expect(hairline).toHaveAttribute("aria-pressed", "true");
+  await expect(hairline).toBeChecked();
   await expect(compare.getByAltText(`Hairline, after the visit, ${fullDate(client.service.date)}`)).toBeVisible();
   await expect(compare.getByAltText(`Hairline, after the visit, ${fullDate(client.firstFit.date)}`)).toHaveCount(0);
   await expectUsage(usage, ["before_after_opened"]);

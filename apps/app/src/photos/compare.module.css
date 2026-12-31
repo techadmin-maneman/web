@@ -31,34 +31,11 @@
   background: var(--ui-shade);
 }
 
-/* Five angles in a row, each as wide as its word; past the width, the row scrolls. A scroller cuts what reaches past
-   its edge, so an angle's ring is drawn inside it. */
+/* Five angles, each as wide as its word, on a second row where one has no room for them. */
 .angles {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--sp-4) + var(--sp-2));
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.angle {
-  flex: none;
-  font-size: var(--fs-14);
-}
-
-.angle:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline-color: var(--focus-colour);
-  outline-offset: var(--focus-inset);
-}
-
-/* On the chosen angle's fill, the ring is in the fill's words, the fill showing round it. */
-.angle[aria-pressed="true"]:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  --focus-colour: var(--ui-on-strong);
-  outline-color: var(--focus-colour);
-  outline-offset: calc(2 * var(--focus-inset));
 }
 
 .private {
@@ -66,5 +43,4 @@
   gap: var(--sp-8);
   align-items: center;
   margin: 0;
-  color: var(--ui-text-muted);
 }
