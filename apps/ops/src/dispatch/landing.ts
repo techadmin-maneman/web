@@ -67,6 +67,7 @@ export function moveRefusal(job: Job, to: Target, code: string): string {
   if (code === "other_city") return copy.otherCity(to.technician.name);
   if (code === "not_trained") return copy.notTrained(to.technician.name);
   if (code === "in_training") return copy.inTraining(to.technician.name);
+  if (code === "switched_off") return copy.switchedOff(to.technician.name);
   if (code === "does_not_fit") {
     const type = typeOf(job);
     const typeName = type === null ? nameOf(job) : dispatch.typeNames[type];

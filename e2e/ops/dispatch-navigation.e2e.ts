@@ -121,7 +121,7 @@ test("finds a visit by its area or its client, and outlines the blocks it found"
   await expect(found).toHaveCount(0);
 });
 
-// An empty tray stood down the right as a rail labelled Unassigned, and a full one took the week's width.
+// Where every visit has a technician there is no tray to see; a full one runs beneath the week, as wide as it.
 test("draws no tray with nothing unassigned, and a full one beneath the board, across its width", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, { [READ_BOARD]: json({ ...BOARD, unassigned: [] }) });

@@ -124,6 +124,24 @@ describe("a move to another day ops ask the client to confirm", () => {
     });
   });
 
+  it("asks for nobody switched off, and moves nothing onto one switched off before the client accepts", async () => {
+    const switched = (active: 0 | 1) =>
+      env.DB.prepare("UPDATE technicians SET active = ?2 WHERE id = ?1").bind(SAMEER, active).run();
+    const before = await shown(A);
+    await switched(0);
+    const refused = await propose(toSameerWednesdayMorning(A));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "switched_off" } });
+
+    await switched(1);
+    expect((await propose(toSameerWednesdayMorning(A))).status).toBe(200);
+    await switched(0);
+    const answer = await accept();
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toMatchObject({ error: { code: "move_gone" } });
+    expect(await shown(A)).toEqual(before);
+  });
+
   it("moves the visit as the board would once the client accepts, and the proposal is gone", async () => {
     await propose(toSameerWednesdayMorning(A));
     const answer = await accept();
