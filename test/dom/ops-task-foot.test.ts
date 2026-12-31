@@ -206,10 +206,9 @@ it("a Take refused is not offered again once the task is someone else's", async 
 
 /** A bar with a press to send, a page to go to and a number to call. */
 const barOf = (key: number, work: () => Promise<string | null>) =>
-  createElement(
-    TaskBarPlace,
-    { subject: SUBJECT },
-    createElement(TaskBar, {
+  createElement(TaskBarPlace, {
+    subject: SUBJECT,
+    children: createElement(TaskBar, {
       key,
       acts: [
         { id: "page", label: "Open", icon: "", to: "/dispatch" },
@@ -217,7 +216,7 @@ const barOf = (key: number, work: () => Promise<string | null>) =>
         { id: "send", label: "Send", icon: "", work },
       ],
     }),
-  );
+  });
 
 it("a link to another page waits while a press is on its way; a call does not", async () => {
   let answer: (said: string | null) => void = () => undefined;
