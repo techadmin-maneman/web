@@ -185,7 +185,11 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
       aside={<Left due={task.due} now={now} />}
       onClose={onDismiss}
     >
-      <TaskBarPlace subject={subject} left={[...own.acts, ...(mayOwn && acting.snoozable ? [snooze] : [])]}>
+      <TaskBarPlace
+        subject={subject}
+        owner={acting.owner}
+        left={[...own.acts, ...(mayOwn && acting.snoozable ? [snooze] : [])]}
+      >
         <div className={shared.detail}>
           <WhatOf {...{ group, task, subject, acting }} onDecided={done} />
           {group !== "call_this_number" && <TaskSteps {...{ group, task, subject }} mayAct={mayOwn} onDone={done} />}
