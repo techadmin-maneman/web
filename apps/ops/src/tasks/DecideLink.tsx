@@ -12,7 +12,15 @@ import { mayFollow } from "../route.ts";
 
 type Group = TaskGroup["group"];
 
-/** The way to where the task is decided: a row's one action, its icon, and the drawer's main one, in words. */
+/** Where the task is decided and the words that lead there; null where the person may not open its section. */
+export function useWayTo(group: Group, task: Task): { readonly to: string; readonly action: string } | null {
+  const mayCall = useMayCall();
+  const where = decidedAt(group, task);
+  const action = isAmongVisits(task) ? tasks.openVisits : tasks.decide[group];
+  return where === null || action === undefined || !mayFollow(mayCall, where) ? null : { to: where, action };
+}
+
+/** The way there as a row's one action, or in words on a client's page. */
 export function DecideLink({
   group,
   task,
@@ -24,14 +32,11 @@ export function DecideLink({
   subject: string;
   primary?: boolean;
 }) {
-  const mayCall = useMayCall();
-  const where = decidedAt(group, task);
-  const action = isAmongVisits(task) ? tasks.openVisits : tasks.decide[group];
-  // Where the person may not open the section it is decided in, there is no way to it to offer.
-  if (where === null || action === undefined || !mayFollow(mayCall, where)) return null;
+  const way = useWayTo(group, task);
+  if (way === null) return null;
   return (
-    <OpsButtonLink variant={primary ? "primary" : "secondary"} size="small" inRow icon={VERBS.goTo} to={where}>
-      {action}
+    <OpsButtonLink variant={primary ? "primary" : "secondary"} size="small" inRow icon={VERBS.goTo} to={way.to}>
+      {way.action}
       {/* Every row of a group links the same words, so each says whose it is to a screen reader. */}
       <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
     </OpsButtonLink>

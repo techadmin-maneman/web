@@ -5,7 +5,6 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
 import { closeWords } from "../../apps/ops/src/tasks/task-closing.ts";
 import { putBack, saveFresh, type Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
@@ -22,6 +21,7 @@ import {
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
+import { OwnerBar } from "./in-task-bar.ts";
 import { answered } from "./render-hook.ts";
 
 const ID = "96000000-0000-4000-8000-000000000071";
@@ -96,7 +96,7 @@ async function press(button: HTMLButtonElement | undefined) {
 function show(task: Task) {
   act(() => {
     root.render(
-      createElement(TaskActions, {
+      createElement(OwnerBar, {
         key: task.facts.group,
         ...{ group: task.facts.group, task, subject: SUBJECT, owner: null, me: null, staff: [ANIL] },
         ...{ mayOwn: true, closable: true, onOwner, onClosed },
@@ -146,7 +146,7 @@ describe("a press that was refused", () => {
   it("is not offered again once the task is being given to someone", async () => {
     act(() => {
       root.render(
-        createElement(TaskActions, {
+        createElement(OwnerBar, {
           ...{
             group: "recall_call",
             task: oneOf("recall_call"),
@@ -171,7 +171,7 @@ describe("whose a task is", () => {
   const showOwned = (owner: string | null, me = ANIL) => {
     act(() => {
       root.render(
-        createElement(TaskActions, {
+        createElement(OwnerBar, {
           ...{ group: "recall_call", task: oneOf("recall_call"), subject: SUBJECT, owner, me, staff: [ANIL, PRIYA] },
           ...{ mayOwn: true, closable: true, onOwner, onClosed },
         }),

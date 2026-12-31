@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { askLink } from "../../apps/ops/src/content/common.ts";
-import { PaymentLinkActions } from "../../apps/ops/src/tasks/PaymentLinkActions.tsx";
+import { taskSteps } from "./in-task-bar.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -46,7 +46,7 @@ const answer = async (words: string) => {
 };
 const press = async (label: string) => {
   await act(async () => {
-    page.querySelector<HTMLButtonElement>(`button[aria-label^="${label}"]`)?.click();
+    [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith(label))?.click();
     await answered();
   });
 };
@@ -69,7 +69,7 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   act(() => {
-    root.render(createElement(PaymentLinkActions, { task: TASK, subject: SUBJECT }));
+    root.render(taskSteps(TASK, SUBJECT, () => undefined));
   });
 });
 

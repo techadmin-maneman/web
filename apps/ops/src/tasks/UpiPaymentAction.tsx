@@ -8,7 +8,6 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { IconButton } from "@maneman/ui/IconButton";
 import { useMissing } from "@maneman/ui/useMissing";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
@@ -19,7 +18,7 @@ import { dispatch, tasks } from "../content.ts";
 import { askRecorded } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
 import { whyRefused, useAsk } from "../lib/ask.ts";
-import shared from "./tasks.module.css";
+import type { Act } from "./TaskBar.tsx";
 import { tasksApi } from "./tasks-api.ts";
 
 const copy = tasks.upi;
@@ -85,39 +84,23 @@ function UpiStep(props: { due: Due; subject: string; onRecorded: () => void; onC
   );
 }
 
-export function UpiPaymentAction({
-  task,
-  subject,
-  onRecorded,
-}: {
-  task: Task;
-  subject: string;
-  onRecorded: () => void;
-}) {
+/** Recording it, for one who may, and the step that does. */
+export function useUpiPayment(task: Task, subject: string, onRecorded: () => void) {
   const [open, setOpen] = useState(false);
   const mayRecord = useAccess().mayCall("POST /api/visits/{id}/upi-payment");
   const due = dueOf(task);
-  if (due === null || !mayRecord) return null;
-  return (
-    <>
-      <span className={shared.acts}>
-        <IconButton
-          size="small"
-          d={VERBS.pay}
-          label={`${copy.open} · ${subject}`}
-          onClick={() => {
-            setOpen(true);
-          }}
-        />
-      </span>
-      {open && (
-        <UpiStep
-          {...{ due, subject, onRecorded }}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      )}
-    </>
+  if (due === null || !mayRecord) return { acts: [], under: null };
+  const opens = () => {
+    setOpen(true);
+  };
+  const acts: Act[] = [{ id: "upi", label: copy.open, icon: VERBS.pay, isNamed: true, opens }];
+  const under = open && (
+    <UpiStep
+      {...{ due, subject, onRecorded }}
+      onClose={() => {
+        setOpen(false);
+      }}
+    />
   );
+  return { acts, under };
 }

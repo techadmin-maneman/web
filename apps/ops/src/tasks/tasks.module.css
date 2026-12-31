@@ -35,14 +35,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A card's one action and its Details, on a line. */
-.cardActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8);
-}
-
 /* The answers on a row to whether a number is called (./AskDecision.tsx), or on a phone's list why it was too late for
    one: as tall as the buttons before they load and after they go, so no row below moves. */
 .asked {
@@ -106,33 +98,9 @@ td > .asked:empty {
   gap: var(--sp-4) var(--sp-16);
 }
 
-/* A link to copy by hand, on a line of its own beneath the buttons, which keep their places. */
+/* A link to copy by hand. */
 .byHand {
-  flex: 0 0 100%;
-  order: 1;
   overflow-wrap: anywhere;
-}
-
-.acts:empty {
-  display: none;
-}
-
-/* An icon that starts the line stands where the words above it do: the room its square keeps is to their left. */
-.acts:not(.acts:not(:empty) + .acts) > button:first-child {
-  margin-inline-start: calc((var(--sp-16) - var(--sp-24)) / 2);
-}
-
-@media (max-width: 760px), (pointer: coarse) {
-  .acts:not(.acts:not(:empty) + .acts) > button:first-child {
-    margin-inline-start: calc((var(--sp-16) - var(--tap)) / 2);
-  }
-}
-
-/* Buttons, as far apart as a form's. */
-.ownerActs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8);
 }
 
 /* A task's drawer's facts, and a form's boxes beneath them, across the drawer. */
@@ -150,26 +118,23 @@ td > .asked:empty {
   margin-top: var(--sp-4);
 }
 
-/* A task's drawer's foot: taking it, giving it or closing it; the step that settles it, right; and beneath, across the
-   drawer, why one was refused. */
-.foot {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: var(--sp-12) var(--sp-8);
-}
-
-.footOwner,
-.footStep {
+/* The bar at its foot (TaskBar.tsx): whose it is, closing and snoozing at the left; its other steps and its main one at
+   the right. */
+.icons {
   display: contents;
 }
 
-.foot .ownerActs {
+.ownerActs {
+  display: flex;
+  gap: var(--sp-8);
   margin-right: auto;
 }
 
-.footOwner > :not(.ownerActs),
-.footStep > [role="alert"] {
-  flex-basis: 100%;
-  order: 1;
+/* On a phone the icons have a line of their own, above the words. */
+@media (max-width: 600px) {
+  .icons {
+    display: flex;
+    flex: 1 0 100%;
+    gap: var(--sp-8);
+  }
 }

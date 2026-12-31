@@ -1,10 +1,10 @@
-// A task given to another member of staff who has signed in to the console, or handed back, in a drawer over the
-// task's own (docs/decisions/0092-task-owners.md).
+// A task given to another member of staff who has signed in to the console, or handed back, in a step of the
+// task's drawer (docs/decisions/0092-task-owners.md).
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
-import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
@@ -63,7 +63,7 @@ export function AssignTask({
       });
     });
   return (
-    <Drawer title={copy.title} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
+    <DrawerStep title={copy.title} sub={formSubOf(task, subject)} busy={busy} onBack={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -98,6 +98,6 @@ export function AssignTask({
           </Button>
         </ActionBar>
       </form>
-    </Drawer>
+    </DrawerStep>
   );
 }

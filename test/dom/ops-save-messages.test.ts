@@ -13,7 +13,7 @@ import { LetIn } from "../../apps/ops/src/dispatch/LetIn.tsx";
 import { NoticeLine } from "../../apps/ops/src/dispatch/NoticeLine.tsx";
 import { useOver } from "../../apps/ops/src/dispatch/over.ts";
 import { BulkActions } from "../../apps/ops/src/tasks/BulkActions.tsx";
-import { CallAboutMove } from "../../apps/ops/src/tasks/CallAboutMove.tsx";
+import { taskSteps } from "./in-task-bar.ts";
 import { StaffTaskDone } from "../../apps/ops/src/tasks/StaffTaskDone.tsx";
 import { SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -157,10 +157,13 @@ const PRESSES = {
     done: () => Response.json({ told: true }),
     label: `${tasks.call.told} · Rohan Bhalla`,
     screen: (gone: () => void) =>
-      createElement(CallAboutMove, {
-        ...{ group: "untold_move", subject: "Rohan Bhalla", onTold: gone },
-        task: { id: TASK, person: { mobile: "+919810000003" }, facts: { group: "untold_move" } },
-      } as unknown as Parameters<typeof CallAboutMove>[0]),
+      taskSteps(
+        {
+          ...{ id: TASK, person: { mobile: "+919810000003" }, facts: { group: "untold_move" } },
+        } as unknown as Parameters<typeof taskSteps>[0],
+        "Rohan Bhalla",
+        gone,
+      ),
   },
 };
 
@@ -168,7 +171,9 @@ for (const [what, { call, done, label, screen }] of Object.entries(PRESSES))
   it(`says ${what} was saved once its answer is in, and never of one refused`, async () => {
     const gone = vi.fn();
     await show(screen(gone));
-    const pressed = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    const pressed = [...document.querySelectorAll("button")].find((each) =>
+      [each.ariaLabel, each.textContent].includes(label),
+    );
     act(() => {
       pressed?.click();
     });

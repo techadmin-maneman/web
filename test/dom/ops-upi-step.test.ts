@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { tasksApi } from "../../apps/ops/src/tasks/tasks-api.ts";
-import { UpiPaymentAction } from "../../apps/ops/src/tasks/UpiPaymentAction.tsx";
+import { taskSteps } from "./in-task-bar.ts";
 import { askRecorded } from "../../apps/ops/src/content/common.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
@@ -16,7 +16,10 @@ import { DISMISS } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
-vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
+vi.mock("../../apps/ops/src/lib/access.ts", () => ({
+  useAccess: () => ({ mayCall: () => true }),
+  useMayCall: () => () => true,
+}));
 openDialogsAsJsdomCan();
 
 const copy = tasks.upi;
@@ -53,7 +56,7 @@ beforeEach(async () => {
         createElement(Drawer, {
           title: TASK,
           onClose: () => undefined,
-          children: createElement(UpiPaymentAction, { task: DUE, subject: "Manoj Iyer", onRecorded: recorded }),
+          children: taskSteps(DUE, "Manoj Iyer", recorded),
         }),
       ),
     );

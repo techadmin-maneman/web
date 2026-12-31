@@ -1,6 +1,6 @@
 // A task done by booking the client a visit: a consultation asked for, a first fit to book, a replacement due, a custom
 // piece arrived, a visit they were told on a call they have, and a first fit or replacement left partly done, booked again free (src/policy/tasks.ts). The row
-// opens the panel the client's page books from, started from what the task holds; the task leaves the board once the
+// or its drawer opens the panel the client's page books from, started from what the task holds; the task leaves the board once the
 // visit is booked, and stays while a payment link for it waits to be paid.
 
 import { VERBS } from "@maneman/brand/action-icons";
@@ -63,7 +63,7 @@ interface BookProps {
   readonly task: Task;
   /** Who the task heads with, which the button names to a screen reader. */
   readonly subject: string;
-  /** The drawer's main action; else a row's own. */
+  /** In words, on a client's page; else a row's own. */
   readonly primary?: boolean;
   /** The visit is booked: the task is done. */
   readonly onBooked: () => void;
@@ -75,45 +75,56 @@ export const BookFromTask = (props: BookProps) => (
   </AboutALead>
 );
 
-function Book({ task, subject, primary = false, onBooked }: BookProps) {
+/** Booking them the visit the task waits for, and what it opens: a drawer, or a step of the one it is in. */
+export function useBooking(task: Task, onBooked: () => void, close: () => void = () => undefined) {
   const [open, setOpen] = useState(false);
-  const opener = useRef<HTMLButtonElement>(null);
   const mayBook = useAccess().mayCall("POST /api/visits");
   const prefill = prefillOf(task);
   const person = task.person;
   if (!mayBook || prefill === null || person === null) return null;
-  return (
-    <>
-      <BookButton
-        primary={primary}
-        buttonRef={opener}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {prefill.covers === undefined ? tasks.book : tasks.bookFree}
-        <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-      </BookButton>
-      {open && (
+  return {
+    label: prefill.covers === undefined ? tasks.book : tasks.bookFree,
+    opens: () => {
+      setOpen(true);
+    },
+    under: (step: boolean) =>
+      open && (
         <Suspense fallback={null}>
           <BookVisit
             clientId={person.id}
             name={person.name}
             mobile={person.mobile}
             prefill={prefill}
+            step={step}
             onClose={(booked) => {
               setOpen(false);
               if (booked !== null && booked.outcome !== "awaiting_payment") onBooked();
-              else requestAnimationFrame(() => opener.current?.focus());
+              else close();
             }}
           />
         </Suspense>
-      )}
+      ),
+  };
+}
+
+function Book({ task, subject, primary = false, onBooked }: BookProps) {
+  const opener = useRef<HTMLButtonElement>(null);
+  const booking = useBooking(task, onBooked, () => {
+    requestAnimationFrame(() => opener.current?.focus());
+  });
+  if (booking === null) return null;
+  return (
+    <>
+      <BookButton primary={primary} buttonRef={opener} onClick={booking.opens}>
+        {booking.label}
+        <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
+      </BookButton>
+      {booking.under(false)}
     </>
   );
 }
 
-/** The drawer's main action, or a row's own. */
+/** A client's page's action in words, or a row's own. */
 function BookButton(props: {
   primary: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;
