@@ -96,10 +96,11 @@ async function api(url: string, init: RequestInit): Promise<Response> {
   const answer = answerTo(init, await receiptIdOf(new Headers(init.headers).get("Idempotency-Key") ?? ""));
   asAnswered();
   await onTheWay;
-  return answer;
+  return answer ?? lost();
 }
 
-function answerTo(init: RequestInit, sent: string): Response | Promise<Response> {
+/** What a receipt sent is answered, or null where its answer is lost: it fails as it is due back, never before. */
+function answerTo(init: RequestInit, sent: string): Response | null {
   const brought = JSON.parse(init.body as string) as Brought;
   const [id, becomes] = [namesPresses ? sent : crypto.randomUUID(), fate];
   pressed = brought.lines[0]?.received ?? 0;
@@ -113,10 +114,10 @@ function answerTo(init: RequestInit, sent: string): Response | Promise<Response>
     if (becomes !== "failed") kept.add(sent);
   };
   if (becomes === "late") onTheirWay.push(write);
-  if (becomes === "lost" || becomes === "late") return lost();
+  if (becomes === "lost" || becomes === "late") return null;
   const isPlayedBack = kept.has(sent);
   write();
-  if (becomes === "landed") return lost();
+  if (becomes === "landed") return null;
   if (becomes === "failed" && !isPlayedBack) {
     return Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
   }
