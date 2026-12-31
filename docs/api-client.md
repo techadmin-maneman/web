@@ -9103,7 +9103,7 @@ Request body:
 }
 ```
 
-**409**: not_changeable; visit_moved: the visit stands on another day than the one shown, and nothing is cancelled; terms_changed: the notice is not the one shown, or the visit's hour has just been moved, so show the terms again; or ops_assisted
+**409**: not_changeable; visit_day_changed: the visit stands on another day than the one shown, and nothing is cancelled; terms_changed: the notice is not the one shown, or the visit's hour has just been moved, so show the terms again; or ops_assisted
 
 ```json
 {
@@ -9123,7 +9123,7 @@ Request body:
                 "ops_assisted",
                 "not_changeable",
                 "terms_changed",
-                "visit_moved"
+                "visit_day_changed"
               ]
             }
           },
@@ -10168,7 +10168,7 @@ Request body:
             "already_booked",
             "not_changeable",
             "terms_changed",
-            "visit_moved",
+            "visit_day_changed",
             "consent_required",
             "not_consulted",
             "not_fitted",

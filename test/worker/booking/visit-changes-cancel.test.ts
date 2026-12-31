@@ -297,8 +297,8 @@ describe("POST /api/appointments/:id/cancel", () => {
   };
 
   it.each([
-    ["on another day", FRIDAY_NOON, "visit_moved"],
-    ["on another day, and late now", TUESDAY_MORNING, "visit_moved"],
+    ["on another day", FRIDAY_NOON, "visit_day_changed"],
+    ["on another day, and late now", TUESDAY_MORNING, "visit_day_changed"],
   ])("cancels nothing where the visit stands %s", async (_where, start, code) => {
     await booked("service", THURSDAY_NOON, 200000);
     await movedTo(start);
@@ -323,8 +323,13 @@ describe("POST /api/appointments/:id/cancel", () => {
   });
 
   it.each([
-    ["to another day", FRIDAY_NOON, SHOWN, "visit_moved"],
-    ["to another day, from an app that sends none", FRIDAY_NOON, { confirm: true, notice: "free" }, "visit_moved"],
+    ["to another day", FRIDAY_NOON, SHOWN, "visit_day_changed"],
+    [
+      "to another day, from an app that sends none",
+      FRIDAY_NOON,
+      { confirm: true, notice: "free" },
+      "visit_day_changed",
+    ],
     ["within its day", THURSDAY_EVENING, SHOWN, "terms_changed"],
   ])("cancels nothing where the visit is moved %s as it is written", async (_where, start, body, code) => {
     await booked("service", THURSDAY_NOON, 200000);

@@ -164,7 +164,7 @@ it("stays on the visit it was opened on, though the page comes to show the next,
 it("asks again of its own visit where a cancel's terms changed under it", async () => {
   await pressedThenMonday();
   await comes(refusal("terms_changed", 409));
-  await comes(Response.json(terms(FRIDAY, false)));
+  await comes(Response.json({ ...terms(FRIDAY, false), notice: "late" }));
   expect(sheets()).toEqual([expect.stringContaining(change.termsChanged)]);
   expect(asked.at(-1)).toContain(FRIDAY);
   expect(said).toEqual([]);

@@ -167,7 +167,7 @@ const cancelRoute = selfServeRoute({
     },
     401: errorResponse("session_required"),
     409: errorResponse(
-      "not_changeable; visit_moved: the visit stands on another day than the one shown, and nothing is cancelled; " +
+      "not_changeable; visit_day_changed: the visit stands on another day than the one shown, and nothing is cancelled; " +
         "terms_changed: the notice is not the one shown, or the visit's hour has just been moved, so show the terms " +
         "again; or ops_assisted",
     ),
@@ -185,7 +185,7 @@ async function changesItself(c: Context<AppEnv>, visitId: string): Promise<boole
 async function whyNotCancelled(c: Context<AppEnv>, was: ChangeableVisit, dayShown: string) {
   const stands = await changeableVisit(c.env.DB, was.personId, { id: was.id }, c.var.deps.now());
   if (stands === null || stands.start.getTime() === was.start.getTime()) return "not_changeable";
-  return indiaDate(stands.start) === dayShown ? "terms_changed" : "visit_moved";
+  return indiaDate(stands.start) === dayShown ? "terms_changed" : "visit_day_changed";
 }
 
 export function registerClientChanges(app: App): void {
@@ -241,7 +241,7 @@ export function registerClientChanges(app: App): void {
     };
     if (!body.confirm) return c.json({ ...shown, cancelled: false, refund_pending: false }, 200);
     const day = indiaDate(visit.start);
-    if (body.date !== undefined && body.date !== day) return refuse(c, "visit_moved");
+    if (body.date !== undefined && body.date !== day) return refuse(c, "visit_day_changed");
     if (body.notice !== terms.notice) return refuse(c, "terms_changed");
 
     let outcome;

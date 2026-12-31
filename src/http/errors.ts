@@ -76,7 +76,7 @@ export const ERROR_CODES = [
   "not_changeable",
   "terms_changed",
   // The visit a client cancels stands on another day than the one they were shown.
-  "visit_moved",
+  "visit_day_changed",
   // A referral card without the client's consent to photographs on referral cards (docs/decisions/0048-referrals.md).
   "consent_required",
   // Refer opens once the client's first consultation is done; a card of their own waits for their first fit's
@@ -337,7 +337,7 @@ export const ERROR_STATUS = {
   already_booked: 409,
   not_changeable: 409,
   terms_changed: 409,
-  visit_moved: 409,
+  visit_day_changed: 409,
   consent_required: 409,
   not_consulted: 403,
   not_fitted: 403,

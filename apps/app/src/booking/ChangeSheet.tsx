@@ -159,7 +159,7 @@ async function cancelled(
   if (answer.code === "not_changeable") {
     return { did: "unsure", then: before === "unsure" ? "close" : { kind: "unchangeable" } };
   }
-  if (answer.code === "visit_moved") {
+  if (answer.code === "visit_day_changed") {
     say({ words: change.cancel.moved });
     return { did: "unsure", then: "close" };
   }

@@ -320,7 +320,7 @@ describe("a visit cancelled", () => {
     const onClose = vi.fn();
     answers = [Response.json(terms())];
     await draw(sheet(onClose));
-    answers = [refusal("visit_moved", 409)];
+    answers = [refusal("visit_day_changed", 409)];
     await press(change.cancel.confirm);
     expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
     expect(message()).toBe(change.cancel.moved);
