@@ -28,8 +28,8 @@ type IdempotencyStart =
   | { readonly kind: "replay"; readonly body: unknown; readonly status: number }
   /** The first request with this key has not finished yet. */
   | { readonly kind: "in_progress" }
-  /** The key was used before with a different request body. */
-  | { readonly kind: "key_reused" };
+  /** The key was used before with a different request, whose hash this is. */
+  | { readonly kind: "key_reused"; readonly heldBy: string };
 
 interface IdempotencyRecord {
   readonly key: string;
@@ -78,7 +78,7 @@ async function startIdempotent(db: D1Database, record: IdempotencyRecord, now: D
     .bind(record.key, record.route)
     .first<{ request_hash: string; response_json: string | null }>();
   if (existing === null) return { kind: "in_progress" }; // abandoned between our two statements; the client retries
-  if (existing.request_hash !== record.requestHash) return { kind: "key_reused" };
+  if (existing.request_hash !== record.requestHash) return { kind: "key_reused", heldBy: existing.request_hash };
   if (existing.response_json === null) return { kind: "in_progress" };
 
   const stored = storedJson(KEPT_ANSWER, existing.response_json, "idempotency.response_json");
@@ -214,7 +214,9 @@ export function writtenUnread(c: Context<AppEnv>) {
  * first one's answer never came, so a key seen before is answered as it was, its success kept for a day. A refusal,
  * or a throw, frees the key, as for the public forms, and so does a success with nothing in it, unless its route says
  * what it wrote could not be read (writtenUnread). A write without a key just runs. The answer is what its caller may
- * see, so it is given to them alone: the same key from anyone else is refused as used, as for another body.
+ * see, so it is given to them alone: the same key from anyone else is refused as used, as for another body. A key kept
+ * by its body alone does not say whose it was: nothing is played back, and it is unconfirmed, so the console keeps the
+ * key and the write is not made twice.
  */
 export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   const key = c.req.header("Idempotency-Key");
@@ -226,10 +228,11 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   const db = c.env.DB;
   const now = c.var.deps.now();
   const { kind, id } = actorOf(c);
+  const body = await c.req.raw.clone().text();
   const record: IdempotencyRecord = {
     key,
     route: `${c.req.method} ${new URL(c.req.url).pathname}`,
-    requestHash: await sha256Hex(JSON.stringify([kind, id, await c.req.raw.clone().text()])),
+    requestHash: await sha256Hex(JSON.stringify([kind, id, body])),
     reservedAt: now.toISOString(),
   };
   const start = await startIdempotent(db, record, now);
@@ -237,7 +240,9 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
     return start.status === 204 ? c.body(null, 204) : c.json(start.body, start.status as ContentfulStatusCode);
   }
   if (start.kind === "in_progress") return refuse(c, "idempotency_in_progress");
-  if (start.kind === "key_reused") return refuse(c, "idempotency_key_reused");
+  if (start.kind === "key_reused") {
+    return refuse(c, start.heldBy === (await sha256Hex(body)) ? "unconfirmed" : "idempotency_key_reused");
+  }
   const held = { asUnconfirmed: false };
   c.set("keepUnconfirmed", async () => {
     const refusal = refuse(c, "unconfirmed");
@@ -258,7 +263,7 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
     await settleKey(c.var.log, record, () => abandonIdempotent(db, record));
     return undefined;
   }
-  const body: unknown = isEmpty ? null : await res.clone().json();
-  await settleKey(c.var.log, record, () => finishIdempotent(db, record, body, res.status));
+  const answer: unknown = isEmpty ? null : await res.clone().json();
+  await settleKey(c.var.log, record, () => finishIdempotent(db, record, answer, res.status));
   return undefined;
 };

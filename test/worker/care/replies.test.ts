@@ -17,6 +17,7 @@ import {
   request,
 } from "../helpers.ts";
 import { FROM_APP } from "../../../src/domain/care/chat-opened.ts";
+import { sha256Hex } from "../../../src/lib/hash.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const THREAD = "8c1d9f4b-5e6a-4b7c-9d8e-3f4a5b6c7d8e";
@@ -196,6 +197,21 @@ describe("a reply", () => {
       expect(await code(await press(breaking))).toBe("unconfirmed");
       await env.DB.prepare("ALTER TABLE outbound_gone RENAME TO outbound_messages").run();
       expect(await code(await press(messaging))).toBe("unconfirmed");
+      expect(sent).toHaveLength(1);
+    });
+
+    it("goes once though its key was kept with no word of who sent it, each press told it may have gone", async () => {
+      const { messaging, sent } = provider();
+      expect((await press(messaging)).status).toBe(200);
+      await env.DB.prepare("UPDATE idempotency SET request_hash = ?1")
+        .bind(await sha256Hex(JSON.stringify({ text: "Hello" })))
+        .run();
+      for (const by of [undefined, "kabir@maneman.test", undefined]) {
+        const answer = await post(messaging, `/api/conversations/${THREAD}/replies`, { text: "Hello" }, {}, KEY, by);
+        expect(answer.status).toBe(504);
+        const told = await answer.json<{ error: { code: string } }>();
+        expect([Object.keys(told), told.error.code]).toEqual([["error"], "unconfirmed"]);
+      }
       expect(sent).toHaveLength(1);
     });
 
