@@ -11379,6 +11379,35 @@
    "added": "2026-12-31",
    "ref": "test/dom/ops-receipts-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M931",
+   "class": "security",
+   "triggers": [
+    "api",
+    "query"
+   ],
+   "check": "automated",
+   "text": "A kept answer is given to the signed-in person who made the write alone; a key others can make (Send again's) is refused to them, and the screen reads again.",
+   "source": "SECURITY FAIL on dd2dcc0e9 (#1268)",
+   "added": "2026-12-31",
+   "ref": "test/worker/ops/own-place-reads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M932",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "What a kept key, token or row is compared by changes with a release: a row in the old form is met by the new code on the first press, the second and the third. An answer that lets the client drop its key makes the next press a new write, so one that cannot be placed, or that is someone else's after a lost answer, is unconfirmed and keeps its key.",
+   "source": "LOGIC FAIL on ad777d042 (#1268); 93a design, first look",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/web-kit-lost-key.test.ts",
+   "automate": "test"
   }
  ]
 }
