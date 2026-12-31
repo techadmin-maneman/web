@@ -3,6 +3,7 @@
 // on its way; and the way to ask ops for items (./RequestForm.tsx).
 
 import { buttonLook } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { FIGURE, Table } from "@maneman/ui/Table";
@@ -63,53 +64,58 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
   const { forecast, pieces } = kit;
   const short = forecast.some((item) => standingOf(item, kit).short);
   return (
-    <section className={styles.section} aria-labelledby="kit-forecast">
-      <SectionHead id="kit-forecast" title={copy.title} end={copy.bookings(kit.visits)} />
+    <Card as="section" labelledBy="kit-forecast">
+      <SectionHead stands="plain" id="kit-forecast" title={copy.title} end={copy.bookings(kit.visits)} />
       {forecast.length === 0 && pieces.length === 0 ? (
         <p className={typeLook("secondary", styles.note)}>{copy.none}</p>
       ) : (
-        <Table cards={false} className={styles.forecast}>
-          <thead>
-            <tr>
-              <th scope="col">{copy.item}</th>
-              <th scope="col" className={styles.figureHead}>
-                {copy.need}
-              </th>
-              <th scope="col" className={styles.figureHead}>
-                {copy.have}
-              </th>
-              <th scope="col" className={styles.statusHead}>
-                {copy.status}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {forecast.map((item) => (
-              <Line
-                key={item.code}
-                name={named(item)}
-                need={item.need}
-                have={item.have}
-                standing={standingOf(item, kit)}
-              />
-            ))}
-            {pieces.map((item) => (
-              <Line
-                key={`piece:${item.product}`}
-                name={formLine(copy.pieces(theirs(sayKnown(tierOf(item.name)))))}
-                need={item.need}
-                have={item.have}
-                standing={piecesStand(item.need - Math.max(item.have, 0))}
-              />
-            ))}
-          </tbody>
-        </Table>
+        <div className={styles.fits}>
+          <Table cards={false} className={styles.forecast}>
+            <thead>
+              <tr>
+                <th scope="col">{copy.item}</th>
+                <th scope="col" className={styles.figureHead}>
+                  {copy.need}
+                </th>
+                <th scope="col" className={styles.figureHead}>
+                  {copy.have}
+                </th>
+                <th scope="col" className={styles.statusHead}>
+                  {copy.status}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {forecast.map((item) => (
+                <Line
+                  key={item.code}
+                  name={named(item)}
+                  need={item.need}
+                  have={item.have}
+                  standing={standingOf(item, kit)}
+                />
+              ))}
+              {pieces.map((item) => (
+                <Line
+                  key={`piece:${item.product}`}
+                  name={formLine(copy.pieces(theirs(sayKnown(tierOf(item.name)))))}
+                  need={item.need}
+                  have={item.have}
+                  standing={piecesStand(item.need - Math.max(item.have, 0))}
+                />
+              ))}
+            </tbody>
+          </Table>
+        </div>
       )}
       <div className={styles.buttons}>
-        <Link to="/kit/request" className={buttonLook({ variant: short ? "primary" : "secondary", size: "action" })}>
+        <Link
+          to="/kit/request"
+          className={buttonLook({ variant: short ? "primary" : "secondary", size: "action", className: styles.pair })}
+        >
           {kitCopy.request.title}
         </Link>
       </div>
-    </section>
+    </Card>
   );
 }

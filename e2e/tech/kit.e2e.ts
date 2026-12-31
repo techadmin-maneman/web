@@ -1,6 +1,6 @@
 // The technician's kit (docs/decisions/0164-the-kit-screen.md): opened from today, it shows what the kit holds with
 // each lot's expiry, receives a top-up by the pieces scanned, and hands back returned pieces and expired stock; its
-// writes need signal and say so without it.
+// writes need a network, and its buttons are greyed under their own names without one.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -392,6 +392,7 @@ test("hands back once for two taps, and says it did not go through with the refe
   await hand.click();
   await expect(question).toHaveCount(0);
   await expect(back.getByText("MM-STD-4417-B")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: copy.handedBack })).toBeVisible();
   expect(asked).toBe(2);
 });
 
@@ -415,16 +416,34 @@ test("asks of expired stock by its item and how much, or by how many items", asy
   await ask(copy.expired.sureItems(2));
 });
 
-test("says its writes need signal, with none", async ({ page, context }) => {
+test("greys its buttons under their own names with no network, and wakes them with one", async ({ page, context }) => {
   const fake = await fakeTech(page);
   withAKit(fake);
+  const [pieces] = fake.kit.coming;
+  if (pieces === undefined) throw new Error("a top-up on its way");
+  const glue = { ...pieces, id: "tr-2", code: "glue", name: "Bonding glue", units: [] };
+  fake.kit = {
+    ...fake.kit,
+    coming: [pieces, glue],
+    tools: [{ code: "clipper", label: "T-0001", name: "Clipper", status: "in_use" }],
+  };
   await page.goto("/kit");
   // The heading draws before the kit has loaded, so the signal goes only once the kit is on screen.
   await expect(page.getByRole("region", { name: copy.held.title })).toBeVisible();
   // No signal at all: the fake answers nothing either, as the network would not.
   fake.online = false;
   await context.setOffline(true);
-  await expect(page.getByRole("button", { name: copy.needsSignal }).first()).toBeDisabled();
+  const names = [
+    ...[copy.scan.camera, copy.coming.reportMissing, copy.coming.receiveAll],
+    ...[copy.coming.receive, copy.returned.handBack(1), copy.expired.handBack],
+  ];
+  for (const name of names) await expect(page.getByRole("button", { name, exact: true }), name).toBeDisabled();
+  await page.getByRole("button", { name: copy.tools.check }).click();
+  await expect(page.getByRole("button", { name: copy.tools.confirm(1, 0) })).toBeDisabled();
+  await context.setOffline(false);
+  fake.online = true;
+  for (const name of names.filter((each) => each !== copy.coming.reportMissing))
+    await expect(page.getByRole("button", { name, exact: true }), name).toBeEnabled();
 });
 
 test("names a hair system's pieces by its tier in the forecast", async ({ page }) => {
@@ -489,4 +508,74 @@ test("offers ops' call and WhatsApp only where the kit shows nothing", async ({ 
   await page.goto("/kit");
   await expect(page.getByText(copy.failed)).toBeVisible();
   await expect(call).toBeVisible();
+});
+
+test("tells two top-ups' buttons apart, and starts each card alike", async ({ page }) => {
+  const fake = await fakeTech(page);
+  withAKit(fake);
+  const [pieces] = fake.kit.coming;
+  if (pieces === undefined) throw new Error("a top-up on its way");
+  const glue = { ...pieces, id: "tr-2", code: "glue", name: "Bonding glue", units: [] };
+  const tape = { ...glue, id: "tr-3", code: "tape", name: "Tape strips", sent_at: "2030-07-02T05:00:00.000Z" };
+  fake.kit = { ...fake.kit, coming: [pieces, glue, tape] };
+  await page.goto("/kit");
+  const coming = page.getByRole("region", { name: copy.coming.title });
+  const receive = coming.getByRole("button", { name: copy.coming.receive, exact: true });
+  await expect(receive).toHaveCount(2);
+  await expect(receive.first()).toHaveAccessibleDescription(/^Bonding glue/);
+  await expect(receive.last()).toHaveAccessibleDescription(/^Tape strips/);
+  for (const name of [copy.scan.camera, copy.coming.reportMissing, copy.coming.receiveAll])
+    await expect(coming.getByRole("button", { name, exact: true })).toHaveAccessibleDescription(/^Mane Man Essential/);
+
+  // Without a head, a card's first line stands as far under its top as its button does over its foot, by the padding.
+  const room = await receive.last().evaluate((button) => {
+    const card = button.closest("li, section > *") ?? button;
+    const box = card.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(card.querySelector("ul span[id]") ?? card);
+    return {
+      over: words.getBoundingClientRect().top - box.top,
+      under: box.bottom - button.getBoundingClientRect().bottom,
+    };
+  });
+  expect(Math.abs(room.over - room.under)).toBeLessThanOrEqual(6);
+});
+
+test("sets what stands at a row's end as its amounts are, an expired lot's in red", async ({ page }) => {
+  const fake = await fakeTech(page);
+  withAKit(fake);
+  const [solvent] = fake.kit.held;
+  if (solvent === undefined) throw new Error("something held");
+  fake.kit = {
+    ...fake.kit,
+    held: [solvent, { ...solvent, code: "tape", name: "Tape strips", low: true, lots: [] }],
+    tools: [{ code: "clipper", label: "T-0001", name: "Clipper", status: "in_use" }],
+  };
+  await page.goto("/kit");
+  const look = (region: string, words: string) =>
+    page
+      .getByRole("region", { name: region })
+      .getByText(words, { exact: true })
+      .evaluate((end) => {
+        const { color, fontSize, fontWeight } = getComputedStyle(end);
+        return { color, size: `${fontSize} ${fontWeight}` };
+      });
+  const expired = await look(copy.returned.title, copy.expired.word);
+  const label = await look(copy.tools.title, "T-0001");
+  expect([expired.size, label.size]).toEqual(["15px 600", "15px 600"]);
+  const red = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = "var(--ui-error)";
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+  expect(expired.color).toBe(red);
+  expect(label.color).not.toBe(red);
+  // An amount neither low nor out is as quiet as a tool's label.
+  const amounts = page.getByRole("region", { name: copy.held.title }).getByRole("listitem");
+  const colour = (row: number) =>
+    amounts.nth(row).evaluate((item) => getComputedStyle(item.querySelector("[class*=figure]") ?? item).color);
+  expect(await colour(0)).toBe(label.color);
+  expect(await colour(1)).not.toBe(label.color);
 });
