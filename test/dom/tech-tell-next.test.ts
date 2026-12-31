@@ -36,12 +36,18 @@ const PHOTOS: Queued = { ...WORD, id: "set", kind: "before_photos" };
 let left: readonly Queued[] = [];
 let round: () => Promise<{ stopped: string | null; notUp?: boolean }> = () => Promise.resolve({ stopped: null });
 let went: boolean | undefined;
+/** Those told as the queue changes. */
+const watching = new Set<() => void>();
 
 vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
   queue: () => Promise.resolve(kept),
   replay: () => round(),
   events: () => Promise.resolve(left),
   wordSent: () => went,
+  onChange: (listener: () => void) => {
+    watching.add(listener);
+    return () => watching.delete(listener);
+  },
 }));
 
 const { TellNext } = await import("../../apps/tech/src/job/TellNext.tsx");
@@ -89,6 +95,7 @@ beforeEach(() => {
   kept = WORD;
   round = () => Promise.resolve({ stopped: null });
   marked.length = 0;
+  watching.clear();
   forgetSaid();
   hearSaid();
   page = document.createElement("div");
@@ -163,6 +170,30 @@ describe("a word sent to a client", () => {
     await press();
     expect(saidNow()?.words).toBe(said);
     expect(marked).toEqual([]);
+  });
+
+  it.each([
+    ["sent the client", true, ["on_the_way"]],
+    ["did not", false, []],
+  ])("kept with no signal, is marked as it lands later, once, and only where the API %s", async (_it, sent, marks) => {
+    left = [WORD];
+    round = () => Promise.resolve({ stopped: "offline" });
+    open([], true);
+    await press();
+    const change = () => {
+      for (const listener of watching) listener();
+    };
+    change();
+    expect(marked).toEqual([]);
+
+    forgetSaid();
+    left = [];
+    went = sent;
+    change();
+    change();
+    expect(marked).toEqual(marks);
+    expect(watching.size).toBe(0);
+    expect(saidNow()).toBeNull();
   });
 
   it.each([

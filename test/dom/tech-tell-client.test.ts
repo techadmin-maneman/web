@@ -29,6 +29,7 @@ vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
   replay: () => Promise.resolve({ stopped: null }),
   events: () => Promise.resolve([]),
   wordSent: () => isSent,
+  onChange: () => () => undefined,
 }));
 
 const { TellClient } = await import("../../apps/tech/src/job/TellClient.tsx");

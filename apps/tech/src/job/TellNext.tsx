@@ -9,7 +9,7 @@ import { useFocusAfter } from "../lib/after-sheet.ts";
 import type { RowState } from "../lib/progress.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import type { useDay } from "../lib/useDay.ts";
-import { events as queuedNow, type Queued, replay, wordSent } from "../store/outbox.ts";
+import { events as queuedNow, onChange, type Queued, replay, wordSent } from "../store/outbox.ts";
 import { MessageSheet, type OnSent, type Sent } from "./MessageSheet.tsx";
 
 /** The visit whose client is being told, and when it was to start as Message was pressed. */
@@ -68,6 +68,18 @@ async function roundOf(word: Queued, isOffline: boolean): Promise<"sent" | "not-
   return went ? "sent" : "not-sent";
 }
 
+/** Marks a word as the API sends it, however long it waits: pressed again after, it would tell the client twice. */
+function markOnceSent(word: Queued, mark: () => void): void {
+  const look = () => {
+    const went = wordSent(word.id);
+    if (went === undefined) return;
+    stop();
+    if (went) mark();
+  };
+  const stop = onChange(look);
+  look();
+}
+
 /** The words of what the queue holds: another window's, where one was waiting there as this one was pressed. */
 function wordsOf(word: Queued): string | null {
   const { preset, minutes } = word.body as EventBody<"update">;
@@ -94,13 +106,17 @@ export function TellNext(props: {
       return;
     }
     const hear = (became: Awaited<ReturnType<typeof roundOf>>) => {
-      if (became === "sent") onWent(preset, words);
+      markOnceSent(word, () => {
+        onWent(preset, words);
+      });
       if (became === null || Date.now() - pressed > SAID_WITHIN_MS) return;
       if (became === "sent") say({ words: jobCopy.tell.sent(words) });
       else if (became === "no-signal") say({ words: copy.offline.bar });
       else say({ words: jobCopy.tell.notSent, tone: "failed" });
     };
-    roundOf(word, offline).then(hear, () => undefined);
+    void roundOf(word, offline)
+      .catch(() => null)
+      .then(hear);
   };
   return (
     <MessageSheet
