@@ -324,7 +324,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   useOtherWindows(kind, setSession);
   const onSignedIn = useSignedIn(kind, setSession);
   useOwedLogOut();
-  useKeptPush(signedIn);
+  useKeptPush(kind);
   useUsage(usageSessionOf(session));
   // A Home kept offline asks nothing of the API.
   useRefusedLook(session.kind === "in" && !session.offline ? session.me.look_to_show : null);

@@ -278,9 +278,10 @@ describe("a button that names an icon", () => {
 
 describe("a link drawn as a button", () => {
   /** The link, and whether a tap on it would have gone anywhere. */
-  function tapped(busy: boolean): boolean {
+  function tapped(busy: boolean, off?: true): boolean {
+    const look = { variant: "gold", href: "https://maneman.test/", busy, "aria-disabled": off } as const;
     act(() => {
-      root.render(createElement(ButtonLink, { variant: "gold", href: "https://maneman.test/", busy }, "WhatsApp"));
+      root.render(createElement(ButtonLink, look, "WhatsApp"));
     });
     const press = new MouseEvent("click", { bubbles: true, cancelable: true });
     act(() => {
@@ -294,10 +295,22 @@ describe("a link drawn as a button", () => {
     expect(tapped(true)).toBe(false);
     const link = page.querySelector("a");
     expect(link?.getAttribute("aria-busy")).toBe("true");
-    expect(link?.hasAttribute("href")).toBe(true);
     link?.focus();
     expect(tapped(false)).toBe(true);
     expect(document.activeElement).toBe(link);
     expect(link?.hasAttribute("aria-busy")).toBe(false);
+  });
+
+  it.each([
+    ["waits", true, undefined],
+    ["is off", false, true],
+  ] as const)("has no address to open while it %s, and is still a link the keyboard reaches", (_, busy, off) => {
+    expect(tapped(busy, off)).toBe(false);
+    const link = page.querySelector("a");
+    expect(["href", "role", "tabindex", "aria-disabled"].map((name) => link?.getAttribute(name) ?? null)).toEqual([
+      ...[null, "link", "0", "true"],
+    ]);
+    expect(tapped(false)).toBe(true);
+    expect(link?.getAttribute("href")).toBe("https://maneman.test/");
   });
 });

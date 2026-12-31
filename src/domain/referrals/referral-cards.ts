@@ -110,7 +110,14 @@ async function storeVersion(
        WHERE code = ?1 AND card_version = ?5`,
     )
     .bind(code, version, key, input.now.toISOString(), was.card_version)
-    .run();
+    .run()
+    .catch(async (error: unknown) => {
+      // The write may have landed all the same. Where the row cannot be read, the daily pass finds the file
+      // (./left-cards.ts).
+      const stands = await cardRow(db, input).catch(() => null);
+      if (stands !== null && stands.card_key !== key) await deleteCounted(db, bucket, [key]);
+      throw error;
+    });
   if (meta.changes > 0) {
     if (was.card_key !== null) await deleteCounted(db, bucket, [was.card_key]);
     return { version };

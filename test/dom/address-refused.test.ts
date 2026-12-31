@@ -5,10 +5,11 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Address } from "../../apps/app/src/api.ts";
-import { AddressStep } from "../../apps/app/src/booking/steps/AddressStep.tsx";
-import { AddressForm } from "../../apps/app/src/profile/AddressForm.tsx";
+import { NotServedStep } from "../../apps/app/src/booking/steps/AddressStep.tsx";
+import { AddressSheet } from "../../apps/app/src/profile/AddressSheet.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 const IN_MUMBAI: Address = {
@@ -33,6 +34,7 @@ let saved: number;
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   saved = 0;
+  openDialogsAsJsdomCan();
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -57,12 +59,13 @@ function refuseWith(status: number, code: string) {
 async function save() {
   act(() => {
     root.render(
-      createElement(AddressForm, {
+      createElement(AddressSheet, {
         address: IN_MUMBAI,
         saveLabel: "Save",
         onSaved: () => {
           saved += 1;
         },
+        onClose: () => undefined,
       }),
     );
   });
@@ -84,17 +87,14 @@ describe("a step's address", () => {
     refuseWith(409, "visit_booked");
     act(() => {
       root.render(
-        createElement(AddressStep, {
-          ...{ refused: false, address: IN_MUMBAI, step: undefined },
-          ...{ onSaved: () => undefined, onClose: () => undefined },
-        }),
+        createElement(NotServedStep, { address: IN_MUMBAI, onSaved: () => undefined, onClose: () => undefined }),
       );
     });
     const foot = page.querySelector("[data-panel-foot]");
     act(() => {
       foot?.querySelector("button")?.click();
     });
-    for (let turn = 0; turn < 20 && page.querySelector('[role="alert"]') === null; turn += 1) await answered();
+    for (let turn = 0; turn < 20 && foot?.querySelector('[role="alert"]') === null; turn += 1) await answered();
     expect(foot?.querySelector('[role="alert"]')?.textContent).toContain("You have a visit booked here.");
     expect(page.querySelectorAll('button[type="submit"]')).toHaveLength(1);
   });

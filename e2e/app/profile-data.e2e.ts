@@ -6,6 +6,7 @@ import * as appCopy from "../../apps/app/src/content.ts";
 import { DELETION_DECIDED_WITHIN_DAYS } from "../../src/policy/account-deletion.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../src/policy/grievances.ts";
 import { INVOICE_KEPT_YEARS } from "../../src/policy/retention.ts";
+import { EDITING } from "../../packages/ui/words.ts";
 
 test("offers support on WhatsApp, with the design’s line", async ({ page }) => {
   await loggedIn(page);
@@ -154,11 +155,16 @@ test("meets WCAG 2.2 AA, with the address form and the card’s lines open", asy
     expect(await axeViolations(page)).toEqual([]);
   };
   await scan();
-  await scan();
 
   // Again with the suggestion list open, which is the app's only combobox.
   await page.getByRole("combobox", { name: appCopy.profile.form.building.label }).fill("Sec");
   await expect(page.getByRole("option")).toHaveCount(3);
+  await scan();
+
+  // The page itself, its sheet left.
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").getByRole("button", { name: EDITING.cancel }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await scan();
 
   // The privacy page, with the card's lines open.

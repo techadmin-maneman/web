@@ -10,11 +10,8 @@ type Hold = components["schemas"]["Hold"];
 
 export type Step =
   | { readonly kind: "loading" }
-  /**
-   * No address yet (ADR 0079), or the client changing the one saved from the review. `refused`: the API refused a hold
-   * for want of one.
-   */
-  | { readonly kind: "address"; readonly refused: boolean; readonly changing?: boolean }
+  /** No address yet (ADR 0079). `refused`: the API refused a hold for want of one. */
+  | { readonly kind: "address"; readonly refused: boolean }
   /** The address saved is in a pincode we do not come to. */
   | { readonly kind: "notServed"; readonly address: Address }
   /** More than one service is open to the client, and they pick one (ADR 0085). */
@@ -48,8 +45,6 @@ export type BookingEvent =
   | { readonly kind: "failed" }
   /** The client stepped back: from the review to the day and time, or from those to the service. */
   | { readonly kind: "back" }
-  /** The client changes their address from the review, which lets the time go. */
-  | { readonly kind: "changeAddress" }
   /** A start is held. */
   | { readonly kind: "held"; readonly hold: Hold }
   /** The hold on the review read again, its price as it is now; of any other hold it changes nothing. */
@@ -92,8 +87,6 @@ export function nextStep(step: Step, event: BookingEvent): Step {
     case "back":
       if (HOLDING.has(step.kind)) return { kind: "when" };
       return step.kind === "when" || step.kind === "madeToOrder" ? { kind: "service" } : step;
-    case "changeAddress":
-      return HOLDING.has(step.kind) ? { kind: "address", refused: false, changing: true } : step;
     case "held":
       return step.kind === "when" ? { kind: "pay", hold: event.hold } : step;
     case "repriced":

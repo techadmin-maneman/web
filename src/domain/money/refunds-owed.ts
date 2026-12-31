@@ -165,13 +165,19 @@ const ALL_WAITING = `
   SELECT ${RULING_KEY}, NULL, n.amount, 'for a no-show', n.created_at, n.appointment_id, 'decision'
     FROM no_show_refunds n WHERE n.settled_at IS NULL`;
 
-/** Closes the alert of each debt that no longer waits: one told of as another run settled it, or with no payment left. */
+/**
+ * Closes the alert of each debt that no longer waits: one told of as another run settled it, or with no payment left. A
+ * payment's on an order let go waits too (./dropped-orders.ts).
+ */
 async function closeSettled(db: D1Database, now: Date): Promise<void> {
   const { results } = await db
     .prepare(
       `SELECT l.key FROM alerts l
        WHERE l.key >= ?1 AND l.key < ?2 AND l.resolved_at IS NULL
-         AND substr(l.key, length(?1) + 1) NOT IN (SELECT w.key FROM (${ALL_WAITING}) w)`,
+         AND substr(l.key, length(?1) + 1) NOT IN (
+           SELECT w.key FROM (${ALL_WAITING}) w
+           UNION ALL
+           SELECT 'do-' || d.order_id FROM dropped_orders d WHERE d.owed_at IS NOT NULL AND d.settled_at IS NULL)`,
     )
     // Every key that starts so: ";" follows ":".
     .bind("refund_waiting:", "refund_waiting;")
@@ -215,7 +221,7 @@ export async function tellOfWaitingRefunds(db: D1Database, alertOnce: AlertOnce,
       message: ALERT_WORDS.refund_waiting({
         what: `${rupees(amount)} ${what}`,
         payment: row.razorpay_payment_id,
-        visit,
+        about: `Visit ${visit}`,
         untold: row.untold,
       }),
       ...(personId === null ? {} : { link: paymentsTab(personId) }),

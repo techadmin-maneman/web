@@ -73,6 +73,7 @@ The designs are "Referral and Waitlist" (the card, the chat preview, and the lan
 
 - `POST /api/refer/card` makes it, only with their consent to photographs on referral cards, and stores it as the code's next version; `DELETE /api/refer/card` takes it down.
 - A card is kept only where the code's version is still the one it was asked for on. A take-down, a no and an erasure each raise the version, a card standing or not, so none made before them comes back after. The no and the take-down are one write.
+- A file no standing card names, left where a write or a deletion failed, is deleted by a pass each night once it is an hour old (`src/domain/referrals/left-cards.ts`).
 - **Every upload or revoke is a new version,** because WhatsApp caches a link's preview by its URL: a revoke reaches new shares only, and never a card sent as a photograph (amended 27 September 2026, below).
 - **`GET /api/og/:code.jpg`** is the preview: the client's card while it is live, and otherwise the house card, a static file of the site's. It is served by mm-api, so the path stays under `/api`, and the versioned link makes it safe to cache for a day.
 - **A card comes down by itself** when the consent is switched off, and when the client is erased: it is made of their photographs.

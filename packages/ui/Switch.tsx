@@ -12,6 +12,7 @@ export function Switch({
   checked,
   onToggle,
   labelledBy,
+  wholeRow = false,
   busy = false,
   disabled = false,
   className,
@@ -20,6 +21,8 @@ export function Switch({
   readonly onToggle: () => void;
   /** The id of the words that name it. */
   readonly labelledBy: string;
+  /** In a list's row: a press anywhere on the row turns it, not on its name alone. */
+  readonly wholeRow?: boolean;
   /** Its change is on its way. */
   readonly busy?: boolean;
   readonly disabled?: boolean;
@@ -39,7 +42,8 @@ export function Switch({
     latest.current = toggle;
   });
   useEffect(() => {
-    const words = document.getElementById(labelledBy);
+    const name = document.getElementById(labelledBy);
+    const words = wholeRow ? (name?.closest("li") ?? name) : name;
     if (words === null) return undefined;
     const byWords = (event: MouseEvent) => {
       // Words chosen to be copied are no press, and two quick ones are one.
@@ -54,7 +58,7 @@ export function Switch({
       delete words.dataset.turns;
       words.removeEventListener("click", byWords);
     };
-  }, [labelledBy]);
+  }, [labelledBy, wholeRow]);
   return (
     <button
       type="button"

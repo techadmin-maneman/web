@@ -1,0 +1,14 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--sp-12) + var(--sp-2));
+}
+
+.form .formField {
+  margin-top: 0;
+}
+
+/* The way on from a refusal, under its words. */
+.wayOn {
+  margin-top: var(--sp-12);
+}
