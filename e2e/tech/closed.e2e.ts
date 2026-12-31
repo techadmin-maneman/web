@@ -125,6 +125,7 @@ test("a visit left partly done asks ops for a time to finish it", async ({ page 
   await page.goto(`/jobs/${JOB_ID}/done`);
 
   const finish = page.getByRole("region", { name: closeOut.finish.title });
+  await expect(finish.getByRole("group", { name: closeOut.finish.ask }).getByRole("button")).toHaveCount(3);
   await finish.getByRole("button", { name: closeOut.finish.asks.tomorrow_morning }).click();
   await expect(finish.getByRole("status")).toHaveText(closeOut.finish.sent);
   await expect(finish.getByRole("button", { name: closeOut.finish.asks.tomorrow_morning })).toHaveAttribute(

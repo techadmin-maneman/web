@@ -167,8 +167,11 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
   return (
     <Card as="section" labelledBy="closed-finish">
       <SectionHead id="closed-finish" title={copy.finish.title} stands="plain" />
-      <p className={typeLook("caption", styles.finishAsk)}>{copy.finish.ask}</p>
-      <div className={styles.asks}>
+      <p className={typeLook("caption", styles.finishAsk)} id="closed-finish-ask">
+        {copy.finish.ask}
+      </p>
+      {/* Pressed buttons, not radios: each is sent to ops as it is pressed, so no arrow key may pass over one. */}
+      <div className={styles.asks} role="group" aria-labelledby="closed-finish-ask">
         {ASKS.map((each) => (
           <ToggleButton key={each} pressed={asked === each} disabled={busy} onClick={() => void ask(each)}>
             {copy.finish.asks[each]}
