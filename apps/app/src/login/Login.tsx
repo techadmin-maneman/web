@@ -9,6 +9,7 @@
 // rather than leaving the app. Signing in goes back past them, so Back
 // from Home leaves the app as before.
 
+import { nameBrowser } from "../lib/browser-name.ts";
 import { useOtpChallenge } from "@maneman/ui/useOtpChallenge";
 import { useEffect, useRef, useState } from "react";
 import { api, type LoginChallenge } from "../api.ts";
@@ -128,6 +129,8 @@ interface LoginProps {
 }
 
 export function Login({ ended, linked, onLinkTaken, onSignedIn }: LoginProps) {
+  // Before any call of the login's own.
+  useState(nameBrowser);
   const { step, setStep, forward, lastChallenge } = useSteps();
   // The code sent, when, by the API's clock, and one request at a time: a second send bills a second code, voids the
   // first, and takes another from this number's daily ceiling, which can leave a client unable to log in at all.

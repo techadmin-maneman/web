@@ -6,6 +6,7 @@
 // Every call is same-origin, so the session cookie goes with it and the Origin matches.
 
 import { signInAgain } from "@maneman/web-kit/access";
+import { nameBrowser } from "./lib/browser-name.ts";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
 import { puttingBack } from "@maneman/web-kit/putting-back";
@@ -321,6 +322,7 @@ async function oneAtATime<T>(work: () => Promise<T>, ifTaken?: T): Promise<T> {
  * code sent beside it, or a log out heard before its cookie came, was begun on the same, and must not take it for its own.
  */
 async function signIn(challengeId: string, code: string) {
+  nameBrowser();
   const { proved, isOwedAnew } = await oneAtATime(async () => {
     if (!isLogOutOwed()) rememberOwed();
     const begunOn = phoneEntry();
