@@ -1,43 +1,8 @@
 /* What ./NeedsAHand.tsx alone draws; what it shares is in ./tasks.module.css. */
 
-.sla {
-  color: var(--ui-text-muted);
-}
-
-/* What happened, in the words a person reads first: the kind is the group's heading. */
+/* A vendor's error code can be wider than a phone's column. */
 .message {
-  color: var(--ui-text);
   overflow-wrap: anywhere;
-}
-
-/* What to do about it, on a line of its own. */
-.foot {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-.acts {
-  align-items: center;
-}
-
-/* A phone gives the words the whole line, and says since when beside what to do. */
-@media (max-width: 760px) {
-  .what {
-    grid-column: 1 / -1;
-  }
-
-  .sla {
-    grid-row: 2;
-    grid-column: 2;
-    align-self: center;
-  }
-
-  .foot {
-    grid-row: 2;
-    grid-column: 1;
-  }
 }
 
 /* A kind's alerts together, under its name and count. */
