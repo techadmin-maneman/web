@@ -647,7 +647,7 @@ test("switches off a client's photo card at once, and says what their link shows
 
 // Visits granted today last a year: their day alone read as today.
 test("names the year of the day the free visits must be used by, where it is not this year", async ({ page }) => {
-  const year = new Date().getFullYear() + 2;
+  const year = yearInIndia(Date.now()) + 2;
   await changed(page, "/api/refer", (refer) => ({
     ...refer,
     credits: {
