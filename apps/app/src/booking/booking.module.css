@@ -50,7 +50,8 @@
   padding-left: var(--sp-4);
 }
 
-.topButton {
+/* Held, the library's own dim colour shows that it waits. */
+.topButton:enabled {
   color: var(--ui-text);
 }
 

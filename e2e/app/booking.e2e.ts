@@ -78,6 +78,43 @@ test("lets Checkout’s own window through, in front of the sheet", async ({ pag
   );
 });
 
+test("stays while Pay is on its way, its cross dim: no way out lets the time go under a booking", async ({ page }) => {
+  await holdAs(page, {});
+  let answers: () => void = () => undefined;
+  await page.route("**/api/bookings", async (route) => {
+    await new Promise<void>((resolve) => {
+      answers = resolve;
+    });
+    await route.abort();
+  });
+  const released: string[] = [];
+  await page.route(/\/api\/holds\/[0-9a-f-]{36}$/, (route) => {
+    if (route.request().method() === "DELETE") released.push(route.request().url());
+    return route.abort();
+  });
+  await toPayment(page);
+  const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
+  const cross = pay.getByRole("button", { name: appCopy.booking.close });
+  const colour = () => cross.evaluate((button) => getComputedStyle(button).color);
+  const live = await colour();
+  await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await pay.getByRole("button", { name: PAY_SERVICE }).click();
+  await expect(cross).toBeDisabled();
+  expect(await colour()).not.toBe(live);
+  // Twice, as a browser closes a dialog on a second Escape whatever the page says.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    window.history.back();
+  });
+  answers();
+  // What came of it is said on the review they are still on.
+  await expect(pay.getByRole("alert")).toHaveText(appCopy.booking.notChecked);
+  await expect(cross).toBeEnabled();
+  expect(await colour()).toBe(live);
+  expect(released).toEqual([]);
+});
+
 test("confirms a visit a credit covers as a credit used, never as a payment", async ({ page }) => {
   const hold = await holdAs(page, { credit: { remaining: 2 } });
   await bookedWithoutPaying(page, hold);
