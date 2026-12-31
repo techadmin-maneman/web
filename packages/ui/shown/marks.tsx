@@ -110,7 +110,10 @@ export const marks: readonly Sample[] = [
     [STATES.rest, () => <Initials name={PEOPLE.rohan} />],
     [STATES.small, () => <Initials small name={PEOPLE.rohan} />],
   ]),
-  ...shown("LeadMark", [[STATES.rest, () => <LeadMark icon={ACTION_ICONS.calendar} />]]),
+  ...shown("LeadMark", [
+    [STATES.rest, () => <LeadMark icon={ACTION_ICONS.calendar} />],
+    ["A day", () => <LeadMark day="2026-12-28" />],
+  ]),
   ...shown("StepProgress", [
     [FRAME.stepOf, () => <StepProgress steps={stepStates(4, 1)} />],
     ["With its words", () => <StepProgress steps={stepStates(4, 1)} words={FRAME.stepOf} />],

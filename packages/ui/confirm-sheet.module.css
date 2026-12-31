@@ -52,14 +52,6 @@
   }
 
   .answers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-8);
     margin-top: var(--sp-20);
-  }
-
-  /* One of them would take more than two lines of half the sheet. */
-  .answers[data-stacked] {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

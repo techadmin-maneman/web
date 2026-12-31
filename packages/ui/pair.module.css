@@ -1,0 +1,16 @@
+/* Two buttons that halve a sheet's row (./pair.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-8);
+  }
+
+  /* One of them would take more than two lines of half the sheet. */
+  .pair[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
