@@ -188,9 +188,10 @@ export function CohortDrawer<Template extends CohortTemplate>(props: Props<Templ
           message={message}
           asked={asked}
           sending={sending}
-          onSent={(words) => {
-            say(words);
+          onSent={(words, isAnyLeft) => {
             props.onSent();
+            if (isAnyLeft) return;
+            say(words);
             toPeople();
           }}
           onBack={back}

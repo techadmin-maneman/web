@@ -84,7 +84,7 @@ export interface SendAsked {
 }
 
 /** What it would do for these people, or of them for those named alone; `had` it already. */
-export function sendAnswer(
+function sendAnswer(
   people: readonly Person[],
   { among, confirm }: SendAsked,
   had: readonly string[] = [],
@@ -103,14 +103,34 @@ export function sendAnswer(
   return { not_contacted: partOf("not_contacted"), contacted: partOf("contacted"), sent: confirm };
 }
 
+const gets = (asked: SendAsked, { id, status, reach }: Person) =>
+  reach === "whatsapp" &&
+  isOneOf(REACHED_STATUSES, status) &&
+  (asked.whom === "both" || asked.whom === status) &&
+  (asked.among?.includes(id) ?? true);
+
 /** The people as a confirmed send leaves them: those it went to are contacted, by it. */
-export function afterSend<Each extends Person>(people: readonly Each[], asked: SendAsked, at: string): Each[] {
-  const got = ({ id, status, reach }: Each) =>
-    reach === "whatsapp" &&
-    isOneOf(REACHED_STATUSES, status) &&
-    (asked.whom === "both" || asked.whom === status) &&
-    (asked.among?.includes(id) ?? true);
+function afterSend<Each extends Person>(people: readonly Each[], asked: SendAsked, at: string): Each[] {
   return people.map((each) =>
-    got(each) ? { ...each, status: "contacted", last: { kind: "messaged", at, way: null, outcome: null } } : each,
+    gets(asked, each)
+      ? { ...each, status: "contacted", last: { kind: "messaged", at, way: null, outcome: null } }
+      : each,
   );
+}
+
+/**
+ * A send or its count: what it is answered, and the people as it leaves them. `had` holds who had each template lately,
+ * and is given those it goes to, so a count after it has them as sent it already.
+ */
+export function sendTo<Each extends Person>(
+  people: readonly Each[],
+  asked: SendAsked,
+  had: Map<string, readonly string[]>,
+  at: string,
+): { readonly reply: CohortSendResult; readonly after: readonly Each[] } {
+  const before = had.get(asked.template) ?? [];
+  const reply = sendAnswer(people, asked, before);
+  if (!asked.confirm) return { reply, after: people };
+  had.set(asked.template, [...before, ...people.filter((each) => gets(asked, each)).map(({ id }) => id)]);
+  return { reply, after: afterSend(people, asked, at) };
 }
