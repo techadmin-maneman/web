@@ -11115,6 +11115,46 @@
    "merged": [
     "M227"
    ]
+  },
+  {
+   "id": "M912",
+   "class": "async",
+   "triggers": [
+    "async",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a POST that only looks (confirm false, a count, a preview) sent with a write's idempotency key: its answer lost, the next is given the old answer, not how things stand; it carries no key, and the test's fake answers a key once, as the API does",
+   "source": "#1261 R1 logic",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/web-kit-kept-key.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M913",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a phone card's foot measured by itself, not taken from the rows above it: its longest total at 320 px and 130% text within the card's edge, and with Compare on the days before beneath each figure, not beside it",
+   "source": "#1261 R1 ui",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/table-heads.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M914",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a figure that opens something, given its reach in a table's rows: pressed in the table's foot too, at both ends of its line on a phone, where the rules for the body's cells do not reach",
+   "source": "#1261 R1 ui",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/campaign-links.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
