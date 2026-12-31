@@ -11,6 +11,7 @@ import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
 import { FILE_UNREAD } from "../../apps/ops/src/content/common.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { files } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 const words = stock.upload;
 /** The template's own headings, and the columns the files below fill, read by those words in any order. */
@@ -88,6 +89,7 @@ test("records the file's movements in its order, and says how many", async ({ pa
   );
   await expect(drawer.getByText(words.read(2), { exact: true })).toBeVisible();
   await drawer.getByRole("button", { name: words.submit(2) }).click();
+  await yesNow(page).click();
 
   await expect(page.getByRole("status").getByText(words.done(2))).toBeVisible();
   await expect(drawer).toBeHidden();
@@ -120,6 +122,7 @@ test("locks the file box while the rows are being recorded, and opens it again o
   const file = drawer.getByLabel(words.file);
   await expect(file).toBeEnabled();
   await drawer.getByRole("button", { name: words.submit(2) }).click();
+  await yesNow(page).click();
   await expect(drawer.getByRole("button", { name: words.recording })).toBeVisible();
   await expect(file).toBeDisabled();
 
@@ -134,6 +137,7 @@ test("says the line a row refused as it was written stopped at, keeping what lan
   });
   await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`, `write_off,${IMRAN},,tape_strips,,,2,,,,Lost`);
   await drawer.getByRole("button", { name: words.submit(2) }).click();
+  await yesNow(page).click();
 
   // The lines recorded are not to go again, and the box is emptied so the fixed file is read afresh.
   await expect(drawer.getByRole("alert")).toHaveText(words.stopped(1, 3, words.whys.held));
@@ -153,10 +157,18 @@ test("says what landed where a request fails partway through a long file", async
   // Thirty counts of Imran's tape strips, 25 a request.
   await choose(drawer, ...Array.from({ length: 30 }, (_, at) => `count,${IMRAN},,tape_strips,,,${String(at)},,,,`));
   await drawer.getByRole("button", { name: words.submit(30) }).click();
+  await yesNow(page).click();
 
-  // No answer for the second request: its rows may have landed, so it says so rather than a count.
+  // No answer for the second request: its rows may have landed, so it says so rather than a count, and keeps the file.
   await expect(drawer.getByRole("alert").filter({ hasText: words.unsure(26, 31) })).toBeVisible();
   expect(requests).toBe(2);
+  await page.route("**/api/stock/movements", (route) =>
+    route.fulfill({ status: 201, json: { ...STOCK, recorded: 5, refused: null } }),
+  );
+  await drawer.getByRole("button", { name: words.submit(5) }).click();
+  await expect(drawer.getByRole("heading", { name: `${words.submit(5)}?` })).toBeVisible();
+  await yesNow(page).click();
+  await expect(page.getByRole("status").getByText(words.done(30))).toBeVisible();
 });
 
 test("says exactly what landed where a later request is refused whole", async ({ page }) => {
@@ -170,6 +182,7 @@ test("says exactly what landed where a later request is refused whole", async ({
   });
   await choose(drawer, ...Array.from({ length: 30 }, (_, at) => `count,${IMRAN},,tape_strips,,,${String(at)},,,,`));
   await drawer.getByRole("button", { name: words.submit(30) }).click();
+  await yesNow(page).click();
 
   // A refused request wrote nothing, so the rows before it are the ones that landed.
   await expect(drawer.getByRole("alert").filter({ hasText: words.partly(26) })).toBeVisible();

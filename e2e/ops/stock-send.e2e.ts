@@ -13,6 +13,7 @@ import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { DISMISS, tables } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 type Reply = OpsReply<"/api/stock/to-send">;
 type Move = Reply["moves"][number];
@@ -29,6 +30,11 @@ const inItsYear = (words: string): string => words.replace(/\s2027/, "");
 const panel = (page: Page) => page.getByRole("region", { name: copy.title });
 const drawer = (page: Page) => page.getByRole("dialog");
 const press = (page: Page, words: string) => drawer(page).getByRole("button", { name: words, exact: true }).click();
+/** Presses what sends, and says Yes to what it asks. */
+const send = async (page: Page, words: string) => {
+  await press(page, words);
+  await yesNow(page).click();
+};
 const act = (page: Page, label: string) => panel(page).getByRole("button", { name: label }).click();
 const tick = (page: Page, name: string) =>
   panel(page)
@@ -84,6 +90,8 @@ test("sends a transfer as it is filled in, once however it is pressed, and its r
   await expect(open.getByRole("textbox")).toHaveValue("1");
   expect(await axeViolations(page)).toEqual([]);
   await open.getByRole("button", { name: copy.drawer.send.transfer, exact: true }).dblclick();
+  expect(sent).toEqual([]);
+  await yesNow(page).dblclick();
   await expect(open).toHaveCount(0);
   await expect(page.getByText(copy.drawer.done({ transfer: 1, order: 0 }))).toBeVisible();
   // A kit's parcel is on its way until its technician scans it in.
@@ -100,7 +108,7 @@ test("stays open while it sends, with nothing in it to press", async ({ page }) 
   const sending = heldBack(json(SHORT_STOCK));
   await openThen(page, (moves) => moves, { "POST /api/stock/transfers": sending.reply });
   await act(page, TO_KARAN);
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expectSending(drawer(page));
   sending.release();
   await expect(drawer(page)).toHaveCount(0);
@@ -121,7 +129,7 @@ test("sends another amount from another place", async ({ page }) => {
   await expect(drawer(page).getByRole("textbox")).toBeFocused();
   expect(sent).toEqual([]);
   await drawer(page).getByRole("textbox").fill("3");
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([{ quantity: 300, from: "central", to: "karan" }]);
 });
@@ -167,7 +175,7 @@ test("sends a hair patch's pieces by their labels, those soonest to expire and n
   const sent = bodies(page, "/api/stock/transfers");
   await openPatch(page);
   await expect(chosen(page)).toHaveText([/^MM-ACT-0000002-B/, /^MM-ACT-0000003-C/]);
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([{ quantity: 2, to: "delhi", units: ["MM-ACT-0000002-B", "MM-ACT-0000003-C"] }]);
   expect(sent[0]).not.toHaveProperty("wait_for_scan");
@@ -192,7 +200,7 @@ test("takes a piece off and adds another, the number and the labels always the s
   await scan(page, "MM-ACT-0000002-B");
   await expect(chosen(page)).toHaveText([/^MM-ACT-0000004-D/, /^MM-ACT-0000002-B/]);
   await expect(howMany(page)).toHaveValue("2");
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([{ quantity: 2, units: ["MM-ACT-0000004-D", "MM-ACT-0000002-B"] }]);
 });
@@ -200,7 +208,7 @@ test("takes a piece off and adds another, the number and the labels always the s
 test("keeps the pieces chosen, with why, where one is not there", async ({ page }) => {
   await openPatch(page, { "POST /api/stock/transfers": fails(400, "invalid_request", ["units"]) });
   await scan(page, "MM-ACT-0000009-J");
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toContainText(stock.errors.units);
   await expect(chosen(page)).toHaveCount(3);
   await expect(howMany(page)).toHaveValue("3");
@@ -222,11 +230,11 @@ test("says a piece picked has gone meanwhile, and sends the next in its place", 
     [TRANSFER]: (route: Route) =>
       (sent.length === 1 ? fails(400, "invalid_request", ["units"]) : json(SHORT_STOCK))(route),
   });
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.pieceGone(taken, ["MM-ACT-0000004-D"]));
   await expect(chosen(page)).toHaveText([/^MM-ACT-0000003-C/, /^MM-ACT-0000004-D/]);
   await expect(howMany(page)).toHaveValue("2");
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(sent[1]).toMatchObject({ quantity: 2, units: ["MM-ACT-0000003-C", "MM-ACT-0000004-D"] });
 });
@@ -254,10 +262,10 @@ test("never offers the second of two lines the piece the first has sent", async 
   });
   await tick(page, "Mane Man Active · 7 × 5 in · #1B · 0% grey · 120% density");
   await act(page, copy.chosen({ transfer: 2, order: 0 }));
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.already_sent);
   await expect(chosen(page)).toHaveText([/^MM-ACT-0000003-C/]);
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([
     { to: "delhi", units: ["MM-ACT-0000002-B"] },
@@ -276,7 +284,7 @@ test("orders what no place has, saying when the supplier takes too long", async 
   await expect(open).toContainText(copy.drawer.titles.order);
   await expect(open).toContainText(copy.drawer.forPlace("Gurgaon stockroom"));
   await expect(open).toContainText(inItsYear(copy.drawer.tooLate(21, "2027-10-07")));
-  await press(page, copy.drawer.send.order);
+  await send(page, copy.drawer.send.order);
   await expect(page.getByText(copy.drawer.done({ transfer: 0, order: 1 }))).toBeVisible();
   expect(sent).toEqual([
     {
@@ -323,12 +331,12 @@ test("sends several at once by parcel: one whose place ran out stays, now from t
   await expect(drawer(page)).toContainText(copy.drawer.titles.both);
   await expect(drawer(page).getByRole("group", { name: /./ }).getByRole("heading", { level: 3 })).toHaveCount(3);
   await expect(drawer(page).getByRole("combobox")).toHaveCount(0);
-  await press(page, copy.drawer.send.both);
+  await send(page, copy.drawer.send.both);
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.ranOut("Gurgaon stockroom", "National warehouse"));
   await expect(page.getByText(copy.drawer.done({ transfer: 1, order: 1 }))).toBeAttached();
   await expect(drawer(page).getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(drawer(page).getByRole("combobox", { name: copy.columns.from })).toHaveValue("central");
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
   expect(transfers).toHaveLength(3);
   expect(transfers[2]).toMatchObject({ consumable_code: "glue", from: "central", listed_at: READ_AGAIN });
@@ -391,7 +399,7 @@ test("orders an item two cities are short of as one line, and without a line tak
     ).toHaveCount(1);
   }
   await expect(drawer(page)).not.toContainText(copy.has({ has: 2, uses: 14 }, "Delhi", SACHETS));
-  await press(page, copy.drawer.send.order);
+  await send(page, copy.drawer.send.order);
   // Only the item refused says why, though it is the third line of the drawer.
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.unpriced);
   // It reads as its own item's, not the one before it.
@@ -401,7 +409,7 @@ test("orders an item two cities are short of as one line, and without a line tak
   await press(page, stockLabels.removeLabel("Shampoo sachet"));
   await expect(drawer(page).getByRole("alert")).toHaveCount(0);
   await expect(drawer(page).getByRole("textbox")).toHaveCount(2);
-  await press(page, copy.drawer.send.order);
+  await send(page, copy.drawer.send.order);
   await expect(drawer(page)).toHaveCount(0);
   expect(orders[1]).toMatchObject({ lines: [line("conditioner", 200)] });
 });
@@ -444,10 +452,10 @@ for (const width of [390, 1440]) {
       await act(page, copy.chosen({ transfer: many.length, order: 0 }));
     }
     const refusals = drawer(page).getByRole("alert");
-    await press(page, copy.drawer.send.transfer);
+    await send(page, copy.drawer.send.transfer);
     await expect(refusals.first()).toBeInViewport({ ratio: 1 });
     reached = false;
-    await press(page, copy.drawer.send.transfer);
+    await send(page, copy.drawer.send.transfer);
     await expect(refusals).toHaveText(stock.errors.unconfirmed);
     await expect(refusals).toBeInViewport({ ratio: 1 });
   });
@@ -462,7 +470,7 @@ test("says who sent it first and when, and has nothing left to send", async ({ p
     },
   );
   await act(page, TO_KARAN);
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page).getByRole("alert")).toHaveText(
     inItsYear(copy.sentBefore("transfer", "Asha Menon", "2027-09-21", "12:05 pm")),
   );
@@ -478,12 +486,12 @@ test("keeps all it holds when the API is out of reach, or refuses an order's pla
     [ORDER]: fails(400, "invalid_request", ["delivery_place_id"]),
   });
   await act(page, TO_KARAN);
-  await press(page, copy.drawer.send.transfer);
+  await send(page, copy.drawer.send.transfer);
   await expect(drawer(page).getByRole("alert")).toHaveText(stock.errors.unconfirmed);
   await expect(drawer(page).getByRole("textbox")).toHaveValue("1");
   await press(page, DISMISS.cancel);
   await act(page, copy.orderLabel("Conditioner sachet", "Example Salon Supplies"));
-  await press(page, copy.drawer.send.order);
+  await send(page, copy.drawer.send.order);
   await expect(drawer(page).getByRole("alert")).toHaveText(purchasing.draft.noAddress("Gurgaon stockroom"));
 });
 
@@ -505,6 +513,7 @@ test("asks where to send what its city has nowhere for", async ({ page }) => {
   await drawer(page).getByRole("combobox", { name: copy.columns.to }).selectOption("vivek");
   await expect(parcel).toHaveText(copy.drawer.ends("Gurgaon stockroom", "Vivek Arora"));
   await send.click();
+  await yesNow(page).click();
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toMatchObject([{ to: "vivek", wait_for_scan: true }]);
 });

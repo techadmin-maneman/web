@@ -15,6 +15,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { tools } from "../../apps/ops/src/content/tools.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 const copy = kits.tab;
 const READ_TEMPLATES = "GET /api/kit-templates" as const;
@@ -38,6 +39,7 @@ test("issues a technician with no kit theirs, once, and sends items from then on
   await expect(form.getByRole("checkbox")).toHaveCount(0);
   const sent = posted(page, "/kit/deliveries");
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   expect((await sent).postDataJSON()).toMatchObject({ kind: "kit", template_id: STARTER, request_id: null });
   await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(1) })).toBeVisible();
   await expect(page.getByRole("button", { name: kits.send.open })).toBeVisible();
@@ -92,6 +94,7 @@ test("starts Send items at what they asked for and did not receive, less what is
   await glue?.fill("4");
   await form.getByRole("button", { name: kits.send.send }).click();
   await expect(form.getByRole("textbox").first()).toBeFocused();
+  await expect(yesNow(page)).toHaveCount(0);
   await expect(form).toContainText(kits.held(3, { kind: "warehouse", name: "" }, true));
   await glue?.fill("1");
   await form.getByRole("button", { name: kits.send.removeLine("Gloves") }).click();
@@ -99,6 +102,7 @@ test("starts Send items at what they asked for and did not receive, less what is
   expect(await axeViolations(page)).toEqual([]);
   const sent = posted(page, "/kit/deliveries");
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   expect((await sent).postDataJSON()).toEqual({
     id: expect.any(String),
     kind: "items",
@@ -178,6 +182,7 @@ test("sends more than 99 of an item, and no more at once than one sending takes"
   await form.getByLabel(kits.send.quantity("box")).fill("120");
   const sent = posted(page, "/kit/deliveries");
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   expect((await sent).postDataJSON()).toMatchObject({ lines: [{ consumable_code: "gloves", quantity: 120 }] });
 });
 
@@ -187,6 +192,7 @@ test("says items are sent each time they are", async ({ page }) => {
   for (const time of [1, 2]) {
     await form.getByRole("button", { name: kits.send.addLine }).click();
     await form.getByRole("button", { name: kits.send.send }).click();
+    await yesNow(page).click();
     await expect(said, `sent ${String(time)}`).toBeVisible();
     await expect(said, `gone ${String(time)}`).toBeHidden({ timeout: 10_000 });
     if (time === 2) return;

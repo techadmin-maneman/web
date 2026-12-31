@@ -12,6 +12,7 @@ import { FAIZAN, SANDEEP } from "./technicians-fixtures.ts";
 import { spilling } from "./table-fits.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { deleting } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 const copy = kits.templates;
 
@@ -291,10 +292,13 @@ test("issues a template to each technician ticked, no more than the place holds"
   await expect(form).toContainText(kits.held(3, warehouse, true));
   await glue.fill("2");
   await form.getByRole("button", { name: kits.send.send }).click();
+  // More than there is asks nothing: the box is marked.
   await expect(glue).toBeFocused();
+  await expect(yesNow(page)).toHaveCount(0);
   await glue.fill("1");
   expect(await axeViolations(page)).toEqual([]);
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   const lines = ["clipper", "dryer", "bonding_glue", "gloves"].map((code) => ({ consumable_code: code, quantity: 1 }));
   const body = {
     id: expect.any(String),
@@ -330,8 +334,10 @@ test("sends a kit tried again under its own ID, so it is sent once", async ({ pa
     .click();
   const form = page.getByRole("dialog", { name: kits.issue.title });
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   await expect(form.getByRole("alert")).toBeVisible();
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(1) })).toBeVisible();
   expect(new Set(ids).size).toBe(1);
 });
@@ -380,6 +386,7 @@ test("issued to several and refused partway, names who has theirs, and sends the
   const form = await issuing(page);
   await form.getByRole("checkbox", { name: "Sandeep Yadav" }).check();
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   // Sandeep's may have gone, its answer lost, so it is not said not to have.
   await expect(form).toContainText(kits.issue.partly(["Faizan Ali"], []));
   await expect(form).toContainText(kits.sendErrors.unconfirmed);
@@ -389,6 +396,7 @@ test("issued to several and refused partway, names who has theirs, and sends the
   await expect(form).toContainText(kits.held(11, { kind: "warehouse", name: "" }, false));
   expect(await axeViolations(page)).toEqual([]);
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(2) })).toBeVisible();
   expect(sent).toEqual([FAIZAN, SANDEEP, SANDEEP]);
 });
@@ -404,6 +412,7 @@ test("refused partway by a change since, reads the page again and says who has t
   const form = await issuing(page);
   await form.getByRole("checkbox", { name: "Sandeep Yadav" }).check();
   await form.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   const named = kits.issue.partly(["Faizan Ali"], ["Sandeep Yadav"]);
   await expect(page.getByText(`${named} ${kits.sendErrors.not_changeable}`)).toBeVisible();
   await expect(form).toHaveCount(0);

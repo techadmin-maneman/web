@@ -204,7 +204,7 @@ test.describe("a consumable's record", () => {
     await open(page, { "POST /api/consumables/{code}/retire": json(CONSUMABLES) });
     const record = await recordOf(page, "Bonding glue");
     await record.getByRole("button", { name: copy.retireLabel("Bonding glue") }).click();
-    const asking = record.getByRole("form", { name: copy.retireLabel("Bonding glue") });
+    const asking = page.getByRole("dialog", { name: copy.retireLabel("Bonding glue") });
     const from = asking.getByRole("combobox", { name: copy.retiring.from });
     // Words that name no day retire nothing: the press goes to their box, and the question stays.
     await from.fill("31 Feb");
@@ -358,8 +358,8 @@ test.describe("a tool", () => {
     await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
     await expect(record.getByRole("alert")).toHaveText(ITEM_KEPT.has_pieces);
     await record.getByRole("button", { name: copy.retireLabel(CLIPPER.name) }).click();
-    await record
-      .getByRole("form", { name: copy.retireLabel(CLIPPER.name) })
+    await page
+      .getByRole("dialog", { name: copy.retireLabel(CLIPPER.name) })
       .getByRole("button", { name: copy.retire, exact: true })
       .click();
     await expect(record.getByRole("button", { name: copy.restoreLabel(CLIPPER.name) })).toBeVisible();
@@ -370,7 +370,7 @@ test.describe("a tool", () => {
     await open(page, { "GET /api/consumables": json(withTool) });
     const record = await recordOf(page, CLIPPER.name);
     await record.getByRole("button", { name: copy.retireLabel(CLIPPER.name) }).click();
-    await expect(record.getByRole("form", { name: copy.retireLabel(CLIPPER.name) })).toContainText(
+    await expect(page.getByRole("dialog", { name: copy.retireLabel(CLIPPER.name) })).toContainText(
       copy.retiring.toolQuestion(CLIPPER.name, "21 Sep 2027"),
     );
   });

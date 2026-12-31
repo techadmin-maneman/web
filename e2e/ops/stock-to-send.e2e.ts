@@ -22,9 +22,11 @@ import { expectTableFits } from "./table-fits.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { personPath } from "../../apps/ops/src/route.ts";
 import { states, tables } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 const panel = (page: Page) => page.getByRole("region", { name: copy.title });
 const rows = (page: Page) => panel(page).getByRole("row");
@@ -154,6 +156,7 @@ for (const act of ["receive", "send-back"] as const) {
       await expect(page.getByRole("status").filter({ hasText: stockTransit.received })).toBeVisible();
     } else {
       await late.getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", WAREHOUSE) }).click();
+      await yesNow(page).click();
       await expect(page.getByRole("status").filter({ hasText: stockTransit.sentBack })).toBeVisible();
     }
     // Well before the list is read again.
@@ -245,26 +248,24 @@ test("says why a transfer could not be sent back", async ({ page }) => {
   await panel(page)
     .getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", WAREHOUSE) })
     .click();
+  await yesNow(page).click();
   await expect(page.getByText(stockTransit.errors.transfer_settled).first()).toBeVisible();
 });
 
-test("sends a second transfer back while the first is still on its way", async ({ page }) => {
+test("asks before it sends a transfer back, and No sends nothing", async ({ page }) => {
   const asked: string[] = [];
-  const held = (id: string) => () => {
-    asked.push(id);
-    return new Promise<never>(() => undefined);
-  };
-  await openToSend(page, {
-    [`POST /api/stock/transfers/${LATE_TRANSFER}/send-back`]: held(LATE_TRANSFER),
-    [`POST /api/stock/transfers/${TODAYS_TRANSFER}/send-back`]: held(TODAYS_TRANSFER),
+  page.on("request", (request) => {
+    if (request.url().endsWith("/send-back")) asked.push(request.url());
   });
-  const item = panel(page).getByRole("button", { name: /^Shampoo sachet/ });
-  if ((await item.getAttribute("aria-expanded")) === "false") await item.click();
-  for (const name of ["Tape strips", "Shampoo sachet"])
-    await panel(page)
-      .getByRole("button", { name: stockTransit.sendBackLabel(name, WAREHOUSE) })
-      .click();
-  await expect.poll(() => asked).toEqual([LATE_TRANSFER, TODAYS_TRANSFER]);
+  await openToSend(page);
+  const words = stockTransit.sendBackLabel("Tape strips", WAREHOUSE);
+  const back = panel(page).getByRole("button", { name: words });
+  await back.click();
+  const question = page.getByRole("dialog", { name: `${words}?` });
+  await question.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(question).toHaveCount(0);
+  await expect(back).toBeFocused();
+  expect(asked).toEqual([]);
 });
 
 for (const width of [390, 1440]) {
@@ -281,9 +282,11 @@ for (const width of [390, 1440]) {
         button.scrollIntoView({ block: "end" });
       });
       await back.click();
+      await yesNow(page).click();
       await expect(why).toContainText(stockTransit.errors.unconfirmed);
       await expect(why).toBeInViewport({ ratio: 1 });
       expect(await why.evaluate(isUncovered)).toBe(true);
+      await page.getByRole("button", { name: DISMISS.cancel }).click();
     }
   });
 
@@ -347,11 +350,17 @@ test("receives a transfer short, saying what was lost on the way, and why it was
   await drawer.getByLabel(stockTransit.note).fill("Box dented.");
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  // Asked first, by what is lost: No sends nothing.
+  await expect(drawer.getByRole("heading", { name: stockTransit.lost("1 roll") })).toBeVisible();
+  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
+  expect(tries).toBe(0);
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await yesNow(page).click();
   await expect(drawer.getByText(stockTransit.errors.not_permitted, { exact: true })).toBeVisible();
   await expect(drawer.getByLabel(stockTransit.note)).toHaveValue("Box dented.");
 
   const received = posted(page, `/${LATE_TRANSFER}/receive`);
-  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await yesNow(page).click();
   expect((await received).postDataJSON()).toEqual({ received: 10, note: "Box dented." });
   await expectSending(drawer);
   receiving.release();

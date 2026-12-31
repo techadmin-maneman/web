@@ -18,6 +18,7 @@ import { spend } from "../../apps/ops/src/content/spend.ts";
 import { states } from "../../packages/ui/words.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
 import { trackHolds } from "../tracks.ts";
+import { yesNow } from "./question.ts";
 
 const KIT = {
   id: "ct-1",
@@ -106,6 +107,7 @@ test("opens a task and counts it blind", async ({ page }) => {
   await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await save.click();
+  await yesNow(page).click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 2 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.countSaid(0) })).toHaveText(copy.countSaid(0));
   expect(await axeViolations(page)).toEqual([]);
@@ -144,11 +146,14 @@ test("holds its boxes, and its panel, while a count is saved, and says why one i
   const box = panel.getByLabel(copy.inSkus(PIECE));
   await box.fill("2");
   await panel.getByRole("button", { name: copy.saveCount }).click();
-  await expect(box).toBeDisabled();
+  await yesNow(page).click();
+  // What stands behind the question is out of reach while its act is on its way.
+  const held = panel.locator("[inert]").filter({ has: page.getByLabel(copy.inSkus(PIECE), { exact: true }) });
+  await expect(held).not.toHaveCount(0);
   await expect(panel.getByRole("button", { name: CLOSE })).toHaveCount(0);
   released.open();
   await expect(panel.getByText(copy.errors.unknown, { exact: true })).toBeVisible();
-  await expect(box).toBeEnabled();
+  await expect(held).toHaveCount(0);
   await expect(box).toHaveValue("2");
   await expect(panel.getByRole("button", { name: CLOSE })).toBeVisible();
 });
@@ -168,6 +173,7 @@ test("counts again what differed, in the same panel, once the recount's figure i
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
   await panel.getByLabel(copy.inSkus(PIECE)).fill("1");
   await panel.getByRole("button", { name: copy.saveCount }).click();
+  await yesNow(page).click();
 
   await expect(panel).toContainText(copy.recountNote);
   const recount = panel.getByRole("button", { name: copy.saveRecount });
@@ -180,6 +186,8 @@ test("counts again what differed, in the same panel, once the recount's figure i
   await panel.getByLabel(copy.inSkus(PIECE)).fill("1");
   const request = posted(page, "/api/count-tasks/ct-1/recounts");
   await recount.click();
+  await expect(panel.getByRole("heading", { name: copy.asked.saveRecount })).toBeVisible();
+  await yesNow(page).click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 1 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.recountSaid(1) })).toHaveText(copy.recountSaid(1));
 });
@@ -197,6 +205,7 @@ test("closes as counted a task whose place holds nothing of it now, and closes t
   await expect(panel).toContainText(copy.nothingHere);
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await panel.getByRole("button", { name: copy.closeEmpty }).click();
+  await yesNow(page).click();
   expect((await request).postDataJSON()).toEqual({ lines: [] });
   await panel.getByRole("button", { name: CLOSE }).click();
   await expect(panel).toBeHidden();
@@ -229,6 +238,7 @@ test("counts what is kept in bottles by the bottle, and what is in an open one",
   expect(await axeViolations(page)).toEqual([]);
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await save.click();
+  await yesNow(page).click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "solvent", counted: 560 }] });
 });
 
@@ -267,6 +277,7 @@ test("signs off a difference with why", async ({ page }) => {
   await panel.getByLabel(copy.why).fill("One piece not found");
   const request = posted(page, "/api/count-tasks/ct-2/sign-off");
   await panel.getByRole("button", { name: copy.signOff }).click();
+  await yesNow(page).click();
   expect((await request).postDataJSON()).toEqual({ note: "One piece not found" });
   await expect(page.getByRole("status").filter({ hasText: copy.signedSaid })).toHaveText(copy.signedSaid);
   expect(await axeViolations(page)).toEqual([]);
@@ -400,6 +411,7 @@ test("gives the keyboard to the chip shown, once a count moves on and its drawer
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
   await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
   await panel.getByRole("button", { name: copy.saveCount }).click();
+  await yesNow(page).click();
   await expect(panel).toContainText(copy.done);
   await expect(page.getByText(copy.noneIn.due, { exact: true })).toBeAttached();
   await panel.getByRole("button", { name: CLOSE }).click();
@@ -430,6 +442,7 @@ test("counts a hair system held under labels by scanning them, and flags one not
   await panel.getByLabel(copy.unlabelled).fill("1");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await panel.getByRole("button", { name: copy.saveCount }).click();
+  await yesNow(page).click();
   expect((await request).postDataJSON()).toEqual({
     lines: [{ consumable_code: "hs-1", counted: 3, labels: ["MM-ESS-0000041-R", "MM-ESS-0000099-K"] }],
   });
