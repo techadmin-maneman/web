@@ -103,8 +103,8 @@ function sureBody(addOn: AddedAddOn): string {
 function AddedRow(props: {
   readonly addOn: AddedAddOn;
   readonly busy: boolean;
-  readonly onResend: () => void;
-  readonly onRemove: () => void;
+  readonly onResend: (addOn: AddedAddOn) => Promise<void>;
+  readonly onRemove: (addOn: AddedAddOn) => void;
 }) {
   const { addOn, busy } = props;
   const { noNetwork } = useSession();
@@ -124,7 +124,7 @@ function AddedRow(props: {
               inPair
               className={own.resend}
               aria-label={copy.resendOne(addOn.name)}
-              {...pressed("resend", props.onResend, noNetwork)}
+              {...pressed("resend", () => void props.onResend(addOn), noNetwork)}
             >
               {copy.resend}
             </Button>
@@ -137,7 +137,9 @@ function AddedRow(props: {
             aria-label={copy.removeOne(addOn.name)}
             settling={busy}
             disabled={noNetwork}
-            onClick={props.onRemove}
+            onClick={() => {
+              props.onRemove(addOn);
+            }}
           >
             <Icon d={VERBS.delete} size="md" />
           </Button>
@@ -151,7 +153,7 @@ function AddedRow(props: {
 function Rows(props: {
   readonly read: Read;
   readonly busy: boolean;
-  readonly onResend: (addOn: AddedAddOn) => void;
+  readonly onResend: (addOn: AddedAddOn) => Promise<void>;
   readonly onRemove: (addOn: AddedAddOn) => void;
   readonly onList: () => void;
 }) {
@@ -163,12 +165,8 @@ function Rows(props: {
           key={addOn.code}
           addOn={addOn}
           busy={props.busy}
-          onResend={() => {
-            props.onResend(addOn);
-          }}
-          onRemove={() => {
-            props.onRemove(addOn);
-          }}
+          onResend={props.onResend}
+          onRemove={props.onRemove}
         />
       ))}
       {offered.length > 0 && (
@@ -319,7 +317,7 @@ function OnTheVisit({ job }: { readonly job: Job }) {
         <Rows
           read={read}
           busy={calls.busy}
-          onResend={(addOn) => void calls.resend(addOn)}
+          onResend={calls.resend}
           onRemove={setTaking}
           onList={() => {
             setSheet("list");
