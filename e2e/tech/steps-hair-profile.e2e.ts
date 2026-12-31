@@ -295,14 +295,24 @@ test.describe("the client’s hair profile", () => {
     await findsMissing(page);
   });
 
-  test("keeps Next dim until the Norwood stage is chosen", async ({ page }) => {
+  test("goes no further until the Norwood stage is chosen, each of its pills a thumb wide", async ({ page }) => {
     await atTheProfile(page);
     await findsMissing(page);
+    // The shortest names too take a thumb, both ways.
+    const pills = page.getByRole("radiogroup", { name: techCopy.profile.sections.stage }).getByRole("radio");
+    const sizes = await pills.evaluateAll((all) =>
+      all.map((each) => {
+        const { width, height } = each.getBoundingClientRect();
+        return [Math.min(width, 48), Math.min(height, 48)];
+      }),
+    );
+    expect(sizes.length).toBeGreaterThan(5);
+    expect(sizes).toEqual(sizes.map(() => [48, 48]));
     await stageOf(page, "IV").click();
     await expect(next(page)).toBeEnabled();
   });
 
-  test("keeps Next dim on a transplant's year out of its range, and says so", async ({ page }) => {
+  test("goes no further on a transplant's year out of its range, and says so", async ({ page }) => {
     await atTheProfile(page);
     await stageOf(page, "IV").click();
     await page.getByRole("button", { name: techCopy.profile.remedies.transplant }).click();
@@ -336,7 +346,7 @@ test.describe("the client’s hair profile", () => {
     }
   });
 
-  test("keeps Next dim on a figure out of its range, and says the range", async ({ page }) => {
+  test("goes no further on a figure out of its range, and says the range", async ({ page }) => {
     await atTheProfile(page, ROHITS_PROFILE);
     await toTheMatch(page);
     const width = widthOf(page);

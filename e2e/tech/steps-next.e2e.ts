@@ -265,6 +265,8 @@ test("a service visit closes with its changed days to the next service, and wait
     await page.getByLabel(steps.outcome.typeDays).press("Enter");
     await expect(page.getByText(steps.outcome.daysBetween(7, 45))).toBeVisible();
     await findsMissing(page);
+    // Read with the button the press goes to.
+    await expect(page.locator(":focus")).toHaveAccessibleDescription(new RegExp(steps.outcome.daysBetween(7, 45)));
   }
 
   await page.getByRole("button", { name: steps.outcome.typeDays }).click();

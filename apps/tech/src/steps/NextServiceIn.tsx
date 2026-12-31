@@ -104,6 +104,7 @@ function NextServiceIn({
   onChange: (days: number) => void;
 }) {
   const said = useId();
+  const line = useId();
   const head = useId();
   const visitDay = todayInIndia(new Date(job.starts_at));
   const step = (by: 1 | -1) => {
@@ -117,6 +118,7 @@ function NextServiceIn({
           <span className={shared.countLabel}>
             {copy.outcome.daysFromNow}
             <span
+              id={line}
               className={
                 isDaysFor(every, days) ? typeLook("body", shared.countUnit) : typeLook("body", shared.countOver)
               }
@@ -130,7 +132,7 @@ function NextServiceIn({
               className={consumables.step}
               d={ICONS.minus}
               label={copy.outcome.dayFewer}
-              aria-describedby={said}
+              aria-describedby={`${said} ${line}`}
               onClick={() => {
                 step(-1);
               }}
@@ -141,7 +143,7 @@ function NextServiceIn({
               className={consumables.step}
               d={ICONS.plus}
               label={copy.outcome.dayMore}
-              aria-describedby={said}
+              aria-describedby={`${said} ${line}`}
               onClick={() => {
                 step(1);
               }}

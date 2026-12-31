@@ -9,6 +9,7 @@ import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { QrCamera } from "@maneman/ui/QrCamera";
 import { StepMark } from "@maneman/ui/StepMark";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { fullDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -231,7 +232,7 @@ export function Scanner(props: {
   const box = useRef<HTMLDivElement>(null);
   const end = useEndInView(props.isFollowed, props);
   return (
-    <div className={styles.scanner} ref={box} data-missing={props.isMissed ? "" : undefined}>
+    <div className={styles.scanner} ref={box}>
       <QrCamera
         key={round}
         words={copy.camera}
@@ -243,7 +244,12 @@ export function Scanner(props: {
           props.onCode(asLabel(text));
         }}
       />
-      <div className={classes(frame.boxes, styles.links)}>
+      {props.isMissed && (
+        <VisuallyHidden>
+          <span role="alert">{copy.pointAt}</span>
+        </VisuallyHidden>
+      )}
+      <div className={classes(frame.boxes, styles.links)} data-missing={props.isMissed ? "" : undefined}>
         <Button
           variant="secondary"
           size="control"
