@@ -145,7 +145,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           >
             {copy.happy}
           </Button>
-          <Button variant="secondary" size="control" settling={busy} onClick={turnTo(true)}>
+          <Button variant="secondary" size="action" settling={busy} onClick={turnTo(true)}>
             {copy.notRight}
           </Button>
         </>

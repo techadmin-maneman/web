@@ -1,17 +1,17 @@
 // What a visit's price is made of, as rows that add up to what is paid: its parts, a discount code with the way to put
 // one on or take it off, the total, and what is left once an advance is off it. Every figure is the caller's; none is
-// worked out here. Each row is a line of its own, its name taking what its amount leaves, and says it is a table's row,
-// so each amount is read out with its name.
+// worked out here.
 
 import { ICONS } from "@maneman/brand/icons";
 import { isFocusLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
-import { typeLook } from "@maneman/ui/type";
+import { PriceLine, PriceRows } from "@maneman/ui/PriceRows";
+import { apiNow } from "@maneman/web-kit/clock";
+import { listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { booking } from "../content.ts";
-import styles from "./price-table.module.css";
 
 const copy = booking.priceTable;
 
@@ -35,21 +35,17 @@ export interface CodeRow {
   readonly onRemove: () => void;
 }
 
-/** A line; the total with more beneath it; or the last of them all, larger. */
-type RowLook = "line" | "total" | "last";
-
-function Row({ name, look = "line", children }: { name: ReactNode; look?: RowLook; children: ReactNode }) {
-  const type = look === "line" ? "body" : "card";
-  return (
-    <div role="row" className={styles[look]}>
-      <div role="rowheader" className={typeLook(type, styles.name)}>
-        {name}
-      </div>
-      <div role="cell" className={typeLook(type, styles.amount)}>
-        {children}
-      </div>
-    </div>
-  );
+/** The advance they paid, as what it takes off, by its day where that is known. */
+export function advanceRows({
+  advance,
+  advance_paid_on: day,
+}: {
+  readonly advance: number | null;
+  readonly advance_paid_on: string | null;
+}): readonly PriceRow[] {
+  if (advance === null) return [];
+  const paidOn = day ? listDate(day, yearInIndia(apiNow())) : null;
+  return [{ key: "advance", name: copy.advance(paidOn), amount: -advance }];
 }
 
 /**
@@ -69,7 +65,7 @@ function Code({ row }: { row: CodeRow }) {
   }, [code, typing]);
   if (row.applied === null) {
     return (
-      <Row name={copy.code}>
+      <PriceLine name={copy.code}>
         <Button
           ref={button}
           variant="secondary"
@@ -80,7 +76,7 @@ function Code({ row }: { row: CodeRow }) {
         >
           {copy.add}
         </Button>
-      </Row>
+      </PriceLine>
     );
   }
   const cross = (
@@ -94,16 +90,9 @@ function Code({ row }: { row: CodeRow }) {
     />
   );
   return (
-    <Row
-      name={
-        <span className={styles.code}>
-          <span>{code}</span>
-          {cross}
-        </span>
-      }
-    >
+    <PriceLine name={code} beside={cross}>
       {rupees(row.applied.amount)}
-    </Row>
+    </PriceLine>
   );
 }
 
@@ -113,6 +102,8 @@ export function PriceTable({
   total,
   after = [],
   toPay,
+  note = null,
+  size,
 }: {
   readonly rows: readonly PriceRow[];
   /** Left out where no code can be used. */
@@ -122,26 +113,31 @@ export function PriceTable({
   readonly after?: readonly PriceRow[];
   /** What is left to pay, where it is not the total. */
   readonly toPay?: number | undefined;
+  /** Under the last amount: its GST split. */
+  readonly note?: string | null;
+  /** `review`: over a button that says the amount again. */
+  readonly size?: "review";
 }) {
+  const last = size === "review" ? "sum" : "last";
   const lines = (each: readonly PriceRow[]) =>
     each.map(({ key, name, amount }) => (
-      <Row key={key} name={name}>
+      <PriceLine key={key} name={name}>
         {rupees(amount)}
-      </Row>
+      </PriceLine>
     ));
   return (
-    <div role="table" aria-label={copy.label} className={styles.table}>
+    <PriceRows label={copy.label}>
       {lines(rows)}
       {code !== undefined && <Code row={code} />}
-      <Row name={copy.total} look={toPay === undefined ? "last" : "total"}>
+      <PriceLine name={copy.total} look={toPay === undefined ? last : "total"} note={toPay === undefined ? note : null}>
         {rupees(total)}
-      </Row>
+      </PriceLine>
       {lines(after)}
       {toPay !== undefined && (
-        <Row name={copy.toPay} look="last">
+        <PriceLine name={copy.toPay} look={last} note={note}>
           {rupees(toPay)}
-        </Row>
+        </PriceLine>
       )}
-    </div>
+    </PriceRows>
   );
 }

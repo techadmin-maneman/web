@@ -13,8 +13,14 @@ import { findEligiblePerson, openChallenge, replaceCode, verifyCode } from "../.
 import { mobileHashOf } from "../../domain/clients/number-codes.ts";
 import { createChallenge, type Challenge } from "../../domain/sign-in/one-time-codes.ts";
 import { liveContact } from "../../domain/clients/profile.ts";
-import { deviceLabel, openSession, revokeSession } from "../../domain/sign-in/sessions.ts";
-import { clearClientCookie, clientSessionOf, setClientCookie } from "../../http/client-session.ts";
+import { deviceLabel, openSessionOver, revokeSession } from "../../domain/sign-in/sessions.ts";
+import {
+  browserOf,
+  clearClientCookie,
+  clientSessionOf,
+  keepBrowser,
+  setClientCookie,
+} from "../../http/client-session.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { knownCode, mayAskForCode, sendCodeAfterResponse } from "../../http/send-code.ts";
@@ -131,7 +137,9 @@ const verifyRoute = createRoute({
   responses: {
     200: { description: "Right, with a session; or wrong, with the attempts left", ...json(LoginVerifySchema) },
     400: errorResponse("invalid_request"),
-    410: errorResponse("code_expired: expired, used, or void after five wrong codes"),
+    410: errorResponse(
+      "code_expired: expired, used, void after five wrong codes, or sent before somebody signed in on this browser",
+    ),
   },
 });
 
@@ -255,13 +263,16 @@ export function registerClientAuth(app: App): void {
 
     // A code that verifies is never an erased person's: the erasure voids their codes.
     const contact = await liveContact(db, verification.personId);
-    const token = await openSession(db, {
-      kind: "client",
-      subjectId: verification.personId,
-      deviceLabel: deviceLabel(c.req.header("User-Agent")),
-      now,
-    });
+    const browser = browserOf(c);
+    const token = await openSessionOver(
+      db,
+      { subjectId: verification.personId, deviceLabel: deviceLabel(c.req.header("User-Agent")), now },
+      { browser, challengeId, replaces: await clientSessionOf(c) },
+    );
+    // Somebody has signed in on this browser since the code was sent.
+    if (token === null) return refuse(c, "code_expired");
     setClientCookie(c, token);
+    if (browser !== null) keepBrowser(c, browser);
     if (contact !== null) await keepNumberProved(db, { mobile: contact.mobileE164, now, log });
     log.info("client_logged_in", { person_id: verification.personId });
     return c.json({ verified: true as const, first_name: firstNameOf(contact?.name ?? "") }, 200);

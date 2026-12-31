@@ -103,11 +103,12 @@ async function tryStartBooking({
   // Two bookings of one hold at the same moment both found no order, and both made one. The write
   // settles which of them is the hold's, and the one that lost answers with the winner's, so a hold
   // is only ever paid for on the order it names (ADR 0057). It is the hold's only while the hold still
-  // costs what the order was made for.
+  // costs what the order was made for, and has not been let go meanwhile.
   const claimed = await db
     .prepare(
       `UPDATE slot_holds SET razorpay_order_id = ?1, updated_at = ?2
-       WHERE id = ?3 AND razorpay_order_id IS NULL AND amount = ?4 AND ${holdAdvanceKept("slot_holds")}
+       WHERE id = ?3 AND state = 'held' AND razorpay_order_id IS NULL AND amount = ?4
+         AND ${holdAdvanceKept("slot_holds")}
        RETURNING razorpay_order_id`,
     )
     .bind(order.id, now.toISOString(), hold.id, hold.amount)
@@ -119,9 +120,9 @@ async function tryStartBooking({
 
 /**
  * Confirms a hold that costs nothing, or that a credit pays for while the client still has one to spend apart from it.
- * A credit hold confirmed already stays so, however often its booking is replayed. False when the hold no longer
- * qualifies: a discount code changed its price, another booking took the client's last credit, or it is a demo
- * and they have one to come by now. `alongside` is written in the same batch, confirmed or not.
+ * A credit hold confirmed already stays so, however often its booking is replayed, and booked meanwhile too. False when
+ * the hold no longer qualifies: it was let go, a discount code changed its price, another booking took the client's last
+ * credit, or it is a demo and they have one to come by now. `alongside` is written in the same batch, confirmed or not.
  */
 async function confirmFree(
   db: D1Database,
@@ -132,7 +133,7 @@ async function confirmFree(
   const confirm = db
     .prepare(
       `UPDATE slot_holds SET confirmed_at = COALESCE(confirmed_at, ?2), queued_at = ?2, updated_at = ?2
-       WHERE id = ?3 AND (amount = 0 OR pay_at_visit = 1
+       WHERE id = ?3 AND state <> 'released' AND (amount = 0 OR pay_at_visit = 1
          OR (use_credit = 1 AND (confirmed_at IS NOT NULL OR ${SPENDABLE_CREDITS} > 0)))
          AND ${holdAdvanceKept("slot_holds")}
          AND (confirmed_at IS NOT NULL OR NOT ${secondDemoSql("slot_holds", "?4")})

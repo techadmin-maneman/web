@@ -233,14 +233,9 @@ export const booking = {
      * the reason.
      */
     code: {
-      open: "Have a discount code?",
       label: "Discount code",
       apply: "Apply",
       applying: "Applying…",
-      /** "Code TENOFF: Rs. 1,234 off", beneath the price: what it takes off the price shown, GST included. */
-      applied: (code: string, off: string) => keptWhole(`Code ${code}: ${off} off`),
-      remove: "Remove code",
-      removing: "Removing…",
       errors: {
         code_not_applicable: "That code doesn’t apply to this visit.",
         rate_limited: "Too many codes tried. Try again tomorrow.",
@@ -334,8 +329,14 @@ export const booking = {
     line: "You’re getting a full refund.",
   },
   failedToStart: "That didn’t go through. Try again.",
+  /** Whether a press booked the visit could not be read: pressing again asks anew. */
+  notChecked: "We couldn’t check that. Try again.",
+  /** The same with its time over, where the app goes on asking by itself. */
+  checkingAgain: "We couldn’t check that. Trying again.",
   /** The times a client may hold in an hour are spent. */
   heldTooOften: "Too many tries this hour. Try again later.",
+  /** Pay would charge another amount than it said, so nothing was opened: the price now stands on it. */
+  priceChanged: "The price has changed.",
   creditGone: "Free service visit already used. This visit is charged.",
   close: "Close",
   /** Asked before a time held and not paid for is closed on. */

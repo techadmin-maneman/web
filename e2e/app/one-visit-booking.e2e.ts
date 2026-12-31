@@ -103,7 +103,7 @@ test("books a consultation and fit in one visit, held for both, with nothing to 
   await expect(review.getByText(appCopy.home.oneVisit.unpriced)).toBeVisible();
   await expect(review.getByText(appCopy.booking.pay.free, { exact: true })).toHaveCount(0);
   // Its code is entered once its hair system is chosen and priced, at the visit.
-  await expect(review.getByText(appCopy.booking.pay.code.open)).toHaveCount(0);
+  await expect(review.getByRole("button", { name: appCopy.booking.priceTable.addCode })).toHaveCount(0);
   await review.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await review.getByRole("button", { name: appCopy.booking.pay.confirm }).click();
 

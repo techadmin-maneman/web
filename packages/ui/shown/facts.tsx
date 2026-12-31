@@ -1,16 +1,19 @@
 // The library page's facts, and the step that changes one (./LibraryPage.tsx).
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ICONS } from "@maneman/brand/icons";
 import form from "../forms.module.css";
 import { AddForm } from "../AddForm.tsx";
+import { Button } from "../Button.tsx";
 import { Definitions } from "../Definitions.tsx";
 import { DescriptionLine, DescriptionList, Fact } from "../DescriptionList.tsx";
 import { EditableRow } from "../EditableRow.tsx";
 import { TextField, TextInput } from "../Field.tsx";
 import { IconButton } from "../IconButton.tsx";
+import { PriceLine, PriceRows } from "../PriceRows.tsx";
 import { ReadLines, ReadRow } from "../RecordRows.tsx";
 import { SettingPairs, ValueRow } from "../ValueRow.tsx";
-import { FACTS, LISTS } from "./page-words.ts";
+import { FACTS, LISTS, PRICE } from "./page-words.ts";
 import {
   Kept,
   nothing,
@@ -78,7 +81,17 @@ export const adding = (wrong: boolean) => (
 );
 
 /** The facts, figures and rows a panel holds, and the form a drawer does. */
-const IN_PANELS = ["DescriptionList", "EditableRow", "ValueRow", "ReadRow", "SettingPairs", "ReadLines", "AddForm"];
+const IN_PANELS = [
+  "DescriptionList",
+  "PriceRows",
+  "PriceLine",
+  "EditableRow",
+  "ValueRow",
+  "ReadRow",
+  "SettingPairs",
+  "ReadLines",
+  "AddForm",
+];
 
 export const facts: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("DescriptionList", [
@@ -106,6 +119,51 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
         <DescriptionList>
           <Fact term={FIELDS.mobile} details={PEOPLE.mobile} />
         </DescriptionList>
+      ),
+    ],
+  ]),
+  ...shown("PriceRows", [
+    [
+      STATES.rest,
+      () => (
+        <PriceRows label={FIELDS.price}>
+          <PriceLine name={PRICE.patch}>{PRICE.patchAt}</PriceLine>
+          <PriceLine name={PRICE.code} beside={<IconButton d={ICONS.cross} label={ACTS.remove} onClick={nothing} />}>
+            {PRICE.codeAt}
+          </PriceLine>
+          <PriceLine name={PRICE.total} look="total">
+            {PRICE.totalAt}
+          </PriceLine>
+          <PriceLine name={PRICE.advance}>{PRICE.advanceAt}</PriceLine>
+          <PriceLine name={PRICE.toPay} look="last" note={PRICE.split}>
+            {PRICE.toPayAt}
+          </PriceLine>
+        </PriceRows>
+      ),
+    ],
+    [
+      "Over a button that says it again",
+      () => (
+        <PriceRows label={FIELDS.price}>
+          <PriceLine name={PRICE.discount}>
+            <Button variant="secondary" size="small" onClick={nothing}>
+              {ACTS.add}
+            </Button>
+          </PriceLine>
+          <PriceLine name={PRICE.total} look="sum" note={PRICE.split}>
+            {PRICE.toPayAt}
+          </PriceLine>
+        </PriceRows>
+      ),
+    ],
+  ]),
+  ...shown("PriceLine", [
+    [
+      STATES.long,
+      () => (
+        <PriceRows label={FIELDS.price}>
+          <PriceLine name={LONG_NAME}>{PRICE.patchAt}</PriceLine>
+        </PriceRows>
       ),
     ],
   ]),

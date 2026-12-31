@@ -5,7 +5,7 @@
 export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src": 1,
   "apps/app/src/alerts": 8,
-  "apps/app/src/booking": 94,
+  "apps/app/src/booking": 84,
   "apps/app/src/frame": 31,
   "apps/app/src/home": 95,
   "apps/app/src/issues": 15,
@@ -78,7 +78,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
  * (packages/ui/type.module.css; ../front-ends/type-scale.test.ts). A count only falls; the library is counted too.
  */
 export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
-  "apps/app/src/booking": 11,
+  "apps/app/src/booking": 8,
   "apps/app/src/frame": 2,
   "apps/app/src/home": 14,
   "apps/app/src/issues": 1,
@@ -125,7 +125,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/steps": 8,
   "apps/tech/src/today": 5,
   "apps/tech/src/visit": 1,
-  "packages/ui": 118,
+  "packages/ui": 121,
   "site/src/components": 49,
   "site/src/islands": 37,
   "site/src/layouts": 4,
@@ -138,7 +138,6 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // A count being typed, an amount paid or still owed, a clock running, a time to be there by, a count earned.
   "apps/app/src/payments/entry-screen.module.css": ["--fs-40"],
   "apps/app/src/payments/payments-screen.module.css": ["--fs-22"],
-  "apps/app/src/booking/price-table.module.css": ["--fs-22"],
   "apps/app/src/refer/refer-screen.module.css": ["--fs-24", "--fs-24"],
   "apps/tech/src/job/door.module.css": ["--fs-40"],
   "apps/tech/src/steps/steps.module.css": ["--fs-18", "--fs-22"],
@@ -160,4 +159,5 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   "packages/ui/code-field.module.css": ["--fs-22"],
   // A page's title with one very long word, or a number, in it.
   "packages/ui/page-header.module.css": ["--fs-18"],
+  "packages/ui/price-rows.module.css": ["--fs-22"],
 };

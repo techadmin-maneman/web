@@ -4730,7 +4730,7 @@ Indexes:
 
 The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
 
-Made by `0007_login.sql`; changed by `0037_cron_indexes.sql`.
+Made by `0007_login.sql`; changed by `0037_cron_indexes.sql`, `0350_sessions_by_browser.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4742,9 +4742,11 @@ Made by `0007_login.sql`; changed by `0037_cron_indexes.sql`.
 | `expires_at` | TEXT | no |  |  |  |
 | `device_label` | TEXT | yes |  |  | What the browser said it was at login, e.g. "Chrome on Android", for the profile's list of devices. |
 | `revoked_at` | TEXT | yes |  |  |  |
+| `browser` | TEXT | yes |  |  | Migration number: 0350 Which browser a client's session was opened on: the SHA-256 of a name the browser keeps in a cookie, which says nothing of a person (docs/decisions/0029-sessions.md). A sign in ends the other client sessions of its browser. Null for a session opened before this, or by a page that names none. The code already deployed neither reads nor writes it. |
 
 Indexes:
 
+- `sessions_by_browser`: on (`browser`), where `browser IS NOT NULL`
 - `sessions_by_expiry`: on (`expires_at`)
 - `sessions_by_revoked`: on (`revoked_at`), where `revoked_at IS NOT NULL`
 - `sessions_by_subject`: on (`subject_kind`, `subject_id`)

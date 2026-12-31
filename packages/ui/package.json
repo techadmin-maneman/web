@@ -88,6 +88,7 @@
     "./PageHeader": "./PageHeader.tsx",
     "./Panel": "./Panel.tsx",
     "./PhotoCapture": "./PhotoCapture.tsx",
+    "./PriceRows": "./PriceRows.tsx",
     "./ProblemCard": "./ProblemCard.tsx",
     "./Shutter": "./Shutter.tsx",
     "./StepMark": "./StepMark.tsx",

@@ -1094,7 +1094,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description code_expired: expired, used, or void after five wrong codes */
+                /** @description code_expired: expired, used, void after five wrong codes, or sent before somebody signed in on this browser */
                 410: {
                     headers: {
                         [name: string]: unknown;
@@ -9214,6 +9214,14 @@ export interface components {
                 initials: string;
             } | null;
             price: components["schemas"]["Price"];
+            /** @description A first fit's or a replacement's two parts before any code or advance: with the add-ons, less the code (discount.list_price less price) and the advance, they are `price` to the paisa, or 0 where the advance is above the total. Null for any other visit, one moved in its place, and where its price cannot be split. */
+            list_parts: components["schemas"]["PriceParts"] | null;
+            /** @description In paise, GST included: the visit after its code, before its advance comes off. */
+            total: number;
+            /** @description In paise, GST included: the client's paid advance `price` is net of (docs/decisions/0432-an-advance-on-the-fit.md); null for none. */
+            advance: number | null;
+            /** @description The day in India that advance was paid; null for none, or not known. */
+            advance_paid_on: string | null;
             /** @description The late fee moving it inside the notice costs, where it is sold to charge one; else null. */
             late_fee: components["schemas"]["Price"] | null;
             /**
@@ -9239,10 +9247,16 @@ export interface components {
             state: "held" | "expired" | "booked" | "released";
             /** @description Razorpay has confirmed the payment; the visit is being booked. */
             paid: boolean;
+            /** @description Whether they are told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, else unless they said no to WhatsApp about their visits. Booking in the app ends a stop, so it is read after. */
+            told: boolean;
+            /** @description Paid for, or taken free, and not booked yet: `state` is still held. */
+            under_way: boolean;
             /** @description The visit it became, once booked. */
             visit_id: string | null;
             /** @description The visit this hold moves; null for a new booking. */
             moves_visit_id: string | null;
+            /** @description How it moves that visit: `move`, in its place, its payment carried over; `replace`, late, as a new visit paid for again. Null for a new booking. */
+            move_kind: ("move" | "replace") | null;
             /** @description A service-visit credit covers it, so payment is skipped. */
             credit: {
                 /** @description Credits left once this one is used. */
