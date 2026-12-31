@@ -121,6 +121,23 @@ export const sessionNow = () => (phoneEntry() === foundBy ? session : null);
 /** Whether another window did so; not where this page has left the session itself, and says why. */
 export const endedElsewhere = () => session !== null && sessionNow() === null;
 
+/** The same, and where it did, the page is made to look who is in (useOtherWindows, App.tsx). */
+function foundOver(): boolean {
+  if (!endedElsewhere()) return false;
+  window.dispatchEvent(new Event("storage"));
+  return true;
+}
+
+/**
+ * Called at a press, it gives back what is asked after each wait of it: is the page still theirs who pressed? Not once
+ * another window has signed them out or somebody else in, before the press or since, nor once the page has left.
+ */
+export function pressedBy(): () => boolean {
+  const mine = sessionNow();
+  const wasOver = foundOver();
+  return () => !wasOver && sessionNow() === mine;
+}
+
 function readAfter(work: Promise<unknown>): void {
   first = Promise.all([first, work]).catch(() => undefined);
 }
@@ -267,6 +284,8 @@ const client = createClient<paths, ErrorCode>({
   },
   // Every screen showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
+  // A press on a page that has not heard of the next person would write on their record. Signing in and out go always.
+  mayWrite: (url) => url.startsWith("/api/auth/") || !foundOver(),
   sessionNow,
 });
 // A session that ends forgets what its screens showed, so the next person on the device sees none of it.

@@ -12,7 +12,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
-import { api, type NumberChange, type Profile } from "../api.ts";
+import { api, pressedBy, type NumberChange, type Profile } from "../api.ts";
 import { booking, profile } from "../content.ts";
 import { NumberSheet } from "./NumberSheet.tsx";
 import styles from "./profile.module.css";
@@ -37,19 +37,23 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
 
 /**
  * Puts back the change taken back. One tried again may have landed the first time, and is refused then: it is put back
- * where the change under way now is that same one. With no answer at all, it is tried again.
+ * where the change under way now is that same one. With no answer at all, it is tried again. Nothing is sent or said once
+ * the page is no longer theirs who took it back.
  */
 const putBack =
-  (id: string): Undo =>
+  (id: string, isTheirs: () => boolean): Undo =>
   async () => {
+    if (!isTheirs()) return null;
     const answer = await api.restoreNumberChange(id);
+    if (!isTheirs()) return null;
     if (answer.ok) return null;
     if (answer.status === 409) return copy.tooLate;
     const now = await api.profile();
+    if (!isTheirs()) return null;
     if (now.ok && now.body.number_change?.request_id === id) return null;
     return now.ok && answer.status === 404
       ? copy.tooLate
-      : { words: now.ok ? copy.failed : booking.notChecked, undo: putBack(id) };
+      : { words: now.ok ? copy.failed : booking.notChecked, undo: putBack(id, isTheirs) };
   };
 
 /**
@@ -67,16 +71,19 @@ function Withdrawal(props: {
   const [isAsking, setIsAsking] = useState(false);
   const [busy, once] = useOneAtATime();
   const withdraw = async () => {
+    const isTheirs = pressedBy();
     const answer = await api.withdrawNumberChange(id);
+    if (!isTheirs()) return null;
     // Decided first, or never answered: what stands says what became of it.
     const now = await props.read();
+    if (!isTheirs()) return null;
     const isKnown = answer.ok || answer.status === 409;
     if (!isKnown && now === null) return isRefused(answer.status) ? copy.failed : booking.notChecked;
     if (!isKnown && now?.number_change?.request_id === id) return copy.failed;
     setIsAsking(false);
     const isDecided = now !== null && now.number_change_decided?.decided_at !== props.decided?.decided_at;
     if (answer.ok || (!isKnown && !isDecided))
-      say(change.asked_here ? { words: copy.withdrawn, undo: putBack(id) } : { words: copy.withdrawn });
+      say(change.asked_here ? { words: copy.withdrawn, undo: putBack(id, isTheirs) } : { words: copy.withdrawn });
     return null;
   };
   const press = () => {
@@ -130,8 +137,9 @@ export function NumberChangeCard({
   } else if (openOn !== null && change?.state === "awaiting_ops") setOpenOn(null);
 
   const read = async () => {
+    const isTheirs = pressedBy();
     const now = await api.profile();
-    if (!now.ok) return null;
+    if (!now.ok || !isTheirs()) return null;
     onRead(now.body);
     return now.body;
   };

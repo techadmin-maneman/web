@@ -12,7 +12,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { mobileDigits } from "@maneman/web-kit/mobile";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { useRef, useState } from "react";
-import { api, type NumberChange, type Profile } from "../api.ts";
+import { api, pressedBy, type NumberChange, type Profile } from "../api.ts";
 import { booking, login, missing, profile } from "../content.ts";
 import { EditSheet } from "../frame/EditSheet.tsx";
 import styles from "./profile.module.css";
@@ -49,21 +49,25 @@ function NewNumber({ mobile, change, read, onClose }: SheetProps) {
       const digits = mobileDigits(typed);
       setProblem(digits === null ? copy.invalid : null);
       if (digits === null) return;
+      const isTheirs = pressedBy();
       if (unseen.current !== null) {
         const why = await lookFor(unseen.current.before);
+        if (!isTheirs()) return;
         if (why !== copy.failed) {
           setProblem(why);
           return;
         }
       }
       const answer = await api.startNumberChange(digits);
+      if (!isTheirs()) return;
       if (!answer.ok && isRefused(answer.status)) {
         if (answer.code === "rate_limited") setProblem(copy.limited);
         else setProblem(answer.status === 400 ? copy.invalid : copy.failed);
         return;
       }
       unseen.current ??= { before: change?.request_id };
-      setProblem(await lookFor(unseen.current.before));
+      const why = await lookFor(unseen.current.before);
+      if (isTheirs()) setProblem(why);
     });
   const isBox = problem === copy.invalid;
   return (
@@ -119,8 +123,10 @@ function Codes({ change, read, onBack, onClose }: SheetProps & { change: NumberC
     once(async () => {
       const next: Partial<Record<Which, string>> = {};
       const lost: Which[] = [];
+      const isTheirs = pressedBy();
       for (const which of whole) {
         const answer = await api.verifyNumberChange(change.request_id, which, codes[which] ?? "");
+        if (!isTheirs()) return;
         if (answer.ok) {
           if (answer.body.attempts_left !== null) next[which] = login.code.mismatch(answer.body.attempts_left);
         } else if (answer.status === 410) next[which] = login.code.expired;
@@ -128,6 +134,7 @@ function Codes({ change, read, onBack, onClose }: SheetProps & { change: NumberC
         else lost.push(which);
       }
       const now = await read();
+      if (!isTheirs()) return;
       for (const which of lost) next[which] = now === null ? booking.notChecked : copy.failed;
       setNotes(next);
     });
