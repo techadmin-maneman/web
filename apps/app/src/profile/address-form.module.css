@@ -1,0 +1,9 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--sp-12) + var(--sp-2));
+}
+
+.form .formField {
+  margin-top: 0;
+}

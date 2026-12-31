@@ -1,13 +1,23 @@
 /* The design, on paper. */
 
-.block {
-  margin-top: var(--sp-12);
-  padding: var(--sp-16) 0;
-  border-top: var(--hairline) solid var(--ui-text);
-  border-bottom: var(--hairline) solid var(--ui-line);
+/* What a card holds, one under the other. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
 }
 
-.block p,
+.name,
+.said,
+.quiet {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+}
+
 .form p {
   margin: 0;
 }
@@ -17,23 +27,8 @@
   color: var(--ui-text-muted);
 }
 
-.landmark {
-  margin: var(--sp-12) 0 0;
-}
-
-.landmark dd {
-  margin: var(--sp-4) 0 0;
-  font-size: var(--fs-15);
-  line-height: var(--lh-145);
-}
-
 .link {
   margin-top: var(--sp-12);
-}
-
-/* The block's last way on, as high as its words, so the block's words stand midway between its rules. */
-.block > .link:last-child {
-  margin-top: calc(var(--sp-12) + (var(--tap) - 1lh) / 2);
 }
 
 .form {

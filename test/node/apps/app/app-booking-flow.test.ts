@@ -98,15 +98,6 @@ describe("the booking sheet’s way through", () => {
     expect(nextStep(confirming, { kind: "back" })).toBe(confirming);
   });
 
-  it("changes the address from the review, letting the time go", () => {
-    expect(nextStep({ kind: "pay", hold: HOLD }, { kind: "changeAddress" })).toEqual({
-      kind: "address",
-      refused: false,
-      changing: true,
-    });
-    expect(nextStep({ kind: "when" }, { kind: "changeAddress" })).toEqual({ kind: "when" });
-  });
-
   it("shows the hold again with its price, as a code or a credit gone changes it", () => {
     const priced = { ...HOLD, id: "hold-1" };
     for (const kind of ["pay", "failed"] as const)

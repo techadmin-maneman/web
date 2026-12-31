@@ -6,11 +6,13 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Address } from "../../apps/app/src/api.ts";
-import { AddressForm } from "../../apps/app/src/profile/AddressForm.tsx";
+import { AddressSheet } from "../../apps/app/src/profile/AddressSheet.tsx";
 import { GivenAddressForm } from "../../apps/ops/src/clients/GivenAddress.tsx";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const SUNRISE_GREENS = { place_id: "place-1", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram" };
+const SHEET = { saveLabel: "Save", onSaved: () => undefined, onClose: () => undefined };
 /** Longer than the search's own pause after typing. */
 const WELL_PAST_THE_PAUSE = 1000;
 
@@ -21,6 +23,7 @@ let searched: string[];
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
+  openDialogsAsJsdomCan();
   searched = [];
   // The app's form asks /api/address/suggestions, the console's /api/clients/{id}/address/suggestions.
   const surfaceOf = (path: string) => (path.startsWith("/api/clients/") ? "ops" : "client");
@@ -102,7 +105,7 @@ async function typeThenChoose() {
 
 describe("the client app’s building search", () => {
   it("asks once typing pauses, and not again for the building chosen", async () => {
-    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    show(createElement(AddressSheet, { address: null, ...SHEET }));
 
     await typeThenChoose();
 
@@ -111,7 +114,7 @@ describe("the client app’s building search", () => {
   });
 
   it("closes its list as the box is left", async () => {
-    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    show(createElement(AddressSheet, { address: null, ...SHEET }));
     act(() => {
       searchBox().focus();
     });
@@ -140,7 +143,7 @@ describe("the client app’s building search", () => {
         });
       }),
     );
-    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    show(createElement(AddressSheet, { address: null, ...SHEET }));
     const press = (does: "focus" | "blur") => {
       act(() => {
         searchBox()[does]();
@@ -162,7 +165,7 @@ describe("the client app’s building search", () => {
   });
 
   it("shows its list again as the box is come back to, but not one closed by Escape", async () => {
-    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    show(createElement(AddressSheet, { address: null, ...SHEET }));
     const press = (does: "focus" | "blur") => {
       act(() => {
         searchBox()[does]();
@@ -184,7 +187,7 @@ describe("the client app’s building search", () => {
   });
 
   it("asks nothing of words the box no longer holds, filled again while it was left", async () => {
-    show(createElement(AddressForm, { address: null, saveLabel: "Save", onSaved: () => undefined }));
+    show(createElement(AddressSheet, { address: null, ...SHEET }));
     act(() => {
       searchBox().focus();
     });
@@ -216,7 +219,7 @@ describe("the client app’s building search", () => {
       landmark: null,
       place_id: "place-1",
     };
-    show(createElement(AddressForm, { address, saveLabel: "Save", onSaved: () => undefined }));
+    show(createElement(AddressSheet, { address, ...SHEET }));
 
     await wait(WELL_PAST_THE_PAUSE);
 

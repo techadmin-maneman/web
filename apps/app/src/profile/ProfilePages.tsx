@@ -29,15 +29,15 @@ function ProfilePage({
   children,
 }: {
   title: string;
-  children: (now: Profile, refresh: () => void) => ReactNode;
+  children: (now: Profile, refresh: () => void, answered: ReturnType<typeof useProfile>["answered"]) => ReactNode;
 }) {
-  const { loaded, refresh, retry } = useProfile();
+  const { loaded, refresh, retry, answered } = useProfile();
   return (
     <Shell header={{ kind: "back", title, to: "/profile" }} tab={null}>
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,
-        loaded: (now) => <div className={styles.page}>{children(now, refresh)}</div>,
+        loaded: (now) => <div className={styles.page}>{children(now, refresh, answered)}</div>,
       })}
     </Shell>
   );
@@ -47,14 +47,21 @@ export function AddressScreen() {
   const session = useSession();
   return (
     <ProfilePage title={profilePages.address}>
-      {(now, refresh) => (
+      {(now, refresh, answered) => (
         <>
           <p className={typeLook("secondary", styles.lede)}>{profilePages.addressLede}</p>
           <AddressSection
             address={now.address}
             givenToOps={now.address_given_to_ops}
             pinned={now.address_pinned}
-            onSaved={() => {
+            onSaved={(address) => {
+              // Drawn at once, until the profile read after it holds it.
+              answered((was) => ({
+                ...was,
+                address,
+                address_given_to_ops: null,
+                address_pinned: address.place_id !== null,
+              }));
               // Home's next-visit card shows the address too.
               refresh();
               session.refresh();
