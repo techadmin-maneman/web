@@ -6,7 +6,7 @@ import { act, createElement, type SyntheticEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTION_ICONS } from "../../packages/brand/action-icons.ts";
-import { Button } from "../../packages/ui/Button.tsx";
+import { Button, ButtonLink } from "../../packages/ui/Button.tsx";
 import { IconActions } from "../../packages/ui/icon-actions.ts";
 import { SHOWS_AFTER } from "../../packages/ui/useLate.ts";
 import { VisuallyHidden } from "../../packages/ui/VisuallyHidden.tsx";
@@ -273,5 +273,31 @@ describe("a button that names an icon", () => {
     });
     expect(taps).toBe(0);
     expect(drawn(false, waiting).disabled).toBe(true);
+  });
+});
+
+describe("a link drawn as a button", () => {
+  /** The link, and whether a tap on it would have gone anywhere. */
+  function tapped(busy: boolean): boolean {
+    act(() => {
+      root.render(createElement(ButtonLink, { variant: "gold", href: "https://maneman.test/", busy }, "WhatsApp"));
+    });
+    const press = new MouseEvent("click", { bubbles: true, cancelable: true });
+    act(() => {
+      // jsdom goes nowhere itself: what the link made of the press is all there is to see.
+      page.querySelector("a")?.dispatchEvent(press);
+    });
+    return !press.defaultPrevented;
+  }
+
+  it("goes nowhere while it is busy, is said busy, and keeps the keyboard", () => {
+    expect(tapped(true)).toBe(false);
+    const link = page.querySelector("a");
+    expect(link?.getAttribute("aria-busy")).toBe("true");
+    expect(link?.hasAttribute("href")).toBe(true);
+    link?.focus();
+    expect(tapped(false)).toBe(true);
+    expect(document.activeElement).toBe(link);
+    expect(link?.hasAttribute("aria-busy")).toBe(false);
   });
 });

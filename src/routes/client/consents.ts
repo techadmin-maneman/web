@@ -7,7 +7,7 @@ import { isOnRecord } from "../../domain/calls/demo-on-a-call.ts";
 import { consentsOf } from "../../domain/privacy/app-switches.ts";
 import { auditStatementIfWritten } from "../../domain/platform/audit.ts";
 import { recordConsent } from "../../domain/privacy/consents.ts";
-import { revokeCard } from "../../domain/referrals/referral-cards.ts";
+import { cardDownStatement, deleteDownedCard } from "../../domain/referrals/referral-cards.ts";
 import { clientAudit } from "../../http/audit.ts";
 import { clientOf } from "../../http/client-session.ts";
 import type { App } from "../../http/context.ts";
@@ -57,6 +57,8 @@ export function registerClientConsents(app: App): void {
     }
     const now = c.var.deps.now();
     const db = c.env.DB;
+    // "You can switch it off at any time, and new opens will show our house example instead."
+    const cardOff = purpose === "photos_referral_cards" && !granted;
     const consent = recordConsent(db, {
       person: { id: personId },
       purpose,
@@ -75,12 +77,12 @@ export function registerClientConsents(app: App): void {
         now,
         { table: "consents", id: consent.id },
       ),
+      ...(cardOff ? [cardDownStatement(db, personId, now.toISOString())] : []),
     ]);
     const written = switched?.results[0]?.created_at;
     // Erased while this was on its way: nothing is kept, and their sessions have ended.
     if (written === undefined && !(await isOnRecord(db, personId))) return refuse(c, "session_required");
-    // "You can switch it off at any time, and new opens will show our house example instead."
-    if (purpose === "photos_referral_cards" && !granted) await revokeCard(db, c.env.REFERRAL_CARDS, personId, now);
+    if (cardOff) await deleteDownedCard(db, c.env.REFERRAL_CARDS, personId);
     // A request that changed nothing is answered with the date the ledger holds, not with its own
     // moment: the client is told when they agreed, which is not necessarily now.
     const since = written ?? (await consentsOf(db, personId)).find((one) => one.purpose === purpose)?.since;

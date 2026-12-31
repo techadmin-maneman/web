@@ -4,7 +4,6 @@
  */
 
 :root {
-  --share-ground: var(--ink-night); /* the night the message is previewed on */
   --share-card-ground: var(--ink);
   --share-card-before: var(--ink-frame);
   --share-card-after: var(--ink-raised);

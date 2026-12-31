@@ -9,6 +9,38 @@
     border-radius: var(--radius-card);
     background: var(--wa-dark);
     color: var(--wa-dark-text);
+  }
+
+  .words {
     white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  /* As wide as WhatsApp's own bubble, its link's card a little in from the edge. */
+  .linked {
+    max-width: var(--wa-bubble-width);
+    padding: var(--sp-4);
+  }
+
+  .linked p {
+    margin: 0;
+    color: inherit;
+  }
+
+  .linked > .words {
+    padding: var(--sp-8) var(--sp-12);
+  }
+
+  .over {
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--ink-night) 40%, transparent);
+  }
+
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-12);
   }
 }

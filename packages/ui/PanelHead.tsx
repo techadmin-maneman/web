@@ -76,12 +76,13 @@ export function PanelHead({
   readonly back?: { readonly label: string; readonly held: boolean; readonly onBack: () => void } | undefined;
   /** The cross, or its room where it is not drawn. */
   readonly cross: ReactNode;
-  readonly drag: DragHandlers;
+  /** None on a panel that is a screen of its own, which has no handle. */
+  readonly drag: DragHandlers | null;
   readonly className?: string | undefined;
 }) {
   return (
     <div className={classes(styles.grip, className)} {...drag}>
-      <span className={styles.handle} aria-hidden="true" />
+      {drag !== null && <span className={styles.handle} aria-hidden="true" />}
       <div className={classes(styles.head, back !== undefined && styles.stepped)} data-panel-head="">
         {back !== undefined && (
           <IconButton d={ICONS.back} label={back.label} disabled={back.held} onClick={back.onBack} data-leaves="" />

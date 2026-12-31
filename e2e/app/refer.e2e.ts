@@ -140,7 +140,11 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   expect(copied).toMatch(/\/r\/[A-Z0-9]{8}$/);
   await scan(page);
 
+  // Rewards reads the invite again as the sheet closes, and stays as it is meanwhile: the keyboard is back where it was.
+  const readAgain = page.waitForResponse("**/api/refer");
   await preview.getByRole("button", { name: appCopy.refer.close }).click();
+  await readAgain;
+  await expect(page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp })).toBeFocused();
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.refer.fitted.title })).toBeVisible();
   await expect(page.getByText(appCopy.refer.fitted.none)).toBeVisible();
@@ -153,6 +157,7 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
 
 // A way to share that fails, not one the client backs out of, says so and offers another try.
 test("says when the link could not be shared, and tries again", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   await toRefer(page);
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   await page.getByRole("radio", { name: /The Mane Man example card/ }).click();
@@ -170,6 +175,13 @@ test("says when the link could not be shared, and tries again", async ({ page })
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: appCopy.refer.preview.copy }).click();
   await expect(sheet.getByRole("alert")).toContainText(appCopy.refer.preview.failed.line);
+  // On the smallest phone too, the other try is in sight with the words, clear of the foot.
+  await expect(sheet.getByRole("button", { name: appCopy.refer.preview.failed.retry })).toBeInViewport({ ratio: 1 });
+  // And the two quieter ways stand side by side, each on one line, in the order Rewards has them.
+  const [copy, other] = [appCopy.refer.preview.copy, appCopy.refer.preview.other];
+  const ways = await Promise.all([copy, other].map((name) => sheet.getByRole("button", { name }).boundingBox()));
+  expect([ways[1]?.y, ways[1]?.height]).toEqual([ways[0]?.y, 48]);
+  expect(ways[1]?.x ?? 0).toBeGreaterThan(ways[0]?.x ?? Infinity);
   await sheet.getByRole("button", { name: appCopy.refer.preview.failed.retry }).click();
   await expect(page.getByRole("status").filter({ hasText: appCopy.refer.preview.copied })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -265,7 +277,8 @@ test("shows a client’s stored card in the preview, and sends that card", async
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   const image = preview.locator("img").first();
-  await expect(image).toHaveAttribute("src", "/api/refer/card?code=SHARED01&v=7");
+  // Drawn from the very file that is sent.
+  await expect(image).toHaveAttribute("src", /^blob:/);
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1200);
   await preview.getByRole("link", { name: appCopy.refer.preview.whatsapp }).click();
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
@@ -375,6 +388,10 @@ test("asks for the consent before choosing their own card, and sends the example
     return route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } });
   });
   let consents = 0;
+  await changed(page, "/api/refer", (refer) => ({
+    ...refer,
+    card: { ...(refer.card as Record<string, unknown>), consented: consents > 0 },
+  }));
   await page.route("**/api/consents/*", (route) => {
     consents += 1;
     return route.fulfill({
@@ -408,10 +425,23 @@ test("makes their own card, records one consent and asks for one card, when Allo
     .toBuffer();
   await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
   const asked: string[] = [];
-  await page.route("**/api/refer/card*", (route) => {
+  // Held until both taps are in, so the second lands while the first is still at work.
+  const building = Promise.withResolvers<undefined>();
+  let isMade = false;
+  await changed(page, "/api/refer", (refer) => ({
+    ...refer,
+    card: isMade
+      ? { state: "personal", version: 2, consented: true }
+      : { state: "house", version: 1, consented: consents > 0 },
+  }));
+  await page.route("**/api/refer/card*", async (route) => {
     const request = route.request();
     asked.push(`${request.method()} ${new URL(request.url()).search}`);
-    if (request.method() === "POST") return route.fulfill({ json: { version: 2 } });
+    if (request.method() === "POST") {
+      await building.promise;
+      isMade = true;
+      return route.fulfill({ json: { version: 2 } });
+    }
     return route.fulfill({ body: card, contentType: "image/jpeg" });
   });
   // The consent itself is answered here too, so the shared client is not left agreeing to anything.
@@ -430,8 +460,15 @@ test("makes their own card, records one consent and asks for one card, when Allo
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   await page.getByRole("radio", { name: /My before and after/ }).click();
   const allow = page.getByRole("button", { name: appCopy.refer.consent.allow });
+  const example = page.getByRole("button", { name: appCopy.refer.consent.instead });
+  await expect(allow).toBeVisible();
+  const stood = [await example.boundingBox(), await allow.boundingBox()];
   await allow.click();
   await allow.click({ force: true });
+  // Its spinner stands in its words' place: neither answer moves, nor grows, beneath the finger.
+  await expect(allow.locator("[class*=spinner]")).toBeVisible();
+  expect([await example.boundingBox(), await allow.boundingBox()]).toEqual(stood);
+  building.resolve(undefined);
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   await expect(preview).toBeVisible();
@@ -447,6 +484,42 @@ test("makes their own card, records one consent and asks for one card, when Allo
   await preview.getByRole("link", { name: appCopy.refer.preview.whatsapp }).click();
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
 });
+
+// Its words are the longest of the pair, and had sent the two one under the other as it waited.
+for (const width of [390, 320]) {
+  test(`the example, asked for in place of a yes that failed, waits with neither answer moving, at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
+    await page.route("**/api/consents/*", (route) => route.abort());
+    await page.route("**/api/refer/card", () => new Promise<void>(() => undefined));
+    await toRefer(page);
+    await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
+    await page.getByRole("radio", { name: /My before and after/ }).click();
+    const allow = page.getByRole("button", { name: appCopy.refer.consent.allow });
+    const example = page.getByRole("button", { name: appCopy.refer.consent.instead });
+    await allow.click();
+    await expect(page.getByRole("alert")).toContainText(appCopy.booking.notChecked);
+    const standing = async () => {
+      const [no, yes] = [await example.boundingBox(), await allow.boundingBox()];
+      return { no, yes, apart: (yes?.y ?? 0) - (no?.y ?? 0) };
+    };
+    const stood = await standing();
+    await example.click();
+    await expect(example.locator("[class*=spinner]")).toBeVisible();
+    const waits = await standing();
+    // The line that failed goes as it waits, and the sheet with it: the two stay as they were beside one another.
+    expect([waits.apart, waits.no?.x, waits.no?.width, waits.no?.height, waits.yes?.x, waits.yes?.width]).toEqual([
+      stood.apart,
+      stood.no?.x,
+      stood.no?.width,
+      stood.no?.height,
+      stood.yes?.x,
+      stood.yes?.width,
+    ]);
+  });
+}
 
 // The sheet is drawn inside the page that opens it, whose own rules for a refusal never reach it.
 for (const from of ["Rewards", "who has been fitted"] as const) {
@@ -475,7 +548,7 @@ for (const from of ["Rewards", "who has been fitted"] as const) {
     const sheet = page.getByRole("dialog", { name: appCopy.refer.consent.title });
     const refusal = await sheet.getByRole("alert").locator("../..").boundingBox();
     const line = await sheet.locator("p").first().boundingBox();
-    expect((refusal?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0))).toBe(16);
+    expect((refusal?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0))).toBe(12);
   });
 }
 
