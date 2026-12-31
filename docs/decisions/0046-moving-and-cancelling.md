@@ -42,7 +42,7 @@ The late fees are the price book's `late_fee_first_fit` and `late_fee_replacemen
   - what the payment holds;
   - the cost (`free`, `late_fee` or `charged`);
   - the price paid now to move.
-- `POST /api/appointments/{id}/cancel` with `{ confirm: false }` answers the terms: what goes back, and what is kept. With `{ confirm: true, notice }` it cancels. The notice is the one the client was shown; if it has changed since (the 24 hours ran out), the route answers `409 terms_changed` and the app shows the new terms.
+- `POST /api/appointments/{id}/cancel` with `{ confirm: false }` answers the terms: what goes back, and what is kept. With `{ confirm: true, notice }` it cancels. The notice is the one the client was shown; if it has changed since (the 24 hours ran out), the route answers `409 terms_changed` and the app shows the new terms. **Amended 31 December 2026:** the app also sends `date`, the visit's day as the client was shown it. Where ops have moved the visit to another day since, the route answers `409 visit_day_changed` and nothing is cancelled, refunded or messaged. The client's cancel is written only while the visit starts when its terms were read, so a move that lands as the cancel is being written stops it too. A cancel sent without `date` is held to that alone.
 - A visit that has started, has passed, is another client's, has no work order in FSM, or (for a move) has no technician yet, answers `409 not_changeable`. The app then offers WhatsApp to ops.
 
 **A move is a hold.** The client picks the new time as a booking does, through `GET /api/availability` and `POST /api/holds`, with `moving` set to the visit:

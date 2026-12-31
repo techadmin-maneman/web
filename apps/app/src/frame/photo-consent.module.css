@@ -1,0 +1,9 @@
+/* The photo permission (./PhotoConsent.tsx). */
+
+.line {
+  margin: 0;
+}
+
+.refused {
+  margin-top: var(--sp-12);
+}

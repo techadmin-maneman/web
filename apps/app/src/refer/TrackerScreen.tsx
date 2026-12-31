@@ -2,85 +2,71 @@
 // what the client has earned and what is left. Each friend earned what a referral earned when they were fitted,
 // as ops had set it (docs/decisions/0107-referral-rewards-in-the-console.md), so the API gives each one's visits.
 // Whether an invite was opened is the friend's business, so it is never shown here. Empty, it offers the invite;
-// the revoke of the client's own card sits at the foot.
+// the taking down of the client's own card sits at the foot.
 
+import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { say } from "@maneman/ui/say";
+import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Refer } from "../api.ts";
-import { empty, refer } from "../content.ts";
+import { booking, empty, refer } from "../content.ts";
+import { became } from "../lib/became.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useSession } from "../session.ts";
 import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
-import { ShareButton } from "./ReferScreen.tsx";
+import { InviteSheet } from "./ReferScreen.tsx";
 import { pendingInviteOf, rewardOf, visitsFor } from "./reward.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./refer.module.css";
 
-/** The empty tracker's revoke: the client's own card comes down only once the API says it has. */
+/**
+ * Their own card taken down, at once. One whose answer was lost is asked for again, and is down once the invite, read
+ * again, says so: the card is of their photographs, so it is never said to be gone, or to stand, unread.
+ */
 function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const copy = refer.revoke;
-
+  const isDone = useRef(false);
+  // The button goes with the card: its page's heading has the keyboard after it.
+  useEffect(
+    () => () => {
+      if (isDone.current) focusIfLost(document.querySelector("h1"));
+    },
+    [],
+  );
   const revoke = () =>
     once(async () => {
-      const answer = await api.revokeCard();
-      setFailed(!answer.ok);
-      if (!answer.ok) return;
-      setAsking(false);
+      setRefused(null);
+      const isDown = async () => {
+        const now = await api.refer();
+        return now.ok ? now.body.card.state !== "personal" : null;
+      };
+      const came = await became(api.revokeCard, isDown, true);
+      if (came !== "done") {
+        setRefused(came === "unknown" ? booking.notChecked : copy.failed);
+        return;
+      }
+      isDone.current = true;
+      say({ words: copy.done });
       onRevoked();
     });
-
-  if (!asking) {
-    return (
-      <Button
-        variant="secondary"
-        size="small"
-        inRow
-        className={styles.quiet}
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
+  return (
+    <div>
+      {refused !== null && <Refusal said={refused} className={styles.notOff} />}
+      <Button variant="secondary" size="control" className={styles.primary} busy={busy} onClick={() => void revoke()}>
         {copy.open}
       </Button>
-    );
-  }
-  return (
-    <section className={styles.panel} aria-labelledby="revoke" aria-busy={busy}>
-      <p className={typeLook("secondary", classes(strong, styles.panelLabel))}>{copy.open}</p>
-      <h2 className={styles.panelTitle} id="revoke">
-        {copy.title}
-      </h2>
-      <p className={typeLook("body", styles.panelBody)}>{copy.body}</p>
-      {failed && <Refusal said={copy.failed} className={styles.refused} />}
-      <div className={styles.pair}>
-        <Button variant="primary" size="control" className={styles.primary} busy={busy} onClick={() => void revoke()}>
-          {copy.yes}
-        </Button>
-        <Button
-          variant="secondary"
-          size="control"
-          className={styles.outline}
-          disabled={busy}
-          onClick={() => {
-            setAsking(false);
-            setFailed(false);
-          }}
-        >
-          {copy.no}
-        </Button>
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -90,45 +76,61 @@ function Friends({ state }: { state: Refer }) {
   const earned = state.fitted.reduce((sum, friend) => sum + visitsFor(friend), 0);
   return (
     <>
-      <div className={styles.figures}>
-        <p className={styles.figure}>
-          <span className={styles.figureCount}>{earned}</span>
-          <span className={typeLook("secondary", styles.figureWord)}>{copy.earned}</span>
-        </p>
-        <p className={styles.figure}>
-          <span className={styles.figureCount}>{state.credits.visits}</span>
-          <span className={typeLook("secondary", styles.figureWord)}>{copy.remaining}</span>
-        </p>
-      </div>
-      <ul className={styles.friends}>
-        {state.fitted.map((friend, index) => {
-          const visits = visitsFor(friend);
-          return (
-            <li key={`${friend.first_name ?? ""}-${friend.month}-${String(index)}`} className={styles.friend}>
-              <div>
-                <p className={typeLook("body")}>{friend.first_name ?? copy.unnamed}</p>
-                <p className={typeLook("secondary", styles.friendWhen)}>
-                  {copy.when(listMonth(friend.month, yearInIndia(apiNow())))}
-                </p>
-              </div>
-              {visits > 0 && <p className={typeLook("secondary", styles.friendEarned)}>{copy.each(visits)}</p>}
-            </li>
-          );
-        })}
-      </ul>
+      <StatTiles layout="pairs">
+        <StatTile label={copy.earned} value={earned} />
+        <StatTile label={copy.remaining} value={state.credits.visits} />
+      </StatTiles>
+      <Card>
+        <ListRows inPanel className={styles.friends}>
+          {state.fitted.map((friend, index) => {
+            const visits = visitsFor(friend);
+            return (
+              <ListRow
+                key={`${friend.first_name ?? ""}-${friend.month}-${String(index)}`}
+                title={friend.first_name ?? copy.unnamed}
+                meta={copy.when(listMonth(friend.month, yearInIndia(apiNow())))}
+                end={visits > 0 ? copy.each(visits) : undefined}
+              />
+            );
+          })}
+        </ListRows>
+      </Card>
     </>
   );
 }
 
-/** The empty tracker: nobody fitted yet, and the invite that would change that. */
+/** Nobody fitted yet, and the invite that would change that. */
 function Nobody({ state, onChanged }: { state: Refer; onChanged: () => void }) {
   const { me } = useSession();
+  const [sharing, setSharing] = useState(false);
   return (
-    <div className={styles.nobody}>
-      <p className={styles.nobodyTitle}>{refer.fitted.none}</p>
-      <p className={typeLook("body", styles.nobodyLine)}>{refer.promise(rewardOf(me))}</p>
-      <ShareButton state={state} onChanged={onChanged} small />
-    </div>
+    <>
+      <EmptyState
+        look="page"
+        lines={[refer.fitted.none, refer.promise(rewardOf(me))]}
+        action={
+          <Button
+            variant="primary"
+            size="control"
+            className={styles.shareSmall}
+            onClick={() => {
+              setSharing(true);
+            }}
+          >
+            {refer.share}
+          </Button>
+        }
+      />
+      {sharing && (
+        <InviteSheet
+          state={state}
+          onChanged={onChanged}
+          onClose={() => {
+            setSharing(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -148,7 +150,7 @@ function Tracker() {
 export function TrackerScreen() {
   const { me } = useSession();
   return (
-    <Shell header={{ kind: "back", title: refer.fitted.title, to: "/rewards" }} tab={null}>
+    <Shell header={{ kind: "back", title: refer.fitted.title, to: "/rewards" }} tab={null} ground="page">
       {me.refers ? (
         <Tracker />
       ) : (

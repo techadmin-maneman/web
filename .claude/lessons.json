@@ -11297,6 +11297,19 @@
    ]
   },
   {
+   "id": "M926",
+   "class": "style",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a page's ground changed: loading, failed and missing parts must not have the new ground's own colour",
+   "source": "PR 1269, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/sheet-grounds.test.ts",
+   "automate": "test"
+  },
+  {
    "id": "M925",
    "class": "async",
    "triggers": [
@@ -11312,7 +11325,7 @@
    "automate": "test"
   },
   {
-   "id": "M926",
+   "id": "M927",
    "class": "security",
    "triggers": [
     "api",
@@ -11326,7 +11339,7 @@
    "automate": "test"
   },
   {
-   "id": "M927",
+   "id": "M928",
    "class": "async",
    "triggers": [
     "write",
@@ -11341,7 +11354,7 @@
    "automate": "test"
   },
   {
-   "id": "M928",
+   "id": "M929",
    "class": "async",
    "triggers": [
     "write",
@@ -11355,7 +11368,7 @@
    "automate": "test"
   },
   {
-   "id": "M929",
+   "id": "M930",
    "class": "async",
    "triggers": [
     "async"

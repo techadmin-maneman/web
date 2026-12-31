@@ -4,39 +4,26 @@
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ButtonLink } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { SectionHead } from "@maneman/ui/SectionHead";
+import { Loading } from "@maneman/ui/States";
 import { useLiveLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { api, type PhotoTimeline } from "../api.ts";
-import { empty, photos, states, TRY_ON_URL } from "../content.ts";
+import { empty, photos, TRY_ON_URL } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { visitName } from "../lib/visit.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { PhotoCompare } from "./PhotoCompare.tsx";
-import { ANGLES, PhotoRow, shownPhase, type OpenPhoto } from "./PhotoRow.tsx";
+import { PhotoRow, shownPhase, type OpenPhoto } from "./PhotoRow.tsx";
 import { PhotoSheet } from "./PhotoSheet.tsx";
 import { LINKS_FRESH_MS, type Relink, useRelink } from "./relink.ts";
 import { TryOnGroup } from "./TryOnGroup.tsx";
-import { typeLook } from "@maneman/ui/type";
+import { strong, typeLook } from "@maneman/ui/type";
 import shared from "./photos.module.css";
 import styles from "./photos-screen.module.css";
-
-/** Photos' loading: the row's five blocks, before anything has arrived. */
-function PhotosLoading() {
-  return (
-    <div className={shared.timeline} role="status">
-      <VisuallyHidden>{states.loading}</VisuallyHidden>
-      <div className={shared.row}>
-        {ANGLES.map((angle) => (
-          <div key={angle} className={shared.cell} />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 type Visit = PhotoTimeline["visits"][number];
 
@@ -44,20 +31,20 @@ type Visit = PhotoTimeline["visits"][number];
 function EveryVisit({ visits, onOpen, relink }: { visits: readonly Visit[]; onOpen: Open; relink: Relink }) {
   const count = visits.reduce((sum, visit) => sum + visit.photos[shownPhase(visit.photos)].length, 0);
   return (
-    <section className={styles.every} aria-labelledby="every-visit">
-      <SectionHead size="group" stands="plain" id="every-visit" title={photos.everyVisit} end={photos.count(count)} />
+    <Card as="section" labelledBy="every-visit">
+      <SectionHead stands="plain" id="every-visit" title={photos.everyVisit} end={photos.count(count)} />
       {visits.map((visit) => (
         <section key={visit.visit_id} className={styles.visit} aria-labelledby={`visit-${visit.visit_id}`}>
           <div className={shared.group}>
-            <h3 className={typeLook("card", shared.groupDate)} id={`visit-${visit.visit_id}`}>
+            <h3 className={typeLook("body", strong)} id={`visit-${visit.visit_id}`}>
               {fullDate(visit.date)}
             </h3>
-            <p className={typeLook("secondary", shared.groupWhat)}>{visitName(visit.type)}</p>
+            <p className={typeLook("secondary")}>{visitName(visit.type)}</p>
           </div>
           <PhotoRow set={visit.photos} date={visit.date} onOpen={onOpen} relink={relink} />
         </section>
       ))}
-    </section>
+    </Card>
   );
 }
 
@@ -99,9 +86,9 @@ export function PhotosScreen() {
   const relink = useRelink(refresh);
   const [open, setOpen] = useState<OpenPhoto | null>(null);
   return (
-    <Shell header={{ kind: "tab", title: photos.title }} tab="/photos">
+    <Shell header={{ kind: "tab", title: photos.title }} tab="/photos" ground="page">
       {whenLoaded(loaded, {
-        loading: <PhotosLoading />,
+        loading: <Loading shape="card" />,
         failed: <PageFailed onRetry={retry} />,
         loaded: (timeline) => <Timeline timeline={timeline} onOpen={setOpen} relink={relink} />,
       })}

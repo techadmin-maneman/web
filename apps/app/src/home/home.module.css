@@ -219,7 +219,7 @@
 }
 
 /* A card's own lines, and not a sheet's opened from it. Weightless, so a class's own margin always wins over it. */
-:where(.ruled, .home > [data-ground="card"], .home > [role="alert"] > [data-ground="card"]) > :where(p) {
+:where(.home > [data-ground="card"], .home > [role="alert"] > [data-ground="card"]) > :where(p) {
   margin: 0;
 }
 
@@ -240,12 +240,6 @@
 /* An invoice that did not open, said close beneath its row. */
 .invoiceRefusal {
   margin: calc(var(--sp-8) - var(--local-home-gap)) var(--sp-4) 0;
-}
-
-/* A held visit's line on Visits, ruled from what is above it. */
-.ruled {
-  padding-top: var(--sp-16);
-  border-top: var(--hairline) solid var(--ui-line);
 }
 
 /* The title over a line the client answers here (./OwnPatchCard.tsx). */

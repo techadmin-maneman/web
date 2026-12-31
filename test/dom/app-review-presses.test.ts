@@ -465,6 +465,8 @@ describe("while a press is on its way", () => {
     await answered();
     expect(said()).toEqual([booking.failedToStart]);
     expect(document.activeElement).toBe(named(pay.changeAddress));
+    // And Tab still reaches it after.
+    expect(document.activeElement?.hasAttribute("tabindex")).toBe(false);
   });
 
   it("a code that would not come off is said no more behind the question of leaving, nor after No", async () => {

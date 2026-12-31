@@ -366,6 +366,23 @@ it("reads Home for one signed in as the signal returns, by a timer and after a p
   expect([shown(), net.homesKept.size]).toEqual(["Home+", 1]);
 });
 
+it("waits for a sheet open over Home as the signal returns, then reads", async () => {
+  await open();
+  const { holdReads } = await import("@maneman/ui/useLoad");
+  const letGo = holdReads();
+  const since = net.homesAsked;
+  EVENTS.offline?.();
+  expect(session().offline).toBe(true);
+  EVENTS.online?.();
+  // What is typed in the sheet can be sent at once.
+  expect(session().offline).toBe(false);
+  await pass(20_000);
+  expect(net.homesAsked).toBe(since);
+  letGo();
+  await pass(1_000);
+  expect(net.homesAsked).toBe(since + 1);
+});
+
 it("stops trying as the session ends, and does not go on in the next person’s", async () => {
   await open();
   net.readsTake = [null];

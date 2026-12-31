@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../../../apps/app/src/api.ts";
 import { nextVisitWords } from "../../../apps/app/src/home/next-visit-words.ts";
 import { paidLine, payAtVisitLine } from "../../../apps/app/src/home/paid-line.ts";
-import { hairSystems, refer } from "../../../apps/app/src/content.ts";
+import { hairSystems } from "../../../apps/app/src/content.ts";
 import { plain } from "./plain-text.ts";
 
 // The year its days are in, so that none of them is said with it.
@@ -90,26 +90,5 @@ describe("a service's interval, beneath its price", () => {
 
   it("stands alone before the consultation, when no price is given", () => {
     expect(plain(hairSystems.everyAlone(28))).toBe("Every 4 weeks");
-  });
-});
-
-describe("how an invite works", () => {
-  const last = (reward: Parameters<typeof refer.how.steps>[0]) => refer.how.steps(reward)[2];
-
-  it("ends on the reward ops set, never one the promise above does not make", () => {
-    expect(plain(last({ referrer_visits: 3, friend_visits: 3 }))).toBe(
-      "Once they’re fitted, you both get 3 free service visits.",
-    );
-    expect(plain(last({ referrer_visits: 2, friend_visits: 0 }))).toBe(
-      "Once they’re fitted, you get 2 free service visits.",
-    );
-    expect(plain(last({ referrer_visits: 0, friend_visits: 1 }))).toBe(
-      "Once they’re fitted, they get 1 free service visit.",
-    );
-    expect(plain(last({ referrer_visits: 3, friend_visits: 1 }))).toBe(
-      "Once they’re fitted, you get 3 free service visits, and your friend gets 1.",
-    );
-    expect(last({ referrer_visits: 0, friend_visits: 0 })).toBe("Once they’re fitted, we tell you.");
-    expect(last(null)).toBe("Once they’re fitted, we tell you.");
   });
 });

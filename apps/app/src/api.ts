@@ -457,9 +457,10 @@ export const api = {
     client.post("/api/appointments/{id}/reschedule", { path: { id: visitId }, body: { hold_id: holdId } }),
   cancelTerms: (visitId: string) =>
     client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: false } }),
-  cancel: (visitId: string, notice: CancelTerms["notice"]) =>
+  /** `date`: the visit's day as the client was shown it; one moved off it since is not cancelled. */
+  cancel: (visitId: string, notice: CancelTerms["notice"], date: string) =>
     changesHome(
-      client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice } }),
+      client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice, date } }),
     ),
   /** The client's note on a visit to come, for the technician's card; the latest replaces any before it. */
   note: (visitId: string, note: string) =>
@@ -537,11 +538,13 @@ export const receiptUrl = (paymentId: string) => `/api/payments/${paymentId}/rec
 /** Asks the API to make the client's own referral card from their first fit's photographs, which takes a moment. */
 export const makeCard = () => client.post("/api/refer/card", { patience: CARD_PATIENCE_MS });
 
-/** The client's card as stored, which the phone keeps a day: each version has a link of its own. */
-export const cardUrl = (version: number) => `/api/refer/card?v=${String(version)}`;
+/** The client's card as stored: each client's, and each version of it, has a link of its own, and the phone keeps none. */
+export const cardUrl = (code: string, version: number) =>
+  `/api/refer/card?code=${encodeURIComponent(code)}&v=${String(version)}`;
 
 /** The same card as a file, for the share sheet to send. */
-export const storedCard = (version: number) => client.request<Blob>("GET", cardUrl(version), { file: true });
+export const storedCard = (code: string, version: number) =>
+  client.request<Blob>("GET", cardUrl(code, version), { file: true });
 
 /** Everything held about the client, as a page the browser saves and they can read. */
 export const EXPORT_URL = "/api/me/export.html";

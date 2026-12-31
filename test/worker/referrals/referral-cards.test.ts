@@ -168,7 +168,7 @@ describe("the client's own card, from the client app's host", () => {
   const own = (withCookie = cookie) =>
     request(client(), "/api/refer/card?v=2", withCookie === "" ? {} : { headers: { Cookie: withCookie } });
 
-  it("is the stored card, for its owner alone, kept a day on their phone", async () => {
+  it("is the stored card, for its owner alone, and not kept on the phone", async () => {
     await consent("photos_referral_cards", true);
     await make();
 
@@ -176,12 +176,23 @@ describe("the client's own card, from the client app's host", () => {
     expect(answer.status).toBe(200);
     expect(answer.headers.get("Content-Type")).toBe("image/jpeg");
     expect(answer.headers.get("Content-Length")).toBe("20");
-    expect(answer.headers.get("Cache-Control")).toBe("private, max-age=86400");
+    expect(answer.headers.get("Cache-Control")).toBe("private, no-store");
     expect(new Uint8Array(await answer.arrayBuffer())).toEqual(jpegOf(1200, 630));
 
     const signedOut = await own("");
     expect(signedOut.status).toBe(401);
     expect(await signedOut.json()).toMatchObject({ error: { code: "session_required" } });
+  });
+
+  it("answers an address of their own code, and 404 to one of another client's", async () => {
+    await consent("photos_referral_cards", true);
+    await make();
+    const at = (code: string) => request(client(), `/api/refer/card?code=${code}&v=2`, { headers: { Cookie: cookie } });
+
+    expect((await at(CODE)).status).toBe(200);
+    const anothers = await at("ANOTHERS");
+    expect(anothers.status).toBe(404);
+    expect(await anothers.json()).toMatchObject({ error: { code: "not_found" } });
   });
 
   it("answers 404 with no card of theirs, and once a revoke takes it down", async () => {

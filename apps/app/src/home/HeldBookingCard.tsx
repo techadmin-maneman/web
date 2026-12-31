@@ -46,33 +46,21 @@ export function HeldBookingCard({ fitHeld, held, offline }: { fitHeld: boolean; 
   return <ReadFailed line={fitHeld ? copy.failed : copy.failedVisit} offline={offline} {...failed} />;
 }
 
-/** Each held booking's line and the link to pay it: a card on Home, and ruled on Visits while a first fit is held. */
+/** Each held booking's line and the link to pay it, a card each: on Home, and on Visits while a first fit is held. */
 export function HeldLines({
   held: bookings,
   firstPay,
-  ruled = false,
 }: {
   held: readonly HeldBooking[];
   /** The first line's link. */
   firstPay?: Ref<HTMLAnchorElement>;
-  ruled?: boolean;
 }) {
-  return bookings.map((held, at) => {
-    const line = (
-      <>
-        <p className={typeLook("body")}>
-          {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
-        </p>
-        <PayLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url}>
-          {(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}
-        </PayLink>
-      </>
-    );
-    if (!ruled) return <Card key={held.pay_url}>{line}</Card>;
-    return (
-      <div className={styles.ruled} key={held.pay_url}>
-        {line}
-      </div>
-    );
-  });
+  return bookings.map((held, at) => (
+    <Card key={held.pay_url}>
+      <p className={typeLook("body")}>{copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}</p>
+      <PayLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url}>
+        {(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}
+      </PayLink>
+    </Card>
+  ));
 }

@@ -47,7 +47,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   // The booking sheet's own head: Back and its cross, as a Sheet's.
   "apps/app/src/booking/steps/shared.tsx": ["props.onBack", "props.onClose"],
   "apps/app/src/profile/SessionsCard.tsx": ["() => { setIsAsking(true); }"],
-  "apps/app/src/refer/TrackerScreen.tsx": ["() => { setAsking(false); setFailed(false); }"],
   // "Keep changing", the way out where a test call did worse, as Cancel is elsewhere; or the drawer that rings one.
   "apps/ops/src/call-kinds/ApproveKind.tsx": ["isKept ? onClose : onTest"],
   "apps/ops/src/call-kinds/KindActions.tsx": [

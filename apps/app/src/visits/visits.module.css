@@ -1,62 +1,26 @@
-/* Visits (design/client-redesign), and one past visit, on white; an upcoming visit's card on navy. */
+/* Visits (design/client-redesign), and one visit: white cards on grey, an upcoming visit's on navy. */
 
 /* Upcoming, Past and Issues, under the title. */
 .segments {
   margin: var(--sp-4) var(--screen-gutter) var(--sp-16);
 }
 
-.label {
-  margin: 0;
-  padding: var(--sp-24) var(--screen-gutter) var(--sp-12);
-}
-
-.none {
-  margin: 0;
-  padding: 0 var(--sp-20);
-  color: var(--ui-text-muted);
+/* The lists, and the client's own record beneath the past one. */
+.rows,
+.record {
+  margin: 0 var(--screen-gutter) var(--sp-24);
 }
 
 /* A visit held on its payment link, each line as Home draws it. */
 .held {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-24);
-  padding: 0 var(--screen-gutter);
+  gap: var(--sp-12);
+  margin: 0 var(--screen-gutter) var(--sp-24);
 }
 
-/* The lists run the gutter's width between hairlines. */
-.upcoming,
-.past {
-  margin: 0 var(--screen-gutter);
-}
-
-.past {
-  margin-bottom: var(--sp-24);
-}
-
-/* An upcoming visit's date: its month over its day, white on navy. */
-.square {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--btn-client);
-  min-height: var(--btn-lg);
-  padding-inline: var(--sp-4);
-  border-radius: var(--radius-control);
-  background: var(--ui-strong);
-  color: var(--ui-on-strong);
-  line-height: var(--lh-115);
-}
-
-.squareMonth {
-  font-weight: var(--weight-medium);
-  color: var(--ui-on-strong-soft);
-}
-
-.squareDay {
-  color: inherit;
+.held p {
+  margin: 0;
 }
 
 .missed {
@@ -77,48 +41,20 @@
   margin-top: calc(var(--sp-8) + (var(--tap) - 1lh) / 2);
 }
 
-/* The client's own record, beneath Visits' lists; the board draws none. */
-.record {
-  padding-bottom: var(--sp-24);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
-.recordLabel {
-  padding-top: var(--sp-24);
-  padding-bottom: var(--sp-16);
+.title {
+  margin: 0 0 var(--sp-8);
 }
 
 .due {
-  margin: 0 var(--sp-20) var(--sp-16);
+  margin: 0 0 var(--sp-16);
 }
 
-.dueLine {
-  margin: 0;
-}
-
-.record .facts {
-  margin: 0 var(--sp-20);
+/* Facts keep a row's room of their own, so the card's gives way to it. */
+.lastFacts {
+  margin-bottom: calc(-1 * var(--sp-8));
 }
 
 .factNote {
   display: block;
   margin-top: var(--sp-4);
-  color: var(--ui-text-muted);
-}
-
-/* The visit's record, and the visit's tax invoice beneath its facts (ADR 0056). */
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-24);
-  padding: var(--sp-24) var(--sp-20);
-}
-
-.detail .label {
-  padding: 0 0 var(--sp-12);
-}
-
-.facts {
-  margin: 0;
-  border-top: var(--hairline) solid var(--ui-line);
 }

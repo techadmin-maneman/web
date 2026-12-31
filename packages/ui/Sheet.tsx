@@ -15,7 +15,9 @@
 
 import { ICONS } from "@maneman/brand/icons";
 import { createContext, useContext, useId, useRef, type ReactNode, type RefObject } from "react";
+import { BarPlace } from "./bar-place.ts";
 import { classes } from "./classes.ts";
+import { Pair } from "./pair.tsx";
 import { Held } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
 import { markScrolled, PANEL, PanelHandle, PanelHead, useStep } from "./PanelHead.tsx";
@@ -114,7 +116,7 @@ function Framed(props: {
       </div>
       {props.foot !== undefined && props.foot !== null && (
         <div className={styles.foot} data-panel-foot="">
-          {props.foot}
+          <BarPlace value={Pair}>{props.foot}</BarPlace>
         </div>
       )}
     </div>
