@@ -12,6 +12,7 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { type EndTone, ListRow, ListRows } from "@maneman/ui/ListRow";
 import { say } from "@maneman/ui/say";
 import { SectionHead } from "@maneman/ui/SectionHead";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type Kit } from "../api.ts";
@@ -122,7 +123,7 @@ const expiredLots = (kit: Kit) =>
 const Expired = ({ item, lot, on }: ReturnType<typeof expiredLots>[number]) => (
   <ListRow
     wrap
-    title={`${sayKnown(item.name)} ${lot.lot_code} · ${sayNow(inSkus(lot.quantity, item))}`}
+    title={<WholeWords text={`${sayKnown(item.name)} ${lot.lot_code} · ${sayNow(inSkus(lot.quantity, item))}`} />}
     meta={lot.recalled ? copy.held.recalled : copy.held.expired(on)}
     end={<EndWord isBad>{lot.recalled ? copy.expired.recalledWord : copy.expired.word}</EndWord>}
   />

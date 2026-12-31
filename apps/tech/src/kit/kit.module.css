@@ -47,8 +47,11 @@
   gap: var(--sp-12);
 }
 
-/* The first card has the head; in the others the row starts the card, without the room it keeps beneath a head. */
+/* The first card has the head; in the others the row starts the card, without the room it keeps beneath a head or, of one
+   line alone, around it. */
 .several > :not(:first-child) > ul:first-child {
+  --row-min-height: 0;
+
   margin-top: calc(-1 * var(--row-pad-y));
 }
 

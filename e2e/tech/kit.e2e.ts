@@ -528,17 +528,59 @@ test("tells two top-ups' buttons apart, and starts each card alike", async ({ pa
     await expect(coming.getByRole("button", { name, exact: true })).toHaveAccessibleDescription(/^Mane Man Essential/);
 
   // Without a head, a card's first line stands as far under its top as its button does over its foot, by the padding.
-  const room = await receive.last().evaluate((button) => {
-    const card = button.closest("li, section > *") ?? button;
-    const box = card.getBoundingClientRect();
-    const words = document.createRange();
-    words.selectNodeContents(card.querySelector("ul span[id]") ?? card);
-    return {
-      over: words.getBoundingClientRect().top - box.top,
-      under: box.bottom - button.getBoundingClientRect().bottom,
-    };
+  const room = () =>
+    receive.last().evaluate((button) => {
+      const card = button.closest("li, section > *") ?? button;
+      const box = card.getBoundingClientRect();
+      const words = document.createRange();
+      words.selectNodeContents(card.querySelector("ul span[id]") ?? card);
+      return Math.abs(
+        words.getBoundingClientRect().top - box.top - (box.bottom - button.getBoundingClientRect().bottom),
+      );
+    });
+  expect(await room(), "two lines, its day beneath").toBeLessThanOrEqual(6);
+  fake.kit = { ...fake.kit, coming: [pieces, glue] };
+  await page.goto("/kit");
+  await expect(receive).toHaveCount(1);
+  expect(await room(), "one line, its day in the head").toBeLessThanOrEqual(6);
+});
+
+test("breaks no lot's code, and starts no line on a dot, on a small phone whose text is drawn larger", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const fake = await fakeTech(page);
+  withAKit(fake);
+  const lot = { lot_code: "AR-2504", expires_on: "2020-01-31", quantity: 60, use_first: false, recalled: false };
+  fake.kit = { ...fake.kit, held: fake.kit.held.map((item) => ({ ...item, name: "Adhesive remover", lots: [lot] })) };
+  await page.goto("/kit");
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("zoom", "1.3");
   });
-  expect(Math.abs(room.over - room.under)).toBeLessThanOrEqual(6);
+  /** The words of each line the row that holds these is drawn on. */
+  const linesOf = (words: string) =>
+    page
+      .getByRole("listitem")
+      .filter({ hasText: words })
+      .first()
+      .evaluate((row) => {
+        const lines = new Map<number, string>();
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode())
+          for (const { 0: letter, index } of (node.textContent ?? "").matchAll(/./gsu)) {
+            const range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + letter.length);
+            const top = Math.round(range.getBoundingClientRect().top);
+            lines.set(top, (lines.get(top) ?? "") + letter);
+          }
+        return [...lines.values()].map((line) => line.trim());
+      });
+  await expect(page.getByText("AR-2504").first()).toBeVisible();
+  expect((await linesOf("AR-2504")).filter((line) => line.includes("AR-2504"))).toHaveLength(1);
+  const patch = await linesOf("120% density");
+  expect(patch.length).toBeGreaterThan(2);
+  expect(patch.filter((line) => line.startsWith("·"))).toEqual([]);
 });
 
 test("sets what stands at a row's end as its amounts are, an expired lot's in red", async ({ page }) => {
