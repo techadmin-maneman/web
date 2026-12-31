@@ -81,7 +81,6 @@ export const refer = {
   },
   offerTerms: "Offer terms",
   tracker: "See who has been fitted",
-  /** Beneath the promise: how one goes, from the invite to the visits. */
   card: {
     title: "Pick the picture your friend sees",
     /** Offered once their first fit has a before and an after. */
