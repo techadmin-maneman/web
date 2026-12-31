@@ -224,10 +224,8 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
 /** What a write is known by till it is answered: by its own key alone where it brings one, so no other takes it up. */
-function nameOf(method: string, url: string, body: BodyInit | undefined, headers: Record<string, string>): string {
-  const own = headers["Idempotency-Key"];
-  return own === undefined ? `${method} ${url} ${textOf(body)}` : `own ${own}`;
-}
+const nameOf = (method: string, url: string, body: BodyInit | undefined, headers: Record<string, string>): string =>
+  headers["Idempotency-Key"] === undefined ? `${method} ${url} ${textOf(body)}` : `own ${headers["Idempotency-Key"]}`;
 
 /** The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one. */
 function keyFor(unanswered: Keys, sent: string | null, headers: Record<string, string>): string | null {
