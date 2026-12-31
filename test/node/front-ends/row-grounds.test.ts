@@ -202,7 +202,7 @@ function cellClasses(): ReadonlyMap<string, ReadonlySet<string>> {
 }
 
 /** A table that paints its own: Dispatch's week, a calendar with a place for each day and no row to open. */
-const PAINTED = /^apps\/ops\/src\/dispatch\/grid\.module\.css /;
+const PAINTED = "apps/ops/src/dispatch/grid.module.css ";
 
 it("has no other screen paint a table's row or cell itself, a head's apart", () => {
   const given = cellClasses();
@@ -217,7 +217,7 @@ it("has no other screen paint a table's row or cell itself, a head's apart", () 
       })
       .map((selector) => `${sheet} ${selector}`),
   );
-  expect(own.filter((each) => !PAINTED.test(each))).toEqual([]);
+  expect(own.filter((each) => !each.startsWith(PAINTED))).toEqual([]);
 });
 
 /**
