@@ -115,6 +115,30 @@ test("records the month’s payment, saying beneath the boxes when it falls shor
   await expect(row(page).getByRole("cell", { name: "UTR0905", exact: true })).toBeVisible();
 });
 
+test("asks once with the sum, and a refusal keeps what was typed", async ({ page }) => {
+  let sends = 0;
+  await open(page, {
+    "POST /api/partner-statements/{id}/payouts": (route: Route) => {
+      sends += 1;
+      return json({ error: "taken" }, 409)(route);
+    },
+  });
+  await row(page)
+    .getByRole("button", { name: copy.recordLabel("Looks Salon, Sector 29") })
+    .click();
+  const reference = page.getByRole("textbox", { name: copy.form.reference });
+  await reference.fill("UTR0905");
+  await page.getByRole("button", { name: copy.form.add, exact: true }).click();
+  const yes = yesTo(page, askRecorded("Rs. 1,000", "to", "Looks Salon, Sector 29"));
+  await expect(yes).toBeVisible();
+  expect(sends).toBe(0);
+  await yes.click();
+  await expect(page.getByRole("dialog").getByText(copy.errors.taken)).toBeVisible();
+  expect(sends).toBe(1);
+  await expect(reference).toHaveValue("UTR0905");
+  await expect(page.getByLabel(copy.form.amount)).toHaveValue("1000");
+});
+
 test("deletes a payment recorded by mistake", async ({ page }) => {
   await open(page, {
     "GET /api/partner-statements": json(PAID),
