@@ -30,11 +30,8 @@ interface Look {
   readonly quiet?: boolean;
   /** A row or a card that is one link: as wide as its place, with no line of its own, and drawn by what it holds. */
   readonly block?: boolean;
-  /**
-   * As high as its words, so the room about it is measured from them, and pressed in a finger's height about them; a
-   * `figure`, as short as one digit, in a finger's width too.
-   */
-  readonly tight?: boolean | "figure";
+  /** As high as its words, so the room about it is measured from them, and pressed in a finger's height about them. */
+  readonly tight?: boolean;
   readonly className?: string | undefined;
 }
 
@@ -54,8 +51,7 @@ export const textLinkLook = ({
     inline && styles.inline,
     quiet && styles.quiet,
     block && styles.block,
-    tight !== false && styles.tight,
-    tight === "figure" && styles.figure,
+    tight && styles.tight,
     className,
   );
 

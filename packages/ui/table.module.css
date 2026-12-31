@@ -696,6 +696,34 @@
     position: relative;
   }
 
+  /* And a finger's square about the figure, over a line above or beneath that opens nothing of its own. */
+  .table[data-cards] tbody td .figureOpener:not(.openerMeta *) > span {
+    position: relative;
+  }
+
+  .table[data-cards] tbody td .figureOpener:not(.openerMeta *) > span::after {
+    position: absolute;
+    inset: 0 var(--reach-x);
+    content: "";
+  }
+
+  .table[data-cards]
+    tbody
+    :not(:has(.figureOpener:not(.openerMeta *)))
+    + td
+    .figureOpener:not(.openerMeta *)
+    > span::after {
+    top: var(--reach-y);
+  }
+
+  .table[data-cards]
+    tbody
+    td:not(:has(+ td .figureOpener:not(.openerMeta *)))
+    .figureOpener:not(.openerMeta *)
+    > span::after {
+    bottom: var(--reach-y);
+  }
+
   /* A line of detail takes a line of its own, however short the value over it. */
   .table[data-cards] tbody td > .openerMeta {
     flex-basis: 100%;

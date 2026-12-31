@@ -281,22 +281,24 @@ test("says how many are live as its rows are drawn, never after", async ({ page 
   await expect(page.locator("html")).toHaveAttribute("data-with-rows", "true");
 });
 
-test("presses a one-digit figure in a finger's square", async ({ page }) => {
+test("presses a one-digit figure in a finger's square, and the lines beside it open the link", async ({ page }) => {
   await open(page, { width: 390, height: 844 }, PEOPLE);
   const people = figure(page, copy.peopleFrom(3, GREEN_VALLEY.name));
   await people.scrollIntoViewIfNeeded();
   const box = await people.boundingBox();
   if (box === null) throw new Error("the figure is not drawn");
   expect(box.width).toBeLessThan(20);
-  const tap = await people.evaluate((drawn) => {
-    const { width, height } = getComputedStyle(drawn, "::after");
-    // To the nearest pixel: the browser lays a line out in 64ths of one.
-    return { width: Math.round(Number.parseFloat(width)), height: Math.round(Number.parseFloat(height)) };
-  });
-  expect(tap.width).toBeGreaterThanOrEqual(44);
-  expect(tap.height).toBeGreaterThanOrEqual(44);
-  await page.mouse.click(box.x - 15, box.y + box.height / 2);
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const pressed = async (across: number, down: number, name: string) => {
+    await page.mouse.click(across, middle.y + down);
+    await expect(page.getByRole("dialog"), `${String(down)} px down`).toHaveAccessibleName(name);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  const itsPeople = copy.peopleFrom(3, GREEN_VALLEY.name);
+  for (const down of [-20, 0, 20]) await pressed(middle.x, down, itsPeople);
+  await pressed(middle.x - 200, 0, itsPeople);
+  for (const down of [-20, 20]) await pressed(middle.x - 200, down, GREEN_VALLEY.name);
 });
 
 // Whoever is on no link stands under the links' total, so that the rows add up to everyone.
@@ -466,7 +468,7 @@ for (const size of [
     await expect(record(page)).toContainText("21 Sep, by growth@maneman.in");
     await expect(record(page)).toContainText(copy.landings.book);
     for (const name of [
-      copy.copyLabel("Green Valley Towers"),
+      copy.copying.copy,
       copy.qrLabel("Green Valley Towers", "SVG"),
       copy.qrLabel("Green Valley Towers", "PNG"),
       copy.retiring.label("Green Valley Towers"),
@@ -484,10 +486,35 @@ test("says a link is copied, from its record", async ({ page }) => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.resolve() } });
   });
   await openRecord(page, "Green Valley Towers");
-  await record(page)
-    .getByRole("button", { name: copy.copyLabel("Green Valley Towers") })
-    .click();
-  await expect(page.getByRole("status").filter({ hasText: copy.copied })).toHaveText(copy.copied);
+  await record(page).getByRole("button", { name: copy.copying.copy, exact: true }).click();
+  await expect(record(page).getByRole("button", { name: copy.copying.copied, exact: true })).toBeVisible();
+  await expect(record(page).getByRole("status").filter({ hasText: copy.copying.copied })).toHaveText(
+    copy.copying.copied,
+  );
+});
+
+test("gives the link itself, chosen, where the browser may not copy", async ({ page }) => {
+  await open(page, { width: 390, height: 844 });
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("no")) } });
+  });
+  await openRecord(page, "Green Valley Towers");
+  await record(page).getByRole("button", { name: copy.copying.copy, exact: true }).click();
+  await expect(record(page).getByRole("button", { name: copy.copying.copy, exact: true })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(GREEN_VALLEY.short_link);
+});
+
+test("opens a figure's people from anywhere in its cell, and never the link's record", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 }, PEOPLE);
+  const cell = page
+    .getByRole("row")
+    .filter({ hasText: "Green Valley Towers" })
+    .getByRole("cell")
+    .filter({ has: page.getByRole("button", { name: copy.peopleFrom(3, "Green Valley Towers") }), visible: true })
+    .last();
+  await cell.click({ position: { x: 4, y: 4 } });
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(copy.peopleFrom(3, "Green Valley Towers"));
 });
 
 test("retires a link asked once, at its record's foot, and says so", async ({ page }) => {

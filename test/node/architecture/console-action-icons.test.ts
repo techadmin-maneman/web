@@ -22,7 +22,6 @@ const COMPONENT = /<([A-Z][A-Za-z]*)(?![A-Za-z])/g;
 /** The records' names and pieces of content in each file. */
 const NAMES: Readonly<Record<string, number>> = {
   "activity/Entries.tsx": 2,
-  "campaign-links/CampaignLinksScreen.tsx": 1,
   "care/ChatPhoto.tsx": 1,
   "cohorts/LeadGroups.tsx": 2,
   "library/FileField.tsx": 1,

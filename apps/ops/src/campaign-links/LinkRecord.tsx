@@ -5,10 +5,9 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { CopyButton } from "@maneman/ui/CopyButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { Toast } from "@maneman/ui/Toast";
 import { deleting } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
 import { roundRupees } from "@maneman/web-kit/money";
@@ -19,7 +18,6 @@ import { renderSVG } from "uqr";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile, saveSvgAsPng } from "../lib/save-file.ts";
-import styles from "./campaign-links.module.css";
 import { campaignLinksApi, type CampaignLink } from "./campaign-links-api.ts";
 
 /** A link's QR code: black on white with the quiet border the standard asks for, readable through a scuffed print. */
@@ -27,30 +25,6 @@ const qrOf = (link: CampaignLink) => renderSVG(link.short_link, { ecc: "M", bord
 
 /** The PNG's side, large enough for a standee. */
 const PNG_SIZE = 1200;
-
-/** Its link to share, copied; how each copy went is said by the record (./LinkRecord.tsx), beneath its foot. */
-function CopyLink({ link, onCopied }: { link: CampaignLink; onCopied: (done: boolean) => void }) {
-  return (
-    <Button
-      icon={VERBS.copy}
-      variant="secondary"
-      size="small"
-      aria-label={copy.copyLabel(link.name)}
-      onClick={() => {
-        navigator.clipboard.writeText(link.short_link).then(
-          () => {
-            onCopied(true);
-          },
-          () => {
-            onCopied(false);
-          },
-        );
-      }}
-    >
-      {copy.copy}
-    </Button>
-  );
-}
 
 /** A link's days, as its row writes them: made, a society's activation, and retired. */
 interface LinkDays {
@@ -84,10 +58,10 @@ function rowsOf(link: CampaignLink, days: LinkDays): readonly (readonly [string,
 }
 
 /** Its link copied and its QR code saved, as SVG for a designer or PNG for print. */
-function ShareButtons({ link, onCopied }: { link: CampaignLink; onCopied: (done: boolean) => void }) {
+function ShareButtons({ link }: { link: CampaignLink }) {
   return (
     <>
-      <CopyLink link={link} onCopied={onCopied} />
+      <CopyButton text={link.short_link} words={copy.copying} />
       <Button
         words
         variant="secondary"
@@ -125,8 +99,6 @@ export function LinkRecord(props: {
   const access = useAccess();
   // While Retire or Delete asks its question, the foot's other buttons step aside for it.
   const [asking, setAsking] = useState<Asked | null>(null);
-  // Each copy says so afresh; one the browser refused says where the link is, beneath the foot.
-  const [copied, setCopied] = useState<{ readonly count: number; readonly done: boolean } | null>(null);
   const askedBy = (which: Asked) => (open: boolean) => {
     setAsking(open ? which : null);
   };
@@ -139,14 +111,7 @@ export function LinkRecord(props: {
         ))}
       </div>
       <div className={form.recordFoot}>
-        {asking === null && (
-          <ShareButtons
-            link={link}
-            onCopied={(done) => {
-              setCopied((last) => ({ count: (last?.count ?? 0) + 1, done }));
-            }}
-          />
-        )}
+        {asking === null && <ShareButtons link={link} />}
         {link.retired_at === null && access.mayCall("POST /api/campaign-links/{id}/retire") && shown("retire") && (
           <DeleteAction
             act="campaign-link.retire"
@@ -180,12 +145,6 @@ export function LinkRecord(props: {
           />
         )}
       </div>
-      {copied?.done === true && <Toast key={copied.count}>{copy.copied}</Toast>}
-      {copied?.done === false && (
-        <InlineMessage tone="error" className={styles.notCopied}>
-          {copy.notCopied}
-        </InlineMessage>
-      )}
     </>
   );
 }
