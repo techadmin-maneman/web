@@ -159,7 +159,7 @@ interface HeldActions {
   readonly onPress: () => void;
   readonly once: (work: () => Promise<void>) => Promise<void>;
   /** Why a code did not come off, said over Pay. */
-  readonly onSay: (why: string) => void;
+  readonly onSay: (why: string, of: Hold) => void;
   readonly onPay: (hold: Hold) => void;
   readonly onHeld: (hold: Hold) => void;
   readonly leavable: (hold: Hold) => boolean;
@@ -353,7 +353,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [wanted, setWanted] = useState<Wanted | null>(() => (picking ? null : onlyOne(type, services, moving)));
   const [picked, setPicked] = useState(() => services.find((service) => service.tier === tier) ?? null);
   const [busy, once] = useOneAtATime();
-  const { problem, setProblem, say } = useProblem();
+  const { problem, setProblem, say } = useProblem(holdOf(step));
   const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
   const { days, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 

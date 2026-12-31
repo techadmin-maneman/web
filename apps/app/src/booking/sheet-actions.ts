@@ -7,13 +7,19 @@ import { booking } from "../content.ts";
 import type { BookingEvent } from "./flow.ts";
 import type { Days } from "./useDays.ts";
 
-/** What the sheet says over its button. `say` gives way to a time that is over, said until what became of it is known. */
-export function useProblem() {
-  const [problem, setProblem] = useState<string | null>(null);
-  const say = (why: string) => {
-    setProblem((now) => (now === booking.checkingAgain ? now : why));
+/**
+ * What the sheet says over its button. `say` is of one hold, and said only while that one is `shown`: its answer may come
+ * once the time is gone. It gives way to a time that is over, said until what became of it is known.
+ */
+export function useProblem(shown: Hold | null) {
+  const [now, setNow] = useState<{ words: string | null; of: string | null }>({ words: null, of: null });
+  const setProblem = (words: string | null) => {
+    setNow({ words, of: null });
   };
-  return { problem, setProblem, say };
+  const say = (words: string, { id }: Hold) => {
+    setNow((last) => (last.words === booking.checkingAgain ? last : { words, of: id }));
+  };
+  return { problem: now.of === null || now.of === shown?.id ? now.words : null, setProblem, say };
 }
 
 /**

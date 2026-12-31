@@ -457,6 +457,37 @@ describe("while a press is on its way", () => {
     expect(said()).toEqual([]);
   });
 
+  it.each(["before", "after"])(
+    "a code that would not come off, answered %s its time was released: said no more on the next time picked",
+    async (when) => {
+      await review(CODED);
+      const { later, lets } = waits(() =>
+        Response.json({ error: { code: "price_settled", request_id: "r" } }, { status: 409 }),
+      );
+      await press(
+        booking.priceTable.removeCode,
+        later,
+        as({ ...CODED, state: when === "before" ? "held" : "expired" }),
+      );
+      if (when === "before") {
+        await lets();
+        await answered();
+        expect(said()).toHaveLength(1);
+      }
+      tell({ kind: "lapsed" });
+      await answered();
+      expect(sheet().textContent).toContain(booking.expired.title);
+      if (when === "after") await lets();
+      await answered();
+      tell({ kind: "asking" });
+      tell({ kind: "answered", picking: false, addressMissing: false });
+      tell({ kind: "held", hold: holdOf({ id: "a1b2c3d4-0000-4000-8000-000000000002" }) });
+      await answered();
+      expect(sheet().textContent).toContain(pay.holding);
+      expect(said()).toEqual([]);
+    },
+  );
+
   it("a code coming off as its time runs out: its price brings no review back", async () => {
     await review(CODED);
     const { later, lets } = waits(as(PLAIN));
