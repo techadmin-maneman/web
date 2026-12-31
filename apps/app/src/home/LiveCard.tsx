@@ -2,16 +2,17 @@
 // it stands, as the technician's app moves it on: a move ops asked for; their word on the way, running late or at the
 // gate; at the door and how long they wait; the step under way; the line to accept on a patch we did not supply; the
 // hair system to approve and pay for; the client's sign-off of a fit; done, being closed, or missed. Home is read again
-// every 30 seconds while it is live, and its title is announced as it changes.
+// every 30 seconds while it is live and no sheet is open over it, and its title is announced as it changes.
 
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ButtonLink } from "@maneman/ui/Button";
+import { areReadsHeld } from "@maneman/ui/useLoad";
 import { StepProgress, stepStates } from "@maneman/ui/Progress";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { VisitSummary } from "../api.ts";
 import { home as homeCopy, live, note } from "../content.ts";
 import { payAtVisitLine } from "./paid-line.ts";
@@ -31,7 +32,9 @@ import {
   notingOf,
   OneVisitTerms,
   Technician,
+  useNoted,
   whenText,
+  type Noted,
   type NotingVisit,
 } from "./VisitCard.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
@@ -105,7 +108,7 @@ function useReadAgain(live: boolean): void {
   useEffect(() => {
     if (!live) return;
     const timer = window.setInterval(() => {
-      readAgain.current();
+      if (!areReadsHeld()) readAgain.current();
     }, 30_000);
     return () => {
       window.clearInterval(timer);
@@ -141,7 +144,7 @@ function Word({ visit, technician }: { visit: VisitSummary; technician: string }
 }
 
 /** On the way: a note for the technician, or a word with us on WhatsApp. */
-function OnTheWayActions(props: { visit: VisitSummary; noting: NotingVisit; onNoted: (note: string) => void }) {
+function OnTheWayActions(props: { visit: VisitSummary; noting: NotingVisit; onNoted: Noted }) {
   const what = summaryName(props.visit);
   return (
     <div className={home.actions}>
@@ -255,9 +258,7 @@ export function LiveCard({
   const state = liveStateOf(visit, ownPatch !== null);
   const today = todayInIndia(apiNow());
   useReadAgain(!SETTLED.has(state) && visit.date === today);
-  // A note just saved, shown before the visit is read again.
-  const [noted, setNoted] = useState<string | null>(null);
-  const clientNote = noted ?? visit.client_note;
+  const [clientNote, setNoted] = useNoted(visit);
   const technician = visit.technician === null ? live.yourTechnician : firstNameOf(visit.technician.name);
   const { title, line } = headOf(visit, state, technician);
   const what = summaryName(visit);

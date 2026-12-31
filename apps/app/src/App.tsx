@@ -15,6 +15,7 @@ import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
+import { areReadsHeld } from "@maneman/ui/useLoad";
 import { lazyScreen, sayPartsIn } from "@maneman/ui/lazyScreen";
 import { oneUndo } from "@maneman/ui/one-undo";
 import { titled } from "./lib/arrival.ts";
@@ -147,7 +148,11 @@ function useConnection(
     const lost = () => {
       setSession((now) => (now.kind === "in" ? { ...now, offline: true } : now));
     };
-    const back = () => void refreshSoon();
+    const back = () => {
+      // Home waits for an open sheet to close; what is typed in the sheet can be sent before that.
+      if (areReadsHeld()) setSession((now) => (now.kind === "in" ? { ...now, offline: false } : now));
+      void refreshSoon();
+    };
     window.addEventListener("offline", lost);
     window.addEventListener("online", back);
     return () => {
@@ -240,6 +245,9 @@ function useAppPath(): string {
   return moved ?? path;
 }
 
+/** How often a read put off by an open sheet looks whether it has closed. */
+const HELD_MS = 250;
+
 /** Home as it is read: as the app opens, again without the blank wait, and until a log out ends it. */
 function useHome(setSession: Dispatch<SetStateAction<Session>>, letLinkGo: () => void, openedOn: string | null) {
   /**
@@ -262,6 +270,7 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>, letLinkGo: () =>
     const mine = sessionNow();
     for (const wait of TRIES_MS) {
       await pause(wait);
+      while (areReadsHeld()) await pause(HELD_MS);
       if (!isStill(mine) || (await refresh())) return;
     }
   }, [refresh]);

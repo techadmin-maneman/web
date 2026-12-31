@@ -13,10 +13,11 @@ import { ChangeSheet, type ChangingVisit, NoteSheet, type VisitChange } from "..
 import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
+import { useHoldReads } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayMonth, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import type { OneVisitPrice, VisitSummary } from "../api.ts";
 import { arrivalHours, home, messages, note } from "../content.ts";
 import { oneVisitOf, summaryName, visitTitle } from "../lib/visit.ts";
@@ -105,6 +106,18 @@ export interface NotingVisit {
   readonly note: string | null;
 }
 
+/** Told a note as it now stands, and the visit it is on. */
+export type Noted = (note: string, visitId: string) => void;
+
+/** The visit's note, one just saved on it shown before the visit is read again; and what to tell of one saved. */
+export function useNoted(visit: VisitSummary): [string | null, Noted] {
+  const [noted, setNoted] = useState<{ readonly note: string; readonly on: string } | null>(null);
+  const told = useCallback<Noted>((note, on) => {
+    setNoted({ note, on });
+  }, []);
+  return [noted?.on === visit.id ? noted.note : visit.client_note, told];
+}
+
 function NoteOnWhatsApp({ message }: { message: string }) {
   return (
     <WhatsAppButton variant="onNavy" className={styles.action} href={whatsappWith(message)}>
@@ -118,20 +131,16 @@ function NoteOnWhatsApp({ message }: { message: string }) {
  * on WhatsApp. Tapped offline, it opens WhatsApp, which keeps the note until the phone is back online. A sheet
  * already open stays open when the connection drops, with what the client has written.
  */
-export function AddNote(props: {
-  what: string;
-  date: string;
-  noting: NotingVisit | null;
-  onNoted?: (note: string) => void;
-}) {
+export function AddNote(props: { what: string; date: string; noting: NotingVisit | null; onNoted?: Noted }) {
   const { me, offline, refresh } = useSession();
-  const [open, setOpen] = useState(false);
+  // The visit its sheet was opened on, whichever the page has come to show since.
+  const [open, setOpen] = useState<{ readonly on: NotingVisit; readonly message: string } | null>(null);
+  useHoldReads(open !== null);
   const message = messages.note(props.what, props.date);
   const noting = me.booking.self_serve_kinds.length > 0 ? props.noting : null;
-  if (noting === null) return <NoteOnWhatsApp message={message} />;
   return (
     <>
-      {offline && !open ? (
+      {noting === null || (offline && open === null) ? (
         <NoteOnWhatsApp message={message} />
       ) : (
         <Button
@@ -139,24 +148,24 @@ export function AddNote(props: {
           size="control"
           className={styles.action}
           onClick={() => {
-            setOpen(true);
+            setOpen({ on: noting, message });
           }}
         >
           {home.note}
         </Button>
       )}
-      {open && (
+      {open !== null && (
         <NoteSheet
-          visitId={noting.visitId}
-          technician={noting.technician}
-          initial={noting.note}
-          message={message}
+          visitId={open.on.visitId}
+          technician={open.on.technician}
+          initial={open.on.note}
+          message={open.message}
           onSaved={(note) => {
-            props.onNoted?.(note);
+            props.onNoted?.(note, open.on.visitId);
             refresh();
           }}
           onClose={() => {
-            setOpen(false);
+            setOpen(null);
           }}
         />
       )}
@@ -169,7 +178,7 @@ export function Actions(props: {
   date: string;
   changing: ChangingVisit | null;
   noting: NotingVisit | null;
-  onNoted?: (note: string) => void;
+  onNoted?: Noted;
   /** A move to another day is proposed, so Reschedule offers another time instead. */
   proposed?: boolean;
   /** The visit was moved or cancelled, for a page that shows it to read it again. */
@@ -177,8 +186,9 @@ export function Actions(props: {
 }) {
   const { what, date, changing } = props;
   const { refresh } = useSession();
-  // The visit its sheet is open on: Home read again may draw another here, which the sheet is not of.
-  const [open, setOpen] = useState<string | null>(null);
+  // The visit its sheet was opened on, whichever the page has come to show since, or none.
+  const [open, setOpen] = useState<ChangingVisit | null>(null);
+  useHoldReads(open !== null);
   return (
     <div className={styles.actions}>
       <Reschedule
@@ -187,17 +197,16 @@ export function Actions(props: {
         changing={changing}
         label={props.proposed === true ? home.proposal.pick : home.reschedule}
         onOpen={() => {
-          setOpen(changing?.id ?? null);
+          setOpen(changing);
         }}
       />
       <AddNote what={what} date={date} noting={props.noting} onNoted={props.onNoted} />
-      {changing !== null && open === changing.id && (
+      {open !== null && (
         <ChangeSheet
-          key={changing.id}
-          visit={changing}
+          visit={open}
           start="move"
           onClose={(change) => {
-            setOpen((now) => (now === changing.id ? null : now));
+            setOpen((now) => (now === open ? null : now));
             if (change === null) return;
             refresh();
             props.onChanged?.(change);
@@ -287,9 +296,7 @@ export function VisitCard({
   const what = summaryName(visit);
   const oneVisit = oneVisitOf(visit);
   const begun = hasBegun(visit);
-  // A note just saved, shown before the visit is read again.
-  const [noted, setNoted] = useState<string | null>(null);
-  const clientNote = noted ?? visit.client_note;
+  const [clientNote, setNoted] = useNoted(visit);
   return (
     <div className={styles.card} data-ground="ink">
       {label !== undefined && (
