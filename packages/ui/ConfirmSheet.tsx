@@ -75,6 +75,8 @@ export interface QuestionProps {
   readonly leaves?: boolean;
   /** In the console, a step of the drawer already open, with Back, for a question as long as a page. */
   readonly step?: boolean;
+  /** In a sheet, where it is a further step of one: a phone's Back goes to the step before, and is not No. */
+  readonly onBack?: (() => void) | undefined;
 }
 
 /** More lines than a button of a pair may take before the two stand one under the other. */
@@ -104,7 +106,7 @@ function usePair() {
   return row;
 }
 
-function InSheet({ title, words, answers, safe, held, onNo }: PlacedQuestion) {
+function InSheet({ title, words, answers, safe, held, onNo, onBack }: PlacedQuestion) {
   const titleId = useId();
   const row = usePair();
   // After the sheet has opened, which takes the keyboard itself.
@@ -112,7 +114,7 @@ function InSheet({ title, words, answers, safe, held, onNo }: PlacedQuestion) {
     safe.current?.focus();
   }, [safe]);
   return (
-    <Sheet labelledBy={titleId} says={title} held={held} outsideTapCloses={false} onCancel={onNo}>
+    <Sheet labelledBy={titleId} says={title} held={held} outsideTapCloses={false} onBack={onBack} onCancel={onNo}>
       <SheetPanel>
         <h2 className={typeLook("section", styles.title)} id={titleId}>
           {title}
@@ -239,9 +241,9 @@ export function ConfirmSheet({
   ready = true,
   leaves = false,
   step = false,
+  onBack,
 }: QuestionProps) {
-  const place = useContext(QuestionPlace);
-  const Place = place ?? InSheet;
+  const Place = useContext(QuestionPlace) ?? InSheet;
   const [nth] = useState(nextAsked);
   useLayoutEffect(questionPlaced, []);
   const leaving = leaves ? { "data-leaves": "" } : {};
@@ -281,6 +283,7 @@ export function ConfirmSheet({
       held={held}
       step={step}
       onNo={onNo}
+      onBack={onBack}
       answers={(size) => (
         <>
           <Button ref={safe} variant="secondary" words data-leaves="" {...share(size)} settling={held} onClick={onNo}>

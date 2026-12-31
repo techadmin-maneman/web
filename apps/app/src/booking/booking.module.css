@@ -355,11 +355,6 @@
   margin-bottom: var(--sp-12);
 }
 
-/* The outcome step. */
-.sheet .outcomeLine {
-  color: var(--ui-text);
-}
-
 /* A time inside the notice: a change is charged, said in red. */
 .late {
   color: var(--status-error);
