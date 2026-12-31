@@ -10,7 +10,7 @@
 
 import { openAt } from "../../../packages/web-kit/sw-open.ts";
 import { serveTheShell } from "../../../packages/web-kit/sw-shell.ts";
-import { noticesOf, WORDS, type Notice, type PushedAlert } from "./notice.ts";
+import { closeShown, noticesOf, pagesGone, WORDS, type Notice, type PushedAlert } from "./notice.ts";
 import { answerFor } from "./requests.ts";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -91,6 +91,7 @@ self.addEventListener("push", (event) => {
     (async () => {
       const [alerts, shown] = await Promise.all([alertsNow(), shownBefore().catch(() => new Set<string>())]);
       const { notices, noted } = noticesOf(alerts, shown, Date.now());
+      await closeShown(self.registration, pagesGone(alerts ?? [])).catch(() => undefined);
       for (const notice of notices) await show(notice);
       if (alerts !== null) await noteShown(noted, alerts).catch(() => undefined);
       await tellTheApp();

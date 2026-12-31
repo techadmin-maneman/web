@@ -12,19 +12,20 @@ import { job as copy } from "../content.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
 import { useHolds } from "../lib/still.ts";
 import { typeLook } from "@maneman/ui/type";
-import { type Sent, takesUpdates } from "./MessageSheet.tsx";
+import { takesUpdates } from "./MessageSheet.tsx";
 import { TellNext } from "./TellNext.tsx";
 import type { SheetNews } from "./useJobPage.ts";
 import styles from "./tell-client.module.css";
+import { useWent, wordsOf } from "./words.ts";
 
 export function TellClient({ job, sheets }: { job: Job; sheets: SheetNews }) {
   const [open, setOpen] = useState(false);
   useHolds(open, sheets.onSheet);
-  const [sent, setSent] = useState<Sent>({});
   const client = job.client;
   const who = client === null ? null : firstNameOf(client.name);
   const message = client !== null && takesUpdates(job) && !sheets.isBegun;
-  const last = sent.running_late ?? sent.on_the_way;
+  const went = useWent(job.id, job.starts_at);
+  const last = went === undefined ? null : wordsOf(went.word);
   return (
     <>
       <div className={styles.actions}>
@@ -72,20 +73,16 @@ export function TellClient({ job, sheets }: { job: Job; sheets: SheetNews }) {
       {client !== null && who !== null && !client.whatsapp && job.progress.outcome === null && (
         <p className={typeLook("secondary", styles.said)}>{copy.tell.noWhatsApp(who)}</p>
       )}
-      {last !== undefined && client?.whatsapp !== false && (
-        // Read out as it goes by the message at the foot (./TellNext.tsx), so not again here.
-        <p className={typeLook("secondary", styles.said)}>{copy.tell.sent(last.words)}</p>
+      {last !== null && client?.whatsapp !== false && (
+        // Read out as it goes by the message at the foot (./words.ts), so not again here.
+        <p className={typeLook("secondary", styles.said)}>{copy.tell.sent(last)}</p>
       )}
       {open && who !== null && (
         <TellNext
-          telling={{ job, who }}
+          telling={{ job, who, startsAt: job.starts_at }}
           isChanged={sheets.change !== null}
           events={sheets.events}
           offline={sheets.offline}
-          sent={sent}
-          onWent={(preset, words) => {
-            setSent((was) => ({ ...was, [preset]: { words, at: new Date().toISOString() } }));
-          }}
           onClose={() => {
             setOpen(false);
           }}

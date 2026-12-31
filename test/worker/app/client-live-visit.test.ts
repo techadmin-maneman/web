@@ -83,6 +83,35 @@ describe("a visit today", () => {
     expect((await nextVisit(rohit)).latest_update).toBeNull();
   });
 
+  it.each(["dispatch_moves", "visit_changes"])(
+    "forgets a word said before the visit was moved, by %s",
+    async (table) => {
+      const rohit = await client();
+      const id = await today(rohit.id, "service");
+      await said(id, "on_the_way", 20, "2026-09-21T06:20:00.000Z");
+      expect((await nextVisit(rohit)).latest_update).not.toBeNull();
+      const at = "2026-09-21T06:24:00.000Z";
+      const start = "2026-09-21T09:00:00.000Z";
+      await env.DB.prepare("UPDATE appointments SET window_start = ?2 WHERE id = ?1").bind(id, start).run();
+      await (
+        table === "dispatch_moves"
+          ? env.DB.prepare(
+              `INSERT INTO dispatch_moves (id, appointment_id, was_technician_id, now_technician_id, was_start, now_start,
+             reason, actor, fsm_write_state, write_state, created_at, updated_at)
+           VALUES ('move-1', ?1, ?2, ?2, ?3, ?4, 'client_asked', 'ops', 'written', 'written', ?5, ?5)`,
+            ).bind(id, IMRAN, TODAY_AT, start, at)
+          : env.DB.prepare(
+              `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, kept_amount,
+             created_at) VALUES ('change-1', ?1, ?2, 'moved', 'free', ?3, ?4, 0, ?5)`,
+            ).bind(id, rohit.id, TODAY_AT, start, at)
+      ).run();
+      expect((await nextVisit(rohit)).latest_update).toBeNull();
+
+      await said(id, "running_late", 15, "2026-09-21T06:25:00.000Z");
+      expect((await nextVisit(rohit)).latest_update).toMatchObject({ kind: "running_late" });
+    },
+  );
+
   it("says how long the technician waits at the door once checked in: from the booked start, as ops set it", async () => {
     const rohit = await client();
     const id = await today(rohit.id, "service");

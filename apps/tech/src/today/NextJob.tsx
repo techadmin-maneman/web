@@ -35,6 +35,7 @@ function NextActions(props: {
   readonly job: JobSummary;
   readonly first: string | null;
   readonly card: Job | null;
+  readonly isBegun: boolean;
   readonly onMessage: OnMessage;
 }) {
   const { job, first, card } = props;
@@ -57,7 +58,7 @@ function NextActions(props: {
       )}
       {mobile !== null && first !== null && (
         <>
-          {card !== null && takesUpdates(card) && (
+          {card !== null && takesUpdates(card) && !props.isBegun && (
             <Button
               variant="secondary"
               size="action"
@@ -93,6 +94,8 @@ export function NextJob(props: {
   readonly after: JobSummary | undefined;
   /** Its card, once the phone has kept it. */
   readonly card: Job | null;
+  /** Whether they have checked in or begun, on its way from the phone included: no word is offered. */
+  readonly isBegun: boolean;
   readonly onMessage: OnMessage;
 }) {
   const { job, state, client } = props;
@@ -128,7 +131,13 @@ export function NextJob(props: {
       {over !== null && (
         <p className={typeLook("secondary", classes(strong, styles.nextOver))}>{formLine(dotsKept(over))}</p>
       )}
-      <NextActions job={job} first={first} card={props.card} onMessage={props.onMessage} />
+      <NextActions
+        job={job}
+        first={first}
+        card={props.card}
+        isBegun={props.isBegun || state !== null}
+        onMessage={props.onMessage}
+      />
     </Card>
   );
 }

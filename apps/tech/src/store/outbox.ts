@@ -19,6 +19,7 @@ import {
 } from "../api.ts";
 import { addUnless, firstIn, get, put, remove, sameHands, STEP_INDEX, update } from "./db.ts";
 import {
+  dropDoorPhoto,
   forgetClosed,
   forgetMarks,
   forgetStartAtCheckIn,
@@ -29,7 +30,7 @@ import {
   keptStartAtCheckIn,
 } from "./jobs.ts";
 import { fileOf, uploadFrame } from "./frame-upload.ts";
-import { isOfPatch, isSetFrame, type DoorFrame, type Frame } from "./records.ts";
+import { doorFrameOf, isOfPatch, isSetFrame, type DoorFrame, type Frame } from "./records.ts";
 import {
   account,
   closesUnserviced,
@@ -47,6 +48,7 @@ import { allOfTheirs, isNoOnes, settled, stillFor } from "./settled.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
+import { isSentIn, wordAnswered } from "./words.ts";
 
 export type { EventKind, Frame, JobAccount, Queued };
 export { account, checkInRefusedAsEarly, putRightOn, refusedAsEarly } from "./replay.ts";
@@ -95,7 +97,8 @@ const stepIn = (jobId: string, kind: EventKind, state: EventState): IDBValidKey 
  * the phone whether or not there is signal.
  *
  * A step already waiting is not queued a second time: a second tap on a gloved
- * screen, or the screen opened twice, sends it once. `startsAt` is the job's
+ * screen, or the screen opened twice, sends it once. A word to the client takes
+ * the place of one still waiting: the last one pressed is the one to say. `startsAt` is the job's
  * start as the card said when the technician acted, which the API checks
  * against the one it holds; once they have checked in, the start the card said
  * then.
@@ -110,7 +113,7 @@ export async function queue<K extends EventKind>(
   await settled();
   const waiting = stepIn(jobId, kind, "waiting");
   const already = await firstIn("outbox", STEP_INDEX, waiting);
-  if (already !== null) return already;
+  if (already !== null && kind !== "update") return already;
 
   const event = {
     id: uuidv7(),
@@ -129,8 +132,10 @@ export async function queue<K extends EventKind>(
     next_at: null,
   };
   stillFor(theirs);
-  const kept = await addUnless("outbox", STEP_INDEX, waiting, event);
+  const kept = await addUnless(STEP_INDEX, waiting, event, kind === "update");
   if (kept.added) {
+    // The visit goes ahead, so no no-show will need the door's photograph.
+    if (kind === "start" && theirs()) await dropDoorPhoto(jobId).catch(() => undefined);
     changed();
     return { ...event, seq: kept.key };
   }
@@ -140,7 +145,8 @@ export async function queue<K extends EventKind>(
 
 /**
  * The start a step is sent with. A check-in keeps the card's; every later step of the job carries that same start,
- * so a move ops make once the technician has arrived is refused rather than taken in by a card read again since.
+ * so a move ops make once the technician has arrived is refused rather than taken in by a card read again since. A word
+ * to the client is of the visit as it was drawn, whatever an early check-in left behind.
  */
 async function startSentWith({
   kind,
@@ -158,7 +164,7 @@ async function startSentWith({
     if (startsAt !== null) await keepStartAtCheckIn(jobId, startsAt);
     return startsAt;
   }
-  return (await keptStartAtCheckIn(jobId)) ?? startsAt;
+  return kind === "update" ? startsAt : ((await keptStartAtCheckIn(jobId)) ?? startsAt);
 }
 
 /**
@@ -217,7 +223,7 @@ export async function keepFrame({
 export async function keepDoorFrame(jobId: string, frame: Blob): Promise<void> {
   const theirs = sameHands();
   const kept: DoorFrame = {
-    id: `${jobId}:door`,
+    id: doorFrameOf(jobId),
     job_id: jobId,
     angle: "door",
     phase: "door",
@@ -439,17 +445,10 @@ function stateIn(body: unknown): JobState | null {
   return { started_at: progress.started_at ?? null, outcome: progress.outcome ?? null };
 }
 
-/** Whether the API sent the client each word that has landed since the app opened, by the word's event. */
-const wordsSent = new Map<string, boolean>();
-
-/** Whether the word went to the client; undefined for one that has not landed. */
-export const wordSent = (eventId: string): boolean | undefined => wordsSent.get(eventId);
-
 /** What a landed write leaves on the phone: the arrival a check-in answered, where the job stands, and no early refusal. */
 async function landed(event: Queued, body: unknown): Promise<void> {
   // A check-in answers pass or fail with the distance; the job screen shows it.
   if (event.kind === "check_in") await keepArrival(event.job_id, body as CheckIn);
-  if (event.kind === "update") wordsSent.set(event.id, (body as { readonly sent?: unknown } | null)?.sent === true);
   await keepWhatLanded(event, stateIn(body), body);
   await remove("outbox", event.seq);
   await dropEarlier(event);
@@ -514,7 +513,8 @@ async function send(event: Queued, theirs: () => boolean): Promise<Verdict | nul
   if (!answer.ok) return classify(answer);
   if (!theirs()) return { kind: "signed_out" };
   await landed(event, answer.body);
-  if (event.kind === "no_show") await remove("frames", `${event.job_id}:door`);
+  if (event.kind === "update" && theirs()) wordAnswered(event, isSentIn(answer.body));
+  if (event.kind === "no_show") await remove("frames", doorFrameOf(event.job_id));
   return null;
 }
 

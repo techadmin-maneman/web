@@ -18,7 +18,9 @@ const SIZES = [390, 360].flatMap((width) => [1, 1.3].map((text) => ({ width, tex
 const boxOf = (button: Locator) =>
   button.evaluate((each) => {
     const { left, right, top, bottom } = each.getBoundingClientRect();
-    return { left, right, top, bottom, cut: each.scrollWidth > each.clientWidth };
+    const words = document.createRange();
+    words.selectNodeContents(document.createTreeWalker(each, NodeFilter.SHOW_TEXT).nextNode() ?? each);
+    return { left, right, top, bottom, lines: words.getClientRects().length, cut: each.scrollWidth > each.clientWidth };
   });
 
 /** They share a line, or at larger text stand one beneath another; 8 px between any two, each whole. */
@@ -61,7 +63,11 @@ for (const language of ["en", "hi"] as const)
       return page.getByRole("button", { name, exact: true });
     };
     await expect(said(typeCode)).toBeVisible();
-    await standApart(page, [said(typeCode), said(noLabel), said(cannotFit.action)]);
+    const three = [said(typeCode), said(noLabel), said(cannotFit.action)];
+    // As the drawing has them; in Hindi their words are longer than a third of a phone.
+    const lines = (await Promise.all(three.map(boxOf))).map((box) => box.lines);
+    if (language === "en") expect(lines, "no button's words run on to a second line").toEqual([1, 1, 1]);
+    await standApart(page, three);
     for (const { width, height, text } of [
       { width: 360, height: 844, text: 130 },
       { width: 390, height: 664, text: 100 },

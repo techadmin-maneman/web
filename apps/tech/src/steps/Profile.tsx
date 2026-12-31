@@ -255,6 +255,7 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
     put("device", {
       key: "profile_draft",
       job_id: job.id,
+      starts_at: job.starts_at,
       page,
       fit,
       history,
@@ -262,7 +263,7 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
       birth_year: birthYear ?? undefined,
       patch: patchTyped ?? undefined,
     }).catch(() => undefined);
-  }, [job.id, page, fit, history, begunFrom, birthYear, patchTyped]);
+  }, [job.id, job.starts_at, page, fit, history, begunFrom, birthYear, patchTyped]);
 
   return {
     page,

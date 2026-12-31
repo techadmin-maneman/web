@@ -167,3 +167,9 @@
 .boxes > button {
   --control-pad: var(--sp-8);
 }
+
+/* Three in a row have the least room: each button's words still on one line on a phone. */
+.boxes:has(> button:nth-of-type(3)) > button {
+  --button-text: var(--fs-15);
+  --control-pad: var(--sp-4);
+}

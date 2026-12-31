@@ -1,6 +1,6 @@
 // A technician's word to the client from the job card (docs/decisions/0145-technician-presets.md):
-// It never refuses a word the phone could send again: one that reaches us too late is answered as not sent, so the
-// job's queue on the phone carries on.
+// It never refuses a word the phone could send again: one that reaches us too late, or of a visit since given away, moved
+// or closed, is answered as not sent, so the job's queue on the phone carries on.
 
 import { z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
@@ -10,9 +10,9 @@ import { techRoute } from "../../http/session-routes.ts";
 import { queueMessage } from "../../http/queue-message.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
-import { PRESETS, recordTechnicianUpdate } from "../../domain/messages/technician-updates.ts";
+import { isOfVisitNow, PRESETS, recordTechnicianUpdate, wentBefore } from "../../domain/messages/technician-updates.ts";
 import { namedJob } from "./jobs.record.ts";
-import { EventIdSchema, jobId } from "./jobs.schemas.ts";
+import { EventIdSchema, JOB_STARTS_AT_HEADER, jobId } from "./jobs.schemas.ts";
 
 const updateRoute = techRoute({
   method: "post",
@@ -47,18 +47,29 @@ export function registerTechUpdates(app: App): void {
   app.openapi(updateRoute, async (c) => {
     const { preset, minutes } = c.req.valid("json");
     if ((preset === "at_gate") !== (minutes === null)) return refuse(c, "invalid_request", ["minutes"]);
-    const job = await namedJob(c, c.req.valid("param").id);
-    if (job === null) return refuse(c, "not_found");
     const eventId = c.req.valid("header")["x-client-event-id"];
-    const now = c.var.deps.now();
-    const { messageId, sent } = await recordTechnicianUpdate(c.env.DB, {
+    const word = {
       eventId,
-      appointmentId: job.id,
-      personId: job.personId,
+      appointmentId: c.req.valid("param").id,
       technicianId: technicianOf(c).technicianId,
+    };
+    // Sent already and its answer lost: the client has it, whatever has become of the visit since.
+    if (await wentBefore(c.env.DB, word)) return c.json({ sent: true }, 200);
+    const job = await namedJob(c, word.appointmentId);
+    if (job === null) return refuse(c, "not_found");
+    const heldStart = c.req.header(JOB_STARTS_AT_HEADER);
+    if (!isOfVisitNow(job, word.technicianId, heldStart === undefined ? null : new Date(heldStart))) {
+      return c.json({ sent: false }, 200);
+    }
+    const now = c.var.deps.now();
+    const claimed = timeOfUuidV7(eventId) ?? now;
+    const { messageId, sent } = await recordTechnicianUpdate(c.env.DB, {
+      ...word,
+      personId: job.personId,
       preset,
       minutes,
-      writtenAt: timeOfUuidV7(eventId) ?? now,
+      // Never later than now: a phone whose clock runs fast would have the words after it dropped as older.
+      writtenAt: claimed > now ? now : claimed,
       now,
     });
     if (messageId !== null) await queueMessage(c, messageId);
