@@ -3,7 +3,7 @@
 // on it, and the API lets it go once its grace ends.
 
 import { useEffect, useRef, useState, type Dispatch, type RefObject } from "react";
-import { api, type Hold } from "../api.ts";
+import { api, keepHomeAnew, type Hold } from "../api.ts";
 import { booking } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { during } from "@maneman/web-kit/mid-act";
@@ -112,6 +112,12 @@ export function usePay(step: Step, context: Paying) {
 
   useHoldLapse(holdOf(step), (hold) => void lapse(hold));
   usePollHold(step.kind === "confirming" ? step.hold : null, dispatch);
+
+  // Home is read again as the sheet closes; an app closed on this step opens on the booking all the same.
+  const paid = step.kind === "confirming" || step.kind === "confirmed" ? step.kind : null;
+  useEffect(() => {
+    if (paid !== null) void keepHomeAnew();
+  }, [paid]);
 
   // Checkout's script loads as soon as there is something to pay, so paying starts at once. A script
   // that fails here is tried again at the tap, which is where the client is told.

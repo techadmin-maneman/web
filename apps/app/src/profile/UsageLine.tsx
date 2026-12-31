@@ -48,18 +48,17 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
     // The switch shows off from the press, so nothing they do while it is sent is measured.
     if (!next) stopUsage();
     const answer = await api.measureUsage(next);
+    // Whatever came of it, the session tells: Home was forgotten as it was turned off.
+    onSwitched();
     if (!answer.ok) {
-      // With no answer, or a failure of the API's, it may have been kept: nothing is measured, and the session tells.
-      if (answer.status === 0 || answer.status >= 500) {
-        unsure.current = true;
-        onSwitched();
-      } else if (!next && !unsure.current) resumeUsage();
+      // With no answer, or a failure of the API's, it may have been kept: nothing is measured until then.
+      if (answer.status === 0 || answer.status >= 500) unsure.current = true;
+      else if (!next && !unsure.current) resumeUsage();
       return false;
     }
     unsure.current = false;
     setKept(answer.body.measured);
     followChoice(answer.body.measured);
-    onSwitched();
     return true;
   };
   const putBack =

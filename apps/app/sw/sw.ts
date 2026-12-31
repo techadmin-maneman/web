@@ -14,7 +14,7 @@ declare const self: ServiceWorkerGlobalScope;
 declare const MM_PRECACHE: readonly string[];
 declare const MM_VERSION: string;
 
-/** The app deletes this cache at logout and when the session has ended (apps/app/src/api.ts). */
+/** The app deletes this cache at logout, once the session has ended, and as Home changes (apps/app/src/api.ts). */
 const HOME = "mm-app-home";
 /**
  * How long Home waits on the network before the kept copy is shown. A weak
@@ -22,6 +22,8 @@ const HOME = "mm-app-home";
  * as long as the browser waits, which is minutes.
  */
 const HOME_PATIENCE_MS = 3_000;
+
+const noop = () => undefined;
 
 serveTheShell(
   self,
@@ -38,12 +40,28 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete(HOME));
 });
 
-/** Home from the network, and kept whenever it comes, even after the kept copy has been shown in its place. */
-async function fetchHome(request: Request): Promise<Response> {
-  const response = await fetch(request);
-  if (response.status === 200) {
-    const cache = await caches.open(HOME);
-    await cache.put(HOME_PATH, response.clone());
+/** How many times Home was asked for, and the last of them to be kept. A worker stopped since had none on its way. */
+let [asked, newest] = [0, 0];
+
+/**
+ * Home from the network, and kept whenever it comes, even after the kept copy has been shown in its place. The page
+ * waits for no keeping, which a phone with no room refuses.
+ */
+async function fetchHome(event: FetchEvent): Promise<Response> {
+  asked += 1;
+  const mine = asked;
+  // Opened before Home is asked for: once the app has deleted that cache, what is put in it goes with it, so an answer
+  // from before a logout, or before what the client did since, is never kept.
+  const cache = await caches.open(HOME).catch(() => null);
+  const response = await fetch(event.request);
+  // One asked for before the Home kept now is of the last session, not of the one that Home is of.
+  if (response.status === 401 && mine > newest) await caches.delete(HOME).catch(noop);
+  if (response.status !== 200) return response;
+  // Whole, and Home: one that stalls or breaks off half way is no answer.
+  await response.clone().json();
+  if (cache !== null && mine > newest) {
+    newest = mine;
+    event.waitUntil(cache.put(HOME_PATH, response.clone()).catch(noop));
   }
   return response;
 }
@@ -52,8 +70,6 @@ async function keptHome(): Promise<Response | null> {
   const kept = await caches.match(HOME_PATH, { cacheName: HOME });
   return kept === undefined ? null : marked(kept);
 }
-
-const noop = () => undefined;
 
 const patience = () =>
   new Promise<null>((resolve) => {
@@ -68,7 +84,7 @@ const patience = () =>
  * however long it takes.
  */
 async function home(event: FetchEvent): Promise<Response> {
-  const fromNetwork = fetchHome(event.request);
+  const fromNetwork = fetchHome(event);
   event.waitUntil(fromNetwork.then(noop, noop));
   const inTime = await Promise.race([fromNetwork.catch(() => null), patience()]);
   if (inTime !== null) return inTime;
