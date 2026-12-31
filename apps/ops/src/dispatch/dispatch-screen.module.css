@@ -28,7 +28,7 @@
   flex-direction: column;
   min-width: 0;
 }
-/* What stands over the board, a job in hand or a call still to make: in line with the chips above and the board beneath. */
+/* A call still to make, over the board: in line with the chips above and the board beneath. */
 .overBoard {
   margin: 0 var(--sp-32) var(--sp-12);
 }

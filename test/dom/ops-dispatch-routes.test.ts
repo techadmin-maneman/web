@@ -7,6 +7,7 @@ import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { dispatch } from "../../apps/ops/src/content.ts";
 import { DayRoutes } from "../../apps/ops/src/dispatch/DayRoutes.tsx";
 import { states } from "../../packages/ui/words.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan, wordsInSight } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -69,7 +70,7 @@ async function open(): Promise<void> {
 }
 
 const words = () => wordsInSight(document.querySelector("dialog[open]"));
-const alt = copy.mapAlt("Wed 23 Sep");
+const alt = copy.mapAlt(plainDay(DATE));
 
 it("keeps the map's room while it is asked for, and says where it does not come", async () => {
   day = dayOf(true);
