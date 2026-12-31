@@ -838,6 +838,7 @@ export interface Rows {
     readonly lease_until: string | null;
     readonly last_success_at: string | null;
     readonly first_seen_at: string | null;
+    readonly reached: string | null;
   };
   readonly cron_runs: {
     readonly id: number;

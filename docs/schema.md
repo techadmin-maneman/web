@@ -1900,7 +1900,7 @@ Indexes:
 
 Each job of the cron, and how many runs in a row it has failed (ADR 0067).
 
-Made by `0038_alerts.sql`; changed by `0165_cron_job_leases.sql`.
+Made by `0038_alerts.sql`; changed by `0165_cron_job_leases.sql`, `0352_a_jobs_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1911,6 +1911,7 @@ Made by `0038_alerts.sql`; changed by `0165_cron_job_leases.sql`.
 | `lease_until` | TEXT | yes |  |  |  |
 | `last_success_at` | TEXT | yes |  |  |  |
 | `first_seen_at` | TEXT | yes |  |  |  |
+| `reached` | TEXT | yes |  |  |  |
 
 Indexes:
 
