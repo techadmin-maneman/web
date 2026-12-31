@@ -178,7 +178,7 @@ function Answered(props: Answers & { readonly id: string }) {
         </p>
       )}
       {props.looking ? (
-        <p className={typeLook("secondary", styles.note)} role="status">
+        <p className={typeLook("secondary", styles.note)} role="status" id={`${props.id}-found`}>
           {copy.checking}
         </p>
       ) : (
@@ -233,9 +233,9 @@ export function Scanner(props: {
   const box = useRef<HTMLDivElement>(null);
   const end = useEndInView(props.isFollowed, props);
   const id = useId();
-  const why = `${id} ${id}-found`;
-  // A code refused is marked in its box, or by Type the code while that is closed.
-  const marksBox = typed && given(props.code);
+  const why = `${id}-point ${id} ${id}-found`;
+  // What a press marks and goes to: the code's box, or Type the code while that is closed. Every line said tells it.
+  const marked = props.isMissed && (typed ? "box" : "type");
   return (
     <div className={styles.scanner} ref={box}>
       <QrCamera
@@ -249,10 +249,10 @@ export function Scanner(props: {
           props.onCode(asLabel(text));
         }}
       />
-      {props.isMissed && !given(props.code) && <VisuallyHidden role="alert">{copy.pointAt}</VisuallyHidden>}
+      {props.isMissed && !given(props.code) && <VisuallyHidden id={`${id}-point`}>{copy.pointAt}</VisuallyHidden>}
       <div
         className={classes(frame.boxes, styles.links)}
-        data-missing={props.isMissed && !marksBox ? "" : undefined}
+        data-missing={marked === "type" ? "" : undefined}
         aria-describedby={why}
       >
         <Button
@@ -280,7 +280,7 @@ export function Scanner(props: {
       {typed && (
         <TypedCode
           code={props.code}
-          refusal={props.isMissed && marksBox ? why : undefined}
+          refusal={marked === "box" ? why : undefined}
           isAsked={isAsked}
           onCode={(code) => {
             // Emptied by hand, the box stays.

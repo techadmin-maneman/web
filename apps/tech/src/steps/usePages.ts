@@ -1,6 +1,5 @@
-// The pages within one step: its tasks, the hair profile's two, a consultation's options and its close. Each one passed
-// is an entry of its own in the history, at the step's one address, so the phone's Back goes to the page before. Next
-// leaves them beneath the step after, which counts them as it goes back to the plan (packages/ui/router.tsx, `over`).
+// The pages within one step, as its tasks. Each is an entry of its own in the history, at the step's one address, so
+// the phone's Back goes to the page before; the step after counts them as it goes back (packages/ui/router.tsx, `over`).
 
 import { figureKept } from "@maneman/ui/router";
 import { entryState, pastLeftSheets } from "@maneman/ui/sheetHistory";
@@ -36,8 +35,7 @@ export function usePages(opensAt: number, most: number) {
     return () => {
       window.removeEventListener("popstate", onPop);
     };
-    // The page it opened on alone: each after it writes its own entry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the page it opened on alone: each after writes its own
   }, []);
   const next = () => {
     pastLeftSheets(() => {

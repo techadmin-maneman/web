@@ -81,6 +81,13 @@ function Step(props: { readonly held?: string; readonly isFollowed?: boolean; re
   });
 }
 
+/** What a screen reader says of a control beside its name. */
+const reasonOf = (marked: Element | null) =>
+  (marked?.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join("");
+
 /** Each time the piece was said to have no label. */
 const noLabels: boolean[] = [];
 
@@ -152,16 +159,11 @@ describe("the hair system step's scanner", () => {
     });
     expect(page.querySelector("button")?.textContent).toBe("Try again");
     expect(page.querySelector("[data-missing] button")?.textContent.trim()).toBe(copy.piece.typeCode);
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe(copy.piece.pointAt);
+    expect(reasonOf(page.querySelector("[data-missing] button"))).toBe(copy.piece.pointAt);
   });
 
   it("missed with a code in hand, marks its box or, closed, Type the code, each told by the reason alone", () => {
     check.looked = { state: "unknown" };
-    const reasonOf = (marked: Element | null) =>
-      (marked?.getAttribute("aria-describedby") ?? "")
-        .split(" ")
-        .map((id) => document.getElementById(id)?.textContent ?? "")
-        .join("");
     act(() => {
       root.render(createElement(Step, { key: "typed", held: "MM-STD-7193-C", isMissed: true }));
     });
