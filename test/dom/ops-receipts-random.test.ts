@@ -1,6 +1,7 @@
 // Receipts recorded by chance, the same for each seed (apps/ops/src/purchasing/useReceipt.ts): answered, lost before or
-// after they were written, failed, their order read or not, left by Back, and a colleague's of the same things meanwhile.
-// Whatever comes, a delivery is brought in once. Every order in it is made up.
+// after they were written, landing late, failed, their order read or not, left by Back, and others of the same things
+// recorded meanwhile, by a colleague or on a second screen. Whatever comes, a press is one receipt, what is said of it is
+// said of it alone, and none goes while another is in unsaid. Every order in it is made up.
 
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -28,9 +29,15 @@ let root: Root;
 let order: Order;
 let areReadsLost: boolean;
 /** What becomes of the next receipt sent. */
-let fate: "done" | "lost" | "landed" | "failed";
-/** The keys whose receipt is in, as the API keeps them. */
-let kept: Set<string>;
+let fate: "done" | "lost" | "late" | "landed" | "failed";
+/** The presses sent from this page, in or not: a receipt's ID is its press's. */
+let sentHere: Set<string>;
+/** Those a person here has been told are in, by its own words or by an earlier receipt's. */
+let heard: Set<string>;
+/** Presses still on their way as their answer was given up on. */
+let onTheirWay: (() => void)[];
+/** What was sent while another press from here was in and not heard of. */
+let unread: string[];
 let said: string[];
 /** How many the last receipt pressed brings; null where none was since it was last asked. */
 let pressed: number | null;
@@ -41,8 +48,8 @@ interface Brought {
 }
 const bringing = (received: number): Brought => ({ lines: [{ received }] });
 
-const receive = (by: string, { lines: [brought] }: Brought) => {
-  const id = `rc-${String(order.receipts.length + 1)}`;
+const receive = (by: string, { lines: [brought] }: Brought, id = `rc-${String(order.receipts.length + 1)}`) => {
+  if (order.receipts.some((each) => each.id === id)) return;
   const line = { po_line_id: "pl-1", received: brought?.received ?? 0, damaged: 0, qc_failed: 0 };
   const receipt: Order["receipts"][number] = {
     ...{ id, received_by: by, received_at: "2026-09-21T06:30:00.000Z", supplier_invoice: null },
@@ -51,7 +58,10 @@ const receive = (by: string, { lines: [brought] }: Brought) => {
   };
   order = { ...order, state: "part_received", receipts: [...order.receipts, receipt] };
 };
-const mine = () => order.receipts.filter((each) => each.received_by === ME).length;
+const inFromHere = () => order.receipts.map(({ id }) => id).filter((id) => sentHere.has(id));
+const mine = () => inFromHere().length;
+/** How many are in stock, whoever recorded them. */
+const inStock = () => order.receipts.reduce((sum, { lines }) => sum + (lines[0]?.received ?? 0), 0);
 const book = (): Orders => ({ ...BOOK, orders: [order] });
 const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 
@@ -61,9 +71,11 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
   const brought = JSON.parse(init.body as string) as Brought;
   pressed = brought.lines[0]?.received ?? 0;
-  if (fate === "lost") return lost();
-  if (!kept.has(key)) receive(ME, brought);
-  if (fate !== "failed") kept.add(key);
+  sentHere.add(key);
+  if (inFromHere().some((id) => id !== key && !heard.has(id))) unread.push(key);
+  if (fate === "late") onTheirWay.push(() => receive(ME, brought, key));
+  if (fate === "lost" || fate === "late") return lost();
+  receive(ME, brought, key);
   if (fate === "landed") return lost();
   if (fate === "failed") return Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
   return Response.json(book());
@@ -123,7 +135,8 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   forgetKept();
-  [areReadsLost, fate, kept, said, pressed] = [false, "done", new Set(), [], null];
+  [areReadsLost, fate, said, pressed] = [false, "done", [], null];
+  [sentHere, heard, onTheirWay, unread] = [new Set(), new Set(), [], []];
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -161,6 +174,8 @@ async function openOrder(id: string) {
   });
 }
 
+const isEarlierSaid = () => drawer()?.textContent.includes(copy.receive.earlierIn) ?? false;
+
 it.each([
   ["of another count", ["3", "0"]],
   ["of the same count, its freight changed", ["1", "500"]],
@@ -178,18 +193,60 @@ it.each([
   expect([mine(), said.length]).toEqual([2, 2]);
 });
 
-it("says one is in only where it is the one pressed, another lost before it recorded on a second screen", async () => {
+it.each([
+  ["before the second is pressed", "pressed", [5, 0]],
+  ["as the second is lost", "lost", [5, 0]],
+  ["with the second in too", "both", [10, 0]],
+])("says an earlier receipt is in, and brings no more in unsaid, where the first lands %s", async (what, when, now) => {
+  await openOrder(`po-late-${when}`);
+  fate = "late";
+  await send("5");
+  await back();
+  await press(copy.receive.open);
+  const land = () => {
+    for (const each of onTheirWay) each();
+  };
+  if (when === "pressed") {
+    land();
+    fate = "done";
+  } else {
+    // Its answer is lost, and the first lands before the order is read for it.
+    fate = when === "both" ? "landed" : "lost";
+    const [asIs] = [globalThis.fetch];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      const answer = asIs(url, init);
+      if (init.method === "POST") land();
+      return answer;
+    });
+  }
+  await send("5", "500");
+  expect([inStock(), said.length], what).toEqual(now);
+  expect(isEarlierSaid()).toBe(true);
+  expect(isOffered(copy.receive.send)).toBe(false);
+});
+
+it("says nothing of one alike in every detail recorded on a second screen, before or after", async () => {
   await openOrder("po-second-screen");
   fate = "lost";
   await send("3");
   await back();
   await press(copy.receive.open);
   receive(ME, bringing(3));
-  await send("1");
-  expect([mine(), said.length]).toEqual([1, 0]);
+  await send("3");
+  expect([mine(), said.length, isEarlierSaid()]).toEqual([0, 0, false]);
   fate = "done";
-  await send("1");
-  expect([mine(), said.length]).toEqual([2, 1]);
+  await send("3");
+  expect([mine(), inStock(), said.length]).toEqual([1, 6, 1]);
+});
+
+it("is one receipt where the API failed after it was written, and it is pressed again before it is found", async () => {
+  await openOrder("po-failed");
+  areReadsLost = true;
+  fate = "failed";
+  await send("2");
+  areReadsLost = false;
+  await press(states.retry);
+  expect([mine(), inStock(), said.length]).toEqual([1, 2, 1]);
 });
 
 it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
@@ -197,7 +254,7 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
   async (seed) => {
     const next = numbers(seed);
     await openOrder(`po-${String(seed)}`);
-    const pick = (from: readonly string[]) => from[Math.floor(next() * from.length)];
+    const pick = <T>(from: readonly T[]) => from[Math.floor(next() * from.length)] as T;
     const steps: string[] = [];
     const events: Record<string, () => Promise<void> | void> = {
       send: () => send(pick(["1", "2", "3"]), pick(["0", "500"])),
@@ -207,51 +264,47 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
       reads: () => {
         areReadsLost = !areReadsLost;
       },
+      lands: () => {
+        onTheirWay.shift()?.();
+      },
       colleague: () => {
         receive("asha@maneman.in", bringing(2));
       },
+      elsewhere: () => {
+        receive(ME, bringing(pick([1, 2, 3])));
+      },
     };
-    /** Half the runs begin with one lost, Receive opened again, and a second screen where its person records it too. */
-    const first = 3;
-    let elsewhere = 0;
-    const hasSecondScreen = seed % 2 === 0;
-    if (hasSecondScreen)
-      events.elsewhere = () => {
-        elsewhere += 1;
-        receive(ME, bringing(first));
-      };
-    /** The receipts already said to be in. */
-    const told = new Set<string>();
-    const names = ["send", "send", "send", "back", "back", "open", ...Object.keys(events)];
-    if (hasSecondScreen) names.push("elsewhere", "elsewhere");
-    for (let nth = 0; nth < (hasSecondScreen ? 10 : 8); nth += 1) {
-      const isSet = hasSecondScreen && nth < 4;
-      const name =
-        (isSet ? ["first", "back", "open", "elsewhere"][nth] : names[Math.floor(next() * names.length)]) ?? "send";
-      fate = (["done", "lost", "landed", "failed"] as const)[Math.floor(next() * 4)] ?? "done";
-      steps.push(name === "send" ? fate : name);
-      const before = said.length;
+    const trail = () => `seed ${String(seed)}: ${steps.join(", ")}`;
+    /** One step, and what it said held against what the API has. */
+    const step = async (name: string) => {
+      const [before, wasSaid] = [said.length, isEarlierSaid()];
       pressed = null;
-      if (name === "first") fate = "lost";
-      await (name === "first" ? send(String(first)) : events[name]?.());
-      const trail = `seed ${String(seed)}: ${steps.join(", ")}`;
+      await events[name]?.();
+      const isNew = inFromHere().filter((id) => !heard.has(id));
       if (said.length > before) {
-        const isIt = ({ id, received_by: by, lines }: Order["receipts"][number]) =>
-          by === ME && !told.has(id) && (pressed === null || lines[0]?.received === pressed);
-        const one = order.receipts.findLast(isIt);
-        expect(one, `${trail}: said to be in`).toBeDefined();
-        told.add(one?.id ?? "");
+        // Of one press alone, the very one where one was pressed.
+        expect(isNew, `${trail()}: said to be in`).toHaveLength(1);
+        const [one] = order.receipts.filter(({ id }) => id === isNew[0]);
+        if (pressed !== null) expect(one?.lines[0]?.received, `${trail()}: the one pressed`).toBe(pressed);
+        heard.add(isNew[0] ?? "");
+      } else if (!wasSaid && isEarlierSaid()) {
+        expect(isNew.length, `${trail()}: said of an earlier one`).toBeGreaterThan(0);
+        for (const id of isNew) heard.add(id);
       }
-      // One may be in and not yet heard of; never two, but for those of the second screen.
-      expect(said.length, trail).toBeLessThanOrEqual(mine());
-      expect(mine() - said.length, trail).toBeLessThanOrEqual(1 + elsewhere);
+      expect(unread, `${trail()}: sent with another in, and not said`).toEqual([]);
+    };
+    const names = ["send", "send", "send", "send", "back", "back", "open", ...Object.keys(events)];
+    for (let nth = 0; nth < 12; nth += 1) {
+      const name = pick(names);
+      fate = pick(["done", "lost", "late", "landed", "failed"] as const);
+      steps.push(name === "send" ? fate : name);
+      await step(name);
     }
-    // All answering again, what was in doubt is settled, and each one in was said to be.
+    // All answering again, what was in doubt is settled: each one in was said to be.
     [areReadsLost, fate] = [false, "done"];
-    await events.retry?.();
-    await send();
-    const untold = mine() - said.length;
-    expect(untold >= 0 && untold <= elsewhere, `seed ${String(seed)}: ${steps.join(", ")}, settled`).toBe(true);
+    for (const each of onTheirWay.splice(0)) each();
+    for (const name of ["retry", "back", "open", "back", "open", "back", "open"]) await step(name);
+    expect([...inFromHere()].filter((id) => !heard.has(id)), `${trail()}, settled`).toEqual([]);
   },
   20_000,
 );

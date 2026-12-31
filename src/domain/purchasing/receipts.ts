@@ -4,7 +4,7 @@
 // which never enters stock and is claimed on the supplier (./supplier-claims.ts); and what one cost landed
 // (src/policy/purchasing.ts), kept on the line and on its lot. The order moves on to part received or received.
 
-import { failedNotNullOn } from "../../lib/d1-errors.ts";
+import { failedNotNullOn, failedUniqueOn } from "../../lib/d1-errors.ts";
 import { MICRO_PER_PAISA, MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { landedUnitCosts } from "../../policy/purchasing.ts";
 import { auditStatement, type Written } from "../platform/audit.ts";
@@ -70,6 +70,11 @@ async function invoiceReceived(db: D1Database, poId: string, invoice: string): P
   return found !== null;
 }
 
+/** Whether the press of this ID is a receipt of the order already. */
+const isReceived = async (db: D1Database, { poId, pressId }: { poId: string; pressId: string | null }) =>
+  pressId !== null &&
+  (await db.prepare("SELECT 1 FROM receipts WHERE id = ?1 AND po_id = ?2").bind(pressId, poId).first()) !== null;
+
 /** What the database refused a receipt for (migrations/0159), as the field it names. */
 function refusedField(error: unknown): string | null {
   const message = error instanceof Error ? error.message : String(error);
@@ -85,7 +90,10 @@ const pointsFit = (line: ReceiptLine, hairSystem: boolean, checks: readonly stri
     ? line.qcFailedPoints.length > 0 && line.qcFailedPoints.every((point) => checks.includes(point))
     : line.qcFailedPoints.length === 0;
 
-/** What a receipt is checked against: its order's lines, each with the order's number, currency and state. */
+/**
+ * What a receipt is checked against: its order's lines, each with the order's number, currency and state; or "in", as
+ * its press is a receipt of the order already.
+ */
 async function checkedReceipt(
   db: D1Database,
   receipt: {
@@ -96,8 +104,10 @@ async function checkedReceipt(
     /** The points ops check a hair system against. */
     readonly checks: readonly string[];
     readonly within: ReadonlySet<Place> | null;
+    readonly pressId: string | null;
   },
 ): Promise<
+  | "in"
   | {
       readonly ok: true;
       readonly order: OrderLineRow;
@@ -121,6 +131,8 @@ async function checkedReceipt(
   const order = orderLines[0];
   // Received only by one whose places take in where it is delivered, whatever the request says.
   if (order === undefined || !isPlaceWithin(receipt.within, order.place_id)) return refusal("not_found");
+  // Before the state, which the receipt itself may have moved on.
+  if (await isReceived(db, receipt)) return "in";
   if (order.state !== "sent" && order.state !== "part_received") return refusal("order_state");
   const rate = order.currency === "INR" ? MICRO_PER_RUPEE : receipt.rateMicro;
   if (rate === null || rate <= 0) return refusal("invalid_request", ["rate_micro_rupees"]);
@@ -176,7 +188,7 @@ function receiptRow(
  * A receipt against an order sent or part received, its stock landing at the place stored on the order. Refused,
  * naming the field, for a line not of the order, nothing received at all, or an order in another currency with no
  * rupee rate; for an order past receiving, or moved to another place while this was written; or as not found, for one
- * delivered to a place outside `within` (null for every place).
+ * delivered to a place outside `within` (null for every place). One press is one receipt, whatever became of its answer.
  */
 export async function receiveOrder(
   db: D1Database,
@@ -191,10 +203,14 @@ export async function receiveOrder(
     readonly extras: { readonly freight: number; readonly duty: number; readonly clearing: number };
     readonly note: string | null;
     readonly within: ReadonlySet<Place> | null;
+    /** The press it came from, a UUID, which is then its ID; null where nothing names it. */
+    readonly pressId: string | null;
   },
   written: Written,
 ): Promise<{ readonly ok: true; readonly id: string } | Refused> {
+  const id = receipt.pressId ?? crypto.randomUUID();
   const checked = await checkedReceipt(db, receipt);
+  if (checked === "in") return { ok: true, id };
   if (!checked.ok) return checked;
   const { order, rate, matched } = checked;
 
@@ -204,7 +220,6 @@ export async function receiveOrder(
     { currency: order.currency, micro: rate },
     freight + duty + clearing,
   );
-  const id = crypto.randomUUID();
   const lines: D1PreparedStatement[] = [];
   for (const [index, { line, of }] of matched.entries()) {
     const movementId = line.received > 0 ? crypto.randomUUID() : null;
@@ -254,6 +269,8 @@ export async function receiveOrder(
     await db.batch(batch);
   } catch (error) {
     if (failedNotNullOn(error, "purchase_orders.state")) return refusal("order_state");
+    // The same press landed beside this one.
+    if (failedUniqueOn(error, "receipts", "id") && (await isReceived(db, receipt))) return { ok: true, id };
     // A second receipt that landed beside this one took what was owed first.
     const field = refusedField(error);
     if (field === null) throw error;
