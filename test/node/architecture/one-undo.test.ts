@@ -101,6 +101,7 @@ const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/app/src/api.ts": "has a sign in stop waiting for a log out on its way",
   "apps/app/src/booking/checkout.ts": "gives up on Checkout, or closes it as the time held runs out",
   "apps/app/src/booking/hold-clocks.ts": "lets a time go as it runs out, and reads whether one is paid",
+  "apps/app/src/frame/EditSheet.tsx": "notes that something was typed",
   "apps/app/src/home/LiveCard.tsx": "reads Home while a visit is live",
   "apps/app/src/home/fit-answers.ts": "reads Home as a payment lands",
   "apps/app/src/lib/tries.ts": "waits before Home is read again, or a log out still owed sent again",
@@ -143,6 +144,7 @@ describe("one Undo at a time", () => {
     // button of its own: it takes no Undo.
     expect(offers).toEqual([
       "apps/app/src/booking/NoteSheet.tsx",
+      "apps/app/src/profile/AddressSection.tsx",
       "apps/app/src/profile/NumberChangeCard.tsx",
       "apps/app/src/profile/UsageLine.tsx",
       "apps/tech/src/camera/remove-frame.ts",
