@@ -289,7 +289,8 @@ export function useToFix(watch: unknown): readonly VisitToFix[] {
 
 /** Each job the phone holds, locked or not, for the screens that must name a job whose card has gone; a refused one's client never. */
 export function useHeldJobs(watch: unknown = null): ReadonlyMap<string, HeldJob> {
-  const refused = useRefused();
+  // Read again beneath a Safety sheet too: what a refused visit is called by is kept a moment after its refusal is heard.
+  const refused = useSyncExternalStore(onRefused, refusedNow);
   const held = useStored(
     keptJobs,
     NO_JOBS,

@@ -556,6 +556,21 @@ describe("a page open as the visit is refused", () => {
     expect(strip.says()).toContain("Sameer");
     expect(strip.says()).not.toMatch(ROHIT);
   });
+
+  it("the strip says which it was beneath an SOS sheet too, as the step stops", async () => {
+    await loaded();
+    await queue("checklist", JOB_ID, { done: [] });
+    const strip = await open(Stopped, {});
+    const closes: (() => void)[] = [];
+    act(() => void closes.push(sheetDrawn()));
+    api.isTheirs = false;
+    await replay();
+    await turns();
+    expect(strip.says()).toContain("9:30 am service visit · Sector 65");
+    act(() => {
+      closes[0]?.();
+    });
+  });
 });
 
 /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
