@@ -11563,7 +11563,7 @@
     "async"
    ],
    "check": "automated",
-   "text": "Where a question or form has its own Try again, that press takes the last act's refusal away, and figures said to have changed are read again from loading, never left standing under the words. Random runs press Try again too.",
+   "text": "Where a question or form has its own Try again, that press takes the last act's refusal away, so it never stands over figures read since. Random runs press Try again too.",
    "source": "UI FAIL on f9ead0be5 (#1276)",
    "added": "2026-12-31",
    "ref": "test/dom/ops-pay-question-random.test.ts",

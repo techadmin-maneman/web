@@ -57,51 +57,39 @@ async function readToSend(month: string, onRead: SendProps["onRead"]) {
   return !answer.ok && answer.code === "hr_off" ? { ok: true as const, body: null } : answer;
 }
 
-/** What a send left undone: why it was refused, or whom payroll refused, and what it could not read, a line each. */
-interface Left {
-  readonly said: string | null;
-  readonly unread: readonly string[];
-}
-
-/** The words for it. What the figures beside it say too is not said twice, where there is something else to say. */
-function leftWords({ said, unread }: Left, pay: PayrollToSend | null): string {
-  const shown = said === null || pay === null ? [] : unreadWords(pay);
-  return [...(said === null ? [] : [said]), ...unread.filter((line) => !shown.includes(line))].join(" ");
-}
-
 /**
  * Asked before the month is sent: who it pays and how much, by the send's own rules, read as it opens; it cannot be
- * sent until those are in. What it shows goes with the send. Where the month has moved since, the send is refused and
- * the figures read again from loading. A refusal is said here, the question left open, until the next press or Try
- * again: so are the people payroll refused, who are sent again from it over the same figures until newer ones come.
+ * sent until those are in. What it shows goes with the send, which is refused where the month has moved since. A
+ * refusal is said here, the question left open, until the next press or Try again: so are the people payroll refused,
+ * who are sent again from it over the same figures until newer ones come.
  */
 function SendQuestion({ month, onRead, onSent, onClose }: SendProps & { readonly onClose: () => void }) {
   const [asked, retry, , reread] = useLoad(useCallback(() => readToSend(month, onRead), [month, onRead]));
   const pay = asked.state === "loaded" ? asked.value : null;
-  const [left, setLeft] = useState<Left | null>(null);
+  /** What the last send left undone, and why. */
+  const [undone, setUndone] = useState<string | null>(null);
   const tryAgain = () => {
-    setLeft(null);
+    setUndone(null);
     retry();
   };
   const send = async () => {
     if (pay === null) return;
-    setLeft(null);
+    setUndone(null);
     const answer = await technicianPayApi.sendToPayroll(month, pay);
     if (!answer.ok) {
-      if (answer.code === "pay_changed" || answer.code === "pay_unread") retry();
+      if (answer.code === "pay_changed" || answer.code === "pay_unread") void reread();
       const { errors } = technicianPay;
-      setLeft({ said: answer.running === true ? errors.in_progress : errorText(errors, answer), unread: [] });
+      setUndone(answer.running === true ? errors.in_progress : errorText(errors, answer));
       return;
     }
     const refused = answer.body.refused_only;
-    const unread = unreadWords(answer.body);
-    const isWhole = refused === 0 && unread.length === 0;
-    onSent(isWhole);
-    if (isWhole) {
+    const left = [...(refused === 0 ? [] : [copy.payroll.refused(refused)]), ...unreadWords(answer.body)];
+    onSent(left.length === 0);
+    if (left.length === 0) {
       onClose();
       return;
     }
-    setLeft({ said: refused === 0 ? null : copy.payroll.refused(refused), unread });
+    setUndone(left.join(" "));
     void reread();
   };
   return (
@@ -110,7 +98,7 @@ function SendQuestion({ month, onRead, onSent, onClose }: SendProps & { readonly
       title={copy.payroll.ask(copy.monthName(month))}
       yes={copy.payroll.sendMonth(copy.monthName(month))}
       ready={pay !== null}
-      refused={left === null ? null : leftWords(left, pay)}
+      refused={undone}
       onYes={send}
       onNo={onClose}
     >

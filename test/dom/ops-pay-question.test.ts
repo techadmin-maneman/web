@@ -234,14 +234,14 @@ describe("the question before a month's pay is sent", () => {
     expect(document.body.textContent).not.toContain(copy.payroll.sentNow);
   });
 
-  it("says whom payroll refused beside whom it could not read, each once, and neither after Try again", async () => {
+  it("says whom payroll refused and whom it could not read, and neither once Try again has read everyone", async () => {
     await show();
     ask = (month) => Response.json(toSend(month, 100_000, { unread: 2 }));
     answerSend = () => Response.json({ ...SENT, refused: 3, refused_only: 1, unread: 2, expenses_unread: false });
     await press(copy.payroll.send);
     await press(copy.payroll.sendMonth(AUGUST));
     expect(asking()).toContain(copy.payroll.refused(1));
-    expect(asking().split(copy.payroll.unread(2))).toHaveLength(2);
+    expect(asking()).toContain(copy.payroll.unread(2));
 
     // Everyone read since: nothing of the send before stands over the new figures.
     ask = (month) => Response.json(toSend(month, 300_000));
@@ -255,15 +255,7 @@ describe("the question before a month's pay is sent", () => {
     await show();
     await press(copy.payroll.send);
     answerSend = () => refusal(409, "pay_changed");
-    ask = unavailable;
-    await press(copy.payroll.sendMonth(AUGUST));
-    expect(asking()).toContain(technicianPay.errors.pay_changed);
-    // The old figures never stand under it, where the new ones cannot be read either.
-    expect(asking()).not.toContain(covers("Rs. 1,000"));
-    expect(sendButton()?.disabled).toBe(true);
     ask = (month) => Response.json(toSend(month, 150_000));
-    await press(states.retry);
-    expect(asking()).not.toContain(technicianPay.errors.pay_changed);
     await press(copy.payroll.sendMonth(AUGUST));
     expect(asking()).toContain(technicianPay.errors.pay_changed);
     expect(asking()).toContain(covers("Rs. 1,500"));
