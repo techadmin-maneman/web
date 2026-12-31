@@ -8,7 +8,7 @@ import { Card } from "@maneman/ui/Card";
 import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import { SAID } from "@maneman/ui/words";
-import { addressLine, given } from "@maneman/web-kit/address";
+import { addressLine, given, missingParts } from "@maneman/web-kit/address";
 import { longDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import type { Address } from "../api.ts";
@@ -89,7 +89,9 @@ export function AddressSection({
           onSaved={(saved) => {
             setIsOpen(false);
             onSaved(saved);
-            say({ words: SAID.saved, undo: address === null ? undefined : putAddressBack(address, saved, onSaved) });
+            // One saved before a part was asked for would be refused.
+            const mayUndo = address !== null && missingParts(address).length === 0;
+            say({ words: SAID.saved, undo: mayUndo ? putAddressBack(address, saved, onSaved) : undefined });
           }}
           onClose={() => {
             setIsOpen(false);

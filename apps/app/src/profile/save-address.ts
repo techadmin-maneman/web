@@ -2,7 +2,7 @@
 
 import type { Undo } from "@maneman/ui/say";
 import { isRefused } from "@maneman/ui/useLoad";
-import { api, type Address } from "../api.ts";
+import { api, sessionNow, type Address } from "../api.ts";
 import { booking, profile } from "../content.ts";
 
 /** What stands after a save; or why it is not the one sent: the API's code, or `unread` where nobody can say. */
@@ -38,12 +38,17 @@ export function whyNotSaved(why: string, address: Address): string {
   return why === "unread" ? booking.notChecked : profile.change.failed;
 }
 
-/** Puts back the address `before`, but not over one newer than `saved`, given since on another phone or to ops. */
-export const putAddressBack =
-  (before: Address, saved: Address, onSaved: (address: Address) => void): Undo =>
-  async () => {
-    const again = (words: string) => ({ words, undo: putAddressBack(before, saved, onSaved) });
+/**
+ * Puts back the address `before`, but not over one newer than `saved`, given since on another phone or to ops. It is of
+ * whoever is signed in as it is made: once another window has signed them out, nothing is written and nothing is said.
+ */
+export function putAddressBack(before: Address, saved: Address, onSaved: (address: Address) => void): Undo {
+  const mine = sessionNow();
+  const isTheirs = () => mine !== null && sessionNow() === mine;
+  const undo: Undo = async () => {
+    const again = (words: string) => ({ words, undo });
     const now = await api.profile();
+    if (!isTheirs()) return null;
     if (!now.ok) return again(booking.notChecked);
     const stored = now.body.address;
     if (stored === null) return profile.change.tooLate;
@@ -54,6 +59,7 @@ export const putAddressBack =
     }
     if (!isSame(stored, saved)) return profile.change.tooLate;
     const end = await saveAddress(before, crypto.randomUUID());
+    if (!isTheirs()) return null;
     if (end.saved === null) {
       const words = whyNotSaved(end.why, before);
       return end.why === "not_served" || end.why === "visit_booked" ? words : again(words);
@@ -61,3 +67,5 @@ export const putAddressBack =
     onSaved(end.saved);
     return null;
   };
+  return undo;
+}

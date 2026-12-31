@@ -5,12 +5,15 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { say } from "../../packages/ui/say.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import type { Address } from "../../apps/app/src/api.ts";
 import { useAddressChange } from "../../apps/app/src/booking/useAddressChange.tsx";
 import { booking, profile } from "../../apps/app/src/content.ts";
+import { rememberSignedIn } from "../../apps/app/src/lib/signed-out.ts";
 import { AddressSection } from "../../apps/app/src/profile/AddressSection.tsx";
 import { holdOf } from "./app-holds.ts";
 import { randomOf } from "./app-home-network.ts";
+import { somebodyIn } from "./app-somebody-in.ts";
 import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const calls = vi.hoisted(() => ({ saveAddress: vi.fn(), profile: vi.fn(), releaseHold: vi.fn() }));
@@ -34,6 +37,7 @@ let reads: boolean;
 let page: HTMLElement;
 let root: Root;
 
+beforeEach(somebodyIn);
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
@@ -134,6 +138,41 @@ it("an Undo does not write over an address given since", async () => {
   const { undo } = vi.mocked(say).mock.calls[0]?.[0] ?? {};
   expect(await undo?.()).toBe(profile.change.tooLate);
   expect(stored.flat).toBe("House 99");
+});
+
+it.each(["before the press", "as what is stored is read", "as it is put back"])(
+  "an Undo writes nothing and says nothing where another window has signed somebody else in %s",
+  async (when) => {
+    drawProfile(HOME);
+    await press(profile.editAddress);
+    types("House 12");
+    await press(SAVE);
+    const { undo } = vi.mocked(say).mock.calls[0]?.[0] ?? {};
+    const [kept, sends] = [stored, calls.saveAddress.mock.calls.length];
+    if (when === "before the press") rememberSignedIn();
+    const [readsIt, savesIt] = [calls.profile.getMockImplementation(), calls.saveAddress.getMockImplementation()];
+    calls.profile.mockImplementation(async () => {
+      const answer: unknown = await readsIt?.();
+      if (when === "as what is stored is read") rememberSignedIn();
+      return answer;
+    });
+    calls.saveAddress.mockImplementation(async (address: unknown) => {
+      const answer: unknown = await savesIt?.(address);
+      rememberSignedIn();
+      return answer;
+    });
+    expect(await undo?.()).toBeNull();
+    expect(shown?.flat).toBe("House 12");
+    if (when !== "as it is put back") expect([stored, calls.saveAddress.mock.calls.length]).toEqual([kept, sends]);
+  },
+);
+
+it("offers no Undo where the address before it lacks a part that the API asks for", async () => {
+  drawProfile({ ...HOME, flat: null });
+  await press(profile.editAddress);
+  types("House 12");
+  await press(SAVE);
+  expect(vi.mocked(say).mock.calls.map(([said]) => said)).toEqual([{ words: SAID.saved, undo: undefined }]);
 });
 
 it.each([
