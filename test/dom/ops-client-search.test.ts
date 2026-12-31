@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FindClientScreen } from "../../apps/ops/src/clients/FindClientScreen.tsx";
 import { clients } from "../../apps/ops/src/content.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { keptSearch, rememberClient } from "../../apps/ops/src/lib/client-search.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { states, withoutRetry } from "../../packages/ui/words.ts";
@@ -371,14 +372,13 @@ it.each(Array.from({ length: 120 }, (_, nth) => nth + 1))("shows only what was a
   }
 });
 
-it("says a search that never reached the server only failed, not that something may have gone through", async () => {
+it("says a search that got no answer is offline, never that it may have gone through, and asks it again", async () => {
   await type("tarun");
   await enter();
   await asked[0]?.lose();
-  expect([says(withoutRetry(copy.errors.unconfirmed, states.retry)), copy.errors.unconfirmed]).toEqual([
-    true,
-    copy.errors.unknown,
-  ]);
+  expect([says(withoutRetry(copy.errors.offline, states.retry)), says(UNCONFIRMED)]).toEqual([true, false]);
+  await again();
+  expect(asked.map(({ text }) => text)).toEqual(["tarun", "tarun"]);
 });
 
 it("takes no more than the server does", () => {
