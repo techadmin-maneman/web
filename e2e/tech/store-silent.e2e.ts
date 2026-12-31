@@ -425,7 +425,7 @@ test("says a way to finish the work was not kept, and leaves it unchosen", async
   await call.click();
   // Not chosen twice while the phone is asked.
   await expect(call).toBeDisabled();
-  await expect(finish.getByRole("status")).toHaveText(closeOut.finish.failed, { timeout: 15_000 });
+  await expect(finish.getByRole("alert")).toContainText(closeOut.finish.failed, { timeout: 15_000 });
   await expect(call).toHaveAttribute("aria-pressed", "false");
 });
 

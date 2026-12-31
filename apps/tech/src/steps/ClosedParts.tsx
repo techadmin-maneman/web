@@ -6,14 +6,16 @@ import { GLYPHS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
+import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { messageLook } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useState } from "react";
 import { api, unreachable, type FinishAsk, type Job, type JobSummary } from "../api.ts";
-import { closeOut as copy, job as jobCopy } from "../content.ts";
+import { reference, closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
 import { afterFailure, linkNotSent, NONE_FAILED } from "../lib/link-outcome.ts";
 import { wayTo } from "../lib/navigate.ts";
@@ -138,9 +140,12 @@ export function ChangedLink({ job }: { job: Job }) {
 export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) {
   const [asked, setAsked] = useState<FinishAsk | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ readonly requestId: string | null } | null>(null);
   const [busy, once] = useOneAtATime();
   const ask = (what: FinishAsk) =>
     once(async () => {
+      setSaid(null);
+      setRefused(null);
       const theirs = sameHands();
       const answer = await api.finishAsk(job.id, what);
       if (answer.ok) {
@@ -154,8 +159,9 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
           () => false,
         );
         if (kept) setAsked(what);
-        setSaid(kept ? copy.finish.saved : copy.finish.failed);
-      } else setSaid(copy.finish.failed);
+        if (kept) setSaid(copy.finish.saved);
+        else setRefused({ requestId: null });
+      } else setRefused({ requestId: answer.requestId });
     });
   return (
     <section className={styles.section} aria-labelledby="closed-finish">
@@ -172,6 +178,11 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
         <p className={typeLook("secondary", styles.said)} role="status">
           {said}
         </p>
+      )}
+      {refused !== null && (
+        <Refusal said={copy.finish.failed}>
+          {refused.requestId !== null && <ErrorRef requestId={refused.requestId} words={reference} />}
+        </Refusal>
       )}
     </section>
   );
