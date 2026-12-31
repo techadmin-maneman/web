@@ -172,7 +172,7 @@ describe("a tool beside what is used up", () => {
     const used = { items: [{ code: "clipper", quantity: 1 }], short_reason: "other" };
     const refused = await job.post(`/api/tech/jobs/${JOB}/consumables`, used, "event-consumables-tool");
     expect(refused.status).toBe(400);
-    expect(await refused.json()).toMatchObject({ error: { fields: ["items"] } });
+    expect(await refused.json()).toMatchObject({ error: { fields: ["items", "items.clipper"] } });
     expect((await first()).status).toBe("in_use");
   });
 });
