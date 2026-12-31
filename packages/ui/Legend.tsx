@@ -2,15 +2,27 @@
 // VisitBlock so the two cannot differ.
 //
 //   <Legend label="Key" items={[{ key: "service", look: "service", name: "Service visit" }]} />
+//
+// A chart's key gives each part's tone (./chart-tone.ts) in place of a look, and its name may be a button.
 
 import type { ReactNode } from "react";
+import { chartTone, type ChartTone } from "./chart-tone.ts";
+import { classes } from "./classes.ts";
 import { Hatch } from "./Hatch.tsx";
 import { typeLook } from "./type.ts";
 import { visitLook, type VisitLook } from "./VisitBlock.tsx";
 import styles from "./legend.module.css";
 
-/** A look in small, for a choice or a line that names it; the drive's hatching too. */
-export function LegendMark({ look }: { readonly look: VisitLook | "drive" }) {
+type Marked =
+  | { readonly look: VisitLook | "drive"; readonly tone?: undefined }
+  | { readonly tone: ChartTone; readonly look?: undefined };
+
+/** A look or a chart's colour in small, for a choice or a line that names it; the drive's hatching too. */
+export function LegendMark({ look, tone }: Marked) {
+  if (tone !== undefined)
+    return (
+      <span className={classes(styles.tone, tone === "before" && styles.line, chartTone(tone))} aria-hidden="true" />
+    );
   if (look === "drive")
     return (
       <span className={styles.mark}>
@@ -20,11 +32,7 @@ export function LegendMark({ look }: { readonly look: VisitLook | "drive" }) {
   return <span className={visitLook(look, styles.mark)} aria-hidden="true" />;
 }
 
-interface LegendItem {
-  readonly key: string;
-  readonly name: string;
-  readonly look: VisitLook | "drive";
-}
+type LegendItem = Marked & { readonly key: string; readonly name: ReactNode };
 
 export function Legend({
   label,
@@ -41,15 +49,15 @@ export function Legend({
 }) {
   return (
     <ul className={typeLook("secondary", styles.legend)} aria-label={label}>
-      {items.map(({ key, name, look }) =>
-        filled && look !== "drive" ? (
-          <li key={key} className={visitLook(look, styles.filled)}>
-            {name}
+      {items.map((item) =>
+        filled && item.look !== undefined && item.look !== "drive" ? (
+          <li key={item.key} className={visitLook(item.look, styles.filled)}>
+            {item.name}
           </li>
         ) : (
-          <li key={key} className={styles.item}>
-            <LegendMark look={look} />
-            {name}
+          <li key={item.key} className={styles.item}>
+            <LegendMark {...item} />
+            {item.name}
           </li>
         ),
       )}

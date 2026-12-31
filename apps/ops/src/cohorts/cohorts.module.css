@@ -33,96 +33,44 @@
 
 /* ---- Where people stand ---- */
 
-/* Each way's colour, one for the bar, its key, the choices and a person's mark; always beside its word. Lost is an edge
-   alone, and the greys follow the theme. */
-.booked {
-  --stands: var(--status-done);
-}
-
-.contacted {
-  --stands: var(--border-control);
-}
-
-.notContacted {
-  --stands: var(--status-attention);
-}
-
-.dontContact {
-  --stands: var(--ops-untouchable);
-}
-
-.lost {
-  --stands: transparent;
-
-  box-shadow: inset 0 0 0 var(--hairline) var(--border-control);
-}
-
+/* A choice's mark, before its words. */
 .square {
-  display: inline-block;
-  flex-shrink: 0;
-  width: var(--ops-mark);
-  height: var(--ops-mark);
   margin-right: var(--sp-8);
-  background: var(--stands);
 }
 
-/* Squares and words on one line; what is said beneath starts where the word does. */
+/* A mark and its word on one line; what is said beneath starts where the word does. */
 .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
   white-space: nowrap;
 }
 
 .underMark {
-  padding-left: calc(var(--ops-mark) + var(--sp-8));
+  padding-left: calc(var(--sp-16) + var(--sp-2));
 }
 
-.bar {
-  display: flex;
-  gap: var(--sp-2);
-  height: var(--sp-8);
+/* In a row, a key of all five ways keeps to one line. */
+.came {
+  --legend-mark-gap: var(--sp-4);
 }
 
-.bar > span {
-  --people: 0;
-
-  flex: var(--people) 0 0;
-  background: var(--stands);
+/* The bar stands clear of the row's top, and its key of the row's foot. */
+.came ul {
+  margin-bottom: var(--sp-4);
 }
 
-/* The parts its list leaves out. */
-.bar > .faint {
-  opacity: var(--ops-faint);
-}
-
-/* What is left to the fullest cohort's length. */
-.bar > .rest {
-  background: none;
-}
-
-/* In a row, the bar stands clear of the row's top as its key does of its foot. */
 .came .bar {
-  margin-top: var(--sp-4);
+  margin: var(--sp-4) 0;
 }
 
-.key {
-  display: flex;
-  flex-wrap: wrap;
-  /* A key on two lines keeps them far enough apart to press the one meant. */
-  gap: var(--sp-8) var(--sp-12);
-  margin-top: var(--sp-4);
-}
-
-.key > span {
-  white-space: nowrap;
-}
-
-.key > span:not(.drawsTheEye) button {
+.way {
   font-weight: var(--weight-regular);
 }
 
-.key .square {
-  width: var(--sp-8);
-  height: var(--sp-8);
-  margin-right: var(--sp-4);
+.way,
+.drawsTheEye {
+  white-space: nowrap;
 }
 
 .drawsTheEye {
@@ -294,17 +242,15 @@
 
 /* On a phone, or under a finger, each of the key's parts is pressed in a finger's height. */
 @media (max-width: 600px), (pointer: coarse) {
-  .key {
+  .came ul {
     gap: 0 var(--sp-16);
-    margin-top: 0;
   }
 
-  .key > span {
-    display: inline-flex;
-    align-items: center;
+  .came .bar {
+    margin-bottom: 0;
   }
 
-  .key button {
+  .came ul button {
     min-height: var(--tap);
   }
 }

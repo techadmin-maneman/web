@@ -287,6 +287,36 @@
     display: block;
   }
 
+  /* A figure that opens what it counts: its reach is its cell, or its own line where it stands beneath another value. */
+  .figureOpener {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .figureOpener > span {
+    border-bottom: var(--hairline) solid var(--ui-line-control);
+  }
+
+  .figureOpener::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  @media (hover: hover) {
+    .figureOpener:hover > span {
+      border-bottom-color: currentcolor;
+    }
+  }
+
+  .table :is(td, .openerMeta):has(> .figureOpener) {
+    position: relative;
+  }
+
   /* Its line of detail a step below the name, at the body's leading. */
   .openerMeta {
     margin-top: var(--sp-2);
@@ -659,6 +689,11 @@
     tbody
     td:not(:first-child, .actions):not(:has(> * ~ *, .openerMeta, button, input, select, textarea)) {
     flex-wrap: nowrap;
+  }
+
+  /* A figure's reach stays its own line of the card. */
+  .table[data-cards] :is(tbody, tfoot) td:has(> .figureOpener) {
+    position: relative;
   }
 
   /* A line of detail takes a line of its own, however short the value over it. */

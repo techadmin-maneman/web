@@ -27,8 +27,6 @@ const NAMES: Readonly<Record<string, number>> = {
   "cohorts/LeadGroups.tsx": 2,
   "cohorts/PosthogCohorts.tsx": 1,
   "library/FileField.tsx": 1,
-  "marketing/Brought.tsx": 1,
-  "marketing/Name.tsx": 1,
 };
 
 /** The flows' screens, drawn to a design of their own: a button there names any icon, or is counted here. */

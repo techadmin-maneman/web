@@ -10,7 +10,17 @@ import { Initials } from "../Initials.tsx";
 import { ListRow, ListRows, ViewRows } from "../ListRow.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
-import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
+import {
+  ACTIONS,
+  CellDetail,
+  FigureOpener,
+  RowActions,
+  RowHead,
+  rowRule,
+  RowOpener,
+  Table,
+  TableScroll,
+} from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { PanelLoading } from "../States.tsx";
 import { WholeWords } from "../WholeWords.tsx";
@@ -120,6 +130,7 @@ const IN_PANELS = [
   "TableScroll",
   "ExpandRows",
   "ExpandedRow",
+  "FigureOpener",
   "RowOpener",
   "RowHead",
   "RowActions",
@@ -291,6 +302,10 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
     ...named(STATES.open, [over(() => <OrdersTable only={1} />), pressed(() => <OrdersTable only={1} />)]),
   ]),
   ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable only={1} />]]),
+  ...shown(
+    "FigureOpener",
+    touched(() => oneRow(PEOPLE.rohan, <FigureOpener onOpen={nothing}>12</FigureOpener>)),
+  ),
   ...shown(
     "RowOpener",
     touched(() =>

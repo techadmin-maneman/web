@@ -32,7 +32,7 @@ import {
 import { marketing as copy } from "../../apps/ops/src/content/marketing.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { states, tables as sorts } from "../../packages/ui/words.ts";
-import { clockOf, indiaDate, listDate, shortWeekday, yearInIndia } from "../../packages/web-kit/dates.ts";
+import { addDays, clockOf, indiaDate, listDate, shortWeekday, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
@@ -361,24 +361,20 @@ test("shows no picture the read did not keep as one, an SVG among them", async (
   await expect(meta.locator("img")).toHaveCount(0);
 });
 
-test("edges an ad's empty picture so it shows on the dark theme as on the light", async ({ page }) => {
+test("shows an ad's empty picture on the dark theme as on the light", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("mm-ops-theme", "dark");
   });
   await open(page);
   const empty = page.getByRole("region", { name: copy.meta.title }).getByRole("row").filter({ hasText: NOTE });
-  const [width, edge, ground] = await empty
-    .locator("span:not(:has(*))")
-    .first()
-    .evaluate((box) => {
-      const row = box.closest("tr") ?? box;
-      const look = getComputedStyle(box);
-      const drawn = look.borderTopStyle === "none" ? "0px" : look.borderTopWidth;
-      return [drawn, look.borderTopColor, getComputedStyle(row).backgroundColor];
-    });
+  const mark = empty.getByRole("rowheader").locator("svg");
+  await expect(mark).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(width).not.toBe("0px");
-  expect(edge).not.toBe(ground);
+  const [ink, ground] = await mark.evaluate((svg) => [
+    getComputedStyle(svg).color,
+    getComputedStyle(svg.closest("section") ?? svg).backgroundColor,
+  ]);
+  expect(ink).not.toBe(ground);
 });
 
 for (const theme of ["light", "dark"]) {
@@ -403,6 +399,44 @@ for (const theme of ["light", "dark"]) {
     for (const look of looks) {
       expect(look).toMatchObject({ stroke: ground, wide: true });
       expect(look.fill).not.toBe(ground);
+    }
+  });
+}
+
+for (const count of [7, 60]) {
+  test(`draws ${String(count)} days as high as the table beneath says each came to`, async ({ page }) => {
+    const from = addDays(READ.days.to, 1 - count);
+    const spend_days = Array.from({ length: count }, (_, at) => ({
+      ...{ day: addDays(from, at), leads: 0, booked: 0 },
+      google_ads: at === 2 ? 0 : 100_000 * ((at * 7) % 11),
+      meta_ads: 100_000 * ((at * 5) % 9),
+    }));
+    await open(page, { ...READ, days: { ...READ.days, from }, spend_days, before: null });
+    const panel = page.getByRole("region", { name: copy.byDay.title });
+    await panel.getByText(copy.byDay.every, { exact: true }).click();
+    const sums = await panel
+      .locator("tbody tr")
+      .evaluateAll((rows) =>
+        rows
+          .map((row) =>
+            [...row.querySelectorAll("td")]
+              .slice(0, 2)
+              .reduce((sum, cell) => sum + Number(cell.textContent.replace(/\D/g, "")), 0),
+          )
+          .reverse(),
+      );
+    const heights = await panel.locator("svg > g").evaluateAll((days) => {
+      const foot = Number(days[0]?.parentElement?.querySelector(":scope > rect")?.getAttribute("y"));
+      return days.map((day) =>
+        Math.max(0, ...[...day.querySelectorAll("path")].map((part) => foot - part.getBBox().y)),
+      );
+    });
+    expect(sums).toEqual(spend_days.map((day) => (day.google_ads + day.meta_ads) / 100));
+    const most = Math.max(...sums);
+    expect(heights).toHaveLength(count);
+    // Each of its two parts is drawn to the whole pixel.
+    for (const [at, high] of heights.entries()) {
+      expect(Math.abs(high - ((sums[at] ?? 0) / most) * Math.max(...heights))).toBeLessThanOrEqual(1.5);
     }
   });
 }
@@ -604,13 +638,18 @@ test("says when nothing was spent and nobody came, and offers another go when th
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("gives each line its figures three to a row, and the columns in a sheet", async ({ page }) => {
+  test("gives each line a card, a figure to a line and none for what it has none of, the columns in a sheet", async ({
+    page,
+  }) => {
     await open(page);
     const panel = brought(page);
-    await expect(panel.getByRole("table")).toHaveCount(0);
-    await expect(panel.getByRole("listitem").filter({ hasText: channelNamed("google_ads") })).toContainText(
-      whole(4_200_000),
-    );
+    const google = rowOf(panel, channelNamed("google_ads"));
+    await expect(google).toContainText(whole(4_200_000));
+    const lines = await google
+      .locator("td:visible")
+      .evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().top));
+    expect(new Set(lines).size).toBe(lines.length);
+    await expect(rowOf(panel, channelNamed("society")).locator("td:visible")).not.toContainText(["—"]);
     await panel.getByRole("button", { name: words.columns }).click();
     await expect(page.getByRole("dialog", { name: words.columns })).toBeVisible();
   });
@@ -622,14 +661,14 @@ test.describe("on a phone", () => {
     const levels = panel.getByRole("radiogroup", { name: words.rows });
     const topOf = async (target: Locator) => (await target.boundingBox())?.y ?? -1;
     const atChannels = await topOf(columns);
-    const firstCard = await topOf(panel.getByRole("listitem").first());
+    const firstCard = await topOf(panel.locator("tbody tr").first());
     await levels.getByRole("radio", { name: words.levels.ad }).click();
     const order = panel.getByRole("combobox", { name: sorts.sortBy });
     await expect(order).toBeVisible();
     expect(await topOf(columns)).toBe(atChannels);
     expect(await topOf(order)).toBeGreaterThan(atChannels + ((await columns.boundingBox())?.height ?? 0) - 1);
     // Only the order's own line comes between the tools and the cards.
-    expect(await topOf(panel.getByRole("listitem").first())).toBeGreaterThan(firstCard);
+    expect(await topOf(panel.locator("tbody tr").first())).toBeGreaterThan(firstCard);
   });
 
   test("sorts the flat list by any column shown, and opens a channel by a finger's square", async ({ page }) => {
@@ -637,19 +676,24 @@ test.describe("on a phone", () => {
     const panel = brought(page);
     await expect(panel.getByRole("combobox", { name: sorts.sortBy })).toHaveCount(0);
     const opener = panel.getByRole("button", { name: channelNamed("google_ads") });
-    const box = await opener.evaluate((el) => {
-      const after = getComputedStyle(el, "::after");
-      const rect = el.getBoundingClientRect();
-      return { height: rect.height, top: parseFloat(after.top), bottom: parseFloat(after.bottom) };
+    await opener.evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
     });
-    // The tap reaches past the words to a finger's 44 px, as the kit's tight words do.
-    expect(Math.round(box.height - box.top - box.bottom)).toBeGreaterThanOrEqual(44);
+    // A press anywhere on the card is its name's, so one a finger's half above or below the words opens it too.
+    for (const [away, isOpen] of [
+      [-21, "true"],
+      [21, "false"],
+    ] as const) {
+      const box = await opener.boundingBox();
+      await page.mouse.click((box?.x ?? 0) + 40, (box?.y ?? 0) + (box?.height ?? 0) / 2 + away);
+      await expect(opener).toHaveAttribute("aria-expanded", isOpen);
+    }
 
     await panel.getByRole("radiogroup", { name: words.rows }).getByRole("radio", { name: words.levels.ad }).click();
     await panel
       .getByRole("combobox", { name: sorts.sortBy })
       .selectOption({ label: sorts.sortedAs(cols.cost_lead, false) });
-    await expect(panel.getByRole("listitem").first()).toContainText(NOTE);
-    await expect(panel.getByRole("listitem").nth(1)).toContainText(SAME_DAY);
+    await expect(panel.locator("tbody tr").first()).toContainText(NOTE);
+    await expect(panel.locator("tbody tr").nth(1)).toContainText(SAME_DAY);
   });
 });

@@ -738,7 +738,7 @@ test("draws those not to be contacted alike in a dark theme chosen and in the co
   await page.emulateMedia({ colorScheme: "dark" });
   await openPage(page);
   const grey = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ops-untouchable").trim());
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--chart-faint").trim());
   const computers = await grey();
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "light";

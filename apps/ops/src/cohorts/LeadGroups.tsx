@@ -4,6 +4,7 @@
 // or at once to the message to book or the list of those to call.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { Legend } from "@maneman/ui/Legend";
 import { RowButton } from "@maneman/ui/Button";
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -54,7 +55,7 @@ import type { CohortMessage } from "./CohortSend.tsx";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./cohorts.module.css";
-import { countOf, Square, StandingBar, type Standing } from "./standing.tsx";
+import { countOf, StandingBar, TONES, type Standing } from "./standing.tsx";
 
 const copy = cohorts.leads;
 
@@ -149,15 +150,18 @@ function Came(props: { readonly group: LeadGroup; readonly most: number; readonl
   return (
     <>
       <StandingBar standing={group} of={props.most} />
-      <span className={typeLook("secondary", styles.key)}>
-        {COHORT_STATUSES.filter((status) => group[status] > 0).map((status) => {
+      <Legend
+        label={leadGroupNamed(group.id)}
+        items={COHORT_STATUSES.filter((status) => group[status] > 0).map((status) => {
           const words = cohorts.standing(group[status], status);
-          return (
-            <span key={status} className={status === NOT_CONTACTED ? styles.drawsTheEye : undefined}>
-              <Square status={status} />
+          return {
+            key: status,
+            tone: TONES[status],
+            name: (
               <TextButton
                 inline
                 quiet={status !== NOT_CONTACTED}
+                className={status === NOT_CONTACTED ? styles.drawsTheEye : styles.way}
                 aria-label={cohorts.openOn(words, leadGroupNamed(group.id))}
                 onClick={() => {
                   props.onOpen(group, { shown: status, way: null });
@@ -165,10 +169,10 @@ function Came(props: { readonly group: LeadGroup; readonly most: number; readonl
               >
                 {words}
               </TextButton>
-            </span>
-          );
+            ),
+          };
         })}
-      </span>
+      />
     </>
   );
 }

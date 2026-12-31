@@ -1,0 +1,39 @@
+/* The colours of a drawing's parts (./chart-tone.ts), which each part takes as its fill. The strong one is a title's ink,
+   as --ui-strong is gold in the dark. */
+
+@layer base, ui;
+
+@layer ui {
+  .strong {
+    --chart-tone: var(--ui-title);
+  }
+
+  .soft {
+    --chart-tone: var(--chart-soft);
+  }
+
+  .done {
+    --chart-tone: var(--status-done);
+  }
+
+  .attention {
+    --chart-tone: var(--status-attention);
+  }
+
+  .quiet {
+    --chart-tone: var(--ui-line-control);
+  }
+
+  .faint {
+    --chart-tone: var(--chart-faint);
+  }
+
+  .edge {
+    --chart-tone: transparent;
+    --chart-edge: var(--ui-line-control);
+  }
+
+  .before {
+    --chart-tone: var(--ui-text);
+  }
+}

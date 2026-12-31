@@ -242,6 +242,25 @@ describe("the Cohorts page", () => {
     ]);
   });
 
+  it("draws a bar whose parts add up to a cohort's people, each part with its word in the key", async () => {
+    const came = { booked: 5, contacted: 3, not_contacted: 4, dont_contact: 1, lost: 2 };
+    answers["/api/lead-groups"] = leadGroups({ times: came, pincode: { ...came, contacted: 0, lost: 0 } });
+    await show(createElement(CohortsScreen));
+    const drawn = [...page.querySelectorAll("tbody td:has(ul)")].map((cell) => ({
+      parts: [...cell.querySelectorAll<HTMLElement>(':scope > [aria-hidden="true"] > span')].map((part) =>
+        Number(part.style.getPropertyValue("--local-share")),
+      ),
+      key: [...cell.querySelectorAll("li")].map((item) => item.textContent),
+    }));
+    const keyOf = (standing: Partial<typeof came>) =>
+      Object.entries(standing).map(([status, n]) => copy.standing(n, status as keyof typeof came));
+    // The second is as long as its share of the first, the fullest.
+    expect(drawn).toEqual([
+      { parts: [5, 3, 4, 1, 2], key: keyOf(came) },
+      { parts: [5, 4, 1, 5], key: keyOf({ booked: 5, not_contacted: 4, dont_contact: 1 }) },
+    ]);
+  });
+
   it("says nothing of PostHog's count where it is ours too", async () => {
     answers["/api/cohorts"] = { cohorts: [{ ...PAID_LATER, our_count: 14 }] };
     await show(createElement(CohortsScreen));
