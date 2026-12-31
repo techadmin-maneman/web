@@ -317,6 +317,11 @@
     position: relative;
   }
 
+  /* Pressed, its cell alone is lit, over the row's own ground. */
+  .table :is(tbody, tfoot) tr > td:has(.figureOpener:active) {
+    background: var(--ui-pressed);
+  }
+
   /* Its line of detail a step below the name, at the body's leading. */
   .openerMeta {
     margin-top: var(--sp-2);
