@@ -277,6 +277,50 @@ describe("a close tried again after one refused as early", () => {
   });
 });
 
+/** Numbers from 0 to 1 that are the same for a seed each time. */
+function numbers(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1_103_515_245 + 12_345) % 2 ** 31;
+    return state / 2 ** 31;
+  };
+}
+
+describe("the word that the wait is not over, in any order of refusals, tries and clocks", () => {
+  afterEach(() => {
+    Object.assign(phone, { endsAt: null, isEarly: false, events: [] });
+  });
+
+  it.each(Array.from({ length: 30 }, (_, at) => at + 1))("is said as its whole story has it, seed %i", async (seed) => {
+    const next = numbers(seed);
+    const story: { isRefused: boolean; isOver: boolean; isWaiting: boolean; isEarly: boolean }[] = [];
+    for (let step = 0; step < 25; step += 1) {
+      const was = story.at(-1) ?? { isRefused: false, isOver: true, isWaiting: false };
+      const chance = next();
+      const now = { isRefused: was.isRefused, isOver: was.isOver, isWaiting: was.isWaiting };
+      if (chance < 0.4) now.isOver = !was.isOver;
+      else if (chance < 0.7 && !was.isWaiting) now.isWaiting = true;
+      else if (was.isWaiting) Object.assign(now, { isWaiting: false, isRefused: chance < 0.95 });
+
+      // Told from the start: what stood at Yes while a try is out; else since the last one ended, no wait seen to run out.
+      const tried = story.findLastIndex((each) => each.isWaiting || !each.isRefused);
+      const hasRunOut = now.isOver && story.slice(tried + 1).some((each) => !each.isOver);
+      const isEarly = now.isWaiting ? (story.at(-1)?.isEarly ?? false) : now.isRefused && !hasRunOut;
+      story.push({ ...now, isEarly });
+
+      Object.assign(phone, {
+        isEarly: now.isRefused,
+        endsAt: apiNow() + (now.isOver ? -60_000 : 60_000),
+        events: now.isWaiting ? [{ id: "close", job_id: JOB.id, kind: "no_show", state: "waiting" }] : [],
+      });
+      await open();
+      const at = `step ${String(step)} of ${JSON.stringify(now)}`;
+      expect(page.textContent.includes(copy.door.early), at).toBe(isEarly && !now.isWaiting);
+      expect(page.textContent.includes(copy.door.over), at).toBe(now.isOver && !isEarly);
+    }
+  });
+});
+
 describe("the door beneath a sheet, as its visit is given to another", () => {
   const title = () => document.querySelector("dialog")?.textContent;
 
