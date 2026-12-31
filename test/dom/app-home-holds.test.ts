@@ -90,6 +90,12 @@ let clock: number;
 let pressedAt: number;
 /** Whether somebody may be in: a code begun since the last Log out was right, and none has been lost since. */
 let mayBeIn: boolean;
+/** Whether the API opens nothing by a code sent before the last session was opened here (docs/decisions/0029-sessions.md). */
+let isOneToABrowser: boolean;
+/** By number: the last code sent, the last sign in in another window, and the last answer lost or session run out. */
+let sentAt: number;
+let theirsAt: number;
+let doubtedAt: number;
 let browser: ReturnType<typeof locksOfTheBrowser>;
 let root: Root;
 
@@ -111,20 +117,25 @@ async function answer(path: string): Promise<Response> {
     await logOutRead;
     return new Response(null, { status: 204 });
   }
-  if (path === "/api/auth/otp")
+  if (path === "/api/auth/otp") {
+    sentAt = clock += 1;
     return Response.json(
       { challenge_id: CHALLENGE, expires_in_s: 600, resend_in_s: 0, channel: "whatsapp", sms_in_s: 0 },
       { status: 202 },
     );
+  }
   if (path === "/api/auth/verify") {
     const begunAt = (clock += 1);
+    const codeSentAt = sentAt;
     await waits("code");
+    const isExpired = isOneToABrowser && isCodeRight && theirsAt > codeSentAt;
     // The cookie comes with the answer, whenever the page reads it.
-    const [isRight, isLost] = [isCodeRight, isCodeLost];
+    const [isRight, isLost] = [isCodeRight && !isExpired, isCodeLost];
     if (isRight) net.held.word = codeOf;
     await waits("read");
-    if (isLost) mayBeIn = false;
+    if (isLost) [mayBeIn, doubtedAt] = [false, (clock += 1)];
     if (isLost) throw new TypeError("no network");
+    if (isExpired) return Response.json({ error: { code: "code_expired", request_id: "r-1" } }, { status: 410 });
     if (isRight) mayBeIn ||= begunAt > pressedAt;
     return Response.json(isRight ? { verified: true, first_name: "Kabir" } : { verified: false, attempts_left: 2 });
   }
@@ -136,6 +147,7 @@ async function answer(path: string): Promise<Response> {
     keptOf = net.held.word;
     return Response.json(me());
   }
+  if (home === "over") doubtedAt = clock += 1;
   if (finds === "over")
     return Response.json({ error: { code: "session_required", request_id: "r-1" } }, { status: 401 });
   throw new TypeError("no network");
@@ -187,6 +199,7 @@ beforeEach(() => {
   [codes, homesAsked, isCodeLost, isTyping] = [{ all: 0, late: 0 }, 0, false, false];
   [logOutsHeard, clock, pressedAt, mayBeIn, browser] = [0, 0, 0, true, locksOfTheBrowser()];
   [codeOf, logOutRead] = ["Mine", null];
+  [isOneToABrowser, sentAt, theirsAt, doubtedAt] = [false, 0, 0, 0];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "fetch",
@@ -231,7 +244,7 @@ function elsewhere(does: "log out" | "sign in"): void {
     rememberOwed();
     [pressedAt, mayBeIn] = [clock, false];
   } else {
-    mayBeIn = true;
+    [mayBeIn, theirsAt] = [true, clock];
     // A right code empties the phone, which every window shares, and then says that somebody is in.
     net.held.word = "Theirs";
     [isVisitKept, keptOf] = [false, null];
@@ -615,7 +628,7 @@ it("leaves in whoever signed in while a code waited its turn, where that code is
 
 it("still owes the log out where one was heard, its window asleep, before a code was cut off once its cookie came", async () => {
   Reflect.defineProperty(navigator, "locks", { configurable: true, value: undefined });
-  let wakes = () => undefined as void;
+  let wakes: () => void = () => undefined;
   logOutRead = new Promise((resolve) => {
     wakes = resolve;
   });
@@ -686,6 +699,15 @@ async function live(seed: number): Promise<void> {
       told();
       await turns();
     },
+    // One's turn comes once the next person is in there: it is wrong, or was sent before.
+    "a code too late": async () => {
+      if (isWaiting) return;
+      [held, isCodeRight, isCodeLost] = ["lock", pick([true, false]), false];
+      await steps.types?.();
+      if (letGo.length === 0) return;
+      elsewhere("sign in");
+      await steps.release?.();
+    },
     code: () => {
       [isCodeRight, isCodeLost] = [pick([true, true, false]), pick([true, false, false])];
     },
@@ -724,6 +746,11 @@ async function live(seed: number): Promise<void> {
         expect([isHomeDrawn, [...drawn]], `${at()}: drawn by a mark from before the wait`).toEqual([false, []]);
     },
   };
+  isOneToABrowser = true;
+  const expectTheirsIn = () => {
+    if (theirsAt > Math.max(pressedAt, doubtedAt) && !isWaiting)
+      expect(signedOutHere(), `${at()}: logged out by a code refused`).toBe(false);
+  };
   home = pick(["in", "over", "lost"]);
   hold();
   if (pick([true, false, false])) rememberOwed();
@@ -737,6 +764,7 @@ async function live(seed: number): Promise<void> {
     await turns();
     isChanged ||= isHomeDrawn;
     if (!mayBeIn && !isWaiting) expect(signedOutHere(), `${at()}: in by a code from before the Log out`).toBe(true);
+    expectTheirsIn();
     expect(codes.late, `${at()}: the site's sign in used late`).toBe(0);
     expect(codes.all, `${at()}: the site's sign in used twice`).toBeLessThan(2);
     // Before any more word of it: what is drawn is right by itself.
@@ -745,6 +773,7 @@ async function live(seed: number): Promise<void> {
     if (homeDrawn() !== null) expect(signedOutHere(), `${at()}: a Home on a phone signed out`).toBe(false);
   }
   await release();
+  expectTheirsIn();
   told();
   await turns();
   const isAtLogin = [login.mobile.title, login.code.title, login.help.title].some(isAt);
