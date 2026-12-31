@@ -1,6 +1,6 @@
 // The booking sheet's own actions (./BookingSheet.tsx): holding the start chosen, stepping back, and closing over a time held.
 
-import { focusIfLost } from "@maneman/ui/arrival";
+import { isFocusLost } from "@maneman/ui/arrival";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api, type Hold, type Wanted } from "../api.ts";
 import { booking } from "../content.ts";
@@ -114,7 +114,7 @@ function useFocusBack(busy: boolean) {
   const pressed = useRef<Element | null>(null);
   useEffect(() => {
     const at = pressed.current;
-    if (!busy && at instanceof HTMLElement && at.isConnected) focusIfLost(at);
+    if (!busy && at instanceof HTMLElement && at.isConnected && isFocusLost()) at.focus();
   }, [busy]);
   return () => {
     pressed.current = document.activeElement;

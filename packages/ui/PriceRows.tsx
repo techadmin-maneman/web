@@ -52,8 +52,12 @@ export function PriceLine({
       </div>
       <div role="cell" className={typeLook(look === "sum" ? "section" : type, styles.amount)}>
         {children}
-        {note !== null && <span className={typeLook("caption", styles.note)}>{note}</span>}
       </div>
+      {note !== null && (
+        <div role="cell" className={typeLook("caption", styles.note)}>
+          {note}
+        </div>
+      )}
     </div>
   );
 }

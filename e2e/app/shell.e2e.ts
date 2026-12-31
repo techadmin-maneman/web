@@ -272,6 +272,8 @@ test("fills a phone wider than the design, Home's grey behind its header and the
     return [data[index] ?? 0, data[index + 1] ?? 0, data[index + 2] ?? 0];
   };
   const header = await page.locator("header").boundingBox();
+  // Its ground is the page's own, so its width says that it reaches both edges.
+  expect(header?.width).toBe(430);
   const tabs = await page.getByRole("navigation").boundingBox();
   const ruleY = Math.floor((header?.y ?? 0) + (header?.height ?? 0) - 1);
   const tabsY = Math.floor((tabs?.y ?? 0) + (tabs?.height ?? 0) / 2);

@@ -24,9 +24,12 @@ const NAMED_BELOW: ReadonlySet<Route["page"]> = new Set(["home", "profile"]);
 /** The pages whose blocks are cards on grey. */
 const ON_GREY: ReadonlySet<Route["page"]> = new Set(["alerts", "home"]);
 
+/** What a page stands on, from before its code has loaded. */
+export const groundOf = (route: Route): "page" | "card" => (ON_GREY.has(route.page) ? "page" : "card");
+
 export function PageLoading({ route }: { route: Route }) {
   return (
-    <Shell header={headerOf(route)} tab={tabOf(route)} ground={ON_GREY.has(route.page) ? "page" : "card"}>
+    <Shell header={headerOf(route)} tab={tabOf(route)} ground={groundOf(route)}>
       {NAMED_BELOW.has(route.page) && <VisuallyHidden as="h1">{titles[route.page]}</VisuallyHidden>}
       <Loading shape={LISTS.has(route.page) ? "rows" : "page"} />
     </Shell>

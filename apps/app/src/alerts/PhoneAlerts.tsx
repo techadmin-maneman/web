@@ -25,7 +25,7 @@ export function PhoneAlerts({ pushKey }: { pushKey: string | null }) {
         icon={GLYPHS.bell}
         title={copy.title}
         meta={copy[here]}
-        action={
+        end={
           offered ? (
             <Button
               variant="secondary"

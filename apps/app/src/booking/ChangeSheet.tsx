@@ -25,6 +25,7 @@ import { useSession } from "../session.ts";
 import { BookingSheet } from "./lazy-sheet.tsx";
 import { moveButton } from "./late-change.ts";
 import { moveLine } from "./steps/shared.tsx";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 
@@ -119,14 +120,11 @@ function MoveStep(props: { terms: MoveTerms; onPick: () => void; onCancelInstead
 function CancelCost(props: { terms: CancelTerms; changed: boolean; credits: Me["credits"] }) {
   const { terms } = props;
   const line = cancelLine(terms, props.credits);
+  const costs = terms.kept > 0 || terms.credit === "lost";
   return (
-    <div className={styles.sheet}>
+    <div className={classes(styles.sheet, (props.changed || costs) && styles.boxFirst)}>
       {props.changed && <Refusal said={change.termsChanged} className={styles.refused} />}
-      {terms.kept > 0 || terms.credit === "lost" ? (
-        <Notice tone="bad" title={line} />
-      ) : (
-        <p className={termsClass(false)}>{line}</p>
-      )}
+      {costs ? <Notice tone="bad" title={line} /> : <p className={termsClass(false)}>{line}</p>}
     </div>
   );
 }
@@ -271,7 +269,7 @@ export function ChangeSheet(props: {
       case "broken":
         return {
           title: asks[step.what],
-          body: <Refusal said={change.failed} />,
+          body: <Refusal said={change.failed} className={styles.boxFirst} />,
           foot: (
             <Button variant="primary" size="action" onClick={() => void show(step.what)}>
               {errors.retry}
