@@ -164,7 +164,7 @@ function Others(props: { readonly busy: boolean; readonly signOut: () => Promise
       <Button
         variant="secondary"
         size="control"
-        settling={props.busy}
+        disabled={props.busy}
         onClick={() => {
           setIsAsking(true);
         }}

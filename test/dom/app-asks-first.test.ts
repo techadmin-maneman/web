@@ -14,6 +14,7 @@ import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
 import { DeletionCard } from "../../apps/app/src/profile/DeletionCard.tsx";
 import { NumberChangeCard } from "../../apps/app/src/profile/NumberChangeCard.tsx";
 import { SessionsCard } from "../../apps/app/src/profile/SessionsCard.tsx";
+import { readAndDraw } from "../../apps/app/src/profile/useProfile.ts";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
@@ -123,10 +124,20 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+const PROFILE = {
+  ...{ name: "Rohit Malhotra", mobile: "+91 98xxx x4417", consents: [], number_change_decided: null },
+  ...{ deletion: null, deletion_rejected: null, address: null, care_person: null },
+  care_hours: { opens: 9, closes: 21, opens_minute: 540, closes_minute: 1260, first_reply: 60 },
+  ...{ address_given_to_ops: null, address_pinned: true, grievances: [], number_change: null },
+};
+
 describe("an account's deletion", () => {
   const copy = profile.deletion;
   const card = (onRequested = vi.fn()) =>
-    createElement(DeletionCard, { deletion: null, rejected: null, law: null, onRequested });
+    createElement(DeletionCard, {
+      ...{ deletion: null, rejected: null, law: null, onRequested },
+      read: () => readAndDraw(vi.fn()),
+    });
 
   it("is asked for once, on Yes, and stays asked where it was refused", async () => {
     const onRequested = vi.fn();
@@ -139,7 +150,7 @@ describe("an account's deletion", () => {
     expect(sent).toEqual([]);
 
     await press(copy.request);
-    answers = [FAILED()];
+    answers = [FAILED(), Response.json(PROFILE)];
     await press(copy.yes);
     expect(question()?.textContent).toContain(copy.failed);
     expect(onRequested).not.toHaveBeenCalled();
@@ -147,7 +158,7 @@ describe("an account's deletion", () => {
     await press(copy.yes);
     expect(question()).toBeUndefined();
     expect(onRequested).toHaveBeenCalledOnce();
-    expect(sent).toEqual(["POST /api/deletion-request", "POST /api/deletion-request"]);
+    expect(writes()).toEqual(["POST /api/deletion-request", "POST /api/deletion-request"]);
   });
 });
 
@@ -168,7 +179,7 @@ it("signs every other device out once, on Yes, and says in the question why it d
   await press(copy.no);
   expect(writes()).toEqual([]);
   await press(copy.signOutOthers);
-  answers = [FAILED()];
+  answers = [FAILED(), phones(1, 2, 3)];
   await press(copy.yes);
   expect(question()?.textContent).toContain(copy.failed);
   answers = [new Response(null, { status: 204 }), phones(1)];
@@ -508,14 +519,11 @@ describe("a time held", () => {
 describe("a change of number withdrawn", () => {
   const copy = profile.change;
   const NOW = { state: "awaiting_ops", request_id: CHANGE, new_mobile: "+91 98xxx x0002", asked_here: true };
-  const PROFILE = {
-    ...{ name: "Rohit Malhotra", mobile: "+91 98xxx x4417", consents: [], number_change_decided: null },
-    ...{ deletion: null, deletion_rejected: null, address: null, care_person: null },
-    care_hours: { opens: 9, closes: 21, opens_minute: 540, closes_minute: 1260, first_reply: 60 },
-    ...{ address_given_to_ops: null, address_pinned: true, grievances: [], number_change: null },
-  };
   const card = (onRead = vi.fn(), change: object = NOW) =>
-    createElement(NumberChangeCard, { ...{ mobile: PROFILE.mobile, decided: null, onRead }, change: change as never });
+    createElement(NumberChangeCard, {
+      ...{ mobile: PROFILE.mobile, decided: null, change: change as never },
+      read: () => readAndDraw(onRead),
+    });
   const GONE = () => Response.json(PROFILE);
   const STANDS = () => Response.json({ ...PROFILE, number_change: { ...NOW, old_verified: true, new_verified: true } });
   /** Its message goes a moment after what it says is read again. */

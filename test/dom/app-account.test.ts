@@ -52,7 +52,7 @@ const ASKED_ON = "2027-01-02T06:30:00.000Z";
 let held: Profile;
 let devices: SignedIn[];
 const deviceOf = (id: string, device: string | null, this_device = false): SignedIn => ({
-  ...{ id, device, this_device, last_used_at: ASKED_ON },
+  ...{ id, device, this_device, signed_in_at: ASKED_ON, last_used_at: ASKED_ON },
 });
 
 let page: HTMLElement;

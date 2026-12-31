@@ -11,6 +11,7 @@ import { dispute, home, issues, missing, note, profile } from "../../apps/app/sr
 import { ProposedMove } from "../../apps/app/src/home/ProposedMove.tsx";
 import { IssueActions } from "../../apps/app/src/issues/IssueActions.tsx";
 import { DataCard } from "../../apps/app/src/profile/DataCard.tsx";
+import { readAndDraw } from "../../apps/app/src/profile/useProfile.ts";
 import { UsageLine } from "../../apps/app/src/profile/UsageLine.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
@@ -231,7 +232,8 @@ it("turns the usage switch back with Undo, and offers an Undo that failed again"
 
 it("says a concern was sent and offers another, and keeps one refused", async () => {
   const sent = vi.spyOn(api, "raiseGrievance").mockResolvedValueOnce(refused("internal"));
-  await show(createElement(DataCard, { grievances: [], answerDays: 30, onRaised: vi.fn() }));
+  vi.spyOn(api, "profile").mockResolvedValue({ ok: true, body: { grievances: [] } } as never);
+  await show(createElement(DataCard, { grievances: [], answerDays: 30, read: () => readAndDraw(vi.fn()) }));
   await press(profile.data.raise);
   await press(profile.data.send);
   expect(sent).not.toHaveBeenCalled();

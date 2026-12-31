@@ -11,6 +11,7 @@ import { Login } from "../../apps/app/src/login/Login.tsx";
 import { ConsentList } from "../../apps/app/src/profile/ConsentList.tsx";
 import { NumberChangeCard } from "../../apps/app/src/profile/NumberChangeCard.tsx";
 import { SessionsCard } from "../../apps/app/src/profile/SessionsCard.tsx";
+import { readAndDraw } from "../../apps/app/src/profile/useProfile.ts";
 import type { ServedPincode } from "../../apps/ops/src/api.ts";
 import { ChosenPincodes } from "../../apps/ops/src/areas/Chosen.tsx";
 import { OpenCity } from "../../apps/ops/src/areas/OpenCity.tsx";
@@ -161,7 +162,12 @@ it("does not say a withdrawal's refusal at the box for a new number", async () =
     asked_here: true,
   } as unknown as Change;
   const card = (now: Change | null) =>
-    createElement(NumberChangeCard, { mobile: "", change: now, decided: null, onRead: () => undefined });
+    createElement(NumberChangeCard, {
+      mobile: "",
+      change: now,
+      decided: null,
+      read: () => readAndDraw(() => undefined),
+    });
   await show(card(change));
   await press(page.querySelector("button"));
   await answer("number-change", REFUSED());
