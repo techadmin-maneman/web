@@ -30,13 +30,8 @@ import {
   dayBefore,
   ROHITS_PIECE,
   JOB_ID,
-  LOCKED_JOB_ID,
-  lockedCard,
-  SECOND_JOB_ID,
-  secondCard,
-  TOMORROW_JOB_ID,
+  OTHER_CARDS,
   relockedOf,
-  tomorrowCard,
   type Step,
 } from "./fixtures.ts";
 
@@ -403,7 +398,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
 
   /** The first job, as the day's list names it while steps of it are sent back. */
   const toFix = (today: string) =>
-    fake.sentBack.length === 0
+    fake.moved || fake.sentBack.length === 0
       ? []
       : [
           {
@@ -778,9 +773,10 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       }
       if (date === today) {
         const progress = { started_at: fake.progress.started_at, outcome: fake.progress.outcome };
-        const listed = empty ? [] : jobsToday(date, fake.type, progress, fake.oneVisit);
+        const given = empty ? [] : jobsToday(date, fake.type, progress, fake.oneVisit);
+        const listed = given.filter(({ id }) => !fake.moved || id !== JOB_ID);
         const jobs = listed.map((job, at) =>
-          at === 0 && fake.firstMinutes !== null ? { ...job, minutes: fake.firstMinutes } : job,
+          at === 0 && !fake.moved && fake.firstMinutes !== null ? { ...job, minutes: fake.firstMinutes } : job,
         );
         return reply(route, 200, { date, jobs, settled, sent_back });
       }
@@ -839,12 +835,9 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       const arrivesBy = new Date(Date.parse(fake.movedTo) + window).toISOString();
       return reply(route, 200, { ...answered, starts_at: fake.movedTo, arrives_by: arrivesBy });
     }
-    // Every visit a day lists has its card, as the API's do: one refused leaves the phone.
-    if (path === `/api/tech/jobs/${SECOND_JOB_ID}`) return reply(route, 200, secondCard(today));
-    if (path === `/api/tech/jobs/${LOCKED_JOB_ID}`) return reply(route, 200, lockedCard(today));
-    if (path === `/api/tech/jobs/${TOMORROW_JOB_ID}` && fake.tomorrow) {
-      return reply(route, 200, tomorrowCard(today));
-    }
+    // Every visit a day lists has its card, as the API's do, whoever answers the day: one refused leaves the phone.
+    const other = OTHER_CARDS.get(path.slice("/api/tech/jobs/".length));
+    if (other !== undefined) return reply(route, 200, other(today));
     return refuse(route, 404, "not_found");
   });
 

@@ -11002,6 +11002,33 @@
    "added": "2026-12-31",
    "ref": "test/dom/tech-refused-visit.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M903",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a part drawn on every page that reads a new record of the phone's store: asked for only where the case it is for is there, apart from what was read before it, so nothing on screen waits for it; counted with a store that does not answer, where nothing of the case is",
+   "source": "PR 83b #1259, CI on 728253ae0: a refused visit's record was read by the strip and the sheet on every page, ahead of the days (store-silent.e2e.ts, six cases)",
+   "added": "2026-12-31",
+   "ref": "test/dom/tech-refused-visit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M904",
+   "class": "tests",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a fake of the API that lists a thing answers for that thing too, whoever answers the list and whatever switch it is behind: a refused answer now changes the app, so one left out fails far from its cause; held by a test over every fake list",
+   "source": "PR 83b #1259: Today's second visit (round 2), then tomorrow's (CI on 728253ae0, today.e2e.ts:180)",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/fakes-contract.test.ts",
+   "automate": "test"
   }
  ]
 }
