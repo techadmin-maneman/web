@@ -115,8 +115,9 @@ function failureOf(result: SendResult): string | null {
   return (result.unconfirmed === true ? `${UNCONFIRMED}: ${result.detail}` : result.detail).slice(0, 200);
 }
 
+/** `unkept`: it went, or may have, and could not be written in the thread. */
 export type Replied =
-  "sent" | "failed" | "not_found" | "erased" | "unavailable" | "window_closed" | "no_photo" | "too_long";
+  "sent" | "failed" | "unkept" | "not_found" | "erased" | "unavailable" | "window_closed" | "no_photo" | "too_long";
 
 /** A photograph to go with a reply: uploaded to its chat already, and the link WhatsApp reads it by. */
 interface ReplyPhoto {
@@ -128,7 +129,12 @@ interface Reply extends Change {
   /** The words; a photograph's caption where one goes with them, "" for none. */
   readonly text: string;
   readonly photo?: ReplyPhoto;
+  /** Run just before the provider is asked; where it throws, nothing is sent. */
+  readonly beforeSending: () => Promise<void>;
 }
+
+/** Nothing reached the client, so the same press may send it. */
+export class NotSent extends Error {}
 
 /** Sends the words, or the photograph with the words beneath it; unsent where messaging or the test records hold it. */
 async function sendReply(
@@ -150,7 +156,7 @@ async function sendReply(
  * Sends a reply where they wrote to us, from our number or our Instagram account, with a photograph where one was picked,
  * and keeps it in the thread, sent or failed with why. A sent reply leaves the thread waiting on the client. Unavailable
  * where the provider sends no free text, or no photograph; no_photo where the one picked is not this chat's, or went with
- * another reply; too_long past what Instagram takes.
+ * another reply; too_long past what Instagram takes. One that did not go and cannot be written throws, as any write does.
  */
 export async function replyTo(
   db: D1Database,
@@ -167,9 +173,10 @@ export async function replyTo(
   if (recipient.on === "instagram" && !fitsInstagram(change.text)) return "too_long";
   const messageId = crypto.randomUUID();
   if (photo !== undefined && !(await takePhoto(db, { id: photo.id, conversationId, messageId }))) return "no_photo";
+  await change.beforeSending();
   const result = await sendReply(senders, settings, recipient, change);
   const at = change.now.toISOString();
-  await db.batch([
+  const writes = [
     db
       .prepare(
         `INSERT INTO chat_messages (id, conversation_id, direction, author, text, provider_message_id, sent_at,
@@ -205,7 +212,13 @@ export async function replyTo(
       },
       change.now,
     ),
-  ]);
+  ];
+  try {
+    await db.batch(writes);
+  } catch (error) {
+    if (result.ok || result.unconfirmed === true) return "unkept";
+    throw new NotSent("a reply that did not go could not be written", { cause: error });
+  }
   return result.ok ? "sent" : "failed";
 }
 

@@ -14156,7 +14156,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat
+**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept
 
 ```json
 {
@@ -14174,6 +14174,42 @@ Request body:
               "type": "string",
               "enum": [
                 "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**504**: unconfirmed: it may have gone, and what became of it could not be kept or read
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unconfirmed"
               ]
             }
           },

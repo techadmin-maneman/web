@@ -245,7 +245,7 @@ const BEFORE_ITS_KEY = new Set<string>(["access_required", "not_permitted", "off
 function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
   if (answer.ok) return false;
   const { status, code } = answer;
-  if (answer === UNCONFIRMED || code === "idempotency_in_progress") return true;
+  if (code === "unconfirmed" || code === "idempotency_in_progress") return true;
   if (status >= 500 && code === "unknown") return true;
   return wasLost && (status >= 500 || status === 401 || BEFORE_ITS_KEY.has(code));
 }

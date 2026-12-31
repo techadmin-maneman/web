@@ -129,14 +129,75 @@ describe("a reply", () => {
     const first = again();
     await reached.promise;
     const second = await again();
-    expect(second.status).toBe(409);
-    expect(await second.json()).toMatchObject({ error: { code: "idempotency_in_progress" } });
+    expect(second.status).toBe(504);
+    expect(await second.json()).toMatchObject({ error: { code: "unconfirmed" } });
     letGo.resolve(undefined);
     expect((await first).status).toBe(200);
     // Failed again, it is a new message in the chat; the same key is only told so.
     const third = await (await again()).json<Thread>();
     expect(third.items).toEqual([expect.objectContaining({ kind: "out", delivery: "failed" })]);
     expect(sent).toHaveLength(1);
+  });
+
+  describe("that something fails around", () => {
+    const KEY = "reply-once-4412";
+    const press = (messaging: MessagingProvider) =>
+      post(messaging, `/api/conversations/${THREAD}/replies`, { text: "Hello" }, {}, KEY);
+    const refuseWrites = (what: string) =>
+      env.DB.prepare(`CREATE TRIGGER failing BEFORE ${what} BEGIN SELECT RAISE(ABORT, 'failing'); END`).run();
+    const mend = () => env.DB.prepare("DROP TRIGGER failing").run();
+    /** The key as it would be found once the two minutes a dead request keeps it have passed. */
+    const minutesPass = () =>
+      env.DB.prepare("UPDATE idempotency SET created_at = ?1")
+        .bind(new Date(NOW.getTime() - 3 * 60_000).toISOString())
+        .run();
+    const code = async (answer: Response) => (await answer.json<{ error?: { code: string } }>()).error?.code;
+
+    it("goes once and is never said to have failed, though it could not be written in the thread", async () => {
+      const { messaging, sent } = provider();
+      await refuseWrites("INSERT ON chat_messages");
+      expect(await code(await press(messaging))).toBe("unconfirmed");
+      await mend();
+      expect(await code(await press(messaging))).toBe("unconfirmed");
+      await minutesPass();
+      expect(await code(await press(messaging))).toBe("unconfirmed");
+      expect(sent).toHaveLength(1);
+    });
+
+    it("goes once though its thread could not be read after it", async () => {
+      const { messaging, sent } = provider();
+      const breaking: MessagingProvider = {
+        ...messaging,
+        reply: async (to, text) => {
+          sent.push({ to, text });
+          await env.DB.prepare("ALTER TABLE outbound_messages RENAME TO outbound_gone").run();
+          return { ok: true, providerMessageId: "wa-9" };
+        },
+      };
+      expect(await code(await press(breaking))).toBe("unconfirmed");
+      await env.DB.prepare("ALTER TABLE outbound_gone RENAME TO outbound_messages").run();
+      expect(await code(await press(messaging))).toBe("unconfirmed");
+      expect(sent).toHaveLength(1);
+    });
+
+    it("is not sent where what became of it could not be kept, and goes when pressed again", async () => {
+      const { messaging, sent } = provider();
+      await refuseWrites("UPDATE ON idempotency");
+      expect(await code(await press(messaging))).toBe("unavailable");
+      expect(sent).toHaveLength(0);
+      await mend();
+      expect((await press(messaging)).status).toBe(200);
+      expect(sent).toHaveLength(1);
+    });
+
+    it("refused by WhatsApp and not written, goes again when pressed again, as the client has nothing", async () => {
+      const { messaging, sent } = provider({ ok: false, transient: false, detail: "HTTP 400" });
+      await refuseWrites("INSERT ON chat_messages");
+      expect(await code(await press(messaging))).toBe("unavailable");
+      await mend();
+      expect((await press(messaging)).status).toBe(200);
+      expect(sent).toHaveLength(2);
+    });
   });
 
   // MSG91 holds a reply in our own words to WhatsApp's window: 24 hours from the client's last WhatsApp message.

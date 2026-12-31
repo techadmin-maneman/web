@@ -10482,7 +10482,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat */
+                /** @description unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -10492,6 +10492,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "unavailable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unconfirmed: it may have gone, and what became of it could not be kept or read */
+                504: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unconfirmed";
                             } & {
                                 [key: string]: unknown;
                             };

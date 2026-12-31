@@ -14,7 +14,7 @@ import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { AppEnv } from "../../http/context.ts";
 import { INBOX_VIEWS, listConversations, PAGE_THREADS, countConversations } from "../../domain/care/inbox.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
-import { addNote, chatPerson, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
+import { addNote, chatPerson, CLOSE_REASONS, closeConversation, NotSent, replyTo } from "../../domain/care/replies.ts";
 import { photoLink } from "../../domain/care/chat-photos.ts";
 import { markNotAClient } from "../../domain/care/mark-not-a-client.ts";
 import { routeReach } from "../../http/staff-access.ts";
@@ -126,7 +126,10 @@ const replyRoute = opsRoute({
     409: errorResponse(
       "window_closed: the client has not written there within the time a reply in our own words may go (WhatsApp's and Instagram's 24 hours); words from the app do not count",
     ),
-    503: errorResponse("unavailable: the provider sends no free text yet, or a photograph to an Instagram chat"),
+    503: errorResponse(
+      "unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept",
+    ),
+    504: errorResponse("unconfirmed: it may have gone, and what became of it could not be kept or read"),
   },
 });
 
@@ -208,16 +211,36 @@ function registerAnswers(app: App): void {
     const { text, photo_id: photoId } = c.req.valid("json");
     const photo = photoId === undefined ? {} : { photo: { id: photoId, link: () => linkTo(c, photoId) } };
     const person = await chatPerson(c.env.DB, id);
-    const replied = await clearingTasks(c, { person, how: "chat_replied" }, () =>
-      replyTo(c.env.DB, c.var.deps, c.var.config.settings.messaging, { ...changeOf(c, id), text, ...photo }),
-    );
+    let isAsked = false;
+    const beforeSending = async () => {
+      await c.var.keepUnconfirmed?.().catch((cause: unknown) => {
+        throw new NotSent("what became of a reply could not be kept", { cause });
+      });
+      isAsked = true;
+    };
+    const change = { ...changeOf(c, id), text, ...photo, beforeSending };
+    const answer = async () => {
+      const replied = await clearingTasks(c, { person, how: "chat_replied" }, () =>
+        replyTo(c.env.DB, c.var.deps, c.var.config.settings.messaging, change),
+      );
+      return { replied, thread: isAsked && replied !== "unkept" ? await threadNow(c, id) : null };
+    };
+    const answered = await answer().catch((error: unknown) => {
+      c.var.log.error("reply_not_answered", { asked: isAsked, error });
+      // Refused as unavailable, its key is let go.
+      if (error instanceof NotSent) return "not_sent" as const;
+      if (isAsked) return "unconfirmed" as const;
+      throw error;
+    });
+    if (answered === "not_sent") return refuse(c, "unavailable");
+    if (answered === "unconfirmed") return refuse(c, "unconfirmed");
+    const { replied, thread } = answered;
     if (replied === "no_photo") return refuse(c, "invalid_request", ["photo_id"]);
     if (replied === "too_long") return refuse(c, "invalid_request", ["text"]);
     if (replied === "not_found" || replied === "erased") return refuse(c, "not_found");
     if (replied === "unavailable") return refuse(c, "unavailable");
     if (replied === "window_closed") return refuse(c, "window_closed");
-    const thread = await threadNow(c, id);
-    return thread === null ? refuse(c, "not_found") : c.json(thread, 200);
+    return thread === null ? refuse(c, "unconfirmed") : c.json(thread, 200);
   });
 
   app.openapi(noteRoute, async (c) => {
