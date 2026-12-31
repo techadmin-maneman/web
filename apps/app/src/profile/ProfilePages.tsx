@@ -25,18 +25,21 @@ import styles from "./profile-screen.module.css";
 /** A page under the profile: its title, Back to the list, and its body once the profile has answered. */
 function ProfilePage({
   title,
+  onGrey = false,
   children,
 }: {
   title: string;
+  /** Its blocks are cards on the page's grey. */
+  onGrey?: boolean;
   children: (now: Profile, refresh: () => void, answered: ReturnType<typeof useProfile>["answered"]) => ReactNode;
 }) {
   const { loaded, refresh, retry, answered } = useProfile();
   return (
-    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null} ground={onGrey ? "page" : "card"}>
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,
-        loaded: (now) => <div className={styles.page}>{children(now, refresh, answered)}</div>,
+        loaded: (now) => <div className={onGrey ? styles.cards : styles.page}>{children(now, refresh, answered)}</div>,
       })}
     </Shell>
   );
@@ -45,7 +48,7 @@ function ProfilePage({
 export function AddressScreen() {
   const session = useSession();
   return (
-    <ProfilePage title={profilePages.address}>
+    <ProfilePage title={profilePages.address} onGrey>
       {(now, refresh, answered) => (
         <>
           <p className={typeLook("secondary", styles.lede)}>{profilePages.addressLede}</p>
@@ -73,7 +76,11 @@ export function AddressScreen() {
 }
 
 export function PrivacyScreen() {
-  return <ProfilePage title={profilePages.privacy}>{(now) => <Consents consents={now.consents} />}</ProfilePage>;
+  return (
+    <ProfilePage title={profilePages.privacy} onGrey>
+      {(now) => <Consents consents={now.consents} />}
+    </ProfilePage>
+  );
 }
 
 /** The consents, with a switch the API recorded shown until the profile is next read, which then holds it. */

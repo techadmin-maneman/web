@@ -8,11 +8,20 @@
   padding: var(--sp-24) var(--screen-gutter);
 }
 
-/* The client's initials in a navy square, their name and number beside. */
+/* On the page's grey, its cards stand closer. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--screen-gutter) var(--sp-28);
+}
+
+/* The client's initials on navy, their name and number beside, set in from the card beneath. */
 .who {
   display: flex;
   gap: var(--sp-16);
   align-items: center;
+  padding: var(--sp-4);
 }
 
 .who > :last-child {
@@ -20,17 +29,14 @@
 }
 
 .initials {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
+  --initials-ground: var(--ui-strong);
+  --initials-text: var(--ui-on-strong);
+}
+
+.initials > * {
   width: calc(var(--fs-16) * 3.5);
   height: calc(var(--fs-16) * 3.5);
-  border-radius: 50%;
-  background: var(--ui-strong);
-  color: var(--ui-on-strong);
   font-size: var(--fs-18);
-  font-weight: var(--weight-semibold);
 }
 
 .name {
@@ -44,15 +50,8 @@
   color: var(--ui-text-muted);
 }
 
-/* The list's rows and Sign out as their last, so its words stand midway between the rules above and below it. */
-.signOut {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-
 .legal {
-  margin: 0;
+  margin: var(--sp-12) var(--sp-4) 0;
   color: var(--ui-text-muted);
 }
 

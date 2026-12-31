@@ -27,10 +27,6 @@
   color: var(--ui-text-muted);
 }
 
-.link {
-  margin-top: var(--sp-12);
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -53,10 +49,6 @@
 
 .form .formField {
   margin-top: 0;
-}
-
-.formLabel {
-  color: var(--ui-text-muted);
 }
 
 .numberField {
@@ -176,11 +168,6 @@ a.secondary {
   color: var(--ui-text-muted);
 }
 
-.consequence {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-text);
-}
-
 .confirm {
   margin-top: var(--sp-16);
 }
@@ -213,17 +200,6 @@ a.secondary {
 .cardHint {
   margin: var(--sp-12) 0 0;
   color: var(--ui-text-muted);
-}
-
-.failed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
-  font-size: var(--fs-16);
-}
-
-.failed p {
-  margin: 0;
 }
 
 /* Taking a number change back, before ops decide it: a quiet way, beneath the card's own action. */
