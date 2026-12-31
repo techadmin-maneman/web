@@ -289,6 +289,7 @@
 
   /* A figure that opens what it counts: its reach is its cell, or its own line where it stands beneath another value. */
   .figureOpener {
+    composes: holds from "./pressed.module.css";
     position: static;
     padding: 0;
     border: 0;

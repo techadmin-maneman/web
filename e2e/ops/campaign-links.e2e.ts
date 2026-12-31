@@ -514,9 +514,14 @@ test("opens a figure's people from anywhere in its cell, and never the link's re
     .last();
   await cell.hover({ position: { x: 4, y: 4 } });
   const groundOf = (of: typeof cell) => of.evaluate((drawn) => getComputedStyle(drawn).backgroundColor);
+  const quietInk = (of: typeof cell) =>
+    of.evaluate((drawn) => getComputedStyle(drawn).getPropertyValue("--ui-text-muted"));
   const row = page.getByRole("row").filter({ hasText: "Green Valley Towers" });
   await page.mouse.down();
   expect(await groundOf(cell), "the cell pressed is lit alone").not.toBe(await groundOf(row.getByRole("cell").first()));
+  expect(await quietInk(cell), "its quiet words take the ink that reads there").not.toBe(
+    await quietInk(row.getByRole("cell").first()),
+  );
   await page.mouse.up();
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(page.getByRole("dialog")).toHaveAccessibleName(copy.peopleFrom(3, "Green Valley Towers"));
