@@ -420,6 +420,7 @@ export const change = {
     acceptCredit: "Cancel and use it",
     doneLine: (visit: string) => keptWhole(`${visit} is cancelled.`),
     refundPending: (amount: string) => keptWhole(`Your refund of ${amount} is on its way.`),
+    moved: "This visit has moved to another day. It isn’t cancelled.",
   },
   // What came of a change that did not go through.
   termsChanged: "Cancelling is no longer free.",

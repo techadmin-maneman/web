@@ -457,9 +457,10 @@ export const api = {
     client.post("/api/appointments/{id}/reschedule", { path: { id: visitId }, body: { hold_id: holdId } }),
   cancelTerms: (visitId: string) =>
     client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: false } }),
-  cancel: (visitId: string, notice: CancelTerms["notice"]) =>
+  /** `date`: the visit's day as the client was shown it; one moved off it since is not cancelled. */
+  cancel: (visitId: string, notice: CancelTerms["notice"], date: string) =>
     changesHome(
-      client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice } }),
+      client.post("/api/appointments/{id}/cancel", { path: { id: visitId }, body: { confirm: true, notice, date } }),
     ),
   /** The client's note on a visit to come, for the technician's card; the latest replaces any before it. */
   note: (visitId: string, note: string) =>
