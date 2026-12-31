@@ -170,27 +170,27 @@
   margin-bottom: var(--sp-12);
 }
 
-/* The review: the time held, then the facts between hairlines. */
-.sheet .holding {
+/* The review: the time held, then one card, its facts over its price, a hairline between. */
+.holding {
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  margin-bottom: var(--sp-16);
-  color: var(--ui-text-muted);
 }
 
 .holding b {
   color: var(--ui-text);
 }
 
+.bill {
+  /* The longest name on one line, and the value the rest: the address has Change at its side. */
+  --fact-columns: minmax(min(calc(var(--fs-15) * 5.5), 40%), 1fr) fit-content(80%);
+
+  padding: var(--sp-2) var(--card-room-x);
+}
+
 .facts {
   margin: 0;
   border-top: var(--hairline) solid var(--ui-line);
-}
-
-/* Change, beneath the address. */
-.factAction {
-  margin-top: var(--sp-8);
 }
 
 /* Beneath a fact's value: a first fit's length, or a price's GST split. */
@@ -208,10 +208,6 @@
 }
 
 /* Moving or cancelling: its title, the line from now to the visit, and the words. */
-.changing {
-  margin-top: var(--sp-28);
-}
-
 .sheet .changingTitle {
   margin: 0 0 var(--sp-4);
 }
@@ -241,10 +237,9 @@
   color: var(--ui-text-muted);
 }
 
-/* What every visit's photographs are, one quiet line beneath the ticks (over the sheet's paragraphs' margin of none). */
-.sheet .consents {
-  margin: var(--sp-16) 0 0;
-  color: var(--ui-text-muted);
+/* A quiet line between the cards: the guarantee, and what every visit's photographs are. */
+.aside {
+  margin-inline: var(--sp-4);
 }
 
 .windows {
@@ -275,11 +270,6 @@
 /* A late fee's figure with GST, muted beside the ex-GST one. */
 .inclusive {
   color: var(--ui-text-muted);
-}
-
-/* "I agree to the Terms and Conditions": the whole line is the target. */
-.agree {
-  margin-top: var(--sp-16);
 }
 
 /* A line no board draws under a step's heading: that the day offered is full. */
