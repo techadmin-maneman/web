@@ -28,6 +28,11 @@
   flex-direction: column;
   min-width: 0;
 }
+/* What stands over the board, a job in hand or a call still to make: in line with the chips above and the board beneath. */
+.overBoard {
+  margin: 0 var(--sp-32) var(--sp-12);
+}
+
 /* The board on a panel's ground and edge, in from the page's sides as the bars above it are: as tall as its rows, up
    to the room the window leaves it, then scrolling under its head. It holds its cells' words read aloud alone, which
    would otherwise stand out past it and widen the page. */
@@ -76,6 +81,7 @@
 
 /* On a phone, what the board says when it has nothing to list stands in line with the lists above it. */
 @media (max-width: 600px) {
+  .overBoard,
   .scroll {
     margin-inline: var(--sp-16);
   }

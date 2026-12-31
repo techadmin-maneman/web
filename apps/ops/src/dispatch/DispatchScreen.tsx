@@ -27,7 +27,7 @@ import { useBoard } from "./useBoard.ts";
 import { useSearch, weekOf } from "./board-view.ts";
 import { anyOfKind, boardOfKind, rowsOfKind, type BoardKind } from "./kinds.ts";
 import { ChangePanel } from "./ChangePanel.tsx";
-import { NoticeLine } from "./NoticeLine.tsx";
+import { CallToMake } from "./CallToMake.tsx";
 import { useOver, type Over } from "./over.ts";
 import { OpenedDrawer } from "./OpenedDrawer.tsx";
 import { DayRoutes } from "./DayRoutes.tsx";
@@ -421,7 +421,7 @@ export function DispatchScreen() {
               onStop={stop}
             />
           )}
-          {notice !== null && <NoticeLine notice={notice} onTold={told} />}
+          {notice !== null && <CallToMake notice={notice} onTold={told} />}
           {loaded.state === "loading" && <PanelLoading />}
           {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
           {board !== null && (
