@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { photos } from "../../apps/app/src/content.ts";
 import { PhotoSheet } from "../../apps/app/src/photos/PhotoSheet.tsx";
+import { contractChecked } from "./contract-fetch.ts";
 import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const photo = {
@@ -21,7 +22,8 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)");
-  vi.stubGlobal("fetch", () => Promise.resolve(new Response(new Blob(["photo"], { type: "image/jpeg" }))));
+  const photograph = () => new Response(new Blob(["photo"], { type: "image/jpeg" }));
+  vi.stubGlobal("fetch", contractChecked("client", photograph));
 });
 afterEach(async () => {
   close();
