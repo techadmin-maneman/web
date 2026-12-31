@@ -19,15 +19,11 @@
   padding-inline: calc(var(--sp-12) - var(--hairline));
 }
 
-/* Taking one off: the bin alone, a square a glove finds, in red. */
+/* Taking one off: the bin alone, a square a glove finds. */
 .bin {
   width: var(--sp-48);
   min-width: var(--sp-48);
   padding-inline: 0;
-}
-
-.bin:enabled {
-  color: var(--ui-error);
 }
 
 .none {

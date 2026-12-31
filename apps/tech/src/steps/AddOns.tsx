@@ -132,6 +132,7 @@ function AddedRow(props: {
           <Button
             variant="secondary"
             size="control"
+            tone="danger"
             className={own.bin}
             aria-label={copy.removeOne(addOn.name)}
             settling={busy}
