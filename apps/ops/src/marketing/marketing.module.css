@@ -12,7 +12,8 @@
 .brought {
   --table-column-name: auto;
 }
-.brought tbody tr {
+.brought tbody tr,
+.agree tbody tr {
   --figure-weight: var(--weight-regular);
 }
 .brought th:first-child {

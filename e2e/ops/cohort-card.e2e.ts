@@ -3,6 +3,7 @@
 
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./fixtures.ts";
+import { leadGroups } from "./fixtures/cohorts.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 
 const NAME = "Booked, never paid";
@@ -66,3 +67,14 @@ for (const width of [1440, 390])
     await cell.click({ position: { x: 3, y: 3 } });
     await expect(page.getByRole("dialog", { name: NAME })).toBeVisible();
   });
+
+test("keeps a cohort's key to two lines on a phone, all five ways in it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const times = { booked: 41, contacted: 23, not_contacted: 34, dont_contact: 6, lost: 12 };
+  await answer(page, { "GET /api/lead-groups": json(leadGroups({ times })) });
+  await page.goto("/cohorts");
+  const parts = page.locator("td ul").first().getByRole("listitem");
+  await expect(parts).toHaveCount(5);
+  const tops = await parts.evaluateAll((items) => items.map((each) => Math.round(each.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(2);
+});

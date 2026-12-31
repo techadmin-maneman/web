@@ -243,7 +243,7 @@
 /* On a phone, or under a finger, each of the key's parts is pressed in a finger's height. */
 @media (max-width: 600px), (pointer: coarse) {
   .came ul {
-    gap: 0 var(--sp-16);
+    gap: 0 var(--sp-12);
   }
 
   .came .bar {

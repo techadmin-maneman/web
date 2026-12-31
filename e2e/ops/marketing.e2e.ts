@@ -583,6 +583,7 @@ test("sets the ad platforms' clicks, GA4's sessions and our visitors side by sid
     ["1,150", "720", "740", "—", states.none, copy.agree.daysApart(1)].join(""),
   );
   await expect(rowOf(agree, channelNamed("meta_ads"))).toContainText(copy.agree.agree);
+  await expect(agree.locator("tbody td").first()).toHaveCSS("font-weight", "400");
   // Opened by day, newest first: the days before any page said so have a dash, and so has the total they are in.
   await agree.getByRole("button", { name: channelNamed("meta_ads") }).click();
   const seen = agree.locator("tbody td:nth-of-type(4)");
