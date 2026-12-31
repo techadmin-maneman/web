@@ -9,11 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { SupplyPlanScreen } from "../../apps/ops/src/supply-plan/SupplyPlanScreen.tsx";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
-import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
+import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { QuestionPlace } from "../../packages/ui/question-place.ts";
 
 drawMessages();
 
@@ -65,6 +66,8 @@ let next: unknown;
 let stands: unknown;
 /** The writes refused, by path, as someone else had decided the line. */
 let refused: readonly string[];
+/** The writes made, by path, whose answer is a fault of the server's. */
+let faulty: readonly string[];
 
 /** A button on the page, or in the drawer a line opens, which is drawn in the document's body. */
 const buttons = (text: string) =>
@@ -92,6 +95,7 @@ beforeEach(() => {
   next = { ...FORECAST_REACH, lines: [LOAN, ORDER] };
   stands = next;
   refused = [];
+  faulty = [];
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
@@ -100,6 +104,12 @@ beforeEach(() => {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
         if (refused.includes(address.pathname)) {
           return Promise.resolve(Response.json({ error: { code: "order_state", request_id: "r-2" } }, { status: 409 }));
+        }
+        if (faulty.includes(address.pathname)) {
+          faulty = [];
+          return Promise.resolve(
+            Response.json({ error: { code: "internal_error", request_id: "r-3" } }, { status: 500 }),
+          );
         }
         stands = next;
         return Promise.resolve(Response.json(stands));
@@ -135,7 +145,13 @@ async function show() {
     aside: null,
   };
   act(() => {
-    root.render(createElement(PageHead.Provider, { value: head }, createElement(SupplyPlanScreen)));
+    root.render(
+      createElement(
+        PageHead.Provider,
+        { value: head },
+        createElement(QuestionPlace, { value: QuestionDrawer }, createElement(SupplyPlanScreen)),
+      ),
+    );
   });
   await answered();
 }
@@ -161,6 +177,11 @@ describe("the supply plan", () => {
     const quantity = document.body.querySelector<HTMLInputElement>('dialog input[inputmode="numeric"]');
     type(quantity, "4");
     await press(button(copy.approve));
+    expect(posted).toEqual([]);
+    const asked = document.querySelector("[data-question]")?.textContent.replaceAll("\u00a0", " ");
+    expect(asked).toContain("Approve Solvent?");
+    expect(asked).toContain("4 bottles · To Gurgaon stockroom");
+    await press(buttons(copy.approve).at(-1));
     expect(posted).toEqual([{ path: "/api/supply-plan/lines/pl-1/approve", body: { quantity: 4 } }]);
     expect(document.body.textContent).toContain(copy.approvedSaid.transfer);
     expect(page.textContent).toContain(copy.draftedAs(copy.order(7)));
@@ -191,6 +212,8 @@ describe("the supply plan", () => {
     // The order's line, the second named Solvent.
     await press(buttons("Solvent")[1]);
     await press(button(copy.reject));
+    // A step of the line's own drawer.
+    expect(document.querySelectorAll("dialog")).toHaveLength(1);
     type(document.body.querySelector<HTMLInputElement>('dialog input[maxlength="200"]'), "Bought last week");
     await press(button(copy.confirmReject));
     expect(page.textContent).toContain(dotted(copy.states.rejected, "Bought last week"));
@@ -207,7 +230,8 @@ describe("the supply plan", () => {
     next = { ...FORECAST_REACH, lines: [{ ...LOAN, state: "approved", quantity: 5 }, tape, ORDER] };
     refused = ["/api/supply-plan/lines/pl-3/approve"];
     await press(button(copy.group.approveAll(2)));
-    await press(button(review.send));
+    expect(posted).toEqual([]);
+    await press(buttons(copy.group.approveAll(2)).at(-1));
     await answered();
     expect(posted.map((each) => each.path)).toEqual([
       "/api/supply-plan/lines/pl-1/approve",
@@ -220,6 +244,30 @@ describe("the supply plan", () => {
     expect(transfers?.textContent).not.toContain("Solvent");
     expect(page.querySelector("#plan-decided")?.closest("section")?.textContent).toContain("Solvent");
     expect(document.body.textContent).not.toContain(copy.group.approved(2));
+  });
+
+  it("asks of the lines left by their new number where one may have gone in, and says so", async () => {
+    const tape = { ...LOAN, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips" };
+    const [solvent, strips] = [LOAN, tape].map((line) => ({ ...line, state: "approved", quantity: 5 }));
+    stands = { ...FORECAST_REACH, lines: [LOAN, tape] };
+    await show();
+    next = { ...FORECAST_REACH, lines: [solvent, tape] };
+    faulty = ["/api/supply-plan/lines/pl-3/approve"];
+    await press(button(copy.group.approveAll(2)));
+    await press(buttons(copy.group.approveAll(2)).at(-1));
+    await answered();
+    expect(document.querySelector("dialog [role=alert]")?.textContent).toBe(copy.errors.unconfirmed);
+    expect(document.querySelector("dialog h2")?.textContent).toBe(copy.group.check(1, "Gurgaon stockroom"));
+    next = { ...FORECAST_REACH, lines: [solvent, strips] };
+    await press(buttons(copy.approve).at(-1));
+    await answered();
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(posted.map((each) => each.path)).toEqual([
+      "/api/supply-plan/lines/pl-1/approve",
+      "/api/supply-plan/lines/pl-3/approve",
+      "/api/supply-plan/lines/pl-3/approve",
+    ]);
+    expect(document.body.textContent).toContain(copy.group.approved(2));
   });
 
   it("names a kit by whose it is, apart from a stockroom of the same name", async () => {

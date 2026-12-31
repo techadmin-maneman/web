@@ -15,8 +15,9 @@ import { tables } from "@maneman/ui/words";
 import type { ReactNode, RefObject } from "react";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useIsPhone } from "../lib/media.ts";
+import type { Group } from "./ApproveAll.tsx";
 import { LineGroup } from "./LineGroup.tsx";
-import { costOf, holdsOf, needOf, whereOf, type Line, type Plan } from "./plan-line.ts";
+import { costOf, holdsOf, needOf, whereOf, type Line } from "./plan-line.ts";
 
 const { columns: heads } = copy;
 const COLUMNS = {
@@ -72,16 +73,22 @@ export function Lines(props: {
   readonly total: number;
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
   readonly onOpen: (id: string) => void;
-  readonly onPlan: (plan: Plan, said: string | null) => void;
+  readonly onApproveAll: (group: Group) => void;
 }) {
-  const { kind, lines, total, onOpen, onPlan } = props;
+  const { kind, lines, total, onOpen, onApproveAll } = props;
   const phone = useIsPhone();
   if (total === 0) return null;
   const id = `plan-${kind}`;
   const columns = COLUMNS[kind];
   const grouped = (row: (line: Line) => ReactNode) =>
     [...Map.groupBy(lines, whereOf)].map(([where, group]) => (
-      <LineGroup key={where} where={where} lines={group} columns={phone ? null : columns.length} onPlan={onPlan}>
+      <LineGroup
+        key={where}
+        where={where}
+        lines={group}
+        columns={phone ? null : columns.length}
+        onApproveAll={onApproveAll}
+      >
         {group.map(row)}
       </LineGroup>
     ));

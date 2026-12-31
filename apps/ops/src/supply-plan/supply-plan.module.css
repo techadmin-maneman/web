@@ -1,7 +1,7 @@
 /* The Supply plan's lines to approve (./LineGroup.tsx, ./Lines.tsx). */
 
 /* A run's head: where its lines go, and the way to approve them together. Its foot is a button cell's, with one or
-   without, as the button goes while the check is open. */
+   without. */
 .groupHead th {
   padding-top: var(--sp-16);
   padding-bottom: var(--sp-4);
@@ -18,13 +18,6 @@
 
 .groupTitle {
   font-weight: var(--weight-medium);
-}
-
-/* As tall as the button beside it, so the head keeps its height while the button gives way to the check. */
-.besideButton {
-  display: flex;
-  align-items: center;
-  min-height: var(--small-height);
 }
 
 /* On a phone, the same head over its list's rows. */

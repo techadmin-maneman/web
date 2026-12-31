@@ -10,11 +10,6 @@ import { supplyPlan as copy } from "../content/supply-plan.ts";
 export type Plan = Success<paths["/api/supply-plan"]["get"]>;
 export type Line = Plan["lines"][number];
 
-/** What a decision answered: the whole plan, or the refusal. */
-export type Answer =
-  | { readonly ok: true; readonly body: Plan }
-  | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
-
 /** Where a transfer goes, a kit by whose it is, or the supplier an order is for: what its lines are grouped by. */
 export function whereOf(line: Line): string {
   if (line.kind === "order") return line.supplier ?? copy.everyCity;

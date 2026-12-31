@@ -1,31 +1,30 @@
 // One line of the supply plan opened to decide (docs/decisions/0180-supply-plan.md): what it rests on, then approved at
-// the quantity left in its box, or rejected with why. Someone who may only look, or a line decided since, has the
-// figures alone.
+// the quantity left in its box, once asked, or rejected with why, a step of its drawer. Someone who may only look, or a
+// line decided since, has the figures alone.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { skusOf } from "@maneman/web-kit/figures";
 import { inCurrency } from "@maneman/web-kit/money";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
-import type { Failure } from "@maneman/web-kit/refusal";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { Refused } from "@maneman/ui/Refusal";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { useState, type RefObject } from "react";
+import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
+import { useAsk, whyRefused } from "../lib/ask.ts";
+import { AskWhy } from "../lib/AskWhy.tsx";
+import { heardOfAct } from "../lib/may-be-in.ts";
 import { notWhole } from "../lib/whole.ts";
 import { decidedCount, outcomeOf } from "./Decided.tsx";
-import { costOf, holdsOf, needOf, priceOf, whereOf, type Answer, type Line, type Plan } from "./plan-line.ts";
+import { costOf, holdsOf, needOf, priceOf, whereOf, type Line, type Plan } from "./plan-line.ts";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 
 type OnDecided = (plan: Plan, said: string) => void;
@@ -53,82 +52,17 @@ function Figures({ line }: { readonly line: Line }) {
   );
 }
 
-/** Sends one decision at a time, and says what was refused above its buttons. */
-function useDecision(onDecided: OnDecided) {
-  const [busy, once] = useOneAtATime();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const send = (write: () => Promise<Answer>, said: string) =>
-    void once(async () => {
-      setFailure(null);
-      const answer = await write();
-      if (answer.ok) onDecided(answer.body, said);
-      else setFailure({ code: answer.code, fields: answer.fields });
-    });
-  return { busy, failure, send };
-}
-
-function Reject(props: {
-  readonly line: Line;
-  readonly box: RefObject<HTMLInputElement | null>;
-  readonly onDecided: OnDecided;
-  readonly onKeep: () => void;
-}) {
-  const [reason, setReason] = useState("");
-  const { busy, failure, send } = useDecision(props.onDecided);
-  const why = reason.trim();
-  const missing = useMissing({ why: why === "" ? "" : null });
-  return (
-    <form
-      noValidate
-      onSubmit={missing.press(() => {
-        send(() => supplyPlanApi.rejectLine(props.line.id, why), copy.rejectedSaid);
-      })}
-    >
-      <div className={form.fields}>
-        <Field label={copy.why_label} className={form.wide} error={missing.at("why")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              ref={props.box}
-              maxLength={200}
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-      </div>
-      <Refused errors={copy.errors} failed={failure} />
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onKeep} />}>
-        <Button type="submit" variant="secondary" words busy={busy}>
-          {copy.confirmReject}
-        </Button>
-      </ActionBar>
-    </form>
-  );
-}
-
-function Approve(props: {
-  readonly line: Line;
-  readonly rejectButton: RefObject<HTMLButtonElement | null>;
-  readonly onDecided: OnDecided;
-  readonly onReject: () => void;
-}) {
+/** The line approved at the count in its box, once asked; or on to rejecting it. */
+function Approve(props: { readonly line: Line; readonly onDecided: OnDecided; readonly onReject: () => void }) {
   const { line } = props;
   const [typed, setTyped] = useState(String(line.proposed));
-  const { busy, failure, send } = useDecision(props.onDecided);
+  const { asking, ask, close } = useAsk();
   const count = Number(typed);
   const sound = Number.isInteger(count) && count >= 1;
   const missing = useMissing({ count: sound ? null : "" });
   const price = priceOf(line);
   return (
-    <form
-      noValidate
-      onSubmit={missing.press(() => {
-        send(() => supplyPlanApi.approveLine(line.id, count), copy.approvedSaid[line.kind]);
-      })}
-    >
+    <form noValidate onSubmit={missing.press(ask)}>
       <div className={form.fields}>
         <Field
           label={copy.quantity(line.name, line.sku)}
@@ -156,24 +90,35 @@ function Approve(props: {
           )}
         </Field>
       </div>
-      <Refused errors={copy.errors} failed={failure} />
       <ActionBar
         cancel={
-          <Button
-            ref={props.rejectButton}
-            icon={VERBS.decline}
-            variant="secondary"
-            disabled={busy}
-            onClick={props.onReject}
-          >
+          <Button icon={VERBS.decline} variant="secondary" onClick={props.onReject}>
             {copy.reject}
           </Button>
         }
       >
-        <Button type="submit" variant="primary" busy={busy}>
+        <Button type="submit" variant="primary">
           {copy.approve}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="supply-plan.approve"
+          title={copy.askApprove(line.name)}
+          yes={copy.approve}
+          body={dotted(
+            skusOf(count, line),
+            copy.line[line.kind === "transfer" ? "to" : "from"](whereOf(line)),
+            costOf(line, count),
+          )}
+          onYes={() =>
+            whyRefused(copy.errors, supplyPlanApi.approveLine(line.id, count).then(heardOfAct), ({ body }) => {
+              props.onDecided(body, copy.approvedSaid[line.kind]);
+            })
+          }
+          onNo={close}
+        />
+      )}
     </form>
   );
 }
@@ -185,7 +130,6 @@ export function LineDrawer(props: {
 }) {
   const { line, onDecided } = props;
   const [rejecting, setRejecting] = useState(false);
-  const { opener, safe: box } = useAskFocus<HTMLInputElement>(rejecting);
   const mayDecide = useAccess().mayCall("POST /api/supply-plan/lines/{id}/approve") && line.state === "proposed";
   const where = whereOf(line);
   return (
@@ -195,10 +139,9 @@ export function LineDrawer(props: {
       onClose={props.onClose}
     >
       <Figures line={line} />
-      {mayDecide && !rejecting && (
+      {mayDecide && (
         <Approve
           line={line}
-          rejectButton={opener}
           onDecided={onDecided}
           onReject={() => {
             setRejecting(true);
@@ -206,11 +149,17 @@ export function LineDrawer(props: {
         />
       )}
       {mayDecide && rejecting && (
-        <Reject
-          line={line}
-          box={box}
-          onDecided={onDecided}
-          onKeep={() => {
+        <AskWhy
+          step
+          title={copy.askReject(line.name)}
+          yes={copy.confirmReject}
+          label={copy.why_label}
+          onYes={(why) =>
+            whyRefused(copy.errors, supplyPlanApi.rejectLine(line.id, why).then(heardOfAct), ({ body }) => {
+              onDecided(body, copy.rejectedSaid);
+            })
+          }
+          onNo={() => {
             setRejecting(false);
           }}
         />
