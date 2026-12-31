@@ -376,8 +376,10 @@ function Fitting({
         <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} ask={ask} listen={listen} missing={needs} />
       )}
       {fitsToday && (
-        <Card>
-          <Expected job={job} form={form} fit={matchTo?.fit ?? null} onFailure={setFailure} />
+        <>
+          <Card>
+            <Expected job={job} form={form} fit={matchTo?.fit ?? null} onFailure={setFailure} />
+          </Card>
           {/* With no label to read, the hair system is picked from the kit below; either way, no pick is kept over. */}
           <LabelRead
             job={job}
@@ -392,7 +394,7 @@ function Fitting({
               setNoLabel(none);
             }}
           />
-        </Card>
+        </>
       )}
       {/* Every hair system the kit has free where the piece has no label; else only those whose pieces carry none. */}
       {fitsToday && (

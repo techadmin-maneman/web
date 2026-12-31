@@ -111,7 +111,7 @@ export function OptionsList({
   return (
     <>
       <section aria-labelledby="prices-title">
-        <SectionHead id="prices-title" size="section" stands="first" title={copy.prices} end={copy.inclGst} />
+        <SectionHead id="prices-title" size="section" stands="plain" title={copy.prices} end={copy.inclGst} />
         {job.products.length === 0 && <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>}
         {/* A list of products, which is one choice where the client picks. */}
         <div role={choosing ? "radiogroup" : undefined} aria-labelledby={choosing ? "prices-title" : undefined}>

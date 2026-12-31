@@ -3,6 +3,7 @@
 // today" beneath it, until a label reads; then the piece confirmed, against the profile and the kit. The base, the lot
 // and the piece that came off are the label's and the card's, so the screen asks for the scan alone.
 
+import { Card } from "@maneman/ui/Card";
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
@@ -311,7 +312,7 @@ export function Confirmed(props: {
   onRescan: () => void;
 }) {
   return (
-    <section className={styles.confirmed} aria-labelledby="piece-read">
+    <Card as="section" labelledBy="piece-read">
       <div className={styles.read}>
         <StepMark state="done" />
         <div>
@@ -321,7 +322,7 @@ export function Confirmed(props: {
           {props.line !== "" && <p className={typeLook("secondary", styles.line)}>{keptWhole(props.line)}</p>}
         </div>
       </div>
-      <DescriptionList className={styles.rows}>
+      <DescriptionList>
         {props.matches !== null && (
           <Fact
             term={copy.confirmed.profile}
@@ -341,7 +342,7 @@ export function Confirmed(props: {
           {copy.confirmed.rescan}
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }
 

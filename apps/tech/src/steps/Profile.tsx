@@ -182,7 +182,7 @@ function AskFields({
       <SectionHead
         className={styles.pageHead}
         size="section"
-        stands="first"
+        stands="plain"
         title={job.profile === null ? copy.askHead : copy.checkHead}
         end={startedFrom(job)}
       />
