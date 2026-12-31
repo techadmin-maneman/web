@@ -24,6 +24,8 @@ const orderedSince = (codes: string, place: string, since: string, own: string) 
 const codesOf = (lines: readonly { readonly code: string }[]) => JSON.stringify(lines.map((line) => line.code));
 
 interface Draft {
+  /** The order's own ID, where its caller has to find it again; a new one otherwise. */
+  readonly id?: string;
   readonly supplierId: string;
   readonly lines: readonly { readonly code: string; readonly quantity: number }[];
   readonly expectedOn: string | null;
@@ -80,7 +82,7 @@ export async function draftOrder(
     return refusal("invalid_request", ["lines"]);
   if (!(await deliverable(db, draft.deliveryPlaceId))) return refusal("invalid_request", ["delivery_place_id"]);
 
-  const id = crypto.randomUUID();
+  const id = draft.id ?? crypto.randomUUID();
   const at = written.now.toISOString();
   try {
     await db.batch(draftStatements(db, { id, at, draft, supplier, priced }, written));

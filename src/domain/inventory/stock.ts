@@ -222,6 +222,8 @@ export const unitWritten = (written: Written) => ({ at: written.now.toISOString(
 
 /** What a movement out of a place moves: `quantity` of a stock code, or of a hair system the units named. */
 export interface Moving {
+  /** The transfer's own ID, where its caller has to find it again; a new one otherwise. */
+  readonly id?: string;
   readonly code: string;
   readonly quantity: number;
   readonly from: Place;

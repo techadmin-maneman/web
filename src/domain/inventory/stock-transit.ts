@@ -119,7 +119,7 @@ export async function sendStock(
   if (!(await consumableExists(db, input.code))) return refusal("invalid_request", ["consumable_code"]);
   const fromKind = await kindOf(db, input.from);
   if (fromKind === null) return refusal("invalid_request", ["from"]);
-  const transferId = crypto.randomUUID();
+  const transferId = input.id ?? crypto.randomUUID();
   const out = crypto.randomUUID();
   const detail = { quantity: input.quantity, from: input.from, to: input.to, transfer: transferId };
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;

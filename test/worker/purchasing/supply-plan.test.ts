@@ -7,6 +7,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { approvePlanLine } from "../../../src/domain/purchasing/supply-plan-lines.ts";
 import { draftPlan } from "../../../src/domain/purchasing/supply-plan.ts";
 import { A_NUMBER, NOW, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
@@ -22,6 +23,7 @@ interface Plan {
     unit_price: number | null;
     currency: string | null;
     proposed: number;
+    quantity: number | null;
     state: string;
     po_number: number | null;
   }[];
@@ -186,6 +188,50 @@ describe("the supply plan", () => {
     const refused = await job.opsPost(`/api/supply-plan/lines/${order?.id ?? ""}/approve`, { quantity: 24 });
     expect(refused.status).toBe(400);
     expect((await plan()).lines.find((line) => line.id === order?.id)?.state).toBe("proposed");
+  });
+
+  describe("where making its move fails", () => {
+    const BY = { actor: { kind: "staff", id: "ops@example.com" }, requestId: "request-1", now: NOW } as const;
+    /** The database, whose first batch of writes is made, or not, and then has no answer. */
+    const failing = (isMade: boolean) => {
+      let isFailed = false;
+      return new Proxy(env.DB, {
+        get(db, name) {
+          const held: unknown = Reflect.get(db, name);
+          if (name !== "batch" || isFailed) return typeof held === "function" ? (held as () => unknown).bind(db) : held;
+          return async (writes: D1PreparedStatement[]) => {
+            isFailed = true;
+            if (isMade) await db.batch(writes);
+            throw new Error("D1_ERROR: network connection lost");
+          };
+        },
+      });
+    };
+    const moves = async () =>
+      env.DB.prepare(
+        "SELECT (SELECT COUNT(*) FROM stock_transfers) AS transfers, (SELECT COUNT(*) FROM purchase_orders) AS orders",
+      ).first();
+
+    it.each([
+      { kind: "transfer", skus: 4, moved: { transfers: 1, orders: 0 } },
+      { kind: "order", skus: 24, moved: { transfers: 0, orders: 1 } },
+    ])("keeps a $kind that landed approved, and gives back one that did not", async ({ kind, skus, moved }) => {
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const id = (await plan()).lines.find((line) => line.kind === kind)?.id ?? "";
+      const lineNow = async () => (await plan()).lines.find((line) => line.id === id);
+
+      await expect(approvePlanLine(failing(false), id, skus, BY)).rejects.toThrow("network connection lost");
+      expect(await lineNow()).toMatchObject({ state: "proposed", quantity: null });
+      expect(await moves()).toEqual({ transfers: 0, orders: 0 });
+
+      expect(await approvePlanLine(failing(true), id, skus, BY)).toEqual({ ok: true });
+      expect(await lineNow()).toMatchObject({
+        ...{ state: "approved", quantity: skus },
+        po_number: kind === "order" ? A_NUMBER : null,
+      });
+      expect(await approvePlanLine(env.DB, id, skus, BY)).toMatchObject({ ok: false });
+      expect(await moves()).toEqual(moved);
+    });
   });
 
   it("is drafted again on request from the latest forecast, and refused before any forecast has run", async () => {

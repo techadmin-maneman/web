@@ -1,7 +1,8 @@
 // The supply plan's lines, decided (docs/decisions/0180-supply-plan.md): each proposal read with its names and the
 // figures behind it; approved, at the whole SKUs ops leave it at, which sends its transfer or drafts its order; or
 // rejected with why. A line is claimed before its move is made, so two approvals make one; one whose move is refused,
-// as stock moved since, goes back to proposed.
+// as stock moved since, or failed goes back to proposed. The move has the line's own ID, so one whose answer was lost is
+// found, and the line stays approved.
 
 import { auditStatement, type AuditAction } from "../platform/audit.ts";
 import { draftOrder } from "./order-drafts.ts";
@@ -142,6 +143,7 @@ async function notProposed(db: D1Database, id: string): Promise<Decided> {
 }
 
 type ClaimedRow = {
+  id: string;
   kind: PlanLine["kind"];
   consumable_code: string;
   from_place: string | null;
@@ -150,12 +152,13 @@ type ClaimedRow = {
   sku_size: number;
 };
 
-/** The move an approved line makes: its SKUs sent, or ordered; the order's ID, or the fields refused. */
-async function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: Written) {
+/** The move an approved line makes: its SKUs sent, or ordered. */
+function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: Written) {
   if (line.kind === "transfer") {
-    const moved = await sendStock(
+    return sendStock(
       db,
       {
+        id: line.id,
         code: line.consumable_code,
         quantity: skus * line.sku_size,
         from: line.from_place ?? "",
@@ -164,11 +167,11 @@ async function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: W
       },
       written,
     );
-    return moved.ok ? { ok: true as const, poId: null } : { ok: false as const, fields: moved.fields };
   }
-  const drafted = await draftOrder(
+  return draftOrder(
     db,
     {
+      id: line.id,
       supplierId: line.supplier_id ?? "",
       lines: [{ code: line.consumable_code, quantity: skus }],
       expectedOn: null,
@@ -177,8 +180,26 @@ async function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: W
     },
     written,
   );
-  return drafted.ok ? { ok: true as const, poId: drafted.id } : { ok: false as const, fields: drafted.fields };
 }
+
+/** How many SKUs, and units, the line's transfer or order holds; null where there is none. */
+const madeFor = (db: D1Database, line: ClaimedRow) =>
+  db
+    .prepare(
+      line.kind === "transfer"
+        ? "SELECT quantity / ?2 AS skus, quantity AS units FROM stock_transfers WHERE id = ?1"
+        : "SELECT quantity AS skus, quantity * sku_size AS units FROM po_lines WHERE po_id = ?1 AND ?2 IS NOT NULL",
+    )
+    .bind(line.id, line.sku_size)
+    .first<{ skus: number; units: number }>();
+
+const giveBack = (db: D1Database, id: string) =>
+  db
+    .prepare(
+      "UPDATE plan_lines SET state = 'proposed', quantity = NULL, decided_by = NULL, decided_at = NULL WHERE id = ?1",
+    )
+    .bind(id)
+    .run();
 
 /** A proposal approved at so many SKUs: claimed, then its move made, or given back where the move is refused. */
 export async function approvePlanLine(db: D1Database, id: string, skus: number, written: Written): Promise<Decided> {
@@ -188,30 +209,30 @@ export async function approvePlanLine(db: D1Database, id: string, skus: number, 
       `UPDATE plan_lines SET state = 'approved', decided_by = ?3, decided_at = ?4,
          quantity = ?2 * (SELECT sku_size FROM consumables WHERE code = plan_lines.consumable_code)
        WHERE id = ?1 AND state = 'proposed'
-       RETURNING kind, consumable_code, from_place, to_place, supplier_id,
+       RETURNING id, kind, consumable_code, from_place, to_place, supplier_id,
          (SELECT sku_size FROM consumables WHERE code = plan_lines.consumable_code) AS sku_size`,
     )
     .bind(id, skus, written.actor.id, at)
     .first<ClaimedRow>();
   if (claimed === null) return notProposed(db, id);
-  const moved = await moveOf(db, claimed, skus, written);
-  if (!moved.ok) {
-    await db
-      .prepare(
-        "UPDATE plan_lines SET state = 'proposed', quantity = NULL, decided_by = NULL, decided_at = NULL WHERE id = ?1",
-      )
-      .bind(id)
-      .run();
-    return refusal("invalid_request", moved.fields);
+  const [moved] = await Promise.allSettled([moveOf(db, claimed, skus, written)]);
+  const isMade = moved.status === "fulfilled" && moved.value.ok;
+  const made = isMade ? { skus, units: skus * claimed.sku_size } : await madeFor(db, claimed);
+  if (made === null) {
+    await giveBack(db, id);
+    if (moved.status === "rejected") throw moved.reason;
+    return refusal("invalid_request", moved.value.ok ? undefined : moved.value.fields);
   }
   await db.batch([
-    db.prepare("UPDATE plan_lines SET po_id = ?2 WHERE id = ?1").bind(id, moved.poId),
+    db
+      .prepare("UPDATE plan_lines SET po_id = ?2, quantity = ?3 WHERE id = ?1")
+      .bind(id, claimed.kind === "order" ? id : null, made.units),
     audited(
       db,
       {
         action: "plan_line.approve",
         id,
-        detail: { kind: claimed.kind, code: claimed.consumable_code, quantity: skus },
+        detail: { kind: claimed.kind, code: claimed.consumable_code, quantity: made.skus },
       },
       written,
     ),
