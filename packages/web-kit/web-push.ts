@@ -31,24 +31,52 @@ function madeWith(held: ArrayBuffer | null, key: string): boolean {
   return a.length === b.length && a.every((byte, index) => byte === b[index]);
 }
 
-/** The browser's subscription for this phone, made anew if it has none or one with an old key, given to the API. */
-export async function keepSubscription(key: string, give: GiveSubscription): Promise<boolean> {
-  const registration = await navigator.serviceWorker.ready;
-  let subscription = await registration.pushManager.getSubscription();
-  if (subscription !== null && !madeWith(subscription.options.applicationServerKey, key)) {
-    await subscription.unsubscribe();
-    subscription = null;
-  }
-  subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  return (await give(subscription.endpoint, subscription)).ok;
+/** One change to the browser's one subscription at a time, over every window of the app; without a lock, at once. */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const { locks }: Partial<Navigator> = navigator;
+  return locks === undefined ? work() : locks.request("mm-push", work);
+}
+
+/**
+ * The browser's subscription for this phone, made anew if it has none or one with an old key, given to the API. None is
+ * begun or given where `isIn`, asked as its turn comes, says nobody is signed in any more.
+ */
+export async function keepSubscription(
+  key: string,
+  give: GiveSubscription,
+  isIn: () => boolean = () => true,
+): Promise<boolean> {
+  const { pushManager } = await navigator.serviceWorker.ready;
+  const kept = await inTurn(async () => {
+    if (!isIn()) return null;
+    const held = await pushManager.getSubscription();
+    if (held !== null && madeWith(held.options.applicationServerKey, key)) return held;
+    await held?.unsubscribe();
+    return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  });
+  // Given outside its turn: an answer that waits a minute never holds up a sign out.
+  return kept !== null && (await give(kept.endpoint, kept)).ok;
+}
+
+/** Ends the browser's subscription, so nothing more reaches this phone, where nobody is signed in as its turn comes. */
+export async function endSubscription(isIn: () => boolean): Promise<void> {
+  if (!("serviceWorker" in navigator && "PushManager" in window)) return;
+  const { pushManager } = await navigator.serviceWorker.ready;
+  await inTurn(async () => {
+    if (!isIn()) await (await pushManager.getSubscription())?.unsubscribe();
+  });
 }
 
 /** Asks the phone to show alerts, from the person's tap, and subscribes once allowed. */
-export async function turnOnNotifications(key: string, give: GiveSubscription): Promise<OnThisPhone> {
+export async function turnOnNotifications(
+  key: string,
+  give: GiveSubscription,
+  isIn?: () => boolean,
+): Promise<OnThisPhone> {
   try {
     const answer = await Notification.requestPermission();
     if (answer !== "granted") return answer === "denied" ? "blocked" : "off";
-    return (await keepSubscription(key, give)) ? "on" : "failed";
+    return (await keepSubscription(key, give, isIn)) ? "on" : "failed";
   } catch {
     // The push service refused, or the API could not be reached.
     return "failed";

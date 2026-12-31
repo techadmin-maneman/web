@@ -1,10 +1,11 @@
 // This phone's subscription, given to the API again once a session where notifications are allowed, so pushes keep
 // reaching it after the client signs in again or the browser renews its address
 // (docs/decisions/0255-client-alerts-and-push.md). The key to subscribe with comes with the inbox, read once a session.
+// Ended as the login is drawn, signal or none, as the API may not hear of a sign out for hours.
 
 import { useEffect } from "react";
 import { api } from "../api.ts";
-import { keepSubscription, notificationsHere } from "./push.ts";
+import { endSubscription, keepSubscription, notificationsHere } from "./push.ts";
 
 let keptThisSession = false;
 let keyThisSession: Promise<string | null> | null = null;
@@ -30,11 +31,12 @@ async function keep(): Promise<void> {
   if (key === null || !(await keepSubscription(key))) keptThisSession = false;
 }
 
-export function useKeptPush(signedIn: boolean): void {
+export function useKeptPush(kind: "checking" | "in" | "out" | "failed"): void {
   useEffect(() => {
-    if (!signedIn) {
+    if (kind !== "in") {
       keptThisSession = false;
       keyThisSession = null;
+      if (kind === "out") void endSubscription().catch(() => undefined);
       return;
     }
     if (keptThisSession || notificationsHere() !== "on") return;
@@ -42,5 +44,5 @@ export function useKeptPush(signedIn: boolean): void {
     void keep().catch(() => {
       keptThisSession = false;
     });
-  }, [signedIn]);
+  }, [kind]);
 }
