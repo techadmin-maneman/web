@@ -11339,6 +11339,20 @@
    "added": "2026-12-31",
    "ref": "test/dom/ops-receipts-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M928",
+   "class": "async",
+   "triggers": [
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "What a read finds and the screen says once (a write lost and now in, a warning) is forgotten as its words are drawn, never as the answer comes: the cross, Back, and the page left while the read is out each have a case, the order opened again after, and the random run leaves with a read on its way. A run whose reads answer at once, or whose close does nothing, reaches none of it.",
+   "source": "LOGIC FAIL on a1395712c (#1270)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
   }
  ]
 }
