@@ -36,6 +36,11 @@
   color: var(--ui-text);
 }
 
+.state,
+.stateStopped {
+  flex: none;
+}
+
 .state {
   color: var(--ui-text-soft);
 }

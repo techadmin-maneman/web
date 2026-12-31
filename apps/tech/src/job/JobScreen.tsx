@@ -23,6 +23,7 @@ import { leaveJob } from "../lib/opened-from.ts";
 import { CheckInFailed, useCheckIn } from "./CheckIn.tsx";
 import { JobCard } from "./JobCard.tsx";
 import { type SheetNews, useJobPage } from "./useJobPage.ts";
+import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./job-screen.module.css";
 
@@ -185,7 +186,7 @@ export function JobScreen({ id }: { id: string }) {
         )}
         {line !== null && (
           <Card>
-            <p className={typeLook("secondary", strong)}>{line}</p>
+            <p className={typeLook("secondary", classes(strong, styles.line))}>{line}</p>
             {stage === "started" && (
               <ListRows className={styles.plan}>
                 <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} />
