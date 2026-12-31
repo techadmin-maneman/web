@@ -125,8 +125,8 @@
   /* A record's few facts in a panel (StatTiles, `small`): each tile's words as far in as the panel's own. */
   .smallBox {
     container: stat-small / inline-size;
-    margin-inline: calc(var(--note-inset) - var(--sp-16));
-    padding-block: var(--sp-4);
+    margin-inline: min(0px, calc(var(--note-inset) - var(--sp-16)));
+    padding: var(--sp-4) calc(var(--note-inset) - var(--sp-16));
   }
 
   .smallRow {
