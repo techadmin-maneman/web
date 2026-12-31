@@ -308,6 +308,20 @@ it("a card made on another phone brings the choice back, the example ticked, and
   expect(screen()).toEqual(onExample);
 });
 
+it("a card that could not be made is no longer said so once theirs, made on another phone, brings the choice back", async () => {
+  await open({ agreed: true, consented: true });
+  await does(() => {
+    flow.choose("mine");
+  });
+  await does(() => flow.continueToShare());
+  await answer("answered", "refused");
+  expect([flow.step, flow.said]).toEqual(["share", refer.cardFailed]);
+  api.makeElsewhere();
+  await comesBack();
+  await answer();
+  expect([flow.step, flow.which, flow.said]).toEqual(["choice", "house", null]);
+});
+
 it("after a take-down kept with its answers lost, theirs picked again is a card that draws", async () => {
   await open(THEIRS);
   await does(() => {
@@ -389,4 +403,37 @@ it("nothing is said to have failed as the sheet opens, not even for a moment, be
   expect(page.querySelector("[role=alert]")?.textContent).toContain(booking.notChecked);
   watcher.disconnect();
   page.remove();
+});
+
+it("the ways to send wait while the invite is read, and are drawn as not to be used once that read has failed", async () => {
+  openDialogsAsJsdomCan();
+  const page = document.body.appendChild(document.createElement("div"));
+  root = createRoot(page);
+  await does(() => {
+    root.render(signedIn(createElement(ShareSheet, { onClose: vi.fn() })));
+  });
+  await answer();
+  // Half a second after what is drawn changed, a press counts.
+  const settled = () => act(() => new Promise((done) => setTimeout(done, 550)));
+  await settled();
+  await does(() => page.querySelector<HTMLElement>("[data-panel-foot] button")?.click());
+  await answer();
+  const ways = () =>
+    [...page.querySelectorAll<HTMLElement>("section a, section button")].map((way) =>
+      ["aria-busy", "aria-disabled", "data-settling"].filter((name) => way.getAttribute(name) === "true").join(),
+    );
+  expect(ways()).toEqual(["", "", ""]);
+  await comesBack();
+  expect(ways()).toEqual(["aria-busy", "aria-disabled,data-settling", "aria-disabled,data-settling"]);
+  await answer("lost before");
+  expect(ways()).toEqual(["aria-disabled", "aria-disabled", "aria-disabled"]);
+  await settled();
+  const press = new MouseEvent("click", { bubbles: true, cancelable: true });
+  await does(() => page.querySelector("section a")?.dispatchEvent(press));
+  await does(() => {
+    for (const way of page.querySelectorAll<HTMLElement>("section button")) way.click();
+  });
+  expect([press.defaultPrevented, phone.handed, phone.copied]).toEqual([true, [], []]);
+  page.remove();
+  await historySettled();
 });

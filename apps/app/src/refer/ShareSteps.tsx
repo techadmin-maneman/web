@@ -137,7 +137,9 @@ export function ShareStep({ flow }: StepProps) {
 
 /** The ways to send it: WhatsApp, then the link and any other app side by side. */
 export function Ways({ flow }: StepProps) {
-  const { file, message, canSend } = flow;
+  const { file, message, canSend, busy } = flow;
+  // Waiting while the invite is read; where that failed nothing is on its way, so they are drawn as not to be used.
+  const isOff = !canSend && !busy ? true : undefined;
   return (
     <section className={styles.ways} aria-labelledby="share-via">
       <h3 className={typeLook("secondary", classes(strong, styles.via))} id="share-via">
@@ -152,8 +154,13 @@ export function Ways({ flow }: StepProps) {
         href={whatsappShare(message)}
         rel="noopener"
         target="_blank"
-        busy={!canSend}
+        busy={busy}
+        aria-disabled={isOff}
         onClick={(event) => {
+          if (!canSend) {
+            event.preventDefault();
+            return;
+          }
           // The card itself, captioned with the words, where the phone can send it; else the link.
           if (withCard(navigator, file, message) === null) {
             // WhatsApp opens on the words and the link: as far as the app can tell, sent.
@@ -173,7 +180,8 @@ export function Ways({ flow }: StepProps) {
           inPair
           className={styles.way}
           icon={GLYPHS.copy}
-          settling={!canSend}
+          settling={busy}
+          aria-disabled={isOff}
           onClick={() => void flow.send("copyLink")}
         >
           {refer.preview.copy}
@@ -184,7 +192,8 @@ export function Ways({ flow }: StepProps) {
           inPair
           className={styles.way}
           icon={GLYPHS.share}
-          settling={!canSend}
+          settling={busy}
+          aria-disabled={isOff}
           onClick={() => void flow.send("otherApps")}
         >
           {refer.preview.other}

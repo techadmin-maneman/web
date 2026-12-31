@@ -11444,6 +11444,19 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-share-found.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M936",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a button that waits on a read, once that read has failed: drawn as not to be used, never spinning or looking live, as nothing is on its way",
+   "source": "PR 1273, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-found.test.ts",
+   "automate": "test"
   }
  ]
 }

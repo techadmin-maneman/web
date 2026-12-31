@@ -136,6 +136,7 @@ export function useShareFlow() {
   const asked = useRef(false);
   const { stands, isKnown, look, settle } = useStands(step === "share", busy, once, () => {
     setStep("choice");
+    setSaid(null);
   });
 
   const own = stands?.own ?? null;
