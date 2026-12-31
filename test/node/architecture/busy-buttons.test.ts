@@ -60,7 +60,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, STRIP_DAYS)); }",
   ],
   "apps/ops/src/number-changes/ChangeRows.tsx": ["() => { onOpen(change.id, true); }"],
-  "apps/ops/src/partner-commission/PartnerCommission.tsx": ["() => { act(kind); }"],
   "apps/ops/src/purchasing/ClaimSteps.tsx": ["ask"],
   "packages/ui/EditableRow.tsx": ["props.onOpen"],
   // A sheet's cross and a panel's Back, ways out of it as Cancel is.

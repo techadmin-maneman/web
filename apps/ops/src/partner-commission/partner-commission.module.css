@@ -1,9 +1,5 @@
 /* Partner commission: a table of partners for the month chosen in the panel's head, each row's actions at its end. */
 
-.name {
-  font-weight: var(--weight-medium);
-}
-
 /* A payment's reference, beneath its amount and day: one long word, broken where the table is narrow. */
 .reference {
   overflow-wrap: anywhere;
@@ -17,5 +13,12 @@
 
   .table th:first-child {
     width: 40%;
+  }
+}
+
+/* On a phone the month and its file take a line of their own beneath the panel's title, which stays whole. */
+@media (max-width: 600px) {
+  .month {
+    flex-basis: calc(100% - var(--sp-48) - var(--sp-16));
   }
 }
