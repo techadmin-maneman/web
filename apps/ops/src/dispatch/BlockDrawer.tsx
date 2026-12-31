@@ -239,6 +239,8 @@ export function BlockDrawer(props: Props) {
       {proposal !== null && (
         <Notice
           className={styles.notice}
+          tone="warning"
+          icon="info"
           {...(onWithdraw !== null && {
             action: {
               label: copy.withdraw,

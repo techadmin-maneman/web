@@ -13,5 +13,6 @@
 .groupTitle {
   margin: 0;
   padding: var(--sp-12) var(--sp-20);
+  border-bottom: var(--hairline) solid var(--ui-line);
   font-weight: var(--weight-medium);
 }
