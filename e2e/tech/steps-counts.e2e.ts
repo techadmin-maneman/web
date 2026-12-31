@@ -42,6 +42,8 @@ test("a key held stops at none, and keeps the focus", async ({ page }) => {
   await page.mouse.up();
   await expect(figure).toHaveText("0");
   await expect(less).toBeFocused();
+  // The reason it now owes is asked in a card of its own, under the head any card has.
+  await expect(page.getByRole("heading", { name: copy.whyShort })).toHaveCSS("font-size", "17px");
 });
 
 /** The consumables step as a technician comes back to it, from the visit's plan. */

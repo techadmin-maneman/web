@@ -12,11 +12,11 @@ import {
   type Measurement,
 } from "@maneman/web-kit/hair-profile";
 import { Card } from "@maneman/ui/Card";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useId, type ReactNode } from "react";
 import { profile as copy } from "../content.ts";
 import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 import shared from "./steps.module.css";
 
@@ -34,9 +34,7 @@ function BaseFields({ form, onChange }: { form: FitForm; onChange: (form: FitFor
   const howId = useId();
   return (
     <Card as="section" labelledBy={baseId}>
-      <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={baseId}>
-        {copy.sections.base}
-      </h2>
+      <SectionHead id={baseId} title={copy.sections.base} stands="plain" className={shared.fieldTitle} />
       <p className={typeLook("secondary", styles.how)} id={howId}>
         {copy.sections.baseHow}
       </p>
