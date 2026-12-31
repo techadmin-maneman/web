@@ -11291,10 +11291,7 @@
    "source": "UI FAIL on 0dcabeb11 (#1266), and the sweep after it",
    "added": "2026-12-31",
    "ref": "e2e/tech/borrowed-parts.e2e.ts",
-   "automate": "test",
-   "merged": [
-    "M921"
-   ]
+   "automate": "test"
   }
  ]
 }
