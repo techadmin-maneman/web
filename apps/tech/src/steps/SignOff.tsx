@@ -16,7 +16,7 @@ import { ScreenLoading } from "../frame/States.tsx";
 import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { stamp } from "../lib/when.ts";
-import { go, stepPath } from "../route.ts";
+import { follow, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
 import { StepFrame } from "./StepFrame.tsx";
@@ -185,7 +185,7 @@ function Signing({
       unfinished={unsent ?? copy.unfinished}
       onBack={back}
       onAction={async () => {
-        if (closes) go(stepPath(job.id, "outcome"));
+        if (closes) follow(stepPath(job.id, "outcome"));
         else await queueAndSend("sign_off_request", job.id, {}, job.starts_at);
       }}
     >

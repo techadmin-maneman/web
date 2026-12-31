@@ -24,6 +24,7 @@ import { forgetDraft, useDraft, type Draft } from "./drafts.ts";
 import { OptionsList } from "./OptionsList.tsx";
 import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
+import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
 import { linkNote, useAskedFirst } from "./sends-link.tsx";
 import { stoppedOf } from "./stopped.ts";
@@ -372,7 +373,7 @@ function ConsultationOutcome({
   onFinish: (body: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
-  const [page, setPage] = useState<"options" | "close">(refused === null ? "options" : "close");
+  const { page, next, before } = usePages(refused === null ? 0 : 1, 1);
   const [picked, setPicked] = useState<string | null>(() => pickSent(refused) ?? draft?.picked ?? null);
 
   // Kept as made, and let go once undone: a full phone loses the pick, never the step.
@@ -384,7 +385,7 @@ function ConsultationOutcome({
     kept.catch(() => undefined);
   }, [job.id, picked]);
 
-  if (page === "options") {
+  if (page === 0) {
     return (
       <StepFrame
         key="options"
@@ -393,9 +394,7 @@ function ConsultationOutcome({
         action={visit.next(copy.titles.outcome)}
         ready
         onBack={onBack}
-        onAction={() => {
-          setPage("close");
-        }}
+        onAction={next}
       >
         <OptionsList job={job} picked={picked} onPick={setPicked} />
       </StepFrame>
@@ -408,13 +407,8 @@ function ConsultationOutcome({
       job={job}
       clientChoice={picked !== null && offered ? { product: picked } : null}
       refused={refused}
-      onFinish={(body) => {
-        forgetDraft("options_draft", job.id).catch(() => undefined);
-        return onFinish(body);
-      }}
-      onBack={() => {
-        setPage("options");
-      }}
+      onFinish={onFinish}
+      onBack={before}
     />
   );
 }

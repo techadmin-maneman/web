@@ -17,7 +17,7 @@ import { profile as copy, steps as stepsCopy, visit } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
-import { put, remove } from "../store/db.ts";
+import { put } from "../store/db.ts";
 import type { Queued } from "../store/outbox.ts";
 import {
   bodyOf,
@@ -43,6 +43,7 @@ import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields
 import { useDraft, type Draft as DraftOf } from "./drafts.ts";
 import { ServicedPatch, servicedFormOf, servicedOf, type ServicedForm } from "./ServicedPatch.tsx";
 import { StepFrame } from "./StepFrame.tsx";
+import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
 import shared from "./steps.module.css";
@@ -50,7 +51,9 @@ import styles from "./profile.module.css";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { plainDate } from "@maneman/web-kit/plain-date";
 
-type Page = "ask" | "measure_and_match";
+const PAGES = ["ask", "measure_and_match"] as const;
+
+type Page = (typeof PAGES)[number];
 
 type Draft = DraftOf<"profile_draft">;
 
@@ -240,9 +243,10 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
   const [birthYear, setBirthYear] = useState<string | null>(() => kept?.birth_year ?? start.birthYear);
   // The record's until it is changed here, so one read since the step opened shows.
   const [patchTyped, setPatch] = useState<ServicedForm | null>(() => kept?.patch ?? null);
-  const [page, setPage] = useState<Page>(() =>
-    askUnfinished(fit, history, birthYearShown(birthYear, job)) === null ? pageOf(kept) : "ask",
-  );
+  // Never the second page of a first left unfinished, as one read again may be.
+  const most = askUnfinished(fit, history, birthYearShown(birthYear, job)) === null ? 1 : 0;
+  const turned = usePages(PAGES.indexOf(pageOf(kept)), most);
+  const page: Page = PAGES[turned.page] ?? "ask";
   const [begunFrom, setBegunFrom] = useState(kept?.based_on === undefined ? latest : kept.based_on);
   if (begunFrom !== latest) {
     setBegunFrom(latest);
@@ -267,7 +271,7 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
 
   return {
     page,
-    setPage,
+    turned,
     fit,
     setFit,
     history,
@@ -296,7 +300,7 @@ function ProfileForm({
 }) {
   const start = startingPoint(job, refused);
   const typed = useTyped(job, refused === null ? draft : null, start);
-  const { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear, patch, setPatch } = typed;
+  const { page, turned, fit, setFit, history, setHistory, birthYear, setBirthYear, patch, setPatch } = typed;
   const yearShown = birthYearShown(birthYear, job);
   const year = wholeOf(yearShown, birthYears());
   const spec = fitOf(fit);
@@ -315,9 +319,7 @@ function ProfileForm({
         unfinished={holding ?? undefined}
         notice={notice}
         onBack={onBack}
-        onAction={() => {
-          setPage("measure_and_match");
-        }}
+        onAction={turned.next}
       >
         <AskFields
           job={job}
@@ -342,12 +344,9 @@ function ProfileForm({
       ready={spec !== null && said !== null && year !== "invalid" && !patchWaits}
       unfinished={matchUnfinished(fit, patchWaits)}
       notice={notice}
-      onBack={() => {
-        setPage("ask");
-      }}
+      onBack={turned.before}
       onAction={async () => {
         if (spec === null || said === null || year === "invalid") return;
-        remove("device", "profile_draft").catch(() => undefined);
         const whole = bodyOf(spec, said, start.basedOn);
         const body = serviced === null ? whole : { ...whole, hair_patch: serviced };
         await onFinish(year === (job.birth_year ?? null) ? body : { ...body, birth_year: year });

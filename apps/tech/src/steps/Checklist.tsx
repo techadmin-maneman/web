@@ -18,7 +18,7 @@ import { clientRecord, oneVisit, ownPatch, steps as copy, visit } from "../conte
 import { fitsNothingToday } from "../lib/progress.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
-import { put, remove } from "../store/db.ts";
+import { put } from "../store/db.ts";
 import { taskFor } from "../visit/index.ts";
 import { TaskGuide } from "./TaskGuide.tsx";
 import { dropClose, type Queued } from "../store/outbox.ts";
@@ -29,6 +29,7 @@ import { Agreed, OwnPatchAsk, useUnsentAsk } from "./OwnPatchAsk.tsx";
 import { checklistSent } from "./sent-before.ts";
 import { ServiceInstead } from "./ServiceInstead.tsx";
 import { StepFrame } from "./StepFrame.tsx";
+import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -95,14 +96,18 @@ function Tasks({
   if (declined && !shownDeclined) showDeclined(true);
   const items = shownDeclined ? job.checklist_if_declined : job.checklist;
   // A close to put right opens where it was made.
-  const [at, setAt] = useState(() => (close === null ? opensAt(items, refused, draft) : 0));
+  const { page: at, next, before } = usePages(close === null ? opensAt(items, refused, draft) : 0, items.length - 1);
+  const passed = items
+    .slice(0, at)
+    .map((each) => each.id)
+    .join(" ");
 
   // Kept as the tasks passed: a phone closed mid-way opens on the task it was on.
   useEffect(() => {
     if (waits) return;
-    const passed = items.slice(0, at).map((item) => item.id);
-    put("device", { key: "checklist_draft", job_id: job.id, done: passed }).catch(() => undefined);
-  }, [job.id, items, at, waits]);
+    const done = passed.split(" ").filter((id) => id !== "");
+    put("device", { key: "checklist_draft", job_id: job.id, done }).catch(() => undefined);
+  }, [job.id, passed, waits]);
 
   // What the focus was on may have gone with the wait.
   useEffect(() => {
@@ -120,15 +125,14 @@ function Tasks({
       unfinished={unsentAsk ?? ownPatch.waiting}
       notice={waits ? null : stoppedOf(refused, copy.corrected.other)}
       onBack={() => {
-        if (at > 0) setAt(at - 1);
+        if (at > 0) before();
         else onBack();
       }}
       onAction={async () => {
         if (!last) {
-          setAt(at + 1);
+          next();
           return;
         }
-        remove("device", "checklist_draft").catch(() => undefined);
         if (mayClose) {
           await letCloseGo();
           await dropPatchPhoto(job.id);
