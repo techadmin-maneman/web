@@ -18,7 +18,6 @@ import { useSaid } from "../lib/said.ts";
 import { AddGrade, GradeRecord } from "./PayForms.tsx";
 import { rateLines } from "./pay-rates.ts";
 import { typeLook } from "@maneman/ui/type";
-import shared from "./technician-pay.module.css";
 import styles from "./pay-rates.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
 
@@ -44,7 +43,7 @@ function GradeRow(props: { pay: TechnicianPay; city: string | null; grade: Grade
   const { pay, grade, city } = props;
   return (
     <tr>
-      <th scope="row" className={shared.grade}>
+      <th scope="row">
         <RowOpener aria-label={copy.open(grade.name)} onOpen={props.onOpen}>
           {grade.name}
         </RowOpener>
