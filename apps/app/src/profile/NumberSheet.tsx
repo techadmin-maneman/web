@@ -11,10 +11,10 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { mobileDigits } from "@maneman/web-kit/mobile";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api, pressedBy, type NumberChange, type Profile } from "../api.ts";
 import { booking, login, missing, profile } from "../content.ts";
-import { EditSheet } from "../frame/EditSheet.tsx";
+import { EditSheet, SheetForm } from "../frame/EditSheet.tsx";
 import styles from "./profile.module.css";
 
 const copy = profile.change;
@@ -29,14 +29,27 @@ interface SheetProps {
   readonly onClose: () => void;
 }
 
+/** A step drawn in the sheet, whose foot submits its `form` and says that it is busy. */
+interface StepProps extends Pick<SheetProps, "read"> {
+  readonly form: string;
+  readonly busy: boolean;
+  readonly once: (work: () => Promise<void>) => Promise<void>;
+}
+
 /**
  * The new number. The same digits pressed again, after a press whose change was never seen, look first, so no second pair
  * of codes goes out. Others are another ask, which takes the place of the first.
  */
-function NewNumber({ mobile, change, read, onClose }: SheetProps) {
+function NewNumber({
+  form,
+  once,
+  change,
+  read,
+  problem,
+  setProblem,
+}: Omit<StepProps, "busy"> &
+  Pick<SheetProps, "change"> & { problem: string | null; setProblem: (problem: string | null) => void }) {
   const [typed, setTyped] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
   /** The last such press's digits, and the change that stood before the first: another since is what one of them began. */
   const unseen = useRef<{ readonly digits: string; readonly before: string | undefined } | null>(null);
 
@@ -72,21 +85,15 @@ function NewNumber({ mobile, change, read, onClose }: SheetProps) {
       const why = await lookFor(unseen.current.before);
       if (isTheirs()) setProblem(why);
     });
-  const isBox = problem === copy.invalid;
   return (
-    <EditSheet
-      title={copy.label}
-      now={mobile}
-      saveLabel={copy.start}
-      busy={busy}
-      problem={isBox ? null : problem}
+    <SheetForm
+      id={form}
       onSave={(event) => {
         event.preventDefault();
         void start();
       }}
-      onClose={onClose}
     >
-      <Field label={copy.newNumber} error={isBox ? problem : null}>
+      <Field label={copy.newNumber} error={problem === copy.invalid ? problem : null}>
         {(control) => (
           <MobileInput
             {...control}
@@ -99,7 +106,7 @@ function NewNumber({ mobile, change, read, onClose }: SheetProps) {
           />
         )}
       </Field>
-    </EditSheet>
+    </SheetForm>
   );
 }
 
@@ -108,11 +115,10 @@ type Which = (typeof BOTH)[number];
 type OfEach = Readonly<Partial<Record<Which, string>>>;
 
 /** A code to each number: the one already proven says so, and a wrong one says how many tries are left. */
-function Codes({ change, read, onBack, onClose }: SheetProps & { change: NumberChange; onBack: () => void }) {
+function Codes({ form, busy, once, change, read }: StepProps & { change: NumberChange }) {
   const [codes, setCodes] = useState<OfEach>({});
   /** What the last check said of each, until it is typed again. */
   const [notes, setNotes] = useState<OfEach>({});
-  const [busy, once] = useOneAtATime();
   const isProven = { old: change.old_verified, new: change.new_verified };
   const pending = BOTH.filter((which) => !isProven[which]);
   const whole = pending.filter((which) => codes[which]?.length === ONE_TIME_CODE.digits);
@@ -142,15 +148,7 @@ function Codes({ change, read, onBack, onClose }: SheetProps & { change: NumberC
       setNotes(next);
     });
   return (
-    <EditSheet
-      title={copy.label}
-      saveLabel={copy.check}
-      busy={busy}
-      problem={null}
-      onSave={needs.press(check)}
-      onBack={onBack}
-      onClose={onClose}
-    >
+    <SheetForm id={form} onSave={needs.press(check)}>
       {BOTH.map((which) => (
         <Field key={which} label={labels[which]} error={isProven[which] ? null : said(which)}>
           {(control) =>
@@ -175,24 +173,40 @@ function Codes({ change, read, onBack, onClose }: SheetProps & { change: NumberC
           }
         </Field>
       ))}
-    </EditSheet>
+    </SheetForm>
   );
 }
 
-/** It opens at the codes of a change under way; Back asks for the number again, which sends new ones. */
-export function NumberSheet(props: SheetProps) {
-  const { change } = props;
+/**
+ * One sheet whose step changes. It opens at the codes of a change under way; Back asks for the number again, which sends
+ * new ones.
+ */
+export function NumberSheet({ mobile, change, read, onClose }: SheetProps) {
+  const form = useId();
   const [backFrom, setBackFrom] = useState<string | null>(null);
-  if (change === null || change.request_id === backFrom) return <NewNumber {...props} />;
+  /** Why the number did not go. */
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  const sheet = { title: copy.label, form, busy, onClose };
+  if (change === null || change.request_id === backFrom)
+    return (
+      <EditSheet {...sheet} now={mobile} saveLabel={copy.start} problem={problem === copy.invalid ? null : problem}>
+        <NewNumber {...{ form, once, change, read, problem, setProblem }} />
+      </EditSheet>
+    );
   const id = change.request_id;
   return (
-    <Codes
-      key={id}
-      {...props}
-      change={change}
+    <EditSheet
+      {...sheet}
+      step={id}
+      saveLabel={copy.check}
+      problem={null}
       onBack={() => {
+        setProblem(null);
         setBackFrom(id);
       }}
-    />
+    >
+      <Codes key={id} {...{ form, busy, once, change, read }} />
+    </EditSheet>
   );
 }

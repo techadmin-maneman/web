@@ -122,6 +122,23 @@ it("asks for the number, then a code to each, and closes on the card once both a
   expect([sheet(), page.textContent.includes(copy.waiting("+91 98xxx x0001"))]).toEqual([null, true]);
 });
 
+it("is one sheet, whose steps come and go in it with the keyboard on their first box", async () => {
+  await opens(copy.start);
+  const opened = sheet();
+  const isOn = (nth: number) => document.activeElement === boxes()[nth];
+  types(0, "9800000001");
+  await press(copy.start);
+  expect([says(copy.oldCode), sheet() === opened, isOn(0)]).toEqual([true, true, true]);
+  // Another begun elsewhere takes its place in it too.
+  held = changeOf(2);
+  types(0, "111111");
+  calls.verifyNumberChange.mockResolvedValue({ ok: false, status: 410, code: "code_expired" });
+  await press(copy.check);
+  expect([says(copy.newCode("+91 98xxx x0002")), sheet() === opened, isOn(0)]).toEqual([true, true, true]);
+  await press("Back");
+  expect([boxes().map((box) => box.value), sheet() === opened, isOn(0)]).toEqual([[""], true, true]);
+});
+
 it("a code that no longer works says so, and Back sends new ones", async () => {
   held = changeOf((begun = 1));
   await opens(copy.check);
