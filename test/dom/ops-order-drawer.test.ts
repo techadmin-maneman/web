@@ -414,7 +414,7 @@ describe("receiving", () => {
 
   it("never answered and not in, a colleague's alike not taken for it, holds its boxes for the same press", async () => {
     await show({ state: "sent" });
-    answers = landing("rc-2", "asha@maneman.in");
+    answers = landing(await receiptIdOf("a press of hers"), "asha@maneman.in");
     await press24();
     expect(said).toEqual([]);
     expect(alert()).toBe(copy.receive.errors.unconfirmed);

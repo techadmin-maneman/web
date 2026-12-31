@@ -1,11 +1,12 @@
 // Receipts recorded by chance, the same for each seed (apps/ops/src/purchasing/useReceipt.ts): answered, lost before or
 // after they were written, landing late, failed, their order read or not, left by Back, and others of the same things
-// recorded meanwhile, by a colleague or on a second screen. Whatever comes, a press is one receipt, what is said of it is
+// recorded meanwhile, by a colleague or on a second screen; and, as while a release is made, written by an API whose
+// receipts name no press. Whatever comes, a press is one receipt, what is said of it is
 // said of it alone, and none goes while another is in unsaid. Every order in it is made up.
 
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderDrawer } from "../../apps/ops/src/purchasing/OrderDrawer.tsx";
 import type { Order, Orders } from "../../apps/ops/src/purchasing/types.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
@@ -30,8 +31,14 @@ let root: Root;
 let order: Order;
 let areReadsLost: boolean;
 /** What becomes of the next receipt sent. */
-let fate: "done" | "lost" | "late" | "landed" | "failed";
-/** The receipts sent from this page, in or not, each by the ID its press's key makes. */
+let fate: "done" | "lost" | "late" | "landed" | "failed" | "empty";
+/** Whether the API that answers makes a receipt's ID of its press, or of nothing, as another version does. */
+let namesPresses: boolean;
+/** The presses whose answer the API keeps, to play back: every one it wrote, but for one that failed after it. */
+let kept: Set<string>;
+/** The press each receipt sent from here is of, by its ID. */
+let pressOf: Map<string, string>;
+/** The receipts sent from this page, in or not. */
 let sentHere: Set<string>;
 /** Those a person here has been told are in, by its own words or by an earlier receipt's. */
 let heard: Set<string>;
@@ -57,7 +64,10 @@ interface Brought {
 }
 const bringing = (received: number): Brought => ({ lines: [{ received }] });
 
-const receive = (by: string, { lines: [brought] }: Brought, id = `rc-${String(order.receipts.length + 1)}`) => {
+/** An ID as another press's would be. */
+const anothers = () => String(order.receipts.length + 1).padStart(36, "0");
+
+const receive = (by: string, { lines: [brought] }: Brought, id = anothers()) => {
   if (order.receipts.some((each) => each.id === id)) return;
   const line = { po_line_id: "pl-1", received: brought?.received ?? 0, damaged: 0, qc_failed: 0 };
   const receipt: Order["receipts"][number] = {
@@ -82,21 +92,28 @@ async function api(url: string, init: RequestInit): Promise<Response> {
   return answer;
 }
 
-function answerTo(init: RequestInit, id: string): Response | Promise<Response> {
+function answerTo(init: RequestInit, sent: string): Response | Promise<Response> {
   const brought = JSON.parse(init.body as string) as Brought;
+  const [id, becomes] = [namesPresses ? sent : crypto.randomUUID(), fate];
   pressed = brought.lines[0]?.received ?? 0;
   sentHere.add(id);
-  if (inFromHere().some((each) => each !== id && !heard.has(each))) unread.push(id);
+  pressOf.set(id, sent);
+  if (inFromHere().some((each) => pressOf.get(each) !== sent && !heard.has(each))) unread.push(sent);
   asRecorded();
-  if (fate === "late")
-    onTheirWay.push(() => {
-      receive(ME, brought, id);
-    });
-  if (fate === "lost" || fate === "late") return lost();
-  receive(ME, brought, id);
-  if (fate === "landed") return lost();
-  if (fate === "failed") return Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
-  return Response.json(book());
+  const write = () => {
+    if (kept.has(sent)) return;
+    receive(ME, brought, id);
+    if (becomes !== "failed") kept.add(sent);
+  };
+  if (becomes === "late") onTheirWay.push(write);
+  if (becomes === "lost" || becomes === "late") return lost();
+  const isPlayedBack = kept.has(sent);
+  write();
+  if (becomes === "landed") return lost();
+  if (becomes === "failed" && !isPlayedBack) {
+    return Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
+  }
+  return becomes === "empty" ? new Response(null, { status: 204 }) : Response.json(book());
 }
 
 function Host() {
@@ -159,6 +176,8 @@ beforeEach(() => {
   forgetKept();
   [areReadsLost, fate, said, timesEarlier, pressed] = [false, "done", [], 0, null];
   [sentHere, heard, passed, onTheirWay, unread] = [new Set(), new Set(), new Set(), [], []];
+  [namesPresses, kept] = [true, new Set()];
+  pressOf = new Map();
   asRecorded = () => undefined;
   asAnswered = () => undefined;
   vi.stubGlobal("fetch", contractChecked("ops", api));
@@ -301,6 +320,96 @@ it("is one receipt where the API failed after it was written, and it is pressed 
   expect([mine(), inStock(), said.length]).toEqual([1, 2, 1]);
 });
 
+describe("written by an API whose receipts name no press", () => {
+  it("is said to be an earlier one, and a second box of the same things is counted", async () => {
+    await openOrder("po-unnamed-second-box");
+    [namesPresses, fate] = [false, "landed"];
+    await send("5");
+    expect([inStock(), said.length, timesEarlier]).toEqual([5, 0, 1]);
+    for (const names of [true, false]) {
+      [namesPresses, fate] = [names, "done"];
+      await send("5");
+    }
+    expect([inStock(), said.length, timesEarlier]).toEqual([15, 2, 1]);
+  });
+
+  it.each([
+    ["then by one that names it", false],
+    ["after one that names it", true],
+  ])("is never said to be the one pressed where its key was let go and it is in twice, %s", async (what, isNamed) => {
+    await openOrder(`po-unnamed-twice-${String(isNamed)}`);
+    [namesPresses, fate] = [isNamed, "late"];
+    await send("5");
+    for (const each of onTheirWay.splice(0)) each();
+    kept.clear();
+    [namesPresses, fate] = [!isNamed, "done"];
+    await send("5");
+    expect([inStock(), said.length, timesEarlier], what).toEqual([10, 0, 1]);
+  });
+
+  it("is said to be an earlier one where it is found beside the one pressed, whose answer is lost too", async () => {
+    await openOrder("po-unnamed-beside");
+    [namesPresses, fate] = [false, "late"];
+    await send("5");
+    for (const each of onTheirWay.splice(0)) each();
+    kept.clear();
+    [namesPresses, fate] = [true, "landed"];
+    await send("5");
+    expect([inStock(), said.length, timesEarlier]).toEqual([10, 0, 1]);
+  });
+
+  it("is played back where the same is pressed again before it is found, and said to be in", async () => {
+    await openOrder("po-unnamed-again");
+    [namesPresses, fate] = [false, "late"];
+    await send("5");
+    for (const each of onTheirWay.splice(0)) each();
+    fate = "done";
+    await send("5");
+    expect([inStock(), said.length, timesEarlier]).toEqual([5, 1, 0]);
+  });
+
+  it("is said to be in where it is the one pressed, another lost before it that never landed", async () => {
+    await openOrder("po-unnamed-own");
+    fate = "lost";
+    await send("3");
+    await back();
+    [namesPresses, fate] = [false, "done"];
+    await send("5");
+    expect([inStock(), said.length, timesEarlier]).toEqual([5, 1, 0]);
+    // Known by then, it is not said again as Receive opens.
+    await press(copy.receive.open);
+    expect([isEarlierSaid(), isOffered(copy.receive.send)]).toEqual([false, true]);
+  });
+
+  it("by a colleague, is said once while one is lost here, and not at all where none is", async () => {
+    await openOrder("po-unnamed-colleague");
+    receive("asha@maneman.in", bringing(2), crypto.randomUUID());
+    await send("1");
+    expect([said.length, timesEarlier]).toEqual([1, 0]);
+    fate = "lost";
+    await send("3");
+    receive("asha@maneman.in", bringing(2), crypto.randomUUID());
+    await back();
+    await press(copy.receive.open);
+    expect([isEarlierSaid(), isOffered(copy.receive.send)]).toEqual([true, false]);
+    await press(copy.receive.open);
+    expect([timesEarlier, isOffered(copy.receive.send)]).toEqual([1, true]);
+  });
+});
+
+it("says nothing of one answered as in, one still in doubt, till the order can be read", async () => {
+  await openOrder("po-answered-unread");
+  fate = "late";
+  await send("5");
+  for (const each of onTheirWay.splice(0)) each();
+  [areReadsLost, fate] = [true, "empty"];
+  await send("5");
+  expect([said.length, isOffered(states.retry)]).toEqual([0, true]);
+  areReadsLost = false;
+  await press(states.retry);
+  expect([mine(), said.length, timesEarlier]).toEqual([1, 1, 0]);
+});
+
 it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
   "brings each delivery in once, seed %i",
   async (seed) => {
@@ -308,6 +417,14 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
     await openOrder(`po-${String(seed)}`);
     const pick = <T>(from: readonly T[]) => from[Math.floor(next() * from.length)] as T;
     const steps: string[] = [];
+    /** Receipts of others that name no press, and are not said yet: each may be one lost here. */
+    const unnamed = new Set<string>();
+    const idOfAnother = () => {
+      if (namesPresses) return anothers();
+      const id = crypto.randomUUID();
+      unnamed.add(id);
+      return id;
+    };
     const events: Record<string, () => Promise<void> | void> = {
       send: () => send(pick(["1", "2", "3"]), pick(["0", "500"])),
       back,
@@ -325,10 +442,14 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         onTheirWay.shift()?.();
       },
       colleague: () => {
-        receive("asha@maneman.in", bringing(2));
+        receive("asha@maneman.in", bringing(2), idOfAnother());
       },
       elsewhere: () => {
-        receive(ME, bringing(pick([1, 2, 3])));
+        receive(ME, bringing(pick([1, 2, 3])), idOfAnother());
+      },
+      /** The other version answers from here on, as a release is made or gone back. */
+      version: () => {
+        namesPresses = !namesPresses;
       },
     };
     const trail = () => `seed ${String(seed)}: ${steps.join(", ")}`;
@@ -347,7 +468,8 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         heard.add(isNew[0] ?? "");
         for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
       } else if (timesEarlier > earlierBefore) {
-        expect(isNew.length, `${trail()}: said of an earlier one`).toBeGreaterThan(0);
+        expect(isNew.length + unnamed.size, `${trail()}: said of an earlier one`).toBeGreaterThan(0);
+        unnamed.clear();
         for (const id of isNew) heard.add(id);
         for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
       }
@@ -356,7 +478,7 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
     const names = [...Array<string>(4).fill("another"), "send", "send", "back", "open", ...Object.keys(events)];
     for (let nth = 0; nth < 12; nth += 1) {
       const name = pick(names);
-      fate = pick(["done", "done", "lost", "late", "late", "landed", "failed"] as const);
+      fate = pick(["done", "done", "lost", "late", "late", "landed", "failed", "empty"] as const);
       const landsMeanwhile = next() < 0.5;
       asRecorded = () => {
         if (landsMeanwhile) onTheirWay.shift()?.();
