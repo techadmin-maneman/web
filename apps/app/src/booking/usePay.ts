@@ -16,6 +16,9 @@ import { paysNothing, throughCheckout } from "./pay.ts";
 /** Whether the hold's countdown has run out, by the API's clock. */
 const hasRunOut = (hold: Hold) => apiNow() >= Date.parse(hold.expires_at);
 
+/** Paid for, or taken free: it is booked, or on its way to being, and never said to be let go. */
+const isTaken = (hold: Hold): boolean => hold.paid || hold.under_way || hold.state === "booked";
+
 interface Paying {
   readonly dialog: RefObject<HTMLDialogElement | null>;
   readonly dispatch: Dispatch<BookingEvent>;
@@ -45,20 +48,23 @@ async function showPriceInstead(hold: Hold, context: Paying): Promise<void> {
 }
 
 /** The hold taken with nothing to pay after all, so that no payment is said to be on its way. */
-async function takenFree(hold: Hold): Promise<{ readonly free: Hold }> {
-  if (paysNothing(hold)) return { free: hold };
+async function takenFree(hold: Hold): Promise<{ readonly taken: Hold }> {
+  if (paysNothing(hold)) return { taken: hold };
   const fresh = await api.holdById(hold.id);
-  return { free: fresh.ok ? fresh.body : { ...hold, price: { ...hold.price, amount: 0, amount_ex_gst: 0 } } };
+  return { taken: fresh.ok ? fresh.body : { ...hold, price: { ...hold.price, amount: 0, amount_ex_gst: 0 } } };
 }
 
 /**
  * The booking started: taken free, or Checkout's answer; null when the API would not start it, or the price must show
  * first, as Checkout opens for the amount on the button alone.
  */
-async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Paid | { readonly free: Hold } | null> {
+async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Paid | { readonly taken: Hold } | null> {
   const started =
     context.movingId === undefined ? await api.book(hold.id) : await api.startMove(context.movingId, hold.id);
   if (!started.ok) {
+    // An answer lost, or a refusal, can follow a booking that landed: the hold says.
+    const now = await api.holdById(hold.id);
+    if (now.ok && isTaken(now.body)) return { taken: now.body };
     if (started.code === "hold_expired") context.dispatch({ kind: "lapsed" });
     else context.setProblem(booking.failedToStart);
     return null;
@@ -101,9 +107,9 @@ export function usePay(step: Step, context: Paying) {
   const lapse = async (hold: Hold) => {
     if (isPaying()) return;
     const now = await api.holdById(hold.id);
-    if (now.ok && now.body.paid) {
+    if (now.ok && isTaken(now.body)) {
       changed.current = true;
-      dispatch({ kind: "paid", hold: now.body, paidIn: true });
+      dispatch({ kind: "paid", hold: now.body, paidIn: now.body.paid });
       return;
     }
     // The client tapped Pay while the API was answering.
@@ -146,7 +152,7 @@ export function usePay(step: Step, context: Paying) {
       });
       if (outcome === "paid" || (outcome !== null && typeof outcome === "object")) {
         changed.current = true;
-        dispatch({ kind: "paid", hold: outcome === "paid" ? hold : outcome.free });
+        dispatch({ kind: "paid", hold: outcome === "paid" ? hold : outcome.taken });
         return;
       }
       // The hold's time may have run out while the client was paying, and its lapse waited for this answer.

@@ -262,6 +262,25 @@ describe("paying for a hold", () => {
     expect(events.map((event) => event.kind)).toEqual(["paid"]);
   });
 
+  it.each([
+    ["taken free", holdOf({ under_way: true })],
+    ["booked", holdOf({ state: "booked", visit_id: holdOf().id })],
+  ])("never says a visit %s was let go: an answer lost or refused, or the time run out", async (_, now) => {
+    answers.hold = () => Response.json(now);
+    const lost = (): Response => {
+      throw new TypeError("no network");
+    };
+    for (const booked of [() => error("hold_expired", 409), lost]) {
+      answers.booked = booked;
+      await pay(holdOf());
+    }
+    checkout.outcome = "dismissed";
+    answers.booked = () => Response.json({ hold_id: holdOf().id, checkout: ORDER }, { status: 201 });
+    await pay(holdOf({ expires_at: minutesFromNow(-1) }));
+    expect(events.map((event) => event.kind)).toEqual(["paid", "paid", "paid"]);
+    expect(problems).toEqual([null, null, null]);
+  });
+
   it("lets a hold go whose time ran out during Checkout with nothing paid", async () => {
     checkout.outcome = "dismissed";
     await pay(holdOf({ expires_at: minutesFromNow(-1) }));
