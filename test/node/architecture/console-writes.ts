@@ -255,7 +255,6 @@ export const LATER: readonly string[] = [
   "stock/ToSend.tsx: stock.back",
   "stock/UploadMovements.tsx: stock.upload",
   "stock/send-run.ts: stock.send",
-  "supply-plan/LineDrawer.tsx: supply-plan.approve",
   "tasks/AskDecision.tsx: call.allow",
   "tools/ToolDrawer.tsx: tool.write-off",
   "tools/ToolForms.tsx: tool.move",

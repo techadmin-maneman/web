@@ -49,11 +49,10 @@ describe("a question", () => {
     expect(placed).toEqual(["apps/ops/src/App.tsx"]);
   });
 
-  it("is held to the same in every sheet, with nothing for a screen to remember, and in the console's own", () => {
+  it("is held to the same in every sheet, with nothing for a screen to remember", () => {
     const sheet = read("packages/ui/Sheet.tsx");
     expect(sheet).toContain("useRead(dialog, crossOnly, [says, title ?? labelledBy, crossOnly].join())");
     expect(sheet).toContain("{...{ ...listens, ...read }}");
-    expect(read("apps/ops/src/lib/AskFirst.tsx")).toMatch(/^ {2}useReadWithin\(acts, props\.act\);$/m);
   });
 
   it.each(ASK_IN_A_STEP)("in a step of %s is told to its sheet", (file) => {

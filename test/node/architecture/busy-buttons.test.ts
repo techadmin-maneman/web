@@ -69,7 +69,6 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "packages/ui/Sheet.tsx": ["props.onCross"],
   "apps/ops/src/number-changes/NumberChangesScreen.tsx": ['() => { setDeciding({ step: "asking" }); }'],
   "apps/ops/src/referrals/ReferralsScreen.tsx": ['() => { setDecision({ step: "asking" }); }'],
-  "apps/ops/src/supply-plan/LineDrawer.tsx": ["props.onReject"],
   "apps/ops/src/tasks/ClientChoice.tsx": ["props.onChange"],
   "apps/tech/src/camera/CaptureScreen.tsx": ["props.onRetake"],
   "apps/tech/src/kit/Arriving.tsx": ["props.onScan"],
