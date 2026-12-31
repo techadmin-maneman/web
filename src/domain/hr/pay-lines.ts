@@ -59,7 +59,7 @@ async function payDayOf(context: HrContext, employeeId: string, month: string): 
 export type LineSent = "sent" | "same" | "withdrawn" | "none" | "left" | "elsewhere";
 
 /** 1 where Frappe took a change, else 0: what a send counts. */
-export const counted = (sent: LineSent): number => (sent === "sent" || sent === "withdrawn" ? 1 : 0);
+const counted = (sent: LineSent): number => (sent === "sent" || sent === "withdrawn" ? 1 : 0);
 
 /** Sends the line at its figure, dated for a leaver; one who left before the month gets none, and Finance is told. */
 async function sendFigure(context: HrContext, person: PaidPerson, line: PayLine): Promise<LineSent> {

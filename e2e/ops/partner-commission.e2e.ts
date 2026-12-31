@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, changedBy, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, fails, json, type OpsReply } from "./answer.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { askRecorded, deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
@@ -120,7 +120,7 @@ test("asks once with the sum, and a refusal keeps what was typed", async ({ page
   await open(page, {
     "POST /api/partner-statements/{id}/payouts": (route: Route) => {
       sends += 1;
-      return json({ error: "taken" }, 409)(route);
+      return fails(400, "invalid_request", ["reference"])(route);
     },
   });
   await row(page)
@@ -133,7 +133,7 @@ test("asks once with the sum, and a refusal keeps what was typed", async ({ page
   await expect(yes).toBeVisible();
   expect(sends).toBe(0);
   await yes.click();
-  await expect(page.getByRole("dialog").getByText(copy.errors.taken)).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(copy.errors.reference)).toBeVisible();
   expect(sends).toBe(1);
   await expect(reference).toHaveValue("UTR0905");
   await expect(page.getByLabel(copy.form.amount)).toHaveValue("1000");
