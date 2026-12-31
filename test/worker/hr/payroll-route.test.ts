@@ -5,7 +5,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import type { CronContext } from "../../../src/scheduled/cron.ts";
+import { hrPayrollInputsJob } from "../../../src/scheduled/hr-jobs.ts";
+import { appFor, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, person } from "../ops/staff-fixtures.ts";
 import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
@@ -157,6 +159,23 @@ describe("send to payroll", () => {
     expect(await august.json()).toMatchObject({ lines_sent: 1, refused_only: 0, unread: 1 });
     const paid = [...hr.payLines.values()].filter((line) => line.component === "Expense reimbursement");
     expect(paid.map((line) => line.marker)).toEqual(["reimbursement:HR-EMP-00002:2026-07"]);
+  });
+
+  it("tells Finance where the 1st's run finds the month being sent, and pays it once", async () => {
+    const cron = {
+      env,
+      deps: fakeDependencies({ hr }),
+      config: LOCAL_CONFIG,
+      inputs: () => Promise.resolve({ workingHours: null, halfDayLeaveHours: 4 }),
+      slot: { start: NOW, date: "2026-09-01" },
+    };
+    hr.during("sendPayLine", () => hrPayrollInputsJob(cron as unknown as CronContext));
+    expect((await sendFor(consoleAs("finance@maneman.test"), "2026-08")).status).toBe(200);
+    expect(hr.calls.filter((call) => call.method === "sendPayLine")).toHaveLength(1);
+    const told = await env.DB.prepare("SELECT what FROM staff_tasks WHERE department = 'finance'").all();
+    expect(told.results).toEqual([
+      { what: "2026-08's pay was already being sent on the 1st. Open Technician pay and check that it went." },
+    ]);
   });
 
   it("is asked about by national Finance alone, and says where HR is off", async () => {
