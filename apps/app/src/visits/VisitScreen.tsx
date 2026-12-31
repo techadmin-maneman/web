@@ -8,9 +8,12 @@
 import { DisputeSheet } from "../booking/index.ts";
 import { VisitCard } from "../home/index.ts";
 import { LINKS_FRESH_MS, PhotoRow, type OpenPhoto, PhotoSheet, type Relink, useRelink } from "../photos/index.ts";
-import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
-import { Button } from "@maneman/ui/Button";
+import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Card, cardLook } from "@maneman/ui/Card";
 import { Icon } from "@maneman/ui/Icon";
+import { Notice } from "@maneman/ui/Notice";
+import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -43,7 +46,7 @@ function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
   const message = messages.lateInvoice(visitName(visit.type), shortDate(visit.date));
   return (
     <div className={styles.late}>
-      <p className={typeLook("body", styles.invoiceLine)}>{line}</p>
+      <p className={typeLook("body", styles.line)}>{line}</p>
       <WhatsAppButton className={styles.message} href={whatsappWith(message)}>
         {visits.detail.invoice.message}
       </WhatsAppButton>
@@ -59,11 +62,11 @@ function Invoice({ visit }: { visit: VisitDetail }) {
     case "none":
       return null;
     case "free":
-      return <p className={typeLook("body", styles.invoiceLine)}>{copy.free}</p>;
+      return <p className={typeLook("body", styles.line)}>{copy.free}</p>;
     case "generating":
-      return <p className={typeLook("body", styles.invoiceLine)}>{copy.generating}</p>;
+      return <p className={typeLook("body", styles.line)}>{copy.generating}</p>;
     case "credit":
-      return <p className={typeLook("body", styles.invoiceLine)}>{copy.credit}</p>;
+      return <p className={typeLook("body", styles.line)}>{copy.credit}</p>;
     case "checking":
     case "delayed":
     case "late":
@@ -88,20 +91,6 @@ function rulingOf(note: NoShowNote): string {
   return note.charge.credit_spent ? copy.creditSpent : copy.decision.charged;
 }
 
-/** A visit the client was not home for, in red: that we came and waited, and nothing was done. */
-function MissedNotice({ note }: { note: NoShowNote }) {
-  const copy = visits.detail.noShow;
-  return (
-    <div className={typeLook("secondary", styles.missed)} role="note">
-      <Icon className={styles.missedIcon} d={CLIENT_ICONS.alert} size="md" />
-      <p className={styles.missedWords}>
-        <strong>{copy.label}</strong>
-        {copy.line(note.waited_minutes)}
-      </p>
-    </div>
-  );
-}
-
 /** What was ruled of a missed visit's charge, and where a dispute of it stands, among the visit's facts. */
 function ChargeFacts({ note }: { note: NoShowNote }) {
   const copy = visits.detail.noShow;
@@ -120,14 +109,14 @@ function Dispute({ visitId, note, onDisputed }: { visitId: string; note: NoShowN
   const copy = visits.detail.noShow;
   if (note.dispute_closed_at === null && !note.disputable) return null;
   return (
-    <div className={styles.noShow}>
+    <div className={cardLook("paper", styles.noShow)} data-ground="card">
       {note.dispute_closed_at !== null && (
-        <p className={typeLook("body", styles.noShowLine)}>
+        <p className={typeLook("body", styles.line)}>
           {copy.disputeClosed(plainDay(indiaDate(note.dispute_closed_at)))}
         </p>
       )}
       {note.disputable && note.dispute_until !== null && (
-        <p className={typeLook("body", styles.noShowLine)}>{copy.disputeUntil(dayTime(note.dispute_until))}</p>
+        <p className={typeLook("body", styles.line)}>{copy.disputeUntil(dayTime(note.dispute_until))}</p>
       )}
       {note.disputable && (
         <Button
@@ -186,7 +175,11 @@ function Photographs({ visit, relink }: { visit: VisitDetail; relink: Relink }) 
   const [open, setOpen] = useState<OpenPhoto | null>(null);
   if (visit.photos.before.length === 0 && visit.photos.after.length === 0) return null;
   return (
-    <section aria-label={visits.detail.photographs}>
+    <section
+      className={cardLook("paper", styles.photographs)}
+      aria-label={visits.detail.photographs}
+      data-ground="card"
+    >
       <PhotoRow set={visit.photos} date={visit.date} onOpen={setOpen} relink={relink} />
       <p className={typeLook("caption", styles.private)}>
         <Icon d={CLIENT_ICONS.lock} size="xs" />
@@ -208,12 +201,16 @@ function Photographs({ visit, relink }: { visit: VisitDetail; relink: Relink }) 
 function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged: () => void; relink: Relink }) {
   const copy = visits.detail;
   return (
-    <div className={shared.detail}>
+    <div className={styles.detail}>
       <p className={typeLook("secondary", styles.kind)}>{visitTitle(visit)}</p>
-      {visit.status === "cancelled" && <p className={typeLook("body", styles.cancelled)}>{copy.cancelled}</p>}
-      {visit.no_show !== null && <MissedNotice note={visit.no_show} />}
+      {visit.status === "cancelled" && <p className={typeLook("body", styles.line)}>{copy.cancelled}</p>}
+      {visit.no_show !== null && (
+        <Notice tone="bad" title={copy.noShow.label}>
+          {copy.noShow.line(visit.no_show.waited_minutes)}
+        </Notice>
+      )}
       <Photographs visit={visit} relink={relink} />
-      <DescriptionList className={shared.facts}>
+      <DescriptionList className={cardLook("paper", styles.facts)}>
         <FitFacts visit={visit} />
         {visit.technician !== null && <Fact term={copy.technician} details={visit.technician.name} />}
         {visit.duration_minutes !== null && visit.duration_minutes > 0 && (
@@ -224,29 +221,22 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
       </DescriptionList>
       {visit.no_show !== null && <Dispute visitId={visit.id} note={visit.no_show} onDisputed={onChanged} />}
       {visit.what_was_done !== null && visit.what_was_done.length > 0 && (
-        <section aria-labelledby="done">
-          <h2 className={typeLook("card", styles.section)} id="done">
+        <Card as="section" labelledBy="done">
+          <h2 className={typeLook("card", shared.title)} id="done">
             {copy.done}
           </h2>
-          <ul className={styles.doneList}>
-            {visit.what_was_done.map((item) => (
-              <li key={item}>
-                <Icon className={styles.doneIcon} d={ICONS.tick} size="sm" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
+          <NumberedSteps mark="tick" steps={visit.what_was_done} />
+        </Card>
       )}
       {(visit.rateable || visit.rating !== null) && <RateVisit visit={visit} onRefused={onChanged} />}
-      <div className={styles.documents}>
+      <div className={cardLook("paper", styles.documents)} data-ground="card">
         <Receipt paid={visit.paid} />
         <Invoice visit={visit} />
       </div>
       {visit.status === "completed" && (
-        <TextLink className={styles.report} to={`/visits/issues/new?visit=${visit.id}`}>
+        <ButtonLink variant="secondary" className={shared.book} to={`/visits/issues/new?visit=${visit.id}`}>
           {issues.page.reportVisit}
-        </TextLink>
+        </ButtonLink>
       )}
     </div>
   );
@@ -280,9 +270,13 @@ function Visit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged: ()
           else onChanged();
         }}
       />
-      {visit.stage !== "booked" && <Photographs visit={visit} relink={relink} />}
+      {visit.stage !== "booked" && (
+        <div className={styles.beneath}>
+          <Photographs visit={visit} relink={relink} />
+        </div>
+      )}
       {visit.stage === "booked" && (
-        <div className={styles.calendar}>
+        <div className={styles.beneath}>
           <AddToCalendar
             visit={{
               id: visit.id,
@@ -316,7 +310,7 @@ export function VisitScreen({ id }: { id: string }) {
   }, [replaced]);
   const title = loaded.state === "loaded" ? titleOf(loaded.value) : titles.visit;
   return (
-    <Shell header={{ kind: "back", title, to: "/visits" }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/visits" }} tab={null} ground="page">
       {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && loaded.notFound && (
         <NotFound message={visits.notFound} back={visits.detail.back} to="/visits" />

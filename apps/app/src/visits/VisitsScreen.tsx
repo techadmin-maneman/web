@@ -12,14 +12,16 @@
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { Badge } from "@maneman/ui/Badge";
+import { Card } from "@maneman/ui/Card";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { LeadMark } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Segmented } from "@maneman/ui/Segmented";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookNext } from "../booking/index.ts";
 import { HeldLines, stageText, payAtVisitLine } from "../home/index.ts";
-import { classes } from "@maneman/ui/classes";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { dayMonth, fullDate, listMonth, monthInIndia, weekdayName, yearInIndia } from "@maneman/web-kit/dates";
+import { fullDate, listMonth, monthInIndia, weekdayName, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type Me, type VisitSummary, type Visits } from "../api.ts";
@@ -38,17 +40,6 @@ import styles from "./visits.module.css";
 
 const copy = visits.record;
 
-/** A visit's date in a navy square: its month over its day. */
-function DateSquare({ date }: { date: string }) {
-  const [day, month] = dayMonth(date).split(" ");
-  return (
-    <span className={styles.square}>
-      <span className={typeLook("caption", styles.squareMonth)}>{month}</span>
-      <span className={typeLook("section", styles.squareDay)}>{day}</span>
-    </span>
-  );
-}
-
 /** An upcoming row: its date, what it is, then its day, time and who; marked paid, free or asked for. */
 function UpcomingRow({
   date,
@@ -65,7 +56,7 @@ function UpcomingRow({
 }) {
   return (
     <ListRow
-      mark={<DateSquare date={date} />}
+      mark={<LeadMark day={date} />}
       title={what}
       meta={[weekdayName(date), ...parts].join(" · ")}
       end={tag}
@@ -145,35 +136,35 @@ function Record({ history }: { history: Visits["history"] }) {
   const thisMonth = monthInIndia(now);
   const month = due === null ? "" : listMonth(due.month, yearInIndia(now));
   return (
-    <section className={styles.record} aria-labelledby="record">
-      <h2 className={classes(typeLook("card", styles.label), styles.recordLabel)} id="record">
-        {copy.label}
-      </h2>
-      {due !== null && (
-        <div className={styles.due}>
-          <p className={typeLook("body", styles.dueLine)}>
+    <div className={styles.record}>
+      <Card as="section" labelledBy="record">
+        <h2 className={typeLook("card", styles.title)} id="record">
+          {copy.label}
+        </h2>
+        {due !== null && (
+          <p className={typeLook("body", styles.due)}>
             {due.month < thisMonth ? copy.overdue(month) : copy.due(month)}
           </p>
-        </div>
-      )}
-      <DescriptionList className={styles.facts}>
-        <Fact
-          term={copy.rows.firstFit}
-          details={history.first_fit_on === null ? copy.noFirstFit : fullDate(history.first_fit_on)}
-        />
-        <Fact term={copy.rows.services} details={String(history.services)} />
-        <Fact term={copy.rows.replacements} details={String(history.replacements)} />
-        <Fact
-          term={copy.rows.spend}
-          details={
-            <>
-              {rupees(history.spend)}
-              {history.spend_has_gst && <span className={typeLook("secondary", styles.factNote)}>{copy.gst}</span>}
-            </>
-          }
-        />
-      </DescriptionList>
-    </section>
+        )}
+        <DescriptionList className={styles.lastFacts}>
+          <Fact
+            term={copy.rows.firstFit}
+            details={history.first_fit_on === null ? copy.noFirstFit : fullDate(history.first_fit_on)}
+          />
+          <Fact term={copy.rows.services} details={String(history.services)} />
+          <Fact term={copy.rows.replacements} details={String(history.replacements)} />
+          <Fact
+            term={copy.rows.spend}
+            details={
+              <>
+                {rupees(history.spend)}
+                {history.spend_has_gst && <span className={typeLook("secondary", styles.factNote)}>{copy.gst}</span>}
+              </>
+            }
+          />
+        </DescriptionList>
+      </Card>
+    </div>
   );
 }
 
@@ -191,7 +182,7 @@ function pastLine(visit: VisitSummary): string {
 /** Each entry's key: a visit's ID, or the one consultation or booking of its kind. */
 const keyOf = (entry: UpcomingEntry): string => (entry.kind === "visit" ? entry.visit.id : entry.kind);
 
-const NoneUpcoming = () => <p className={typeLook("secondary", styles.none)}>{visits.none}</p>;
+const NoneUpcoming = () => <EmptyState look="line" line={visits.none} />;
 
 /** What waits on its payment link, in Home's words, while a first fit is held and nothing is booked. */
 function Held() {
@@ -212,7 +203,7 @@ function Held() {
         <NoneUpcoming />
       ) : (
         <div className={styles.held}>
-          <HeldLines ruled held={held} />
+          <HeldLines held={held} />
         </div>
       ),
   });
@@ -222,7 +213,7 @@ function UpcomingList({ list, me }: { list: Visits; me: Me }) {
   const upcoming = upcomingEntries(list.upcoming, me.consultation, me.being_booked);
   if (upcoming.length === 0) return me.first_fit_held ? <Held /> : <NoneUpcoming />;
   return (
-    <ListRows className={styles.upcoming}>
+    <ListRows className={styles.rows}>
       {upcoming.map((entry) => (
         <UpcomingItem key={keyOf(entry)} entry={entry} />
       ))}
@@ -237,9 +228,9 @@ function PastList({ list }: { list: Visits }) {
   return (
     <>
       {list.past.length === 0 ? (
-        <p className={typeLook("secondary", styles.none)}>{visits.noneYet}</p>
+        <EmptyState look="line" line={visits.noneYet} />
       ) : (
-        <ListRows className={styles.past}>
+        <ListRows className={styles.rows}>
           {list.past.map((visit) => (
             <ListRow
               key={visit.id}
@@ -288,7 +279,12 @@ export function VisitsScreen({ show = "upcoming" }: { show?: Show }) {
   const open = openIssues(me);
   const footer = footerOf(shown, me);
   return (
-    <Shell header={{ kind: "tab", title: visits.title }} tab="/visits" {...(footer === undefined ? {} : { footer })}>
+    <Shell
+      header={{ kind: "tab", title: visits.title }}
+      tab="/visits"
+      ground="page"
+      {...(footer === undefined ? {} : { footer })}
+    >
       <Segmented
         className={styles.segments}
         label={visits.show}
