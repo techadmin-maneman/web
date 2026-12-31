@@ -8,7 +8,8 @@ import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { TaskDrawer } from "../../apps/ops/src/tasks/TaskDetail.tsx";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, SAID } from "../../packages/ui/words.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
@@ -85,6 +86,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  vi.unstubAllGlobals();
 });
 
 const LEFT = [tasks.owner.take, tasks.owner.give, tasks.snooze.button];
@@ -136,4 +138,53 @@ it("a step takes the drawer's place, one drawer at a time, and Back shows the ta
     });
     expect(part()?.querySelector("h2")?.textContent).toBe(SUBJECT);
   }
+});
+
+/** Every write refused by a fault of ours; what each was sent. */
+function refuseAll(): unknown[] {
+  const sent: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (_url: string, init?: RequestInit) => {
+      sent.push(JSON.parse(init?.body as string));
+      return Promise.resolve(Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 }));
+    }),
+  );
+  return sent;
+}
+const buttonOf = (words: string) => [...document.querySelectorAll("button")].find((each) => nameOf(each) === words);
+const press = (words: string) =>
+  act(async () => {
+    buttonOf(words)?.click();
+    await answered();
+  });
+
+it("a type changed after a refusal is the one Try again sends", async () => {
+  const sent = refuseAll();
+  await show(FACTS.leave);
+  await press(tasks.leave.approve);
+  const type = part()?.querySelector("select") as HTMLSelectElement;
+  act(() => {
+    type.value = "unpaid";
+    type.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await press(SAID.again);
+  expect(sent).toEqual([
+    { decision: "approved", leave_type: "sick" },
+    { decision: "approved", leave_type: "unpaid" },
+  ]);
+});
+
+it("a Take refused is not tried again as Hand back once the task is theirs", async () => {
+  const sent = refuseAll();
+  await show(FACTS.leave);
+  await press(tasks.owner.take);
+  expect(sent).toHaveLength(1);
+  expect(buttonOf(SAID.again)).toBeDefined();
+  await show(FACTS.leave, { owner: ANIL });
+  expect(asIcons().map(nameOf)).toContain(tasks.owner.handBack);
+  // A message is seen going, then gone.
+  await vi.waitFor(() => {
+    expect(buttonOf(SAID.again)).toBeUndefined();
+  });
 });

@@ -11486,6 +11486,19 @@
    "added": "2026-12-31",
    "ref": "test/node/front-ends/web-kit-lost-key.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M939",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a shared bar that says a refusal keeps which act was refused, never its work: Try again sends that act as it is drawn now, and none is offered once the act has changed",
+   "source": "PR 1274, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-task-foot-random.test.ts",
+   "automate": "test"
   }
  ]
 }
