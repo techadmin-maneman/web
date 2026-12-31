@@ -46,6 +46,7 @@ export const ASKS = {
   "client.erase": { surface: "ops", why: "permanent" },
   "client.second-number": { surface: "ops", why: "permanent" },
   "client.stop-sharing": { surface: "ops", why: "permanent" },
+  "client.wrong-number": { surface: "ops", why: "message" },
   "cohort.send": { surface: "ops", why: "message" },
   "custom-order.cancel": { surface: "ops", why: "permanent" },
   "custom-order.record-payment": { surface: "ops", why: "money" },
