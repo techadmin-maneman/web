@@ -7,6 +7,7 @@
 
 import type { ExpenseProvider, ExpenseReport } from "../../providers/expense/index.ts";
 import type { HrEmployee } from "../../providers/hr/index.ts";
+import { claimed } from "./claims.ts";
 import type { HrContext } from "./employees.ts";
 import { lastDayOf, sendLine, type PayLine } from "./pay-lines.ts";
 import type { Tally } from "./pay-tally.ts";
@@ -128,21 +129,36 @@ async function takeBackGone(context: HrContext, month: string, { reports, owed }
 /**
  * Sends each person's approved reports to the month's payroll as one Expense reimbursement line, in place of what went
  * before, while their slip is a draft; a person whose slip is submitted has theirs go the next month. The lines that
- * went, and whom Frappe refused or would not read, are counted in `tally`.
+ * went, and whom Frappe refused or would not read, are counted in `tally`. False, with nothing sent, while another
+ * month's are being sent: a report goes in one month only, so one month's go at a time.
  */
 export async function collectReimbursements(
   context: HrContext,
   month: string,
   expenses: ExpensesOwed,
   tally: Tally,
-): Promise<void> {
+): Promise<boolean> {
+  const done = await claimed(context.db, "expenses", context.now, async () => {
+    await sendExpenses(context, month, expenses, tally);
+    return true;
+  });
+  return done !== "busy";
+}
+
+async function sendExpenses(context: HrContext, month: string, expenses: ExpensesOwed, tally: Tally): Promise<void> {
   for (const report of expenses.unmatched) {
     const about = `${report.submitterName}'s approved expense reports wait for a Frappe employee`;
     const what = `${about}: set their Zoho Expense user on their Frappe record (${report.number}).`;
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
   }
+  // Read again: `expenses` may be older than another month's send. Someone with a report gone in it is left out whole,
+  // as not read, never sent a sum that was not agreed to.
+  const sent = await sentBefore(context.db, expenses.reports);
   for (const { employee, reports } of expenses.owed.values()) {
-    const line = await tally.read(employee.id, "expenses", () => reimbursementLine(context, employee, month, reports));
+    const line = await tally.read(employee.id, "expenses", async () => {
+      if (reports.some((report) => (sent.get(report.id) ?? month) !== month)) throw new Error("gone_in_another_month");
+      return reimbursementLine(context, employee, month, reports);
+    });
     if (line === "skipped" || line === null) continue;
     await tally.write(() => reimburse(context, employee, line, reports));
   }

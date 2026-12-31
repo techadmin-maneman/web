@@ -518,6 +518,26 @@ describe("a send stopped, or met by a change", () => {
     });
   });
 
+  it("sends no expenses while another month's are going, and says so", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    const expense: ExpenseProvider = {
+      approvedUnpaid: () =>
+        Promise.resolve([
+          {
+            ...{ id: "r1", number: "ER-00001", submitterId: "zx-asha", submitterName: "Asha Rao" },
+            ...{ submitterEmail: ASHA, paise: 12_000, approvedDate: "2026-10-20" },
+          },
+        ]),
+      markReimbursed: () => Promise.resolve(),
+    };
+    const sendIt = () => sendPayrollInputs(context(), "2026-11", { by: "finance@maneman.test", expense });
+    const until = new Date(NOW.getTime() + 60_000).toISOString();
+    await env.DB.prepare("INSERT INTO hr_claims (claim, held_until) VALUES ('expenses', ?1)").bind(until).run();
+    expect(await sendIt()).toMatchObject({ sent: 1, refused: 1, refusedOnly: 0, expensesUnread: true });
+    await env.DB.prepare("DELETE FROM hr_claims WHERE claim = 'expenses'").run();
+    expect(await sendIt()).toMatchObject({ sent: 1, refused: 0, expensesUnread: false });
+  });
+
   it("leaves out whom its check could not read, though Frappe answers by then", async () => {
     await closed(IMRAN, "2026-11-10T05:00:00.000Z");
     await closed(SAMEER, "2026-11-11T05:00:00.000Z");

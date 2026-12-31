@@ -50,7 +50,7 @@ export interface PayrollSent {
   readonly refusedOnly: number;
   /** How many people Frappe would not read, whose lines were never tried. */
   readonly unread: number;
-  /** Zoho Expense, or who its reports are owed to, could not be read, so none went. */
+  /** Zoho Expense, or who its reports are owed to, could not be read, or another month's were going, so none went. */
   readonly expensesUnread: boolean;
   readonly withoutRate: readonly string[];
   readonly notInFrappe: readonly string[];
@@ -291,7 +291,7 @@ async function sendMonth(context: HrContext, month: string, by: string, owed: Mo
   let expensesUnread = false;
   try {
     const expenses = await owed.expenses();
-    if (expenses !== null) await collectReimbursements(context, month, expenses, tally);
+    if (expenses !== null) expensesUnread = !(await collectReimbursements(context, month, expenses, tally));
   } catch (error) {
     expensesUnread = !isStagingsGuard(error);
   }

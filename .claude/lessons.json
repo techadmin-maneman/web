@@ -11549,7 +11549,7 @@
     "write"
    ],
    "check": "automated",
-   "text": "A check that lets a write go hands the write the figures it added up, a failed read with them: a write that reads them again can pay a sum nobody agreed to. The test changes the figures while the check runs.",
+   "text": "A check that lets a write go hands the write the figures it added up, a failed read with them: a write that reads them again can pay a sum nobody agreed to. Whether each has been paid already is never held: it is read again under a claim every such write takes. The tests change the figures while the check runs, and send two months at once.",
    "source": "logic FAIL on f9ead0be5 (#1276)",
    "added": "2026-12-31",
    "ref": "test/worker/hr/payroll-route.test.ts",

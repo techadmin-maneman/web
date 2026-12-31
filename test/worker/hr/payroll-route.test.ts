@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, person } from "../ops/staff-fixtures.ts";
+import type { ExpenseProvider } from "../../../src/providers/expense/index.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
@@ -16,9 +17,9 @@ const GRADE = "55555555-5555-4555-8555-555555555551";
 
 let hr: FakeHr;
 
-const consoleAs = (email: string, withHr = true): App => {
+const consoleAs = (email: string, withHr = true, expense: ExpenseProvider | null = null): App => {
   const access = { verify: () => Promise.resolve({ ok: true as const, identity: person(email) }) };
-  return appFor("local", fakeDependencies({ access, hr: withHr ? hr : null }), {}, "ops");
+  return appFor("local", fakeDependencies({ access, hr: withHr ? hr : null, expense }), {}, "ops");
 };
 
 const sendFor = (app: App, month: string, agreed?: object) =>
@@ -137,6 +138,25 @@ describe("send to payroll", () => {
     const agreed = { people: 1, total: 50_000, unread: 0, expenses_unread: false };
     expect((await sendFor(consoleAs("finance@maneman.test"), "2026-08", agreed)).status).toBe(200);
     expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-08`)?.amount).toBe(500);
+  });
+
+  it("pays an expense report in one month alone, though two unsent months are sent at once", async () => {
+    hr.expenseUsers.set("HR-EMP-00002", "zx-imran");
+    const report = { id: "r1", number: "ER-00001", paise: 1_000_000, approvedDate: "2026-07-20" };
+    const by = { submitterId: "zx-imran", submitterName: "Imran Qureshi", submitterEmail: null };
+    const finance = consoleAs("finance@maneman.test", true, {
+      approvedUnpaid: () => Promise.resolve([{ ...report, ...by }]),
+      markReimbursed: () => Promise.resolve(),
+    });
+    const agreed = { people: 1, total: 1_000_000, unread: 0, expenses_unread: false };
+    const july: number[] = [];
+    // Sent as August's visit pay is written, once August's check has found the report unsent.
+    hr.during("sendPayLine", async () => july.push((await sendFor(finance, "2026-07", agreed)).status));
+    const august = await sendFor(finance, "2026-08", { ...agreed, total: 1_050_000 });
+    expect(july).toEqual([200]);
+    expect(await august.json()).toMatchObject({ lines_sent: 1, refused_only: 0, unread: 1 });
+    const paid = [...hr.payLines.values()].filter((line) => line.component === "Expense reimbursement");
+    expect(paid.map((line) => line.marker)).toEqual(["reimbursement:HR-EMP-00002:2026-07"]);
   });
 
   it("is asked about by national Finance alone, and says where HR is off", async () => {
