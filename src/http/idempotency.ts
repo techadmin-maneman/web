@@ -5,6 +5,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { actorOf } from "./audit.ts";
 import type { AppEnv } from "./context.ts";
 import { ERROR_STATUS, refuse, type ErrorCode } from "./errors.ts";
 import type { Logger } from "../log.ts";
@@ -212,7 +213,8 @@ export function writtenUnread(c: Context<AppEnv>) {
  * A console write named by an Idempotency-Key, made once: the console sends a write again under its key only when the
  * first one's answer never came, so a key seen before is answered as it was, its success kept for a day. A refusal,
  * or a throw, frees the key, as for the public forms, and so does a success with nothing in it, unless its route says
- * what it wrote could not be read (writtenUnread). A write without a key just runs.
+ * what it wrote could not be read (writtenUnread). A write without a key just runs. The answer is what its caller may
+ * see, so it is given to them alone: the same key from anyone else is refused as used, as for another body.
  */
 export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   const key = c.req.header("Idempotency-Key");
@@ -223,10 +225,11 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (key.length < 8 || key.length > 200) return refuse(c, "invalid_request", ["Idempotency-Key"]);
   const db = c.env.DB;
   const now = c.var.deps.now();
+  const { kind, id } = actorOf(c);
   const record: IdempotencyRecord = {
     key,
     route: `${c.req.method} ${new URL(c.req.url).pathname}`,
-    requestHash: await sha256Hex(await c.req.raw.clone().text()),
+    requestHash: await sha256Hex(JSON.stringify([kind, id, await c.req.raw.clone().text()])),
     reservedAt: now.toISOString(),
   };
   const start = await startIdempotent(db, record, now);
