@@ -37864,13 +37864,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The stock as it now stands, and how many rows landed */
+                /** @description How many rows landed, and the stock as it now stands, left out where it could not be read after them */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StockMovementsRecorded"];
+                        "application/json": components["schemas"]["StockMovementsRecorded"] | components["schemas"]["StockMovementsRecordedUnread"];
                     };
                 };
                 /** @description invalid_request: fields names movements.N.consumable_code for a hair system, which moves by its labels, or movements.N.to for a transfer to the place it leaves; nothing is written */
@@ -55331,6 +55331,15 @@ export interface components {
             zones: string[];
             /** @description The active cities a stockroom may be in. */
             cities: string[];
+            /** @description How many of the rows sent were written, from the first. */
+            recorded: number;
+            refused: {
+                /** @description The row refused as it was written; none after it were. */
+                index: number;
+                fields: string[];
+            } | null;
+        };
+        StockMovementsRecordedUnread: {
             /** @description How many of the rows sent were written, from the first. */
             recorded: number;
             refused: {

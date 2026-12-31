@@ -52941,11 +52941,18 @@ Request body:
 }
 ```
 
-**201**: The stock as it now stands, and how many rows landed
+**201**: How many rows landed, and the stock as it now stands, left out where it could not be read after them
 
 ```json
 {
-  "$ref": "#/components/schemas/StockMovementsRecorded"
+  "anyOf": [
+    {
+      "$ref": "#/components/schemas/StockMovementsRecorded"
+    },
+    {
+      "$ref": "#/components/schemas/StockMovementsRecordedUnread"
+    }
+  ]
 }
 ```
 
@@ -112733,6 +112740,48 @@ Request body:
     "recordable_places",
     "zones",
     "cities",
+    "recorded",
+    "refused"
+  ],
+  "additionalProperties": false
+}
+```
+
+### StockMovementsRecordedUnread
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "recorded": {
+      "type": "integer",
+      "description": "How many of the rows sent were written, from the first."
+    },
+    "refused": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "The row refused as it was written; none after it were."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "index",
+        "fields"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
     "recorded",
     "refused"
   ],

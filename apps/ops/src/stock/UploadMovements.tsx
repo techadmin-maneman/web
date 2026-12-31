@@ -87,7 +87,8 @@ async function recordAll(rows: readonly FileRow[]): Promise<Outcome> {
       return { kind: "stopped", after, said, failure: { code: answer.code, fields: answer.fields } };
     }
     const { recorded: landed, refused, ...stock } = answer.body;
-    after = stock;
+    // Recorded but not read again: the page reads for itself after any write.
+    after = "consumables" in stock ? stock : null;
     recorded += landed;
     if (refused === null) continue;
     const said = words.stopped(recorded, sent[refused.index]?.line ?? 0, whyOf(refused.fields));
