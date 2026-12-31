@@ -8,6 +8,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { Tabs, TAB } from "@maneman/ui/Tabs";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
+import { say } from "@maneman/ui/say";
 import { useState } from "react";
 import { type ReturnedVisit, type Roster, type Technician, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -23,11 +24,13 @@ import { Returned } from "./TechnicianSwitch.tsx";
 import { Kit } from "./TechnicianKit.tsx";
 import { Hours } from "./TechnicianHours.tsx";
 import { Leave } from "./TechnicianLeave.tsx";
-import { Phones, type OnTechnician } from "./TechnicianPhones.tsx";
+import { Phones, useStops, type OnTechnician, type Reread } from "./TechnicianPhones.tsx";
 import { TechnicianWeek } from "./TechnicianWeek.tsx";
 import { ToCollect } from "./ToCollect.tsx";
 import styles from "./technicians.module.css";
+import { refusal } from "./refusal.ts";
 import { techniciansApi } from "./technicians-api.ts";
+import { useTurns } from "./useTurns.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** A technician as the roster carries them, with their phones while they are active. */
@@ -51,19 +54,19 @@ function TabPanel({
   tab,
   technician,
   everyone,
-  onTechnician,
+  stops,
   onChange,
 }: {
   tab: TechnicianTab;
   technician: Technician;
   /** Everyone's reach from Settings, for the Hours tab. */
   everyone: number;
-  onTechnician: OnTechnician;
+  stops: ReturnType<typeof useStops>;
   onChange: () => Promise<void>;
 }) {
   if (tab === "hours") return <Hours technician={technician} everyone={everyone} onChange={onChange} />;
   if (tab === "leave") return <Leave technician={technician} />;
-  if (tab === "phones") return <Phones technician={technician} onTechnician={onTechnician} />;
+  if (tab === "phones") return <Phones technician={technician} stops={stops} />;
   if (tab === "kit") return <Kit technician={technician} />;
   return <TechnicianWeek technician={technician} />;
 }
@@ -79,7 +82,7 @@ function TechnicianTabs({
   everyone: number;
   /** How many kit items are below zero, counted on the Kit tab's name. */
   belowZero: number | null;
-  onTechnician: OnTechnician;
+  stops: ReturnType<typeof useStops>;
   onChange: () => Promise<void>;
 }) {
   return (
@@ -119,7 +122,7 @@ function TechnicianPage({
   tab,
   onTechnician,
   onChange,
-  findOff,
+  readAgain,
 }: {
   entry: Entry;
   cities: readonly string[];
@@ -128,12 +131,34 @@ function TechnicianPage({
   tab: TechnicianTab;
   onTechnician: OnTechnician;
   onChange: () => Promise<void>;
-  /** Whether they are off in the roster, read again; null where it had no answer. */
-  findOff: () => Promise<boolean | null>;
+  /** The roster read again, not yet on the page; null where it had no answer. */
+  readAgain: () => Promise<Reread | null>;
 }) {
   const { summary, active } = entry;
   const [switched, setSwitched] = useState<Switched | null>(null);
   const belowZero = useBelowZero(summary.id);
+  const begin = useTurns();
+  const stops = useStops({ readAgain, begin, onTechnician });
+
+  const switchedOff = async (visits: readonly ReturnedVisit[], close: () => void): Promise<boolean> => {
+    const isLast = begin();
+    const reading = readAgain();
+    const read = await inTime(reading);
+    read?.show();
+    if (read?.active) return false;
+    // The drawer shuts, so the page says what went back on the board.
+    close();
+    setSwitched({ to: "off", visits });
+    if (read !== null) return true;
+    void reading.then((late) => {
+      if (!late?.active || !isLast()) return;
+      setSwitched(null);
+      late.show();
+      say({ words: `${summary.name}: ${refusal("unconfirmed")}`, tone: "failed" });
+    });
+    return true;
+  };
+
   return (
     <div className={styles.page}>
       <TechnicianHead
@@ -145,14 +170,9 @@ function TechnicianPage({
             cities={cities}
             active={active !== null}
             onChange={onChange}
-            onSwitchedOff={async (visits) => {
-              if ((await inTime(findOff())) === false) return false;
-              // The drawer shuts, so the page says what went back on the board.
-              close();
-              setSwitched({ to: "off", visits });
-              return true;
-            }}
+            onSwitchedOff={(visits) => switchedOff(visits, close)}
             onSwitchedOn={async () => {
+              begin();
               close();
               setSwitched({ to: "on" });
               await onChange();
@@ -173,7 +193,7 @@ function TechnicianPage({
           tab={tab}
           belowZero={belowZero}
           everyone={everyone}
-          onTechnician={onTechnician}
+          stops={stops}
           onChange={onChange}
         />
       )}
@@ -212,11 +232,15 @@ export function TechnicianScreen({ technicianId, tab }: { technicianId: string; 
           }));
         }}
         onChange={reread}
-        findOff={async () => {
+        readAgain={async () => {
           const read = await techniciansApi.technicians();
           if (!read.ok) return null;
-          change(read.body);
-          return !read.body.technicians.some(({ id }) => id === technicianId);
+          return {
+            active: read.body.technicians.find(({ id }) => id === technicianId) ?? null,
+            show: () => {
+              change(read.body);
+            },
+          };
         }}
       />
     );

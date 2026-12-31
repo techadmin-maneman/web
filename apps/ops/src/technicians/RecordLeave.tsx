@@ -172,7 +172,8 @@ export function RecordLeave({
   technician: TechnicianSummary;
   /** Reads the list behind the drawer again. */
   find: Found;
-  onRecorded: () => void;
+  /** Told of that read where it has not come in time, for what it says once it does. */
+  onRecorded: (late: Promise<boolean | null> | null) => void;
   onClose: () => void;
 }) {
   const [entry, setEntry] = useState<Entry>({
@@ -203,11 +204,14 @@ export function RecordLeave({
         return;
       }
       // An answer kept from an earlier press may be of leave taken back since. One already ended is never listed.
-      if ((await inTime(find(answer.body.id))) === false && leave.to >= todayInIndia(apiNow())) {
+      const reading = find(answer.body.id);
+      const found = await inTime(reading);
+      const isListed = leave.to >= todayInIndia(apiNow());
+      if (found === false && isListed) {
         setFailed({ code: "unconfirmed" });
         return;
       }
-      onRecorded();
+      onRecorded(found === null && isListed ? reading : null);
     });
 
   return (

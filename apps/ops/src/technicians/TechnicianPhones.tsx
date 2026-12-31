@@ -1,7 +1,8 @@
 // A technician's Phones tab: each phone they have logged in on, when it was last used, and whether it is signed in,
 // signed out or revoked. Revoking a phone ends its session and makes it drop its cached jobs, so it asks before it
 // sends (src/domain/dispatch/technicians.ts). It also stops them signing in on any phone until ops let them again, as
-// does their number using up its login codes for the day.
+// does their number using up its login codes for the day. A phone is said to be stopped only where the roster, read again
+// after, has it so: sign-in may have been allowed again elsewhere, and a code would still reach a lost phone.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -18,13 +19,15 @@ import { type Device, type Technician } from "../api.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
+import { inTime } from "../lib/may-be-in.ts";
 import { useSaid } from "../lib/said.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
-import { RefusedPress } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
+import type { Begin } from "./useTurns.ts";
 
 const copy = technicians.phones;
 
@@ -46,6 +49,64 @@ const withRevoked = (was: Technician, device: string, at: string): Technician =>
   sign_in_stopped_at: was.sign_in_stopped_at ?? at,
 });
 
+/** The roster read again: the technician in it, null once switched off, and what puts it on the page. */
+export interface Reread {
+  readonly active: Technician | null;
+  readonly show: () => void;
+}
+
+/** Whether this phone is revoked and no code signs them in on it again. One switched off signs in on none. */
+function isStopped({ active }: Reread, device: string): boolean {
+  if (active === null) return true;
+  const phone = active.devices.find((each) => each.device_id === device);
+  return active.sign_in_stopped_at !== null && phone !== undefined && phone.revoked_at !== null;
+}
+
+/** The phone whose stop was answered though the roster does not have it stopped, and what a stop here leads to. */
+export function useStops({
+  readAgain,
+  begin,
+  onTechnician,
+}: {
+  /** Null where the roster had no answer. */
+  readonly readAgain: () => Promise<Reread | null>;
+  readonly begin: Begin;
+  readonly onTechnician: OnTechnician;
+}) {
+  const [unsure, setUnsure] = useState<string | null>(null);
+
+  const found = (read: Reread, device: string) => {
+    const stopped = isStopped(read, device);
+    setUnsure(stopped ? null : device);
+    read.show();
+    return stopped;
+  };
+
+  /** A phone's stop, answered: true where it stands, or where the roster has not said in time. */
+  const stopped = async (device: string, at: string): Promise<boolean> => {
+    const isLast = begin();
+    const reading = readAgain();
+    const read = await inTime(reading);
+    if (read !== null) return found(read, device);
+    setUnsure(null);
+    onTechnician((was) => withRevoked(was, device, at));
+    void reading.then((late) => {
+      if (late !== null && isLast()) found(late, device);
+    });
+    return true;
+  };
+
+  const allowed = () => {
+    begin();
+    setUnsure(null);
+    onTechnician((was) => ({ ...was, sign_in_stopped_at: null, out_of_codes: false }));
+  };
+
+  return { unsure, stopped, allowed };
+}
+
+type Stops = ReturnType<typeof useStops>;
+
 function PhoneState({ phone }: { phone: Device }) {
   const tones = STATE_TONES.phone;
   if (phone.revoked_at !== null) return <Badge tone={tones.revoked}>{copy.revoked(longDate(phone.revoked_at))}</Badge>;
@@ -56,8 +117,7 @@ function PhoneState({ phone }: { phone: Device }) {
   );
 }
 
-function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
-  const { phone, technician } = props;
+function Phone({ phone, technician, stops }: { phone: Device; technician: Technician; stops: Stops }) {
   const [asking, setAsking] = useState(false);
   const state = useRef<HTMLSpanElement>(null);
   const mayRevoke = useAccess().mayCall("POST /api/technicians/{id}/devices/{device}/revoke");
@@ -66,19 +126,31 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
   const revoke = async () => {
     const answer = await techniciansApi.revokeDevice(technician.id, phone.device_id);
     if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    const isDone = await stops.stopped(phone.device_id, answer.body.revoked_at);
     setAsking(false);
-    props.onTechnician((was) => withRevoked(was, phone.device_id, answer.body.revoked_at));
-    goOnFrom(() => state.current);
+    // Its button goes with it.
+    if (isDone) goOnFrom(() => state.current);
     return null;
   };
 
-  const offered = mayRevoke && phone.revoked_at === null;
+  const isUnsure = stops.unsure === phone.device_id;
+  const offered = mayRevoke && (phone.revoked_at === null || isUnsure);
 
   return (
     <ListRow
       title={name}
       wrap
-      meta={copy.seen(dateAndTime(phone.last_seen_at))}
+      meta={
+        <>
+          {copy.seen(dateAndTime(phone.last_seen_at))}
+          {isUnsure && (
+            <span className={shared.unsure}>
+              <Refusal inline said={copy.errors.unconfirmed} />
+            </span>
+          )}
+        </>
+      }
+      metaWraps={isUnsure}
       end={
         <span ref={state} tabIndex={-1}>
           <PhoneState phone={phone} />
@@ -176,7 +248,7 @@ function stoppedBy(technician: Technician): string | null {
   return technician.out_of_codes ? copy.outOfCodes : null;
 }
 
-export function Phones({ technician, onTechnician }: { technician: Technician; onTechnician: OnTechnician }) {
+export function Phones({ technician, stops }: { technician: Technician; stops: Stops }) {
   const why = stoppedBy(technician);
   const [said, say] = useSaid();
   return (
@@ -186,7 +258,7 @@ export function Phones({ technician, onTechnician }: { technician: Technician; o
           technician={technician}
           why={why}
           onAllowed={() => {
-            onTechnician((was) => ({ ...was, sign_in_stopped_at: null, out_of_codes: false }));
+            stops.allowed();
             say(copy.allowed);
             goOnFrom(() => document.getElementById("content"));
           }}
@@ -200,7 +272,7 @@ export function Phones({ technician, onTechnician }: { technician: Technician; o
       ) : (
         <ListRows inPanel>
           {technician.devices.map((phone) => (
-            <Phone key={phone.device_id} phone={phone} technician={technician} onTechnician={onTechnician} />
+            <Phone key={phone.device_id} phone={phone} technician={technician} stops={stops} />
           ))}
         </ListRows>
       )}

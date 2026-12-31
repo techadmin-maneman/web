@@ -291,8 +291,9 @@ const revokeAsked = (page: Page) => page.getByRole("dialog", { name: `${opsCopy.
 test("asks before it revokes a phone, and says what a revoke does", async ({ page }) => {
   const [imran, ...others] = TECHNICIANS.technicians;
   const revokedAt = { revoked_at: "2027-09-22T06:00:00.000Z" };
+  const stopped = { sign_in_stopped_at: revokedAt.revoked_at };
   const gone = imran?.devices.map((phone, nth) => (nth === 0 ? { ...phone, ...revokedAt, signed_in: false } : phone));
-  const left = { ...TECHNICIANS, technicians: [{ ...imran, devices: gone }, ...others] };
+  const left = { ...TECHNICIANS, technicians: [{ ...imran, ...stopped, devices: gone }, ...others] };
   const revoking = changedBy(TECHNICIANS, left, json(revokedAt));
   await open(page, { [READ_ROSTER]: revoking.read, [REVOKE_IT]: revoking.write });
   const main = await pageOf(page, "Imran Qureshi", "Phones");
@@ -328,6 +329,7 @@ test("shows a revoked phone signed in again once it is", async ({ page }) => {
   const android = main.getByRole("listitem").filter({ hasText: "Chrome on Android · 7f3b" });
   await expect(android).toContainText("Last used Wed 22 Sep, 12:30 pm");
   await expect(android).toContainText(opsCopy.technicians.phones.signedIn);
+  await expect(android).toContainText(opsCopy.technicians.phones.errors.unconfirmed);
   await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
 });
 

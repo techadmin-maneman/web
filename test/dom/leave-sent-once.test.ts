@@ -10,6 +10,8 @@ import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { leave as techCopy } from "../../apps/tech/src/content.ts";
 import { SessionContext, type Session } from "../../apps/tech/src/session.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
+import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
+import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { chooseDays, openPanel } from "./pickers.ts";
@@ -258,6 +260,43 @@ it("says leave is recorded where the list read after it is slow to come, its dra
   await act(() => vi.advanceTimersByTimeAsync(READ_WAITS_MS));
   expect(drawer()).toBeNull();
   expect(document.body.textContent).not.toContain(technicians.leave.errors.unconfirmed);
+});
+
+it.each([
+  { late: "without it", list: standingOf(), ...{ isBack: false, says: true } },
+  { late: "with it", list: standingOf("leave-1"), ...{ isBack: false, says: false } },
+  { late: "without it, leave taken back since", list: standingOf(), ...{ isBack: true, says: false } },
+])("says once a slow list comes $late whether leave did not stand", async ({ list, isBack, says }) => {
+  await drawn(CONSOLE);
+  let come: (list: unknown) => void = () => undefined;
+  standing.now = new Promise((resolve) => (come = resolve));
+  vi.useFakeTimers({ now: Date.now(), toFake: ["Date", "setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+  await record({ ok: true, body: { id: "leave-1", jobs: [] } });
+  await act(() => vi.advanceTimersByTimeAsync(READ_WAITS_MS));
+  forgetSaid();
+  hearSaid();
+  if (isBack) {
+    standing.now = standingOf("leave-0");
+    act(() => {
+      dataChanged();
+    });
+    await act(() => vi.advanceTimersByTimeAsync(READ_WAITS_MS));
+    await act(async () => {
+      const period = technicians.leave.period("2027-10-12", "2027-10-14");
+      const taking = button(technicians.leave.takeLabel(period, TECHNICIAN.name));
+      if (taking === undefined) throw new Error(`no leave to take back: ${page.textContent}`);
+      taking.click();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    forgetSaid();
+    hearSaid();
+  }
+  await act(async () => {
+    come(list);
+    await vi.advanceTimersByTimeAsync(10);
+  });
+  const said = `${TECHNICIAN.name}: ${technicians.errors.unconfirmed}`;
+  expect(saidNow()?.words === said).toBe(says);
 });
 
 it("says leave with no answer is not confirmed, reading the list behind its drawer again", async () => {
