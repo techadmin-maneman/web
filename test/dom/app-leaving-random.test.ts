@@ -1,7 +1,8 @@
 // Closing the booking sheet over a time held (apps/app/src/booking/sheet-actions.ts, `useLeaving`), in random orders of
 // what a client may do and of what may become of that time: its cross, Escape, No and Yes, a payment begun, Checkout up
-// and put away, an order made, the time run out, another held. Whatever the order, a time that closing would lose goes
-// only on Yes, the question is only ever of the time held now, and Checkout's way is no closing.
+// and put away, an order made, a press that no answer came to, the time run out, another held. Whatever the order, a time
+// that closing would lose goes only on Yes, and one that a press may have booked only once the API says that it is gone;
+// the question is only ever of the time held now, and Checkout's way is no closing.
 
 import { act } from "react";
 import { expect, it, vi } from "vitest";
@@ -31,15 +32,22 @@ interface World {
   readonly paying: "starting" | "checkout" | null;
   /** The held time has an order, which keeps it, or has run out: closing loses nothing. */
   readonly isKept: boolean;
+  /** A press on it had no answer, and may still book it. */
+  readonly mayLand: boolean;
   readonly isAsked: boolean;
   readonly isClosed: boolean;
 }
 
 function sheet() {
-  let now: World = { held: null, paying: null, isKept: false, isAsked: false, isClosed: false };
+  let now: World = { held: null, paying: null, isKept: false, mayLand: false, isAsked: false, isClosed: false };
   let holds = 0;
   const [letGo, onClose] = [vi.fn<(hold: Hold) => void>(), vi.fn<(changed: boolean) => void>()];
-  const paying = { current: false };
+  // What the API says of a time let go that a press may have booked.
+  let fate: "gone" | "held" | "booked" = "gone";
+  const leave = (_: Hold, go: () => void) => {
+    if (fate === "gone") go();
+    return Promise.resolve(fate === "held" ? "Not now." : null);
+  };
   // A dialog says that it closed, whoever closed it.
   const close = () => {
     leaving.current().ways.onClose();
@@ -48,18 +56,28 @@ function sheet() {
     dialog: { current: { close } as HTMLDialogElement },
     unpaid: now.held,
     busy: now.paying !== null,
-    pays: { letGo, losesTime: () => now.paying === null && !now.isKept, paying, changed: { current: false } },
+    setProblem: () => undefined,
+    pays: {
+      letGo,
+      leave,
+      mayLand: () => now.mayLand,
+      losesTime: () => !now.isKept,
+      looksAgain: () => false,
+      isAside: now.paying === "checkout",
+      changed: { current: false },
+    },
     onClose,
   });
   const leaving = renderHook(useLeaving, props());
   const becomes = (then: Partial<World>) => {
     now = { ...now, ...then };
-    paying.current = now.paying === "checkout";
     leaving.rerender(props());
   };
   /** What the cross and Escape come to: asked where the time would be lost, else closed. */
-  const left = (): Partial<World> =>
-    now.held !== null && now.paying === null && !now.isKept ? { isAsked: true } : { isClosed: true };
+  const left = (): Partial<World> => {
+    if (now.paying === "starting") return {};
+    return now.held !== null && !now.isKept ? { isAsked: true } : { isClosed: true };
+  };
   const cross = () => {
     const then = left();
     act(leaving.current().close);
@@ -67,8 +85,9 @@ function sheet() {
   };
   const escape = () => {
     const then = left();
-    // With no way of its own given, the browser closes the dialog.
-    act(leaving.current().ways.onCancel ?? close);
+    // With no way of its own given, the browser closes the dialog; not one that is held.
+    const { held, ways } = leaving.current();
+    if (!held) act(ways.onCancel ?? close);
     becomes(then);
   };
   const choices = (): (readonly [string, () => void])[] => {
@@ -81,13 +100,18 @@ function sheet() {
             becomes({ isAsked: false });
           },
         ],
-        [
-          "Yes",
-          () => {
-            act(leaving.current().answers.onYes);
-            becomes({ isClosed: true });
-          },
-        ],
+        ...(now.mayLand ? (["gone", "held", "booked"] as const) : (["gone"] as const)).map(
+          (as) =>
+            [
+              `Yes, ${as}`,
+              () => {
+                fate = as;
+                act(() => void leaving.current().answers.onYes());
+                if (as === "gone") becomes({ isClosed: true });
+                if (as === "booked") becomes({ held: null, isAsked: false });
+              },
+            ] as const,
+        ),
         [
           "the time runs out",
           () => {
@@ -97,6 +121,8 @@ function sheet() {
       ];
     if (now.paying === "starting")
       return [
+        ["cross", cross],
+        ["Escape", escape],
         [
           "Checkout opens",
           () => {
@@ -108,6 +134,12 @@ function sheet() {
           "not started",
           () => {
             becomes({ paying: null });
+          },
+        ],
+        [
+          "no answer",
+          () => {
+            becomes({ paying: null, mayLand: true });
           },
         ],
       ];
@@ -122,7 +154,11 @@ function sheet() {
       ];
     const hold = () => {
       holds += 1;
-      becomes({ held: holdOf({ id: `a1b2c3d4-0000-4000-8000-${String(holds).padStart(12, "0")}` }), isKept: false });
+      becomes({
+        held: holdOf({ id: `a1b2c3d4-0000-4000-8000-${String(holds).padStart(12, "0")}` }),
+        isKept: false,
+        mayLand: false,
+      });
     };
     if (now.held === null)
       return [

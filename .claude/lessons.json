@@ -1723,18 +1723,6 @@
    "automate": "test"
   },
   {
-   "id": "M227",
-   "class": "ci",
-   "triggers": [
-    "tests"
-   ],
-   "check": "manual",
-   "text": "an answer's field added, a question added to a step, a class no longer drawn, an e2e file touched: run by name every test that names the field beside it, every e2e that closes that step, css-module-classes and e2e-copy (read past its lines on untracked scratch files, which hide the real ones)",
-   "source": "PR #1114, CI (14 Dec 2026): ten tests failed after the review had passed",
-   "added": "2026-12-14",
-   "why": "the guards are in CI already; what escaped is which of them to run, and reading their output where scratch files drown it"
-  },
-  {
    "id": "M228",
    "class": "ui",
    "triggers": [
@@ -11032,6 +11020,104 @@
   },
   {
    "id": "M905",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a full-screen sheet with steps, left by its cross, Escape or Back while a press in it is on its way: what leaving undoes (a time let go) under what the press does (a booking). An exception to the held-sheet guard is read again when the sheet begins to send",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-review-presses.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M906",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a late answer about one record drawn over another, or bringing back a step that was left: the event names its record, and only a step on that record takes it",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/node/apps/app/app-booking-flow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M907",
+   "class": "ui",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two places that each hold what went wrong (the sheet's own problem, a control's refusal): any press clears both, so its own answer is what is said next, and once",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-review-presses.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M908",
+   "class": "data",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a write after a slow call to a vendor that checks the price it read and not that the record still stands: let go, cancelled or booked meanwhile",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "test/worker/booking/bookings.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M909",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an app class that colours a library button: its disabled look is lost, so what cannot be pressed looks as if it can",
+   "source": "#1260-round-1",
+   "added": "2026-12-31",
+   "ref": "e2e/app/booking.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M910",
+   "class": "tests",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a time run out: what the API says of it is read in its code first (a hold is expired from the count's end, an order on it or not), and every answer after the end is tried on the whole sheet: still held by a phone a moment ahead, lost, and slow to come; each is told within seconds, and no count stands at nought. A fake of the API in random orders runs out as the real one does",
+   "source": "PR 78b #1260, CI on 669848777: five browser cases never told that the time was released",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-review-presses.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M911",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "ui"
+   ],
+   "check": "manual",
+   "text": "an answer's field added, a question added to a step, a class no longer drawn, a screen's flow or markup changed, an e2e file touched: run by name every test that names the field beside it, every browser file that opens that screen or closes that step (git grep over e2e for its helpers and words, not only the files the branch changed), css-module-classes and e2e-copy (read past its lines on untracked scratch files, which hide the real ones); a guard that measures a file runs after that file's last edit",
+   "source": "M227; PR 78b #1260, CI on 669848777: booking-access, booking-payment, large-text and booking-services open the changed sheet and were not run, and BookingSheet.tsx's pin was old",
+   "added": "2026-12-31",
+   "why": "which browser files open a screen is known by their helpers' names, not by imports, and CI alone runs them all",
+   "merged": [
+    "M227"
+   ]
+  },
+  {
+   "id": "M912",
    "class": "async",
    "triggers": [
     "async"

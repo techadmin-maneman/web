@@ -9,12 +9,10 @@ import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Refusal } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
-import { apiNow } from "@maneman/web-kit/clock";
-import { listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect } from "react";
 import type { VisitSummary } from "../api.ts";
-import { CodeSheet, PriceTable, type PriceRow } from "../booking/index.ts";
+import { advanceRows, CodeSheet, PriceTable, type PriceRow } from "../booking/index.ts";
 import { booking, live } from "../content.ts";
 import { usage } from "../lib/usage.ts";
 import { useFitAnswers, type Answered, type Approval } from "./fit-answers.ts";
@@ -57,13 +55,6 @@ function partsOf({ list_parts: parts, add_ons: addOns }: Approval): readonly Pri
   ];
 }
 
-/** The advance they paid, as what it takes off, by its day where that is known. */
-function advanceOf({ advance, advance_paid_on: day }: Approval): readonly PriceRow[] {
-  if (advance === null) return [];
-  const paidOn = day ? listDate(day, yearInIndia(apiNow())) : null;
-  return [{ key: "advance", name: names.advance(paidOn), amount: -advance }];
-}
-
 /** Asked: the price, Approve and pay, and Not this one; then what came of the answer. */
 function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
   const answers = useFitAnswers(visit.id, approval);
@@ -86,12 +77,12 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
             applied: code === null ? null : { code, amount: price.amount - (shown.list_price ?? price).amount },
             typing: isTyping,
             removing: doing === "removing",
-            held: doing === "paying",
+            held: doing === "paying" || doing === "removing",
             onAdd: answers.addCode,
             onRemove: () => void answers.remove(),
           }}
           total={price.amount}
-          after={advanceOf(shown)}
+          after={advanceRows(shown)}
           toPay={shown.advance === null ? undefined : due}
         />
       )}

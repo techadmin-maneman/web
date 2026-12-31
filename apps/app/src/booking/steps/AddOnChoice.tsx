@@ -9,12 +9,11 @@ import { classes } from "@maneman/ui/classes";
 import { Checkbox } from "@maneman/ui/Field";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
-import type { Hold, OfferedService } from "../../api.ts";
+import type { OfferedService } from "../../api.ts";
 import { booking } from "../../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
-import { Fact } from "@maneman/ui/DescriptionList";
 
 const copy = booking.service;
 
@@ -61,24 +60,5 @@ export function AddOnChoice({
         );
       })}
     </div>
-  );
-}
-
-/**
- * A visit held with add-ons, priced in its parts before any code comes off the whole: the visit's, then each
- * add-on's; free where a free service visit covers them all.
- */
-export function AddOnParts({ hold }: { hold: Hold }) {
-  const covered = hold.credit !== null;
-  const whole = hold.discount?.list_price?.amount ?? hold.price.amount;
-  const added = hold.add_ons.reduce((sum, addOn) => sum + addOn.price.amount, 0);
-  const priced = (amount: number) => (covered ? booking.pay.free : rupees(amount));
-  return (
-    <>
-      <Fact term={hold.service.name} details={priced(whole - added)} />
-      {hold.add_ons.map((addOn) => (
-        <Fact key={addOn.code} term={addOn.name} details={priced(addOn.price.amount)} />
-      ))}
-    </>
   );
 }

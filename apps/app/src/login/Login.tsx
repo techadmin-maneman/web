@@ -9,6 +9,7 @@
 // rather than leaving the app. Signing in goes back past them, so Back
 // from Home leaves the app as before.
 
+import { nameBrowser } from "../lib/browser-name.ts";
 import { useOtpChallenge } from "@maneman/ui/useOtpChallenge";
 import { useEffect, useRef, useState } from "react";
 import { api, type LoginChallenge } from "../api.ts";
@@ -104,6 +105,8 @@ function useHandedOver(
   taken: () => void,
   done: () => void,
 ) {
+  // As the login is drawn, before any call of its own.
+  useState(nameBrowser);
   const handedOver = useRef(signIn);
   useEffect(() => {
     taken();

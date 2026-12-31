@@ -1502,7 +1502,7 @@ Request body:
 }
 ```
 
-**410**: code_expired: expired, used, or void after five wrong codes
+**410**: code_expired: expired, used, void after five wrong codes, or sent before somebody signed in on this browser
 
 ```json
 {
@@ -17466,6 +17466,44 @@ Request body:
     "price": {
       "$ref": "#/components/schemas/Price"
     },
+    "list_parts": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PriceParts"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A first fit's or a replacement's two parts before any code or advance: with the add-ons, less the code (discount.list_price less price) and the advance, they are `price` to the paisa, or 0 where the advance is above the total. Null for any other visit, one moved in its place, and where its price cannot be split."
+    },
+    "total": {
+      "type": "integer",
+      "description": "In paise, GST included: the visit after its code, before its advance comes off."
+    },
+    "advance": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In paise, GST included: the client's paid advance `price` is net of (docs/decisions/0432-an-advance-on-the-fit.md); null for none."
+    },
+    "advance_paid_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The day in India that advance was paid; null for none, or not known."
+    },
     "late_fee": {
       "anyOf": [
         {
@@ -17517,6 +17555,14 @@ Request body:
       "type": "boolean",
       "description": "Razorpay has confirmed the payment; the visit is being booked."
     },
+    "told": {
+      "type": "boolean",
+      "description": "Whether they are told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, else unless they said no to WhatsApp about their visits. Booking in the app ends a stop, so it is read after."
+    },
+    "under_way": {
+      "type": "boolean",
+      "description": "Paid for, or taken free, and not booked yet: `state` is still held."
+    },
     "visit_id": {
       "anyOf": [
         {
@@ -17540,6 +17586,21 @@ Request body:
         }
       ],
       "description": "The visit this hold moves; null for a new booking."
+    },
+    "move_kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "move",
+            "replace"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How it moves that visit: `move`, in its place, its payment carried over; `replace`, late, as a new visit paid for again. Null for a new booking."
     },
     "credit": {
       "anyOf": [
@@ -17627,6 +17688,10 @@ Request body:
     "arrives_by",
     "technician",
     "price",
+    "list_parts",
+    "total",
+    "advance",
+    "advance_paid_on",
     "late_fee",
     "free_until",
     "change_notice_hours",
@@ -17635,8 +17700,11 @@ Request body:
     "pay_by",
     "state",
     "paid",
+    "told",
+    "under_way",
     "visit_id",
     "moves_visit_id",
+    "move_kind",
     "credit",
     "discount",
     "add_ons"

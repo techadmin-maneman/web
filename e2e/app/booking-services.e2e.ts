@@ -167,7 +167,7 @@ test("opens on the service offered, books it, and names it on the pay step", asy
 
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText("Premium service visit", { exact: true })).toBeVisible();
-  await expect(pay.getByText(PREMIUM_FIGURES.amount, { exact: true })).toBeVisible();
+  await expect(pay.getByRole("row", { name: appCopy.booking.priceTable.total })).toContainText(PREMIUM_FIGURES.amount);
   await expect(pay.getByText(PREMIUM_FIGURES.split ?? "", { exact: true })).toBeVisible();
   expect(held).toMatchObject([{ type: "service", tier: "premium" }]);
 });

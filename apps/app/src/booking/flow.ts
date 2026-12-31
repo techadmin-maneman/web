@@ -29,8 +29,8 @@ export type Step =
   /** `paidIn`: the phone saw the hold's time end, and found the payment already in. */
   | { readonly kind: "confirming"; readonly hold: Hold; readonly paidIn?: boolean }
   | { readonly kind: "confirmed"; readonly hold: Hold }
-  /** Still being booked after a minute; paid, it is told by its receipt, whatever the client's consent. */
-  | { readonly kind: "slow"; readonly paid: boolean }
+  /** Still being booked after a minute; `told`: a message goes once it is, as the API last said. */
+  | { readonly kind: "slow"; readonly told: boolean }
   | { readonly kind: "refunded" }
   | { readonly kind: "broken" };
 
@@ -50,16 +50,20 @@ export type BookingEvent =
   | { readonly kind: "back" }
   /** The client changes their address from the review, which lets the time go. */
   | { readonly kind: "changeAddress" }
-  /** A start is held, or the hold is read again with its price. */
+  /** A start is held. */
   | { readonly kind: "held"; readonly hold: Hold }
+  /** The hold on the review read again, its price as it is now; of any other hold it changes nothing. */
+  | { readonly kind: "repriced"; readonly hold: Hold }
   | { readonly kind: "paid"; readonly hold: Hold; readonly paidIn?: boolean }
   | { readonly kind: "payFailed"; readonly hold: Hold }
   /** The hold's time ran out with nothing paid, or the API says it already had. */
   | { readonly kind: "lapsed" }
+  /** The API will never book the hold, and cannot let it go yet: there is nothing to do here but close. */
+  | { readonly kind: "unbookable" }
   | { readonly kind: "booked"; readonly hold: Hold }
   | { readonly kind: "refunded" }
   /** A minute of asking, and the visit is still not booked. */
-  | { readonly kind: "slow"; readonly paid: boolean };
+  | { readonly kind: "slow"; readonly told: boolean };
 
 /** The steps a hold waits on the client in, until it is paid for or its time runs out. */
 const HOLDING: ReadonlySet<Step["kind"]> = new Set(["pay", "failed"]);
@@ -91,19 +95,23 @@ export function nextStep(step: Step, event: BookingEvent): Step {
     case "changeAddress":
       return HOLDING.has(step.kind) ? { kind: "address", refused: false, changing: true } : step;
     case "held":
-      return step.kind === "when" || HOLDING.has(step.kind) ? { kind: "pay", hold: event.hold } : step;
+      return step.kind === "when" ? { kind: "pay", hold: event.hold } : step;
+    case "repriced":
+      return holdOf(step)?.id === event.hold.id ? { kind: "pay", hold: event.hold } : step;
     case "paid":
       return HOLDING.has(step.kind) ? { kind: "confirming", hold: event.hold, paidIn: event.paidIn } : step;
     case "payFailed":
       return HOLDING.has(step.kind) ? { kind: "failed", hold: event.hold } : step;
     case "lapsed":
       return HOLDING.has(step.kind) ? { kind: "expired" } : step;
+    case "unbookable":
+      return HOLDING.has(step.kind) ? { kind: "broken" } : step;
     case "booked":
       return step.kind === "confirming" ? { kind: "confirmed", hold: event.hold } : step;
     case "refunded":
       return step.kind === "confirming" ? { kind: "refunded" } : step;
     case "slow":
-      return step.kind === "confirming" ? { kind: "slow", paid: event.paid } : step;
+      return step.kind === "confirming" ? { kind: "slow", told: event.told } : step;
   }
 }
 

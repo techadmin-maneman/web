@@ -6,6 +6,7 @@
 // Every call is same-origin, so the session cookie goes with it and the Origin matches.
 
 import { signInAgain } from "@maneman/web-kit/access";
+import { nameBrowser } from "./lib/browser-name.ts";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
 import { puttingBack } from "@maneman/web-kit/putting-back";
@@ -317,10 +318,13 @@ async function oneAtATime<T>(work: () => Promise<T>, ifTaken?: T): Promise<T> {
  *
  * A right code takes off the mark it was begun on, and no later one: Log out pressed since stands. That, or an answer that
  * never came once the mark is another, may have left this code's cookie over the next person's, so the log out is owed
- * anew, and ends whichever session stands.
+ * anew, and ends whichever session stands. An answer that never came on the mark it was begun on writes a fresh one too: a
+ * code sent beside it, or a log out heard before its cookie came, was begun on the same, and must not take it for its own.
  */
 async function signIn(challengeId: string, code: string) {
+  nameBrowser();
   const { proved, isOwedAnew } = await oneAtATime(async () => {
+    const wasIn = phoneEntry()?.startsWith("in:") === true;
     if (!isLogOutOwed()) rememberOwed();
     const begunOn = phoneEntry();
     // That person may have come in while this waited for its turn, their Home drawn here: this window looks (App.tsx).
@@ -333,6 +337,13 @@ async function signIn(challengeId: string, code: string) {
     const isIn = isRight && (isSameMark || !signedOutHere());
     const isLate = !isIn && !isSameMark && (isRight || answer.status === 0);
     if (isIn) rememberSignedIn();
+    // Refused, it opened nothing: whoever was in still is, and every window asks.
+    const isRefused = answer.ok ? !isRight : answer.status === 410;
+    if (wasIn && isSameMark && isRefused) {
+      rememberSignedIn();
+      window.dispatchEvent(new Event("storage"));
+    }
+    if (isSameMark && answer.status === 0) rememberOwed();
     if (isLate) {
       rememberOwed();
       window.dispatchEvent(new Event("storage"));

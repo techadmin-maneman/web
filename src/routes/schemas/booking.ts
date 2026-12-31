@@ -114,6 +114,24 @@ export const HoldSchema = z
       description: "Who is coming; null while it is a draft, fixed and named the evening before (ADR 0290).",
     }),
     price: PriceSchema,
+    list_parts: z.union([PricePartsSchema, z.null()]).openapi({
+      description:
+        "A first fit's or a replacement's two parts before any code or advance: with the add-ons, less the code " +
+        "(discount.list_price less price) and the advance, they are `price` to the paisa, or 0 where the advance is " +
+        "above the total. Null for any other visit, one moved in its place, and where its price cannot be split.",
+    }),
+    total: z
+      .number()
+      .int()
+      .openapi({ description: "In paise, GST included: the visit after its code, before its advance comes off." }),
+    advance: z.union([z.number().int(), z.null()]).openapi({
+      description:
+        "In paise, GST included: the client's paid advance `price` is net of " +
+        "(docs/decisions/0432-an-advance-on-the-fit.md); null for none.",
+    }),
+    advance_paid_on: z
+      .union([z.iso.date(), z.null()])
+      .openapi({ description: "The day in India that advance was paid; null for none, or not known." }),
     late_fee: z.union([PriceSchema, z.null()]).openapi({
       description: "The late fee moving it inside the notice costs, where it is sold to charge one; else null.",
     }),
@@ -138,10 +156,23 @@ export const HoldSchema = z
     }),
     state: z.enum(["held", "expired", "booked", "released"]),
     paid: z.boolean().openapi({ description: "Razorpay has confirmed the payment; the visit is being booked." }),
+    told: z.boolean().openapi({
+      description:
+        "Whether they are told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, " +
+        "else unless they said no to WhatsApp about their visits. Booking in the app ends a stop, so it is read after.",
+    }),
+    under_way: z
+      .boolean()
+      .openapi({ description: "Paid for, or taken free, and not booked yet: `state` is still held." }),
     visit_id: z.union([z.uuid(), z.null()]).openapi({ description: "The visit it became, once booked." }),
     moves_visit_id: z
       .union([z.uuid(), z.null()])
       .openapi({ description: "The visit this hold moves; null for a new booking." }),
+    move_kind: z.union([z.enum(["move", "replace"]), z.null()]).openapi({
+      description:
+        "How it moves that visit: `move`, in its place, its payment carried over; `replace`, late, as a new visit " +
+        "paid for again. Null for a new booking.",
+    }),
     credit: z
       .union([
         z

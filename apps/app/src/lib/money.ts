@@ -26,6 +26,3 @@ function splitOf(price: Amount): string | null {
   if (beforeGst === price.amount) return null;
   return gstSplit(rupees(beforeGst), rupees(price.amount - beforeGst));
 }
-
-/** What a discount code takes off the price shown, GST included: the price before it less the price after. */
-export const amountOff = (before: Amount, after: Amount): string => rupees(before.amount - after.amount);

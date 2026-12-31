@@ -137,7 +137,7 @@ test("asks the days and the hold with the add-ons ticked, and prices each on its
     pay.getByText(copy.pay.withAddOns("Service visit", ["Dye", "Scalp care"]), { exact: true }),
   ).toBeVisible();
   await expect(pay.getByText(copy.length(140), { exact: true })).toBeVisible();
-  await expect(pay.getByRole("definition").filter({ hasText: rupees(LOCAL_PRICES.service) })).toHaveCount(1);
+  await expect(pay.getByRole("cell", { name: rupees(LOCAL_PRICES.service), exact: true })).toHaveCount(1);
   await expect(pay.getByText(rupees(DYE.price.amount), { exact: true })).toBeVisible();
   await expect(pay.getByText(rupees(SCALP.price.amount), { exact: true })).toBeVisible();
   await expect(pay.getByRole("button", { name: copy.pay.pay(rupees(whole)) })).toBeVisible();

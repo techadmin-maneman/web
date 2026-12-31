@@ -9,9 +9,12 @@ import { Sheet } from "@maneman/ui/Sheet";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { booking, missing } from "../content.ts";
-import styles from "./price-table.module.css";
+import styles from "./booking.module.css";
 
 const copy = booking.pay.code;
+
+/** Why a code did not go on, or come off, in the client's words. */
+export const codeRefusal = (code: string): string => copy.errors[code] ?? copy.errors.unknown ?? "";
 
 export function CodeSheet({
   applying,
@@ -44,7 +47,7 @@ export function CodeSheet({
       onClose={onClose}
       foot={
         <>
-          {refused !== null && <Refusal said={refused} className={styles.refused} />}
+          {refused !== null && <Refusal said={refused} className={styles.overPair} />}
           <CancelButton size="action" inPair onClick={onClose} />
           <Button
             type="submit"

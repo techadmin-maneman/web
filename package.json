@@ -127,6 +127,7 @@
     },
     "cross-spawn@^7": "7.1.2",
     "fast-uri": "3.1.9",
+    "js-yaml@^4": "4.3.3",
     "minimatch@^10": "11.0.9",
     "sharp": "0.35.5",
     "miniflare": {
@@ -141,8 +142,8 @@
     "vite-prerender-plugin": {
       "node-html-parser": "9.0.22"
     },
-    "ws@^7": "7.5.14",
-    "ws@^8": "8.23.1"
+    "ws@^7": "7.5.16",
+    "ws@^8": "8.23.4"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
