@@ -278,12 +278,6 @@
   color: var(--ui-text);
 }
 
-/* The code box's own label. */
-.label {
-  margin: var(--sp-20) 0 0;
-  color: var(--ui-text-muted);
-}
-
 /* The sheets' buttons (packages/ui/Button.tsx), the width of the sheet. */
 .primary,
 .secondary {
@@ -346,6 +340,11 @@
 .sheet .creditNote {
   margin-top: var(--sp-8);
   color: var(--ui-text-muted);
+}
+
+/* Why the last press failed, over a sheet's two buttons. */
+.overPair {
+  flex-basis: 100%;
 }
 
 /* Why the last press failed, over the button. */

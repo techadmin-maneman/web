@@ -192,6 +192,7 @@ export async function holdAs(page: Page, terms: Hold): Promise<() => Hold> {
       credit: null,
       discount: null,
       add_ons: [],
+      ...(terms.price === undefined ? {} : { total: (terms.price as { amount: number }).amount }),
       ...terms,
     };
     return route.fulfill({ status: 201, json: last });

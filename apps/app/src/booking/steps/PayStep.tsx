@@ -12,22 +12,22 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
-import { api, type Address, type Hold, type MoveTerms } from "../../api.ts";
+import type { Address, Hold, MoveTerms } from "../../api.ts";
 import { Marked } from "../../frame/Marked.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { arrivalHours, booking, change, missing, ONE_VISIT, withGst } from "../../content.ts";
 import { priceFigures } from "../../lib/money.ts";
 import { noticeUrl } from "../../lib/notices.ts";
-import { CodeBox, type CodeCalls } from "../CodeBox.tsx";
+import { CodeSheet } from "../CodeSheet.tsx";
 import { photoLine } from "../consents.ts";
-import { atStake, insideNotice, type AtStake } from "../late-change.ts";
+import { asHeld, atStake, carriedOver, insideNotice, type AtStake } from "../late-change.ts";
 import { paysNothing } from "../pay.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
-import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
-import { OneVisitPayment } from "./OneVisitPayment.tsx";
-import { AddOnParts } from "./AddOnChoice.tsx";
+import { Frame, LastMinute, LateFee, minutesAndSeconds, moveLine, useHoldLeft, type StepAt } from "./shared.tsx";
+import { ReviewPrice } from "./ReviewPrice.tsx";
+import { isTyping, useHoldCode } from "../useHoldCode.ts";
 import { Agreement } from "./Agreements.tsx";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 
@@ -48,18 +48,6 @@ function itemName(hold: Hold, moving: MoveTerms | undefined): string {
 function payLabel(hold: Hold, moving: MoveTerms | undefined): string {
   if (!paysNothing(hold)) return booking.pay.pay(rupees(hold.price.amount));
   return moving === undefined ? booking.pay.confirm : change.confirmMove;
-}
-
-/** The review's figure: nothing for a visit a credit covers, "Free" for one that costs nothing, else its price. */
-function amountLine(hold: Hold, covered: boolean, free: boolean): string {
-  if (covered) return booking.pay.credit.zero;
-  return free ? booking.pay.free : rupees(hold.price.amount);
-}
-
-/** What a visit moved in place keeps: its payment or its credit. Nothing to say for one that held neither. */
-function carriedOver(moving: MoveTerms): string | null {
-  if (moving.credit !== null) return change.move.creditCarriesOver;
-  return moving.paid > 0 ? change.move.carriesOver(rupees(moving.paid)) : null;
 }
 
 /** What a change inside the notice takes, where it takes anything. */
@@ -147,43 +135,7 @@ function VisitPhotos() {
   );
 }
 
-/**
- * What the visit costs, as the review's last facts: for a move in place that keeps what was paid, what it keeps; for
- * a visit a free service visit covers, the credit used and its price struck through; otherwise the total.
- */
-function PriceFacts({ hold, moving }: { hold: Hold; moving: MoveTerms | undefined }) {
-  const copy = booking.pay;
-  if (hold.one_visit) return <OneVisitPayment />;
-  const covered = hold.credit !== null;
-  const free = paysNothing(hold);
-  const listPrice = hold.discount?.list_price ?? null;
-  const { split } = priceFigures(hold.price);
-  const kept = moving === undefined ? null : carriedOver(moving);
-  return (
-    <>
-      {hold.add_ons.length > 0 && <AddOnParts hold={hold} />}
-      {hold.credit !== null && <Fact term={copy.credit.used} details={copy.credit.remaining(hold.credit.remaining)} />}
-      {kept !== null && free ? (
-        <Fact term={copy.payment} details={kept} />
-      ) : (
-        <Fact
-          lines
-          term={free ? copy.total : copy.totalWithGst}
-          details={
-            <>
-              {covered && <s className={styles.was}>{rupees(hold.price.amount)}</s>}
-              {listPrice !== null && <s className={styles.was}>{rupees(listPrice.amount)}</s>}
-              <strong className={styles.amount}>{amountLine(hold, covered, free)}</strong>
-              {!free && split !== null && <span className={typeLook("caption", styles.factNote)}>{split}</span>}
-            </>
-          }
-        />
-      )}
-    </>
-  );
-}
-
-/** The facts of what is held: the visit, when, who comes, where, and what it costs. */
+/** The facts of what is held: the visit, when, who comes and where. */
 function HeldFacts(props: {
   hold: Hold;
   moving: MoveTerms | undefined;
@@ -232,7 +184,6 @@ function HeldFacts(props: {
           }
         />
       )}
-      <PriceFacts hold={hold} moving={props.moving} />
     </DescriptionList>
   );
 }
@@ -283,6 +234,16 @@ function NotCompleted() {
   );
 }
 
+/** A move that costs other than it did as the sheet opened: what it costs now, in the first sheet's words. */
+function CostsNow({ terms }: { terms: MoveTerms }) {
+  return (
+    <div className={typeLook("secondary", styles.notice)} role="status">
+      <Icon className={styles.noticeIcon} d={CLIENT_ICONS.alert} size="md" />
+      <p>{moveLine(terms)}</p>
+    </div>
+  );
+}
+
 /** Pay, with what went wrong starting it, and a credit's late-cancel note beneath. */
 function PayFooter(props: {
   hold: Hold;
@@ -318,20 +279,6 @@ function PayFooter(props: {
   );
 }
 
-/** A code put on the hold or taken off it, and the hold, priced again, passed on. */
-const heldAgain = (holdId: string, onHold: (hold: Hold) => void): CodeCalls => ({
-  enter: async (code) => {
-    const answer = await api.enterCode(holdId, code);
-    if (answer.ok) onHold(answer.body);
-    return answer;
-  },
-  remove: async () => {
-    const answer = await api.removeCode(holdId);
-    if (answer.ok) onHold(answer.body);
-    return answer;
-  },
-});
-
 /**
  * The review's way through: back, out, the address changed, the hold priced again, and Pay. Back and Change are left
  * out while the hold may not be left: Pay starting, or an order on it.
@@ -343,6 +290,39 @@ interface ReviewActions {
   readonly onBack: (() => void) | undefined;
   readonly onClose: () => void;
   readonly onChangeAddress: (() => void) | undefined;
+}
+
+/** What it costs, the code's own row in it where one can be used, and the sheet one is typed in. */
+function PriceAndCode(props: {
+  hold: Hold;
+  moving: MoveTerms | undefined;
+  code: ReturnType<typeof useHoldCode> | null;
+  held: boolean;
+}) {
+  const { hold, moving, code } = props;
+  if (code === null) return <ReviewPrice hold={hold} moving={moving} code={undefined} />;
+  const { doing } = code;
+  const row = {
+    typing: isTyping(doing),
+    removing: doing === "removing",
+    held: props.held || doing === "removing",
+    onAdd: code.add,
+    onRemove: () => void code.remove(),
+  };
+  return (
+    <>
+      <ReviewPrice hold={hold} moving={moving} code={row} />
+      {isTyping(doing) && (
+        <CodeSheet
+          applying={doing === "applying"}
+          refused={code.refused}
+          onChange={code.retype}
+          onApply={(typed) => void code.apply(typed)}
+          onClose={code.leave}
+        />
+      )}
+    </>
+  );
 }
 
 /** The review: the held visit, what it costs, what changing it later costs, and Pay. */
@@ -361,7 +341,9 @@ export function PayStep(
     problem: string | null;
   },
 ) {
-  const { hold, moving } = props;
+  const { hold } = props;
+  // What the hold does and charges, not what the move was to cost as the sheet opened.
+  const moving = props.moving === undefined ? undefined : asHeld(props.moving, hold);
   const left = useHoldLeft(hold);
   // A move in place keeps the visit as it was booked: only its new time, and what the move costs, are shown.
   const inPlace = moving !== undefined && moving.cost !== "charged";
@@ -371,8 +353,7 @@ export function PayStep(
   // A code is for a visit sold, never a move, nor one a credit pays for, nor a consultation, which costs nothing, nor a
   // one visit, whose code is entered once its hair system is chosen and priced.
   const takesACode = moving === undefined && hold.credit === null && hold.type !== "consultation" && !hold.one_visit;
-  // A code being applied or taken off may change the price: Pay waits for it, so the order is for the price shown.
-  const [codeSending, setCodeSending] = useState(false);
+  const code = useHoldCode(hold, props.onHold);
   // A new booking agrees to the terms by a tick of the client's own; a move keeps the booking it moves.
   const asksAgreement = moving === undefined;
   const [agreed, setAgreed] = useState(false);
@@ -388,33 +369,36 @@ export function PayStep(
           hold={hold}
           moving={moving}
           busy={props.busy}
-          problem={props.problem}
+          problem={props.problem ?? (isTyping(code.doing) ? null : code.refused)}
           lapsed={left === 0}
-          settling={codeSending}
+          // A code going on or coming off may change the price: Pay waits, so the order is for the price shown.
+          settling={code.doing === "applying" || code.doing === "removing"}
           creditNote={stake.kind === "credit" && !late}
-          onPay={needs.press(props.onPay)}
+          onPay={needs.press(() => {
+            code.leave();
+            props.onPay();
+          })}
         />
       }
     >
       <HoldLine left={left} />
       {props.failed && <PaymentFailed />}
       {props.unfinished && <NotCompleted />}
+      {moving !== undefined && moving !== props.moving && <CostsNow terms={moving} />}
       <HeldFacts
         hold={hold}
         moving={inPlace ? moving : undefined}
         address={moving === undefined ? props.address : null}
         onChangeAddress={moving === undefined ? props.onChangeAddress : undefined}
       />
+      <PriceAndCode
+        hold={hold}
+        moving={inPlace ? moving : undefined}
+        code={takesACode ? code : null}
+        held={props.busy || left === 0}
+      />
       {hold.type === "first_fit" && !inPlace && (
         <p className={typeLook("secondary", styles.line)}>{booking.pay.guarantee}</p>
-      )}
-      {takesACode && (
-        <CodeBox
-          coded={{ price: hold.price, code: hold.discount?.code ?? null, listPrice: hold.discount?.list_price ?? null }}
-          calls={heldAgain(hold.id, props.onHold)}
-          busy={props.busy}
-          onSending={setCodeSending}
-        />
       )}
       <ChangingPlans hold={hold} moving={inPlace ? moving : undefined} stake={stake} late={late} />
       {asksAgreement && (

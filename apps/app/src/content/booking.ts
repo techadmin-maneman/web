@@ -233,14 +233,9 @@ export const booking = {
      * the reason.
      */
     code: {
-      open: "Have a discount code?",
       label: "Discount code",
       apply: "Apply",
       applying: "Applying…",
-      /** "Code TENOFF: Rs. 1,234 off", beneath the price: what it takes off the price shown, GST included. */
-      applied: (code: string, off: string) => keptWhole(`Code ${code}: ${off} off`),
-      remove: "Remove code",
-      removing: "Removing…",
       errors: {
         code_not_applicable: "That code doesn’t apply to this visit.",
         rate_limited: "Too many codes tried. Try again tomorrow.",
