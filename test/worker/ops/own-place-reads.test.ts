@@ -56,6 +56,30 @@ describe("a chat, kept to its client's city", () => {
     expect((await post(care, `/api/conversations/${STRANGER}/notes`, { text: "Who is this?" })).status).toBe(404);
   });
 
+  it("gives a write's kept answer, which holds the thread, only while the chat is still within reach", async () => {
+    const care = await staffAs("care.gurgaon@maneman.in", ["customer_care:act:city:Gurgaon"]);
+    const note = () =>
+      request(care, `/api/conversations/${CHAT}/notes`, {
+        method: "POST",
+        headers: {
+          Origin: "https://maneman.test",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "note-once-4412",
+        },
+        body: JSON.stringify({ text: "Called back." }),
+      });
+    const first = await note();
+    expect(first.status).toBe(200);
+    const thread = await first.text();
+    expect(await (await note()).text()).toBe(thread);
+    await env.DB.prepare("UPDATE addresses SET pincode = '110017' WHERE person_id = ?1").bind(CLIENT).run();
+    const beyond = await note();
+    expect(beyond.status).toBe(404);
+    expect(await beyond.text()).not.toContain("Called back.");
+    await env.DB.prepare("UPDATE addresses SET pincode = '122018' WHERE person_id = ?1").bind(CLIENT).run();
+    expect(await (await note()).text()).toBe(thread);
+  });
+
   it("lists to a city's Care its city's chats alone", async () => {
     const care = await staffAs("care.only@maneman.in", ["customer_care:view:city:Delhi"]);
     const body = await (await request(care, "/api/conversations")).text();

@@ -180,7 +180,7 @@ function TabBody(props: PageProps & { history: ReturnType<typeof useHistory> }) 
       <Read loaded={history.orders} retry={history.retryOrders}>
         {(orders) => (
           <Panel titleId="supplier-orders" title={copy.tabs.orders} count={orders.orders.length}>
-            <OrdersTable orders={orders} opener={null} labelledBy="supplier-orders" />
+            <OrdersTable orders={orders} onOpen={null} labelledBy="supplier-orders" />
           </Panel>
         )}
       </Read>

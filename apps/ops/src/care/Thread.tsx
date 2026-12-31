@@ -324,7 +324,8 @@ export function Thread({
       {mayAct && !answerable && <CallInstead conversation={asItStands} />}
       {mayAct && answerable && (
         <Composer
-          conversationId={conversation.id}
+          chat={chat}
+          onFound={say}
           client={{ name: asItStands.person?.name ?? null, personId: asItStands.person?.id ?? null }}
           onInstagram={asItStands.instagram !== null}
           noContact={asItStands.no_contact}

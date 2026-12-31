@@ -1,5 +1,6 @@
 // The key a lost write keeps (packages/web-kit/api.ts), in seeded runs: two writes pressed in any order, several out at
-// once, each answered in any order, taken, refused, stopped before its key was read, still running, or lost. The first of
+// once, each answered in any order, taken, refused, stopped before its key was read, not found, still running, not
+// confirmed by the API itself, or lost. The first of
 // a write's presses to be lost keeps its key, and every press after it goes under that key, until an answer to that key
 // says what became of it; with none kept, a press has a key of its own. A failure names its seed.
 
@@ -28,12 +29,17 @@ const ANSWERS = {
   taken: () => Response.json({ challenge_id: "c" }, { status: 202 }),
   refused: () => refusal(409, "not_due"),
   stopped: () => refusal(503, "unavailable"),
+  "not found": () => refusal(404, "not_found"),
   running: () => refusal(409, "idempotency_in_progress"),
+  unconfirmed: () => refusal(504, "unconfirmed"),
   lost: () => null,
 };
 type How = keyof typeof ANSWERS;
 const HOWS = Object.keys(ANSWERS) as How[];
-const reached = { taken: 0, refused: 0, stopped: 0, running: 0, lost: 0, "another's key left alone": 0 };
+const reached = {
+  ...{ taken: 0, refused: 0, stopped: 0, "not found": 0, running: 0, unconfirmed: 0, lost: 0 },
+  "another's key left alone": 0,
+};
 
 interface Out {
   readonly mobile: string;
@@ -107,11 +113,13 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))(
       did.push(`${one.mobile} ${how}`);
       one.end(ANSWERS[how]());
       await one.answer;
-      const isUnknown = how === "lost" || how === "running" || (how === "stopped" && one.wasLost);
+      const isLost = how === "lost" || how === "running" || how === "unconfirmed";
+      const isUnknown = isLost || (how === "stopped" && one.wasLost);
       const owed = kept.get(one.mobile);
       if (owed !== undefined && owed !== one.key) reached["another's key left alone"] += 1;
       else if (isUnknown) kept.set(one.mobile, one.key);
-      else kept.delete(one.mobile);
+      // Not found may be a chat now beyond reach: it says nothing of a write lost before it.
+      else if (how !== "not found" || !one.wasLost) kept.delete(one.mobile);
     }
     for (const each of out) each.end(ANSWERS.taken());
     await Promise.all(out.map(({ answer }) => answer));

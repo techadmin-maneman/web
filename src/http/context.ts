@@ -41,6 +41,11 @@ export type AppEnv = {
     forwarded?: true;
     /** Set on a write that landed and could not be read after it, whose key is kept (src/http/idempotency.ts). */
     writtenUnread?: true;
+    /**
+     * On a write named by a key: keeps `unconfirmed` as its answer, before something outside is asked to act. Whatever
+     * fails from then on, the same write sent again is answered so, and never acts twice; its own success takes its place.
+     */
+    keepUnconfirmed?: () => Promise<void>;
   };
 };
 

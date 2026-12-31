@@ -1,5 +1,5 @@
 // Purchase orders as a list: where each is delivered, how much of it has come, and which are late. On Purchasing each
-// opens beneath the list; on a supplier's own page, which lists theirs alone, each opens on Purchasing.
+// opens in its drawer; on a supplier's own page, which lists theirs alone, each opens on Purchasing.
 
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
@@ -10,9 +10,8 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { ProgressLine } from "@maneman/ui/Progress";
 import { CellDetail, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
-import { rowPath } from "@maneman/ui/target";
+import { rowId, rowPath } from "@maneman/ui/target";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import type { RowOpener as Opener } from "@maneman/ui/useRowPanel";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { firstShown } from "@maneman/ui/words";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -181,19 +180,28 @@ const expectedOf = (order: Order): string =>
 
 const orderPath = (order: Order): string => rowPath("/purchasing", "order", order.id);
 
-function OrderRow({ row, opener }: { readonly row: Named; readonly opener: Opener | null }) {
+type Open = (id: string) => void;
+
+function OrderRow({ row, onOpen }: { readonly row: Named; readonly onOpen: Open | null }) {
   const { order, supplier, place } = row;
   const number = copy.number(order.number);
   const received = receivedGives(supplier === null);
   return (
     <tr>
       <RowHead meta={customOf(order) ?? undefined}>
-        {opener === null ? (
+        {onOpen === null ? (
           <OpsLink className={textLinkLook({ compact: true })} to={orderPath(order)}>
             {number}
           </OpsLink>
         ) : (
-          <RowOpener aria-label={copy.open(number)} {...opener(order.id)}>
+          // A link to the order comes to this button, so the keyboard is back on it as the drawer closes.
+          <RowOpener
+            id={rowId("order", order.id)}
+            aria-label={copy.open(number)}
+            onOpen={() => {
+              onOpen(order.id);
+            }}
+          >
             {number}
           </RowOpener>
         )}
@@ -235,18 +243,18 @@ const metaOf = ({ order, supplier, place }: Named): string =>
   );
 
 /**
- * The orders, newest first; `opener` opens one beneath. Null lists one supplier's orders on its own page, labelled by
+ * The orders, newest first; `onOpen` opens one. Null lists one supplier's orders on its own page, labelled by
  * `labelledBy`: no Supplier, and each order opening on Purchasing. `show` is the figure that opened it, if one did.
  */
 export function OrdersTable(props: {
   readonly orders: Orders;
-  readonly opener: Opener | null;
+  readonly onOpen: Open | null;
   readonly labelledBy?: string;
   readonly show?: Show | null;
 }) {
-  const { orders, opener, labelledBy = "orders", show = null } = props;
+  const { orders, onOpen, labelledBy = "orders", show = null } = props;
   const phone = useIsPhone();
-  const ofOneSupplier = opener === null;
+  const ofOneSupplier = onOpen === null;
   const columns = columnsFor(ofOneSupplier);
   const view = useTableView(namedIn(orders, ofOneSupplier), columns, {
     search: (row) => dotted(copy.number(row.order.number), row.supplier, row.place, customOf(row.order)),
@@ -275,9 +283,15 @@ export function OrdersTable(props: {
               meta: metaOf(row),
               end: <StateBadge order={row.order} />,
               rule: isLate(row.order) ? "error" : undefined,
-              ...(opener === null
+              ...(onOpen === null
                 ? { to: orderPath(row.order) }
-                : { label: copy.open(number), onClick: opener(row.order.id).onClick }),
+                : {
+                    id: rowId("order", row.order.id),
+                    label: copy.open(number),
+                    onClick: () => {
+                      onOpen(row.order.id);
+                    },
+                  }),
             };
           }}
         />
@@ -299,7 +313,7 @@ export function OrdersTable(props: {
           </thead>
           <tbody>
             {view.shown.map((row) => (
-              <OrderRow key={row.order.id} row={row} opener={opener} />
+              <OrderRow key={row.order.id} row={row} onOpen={onOpen} />
             ))}
           </tbody>
           {!orders.more && <TableTotal view={view} label={totalLabel} />}

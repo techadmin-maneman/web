@@ -20,7 +20,7 @@ import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { afterSend, callsOf, leadGroups, member, sendAnswer, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
+import { callsOf, leadGroups, member, sendTo, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
 import { drawMessages } from "./draw-messages.ts";
 
 drawMessages();
@@ -87,8 +87,8 @@ const USAGE = {
 
 const links = () => [...page.querySelectorAll("a")].map((link) => [link.textContent, link.href, link.target]);
 
-/** Asha had the app's message lately. */
-const hadIt = (template: string) => (template === "cohort_app_v1" ? [CLIENT] : []);
+/** Who had each message lately: Asha the app's, and whoever a test has sent one. */
+let had: Map<string, readonly string[]>;
 
 let page: HTMLDivElement;
 let root: Root;
@@ -126,6 +126,7 @@ beforeEach(() => {
     [`/api/clients/${CLIENT}/usage`]: USAGE,
   };
   members = MEMBERS;
+  had = new Map([["cohort_app_v1", [CLIENT]]]);
   sends = [];
   refusing = null;
   refusingConfirm = null;
@@ -146,9 +147,9 @@ beforeEach(() => {
             const status = refusal === "internal_error" ? 500 : 409;
             return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status });
           }
-          const answer = sendAnswer(members, asked, hadIt(asked.template));
-          if (asked.confirm) members = afterSend(members, asked, "2026-12-06T10:00:00.000Z");
-          return Response.json({ ...answer, not_contacted: { ...answer.not_contacted, ...reach } });
+          const { reply, after } = sendTo(members, asked, had, "2026-12-06T10:00:00.000Z");
+          members = after;
+          return Response.json({ ...reply, not_contacted: { ...reply.not_contacted, ...reach } });
         });
       }
       const answer = pathname in answers ? answers[pathname] : answerOf41(pathname);
@@ -506,6 +507,29 @@ describe("a cohort's WhatsApp message", () => {
     expect(figures?.textContent).toBe(`${copy.send.reach(0, 2, 1)}${copy.send.hadIt(1)}`);
   });
 
+  it("stays where the message still reaches someone, says how many went, and is left for the list as it now is", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    // As where someone joined since: every count has one more to send it to.
+    reach = { sending: 1, to_call: 0, had_it: 0 };
+    const inSight: (string | null)[] = [];
+    const looks = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      inSight.push(this.textContent);
+    });
+    await press(buttonIn(drawer(), review.send));
+    looks.mockRestore();
+    expect(drawer()?.textContent).toContain(copy.send.question);
+    expect(drawer()?.textContent).toContain(copy.send.done(1));
+    // Beneath the message, it may stand below a short phone's fold.
+    expect(inSight).toContain(copy.send.done(1));
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(false);
+
+    await press(buttonIn(drawer(), DISMISS.cancel));
+    expect(drawer()?.textContent).not.toContain(copy.send.question);
+    expect(drawer()?.querySelector("tbody tr")?.textContent).toContain(copy.statuses.contacted);
+    expect(sends.filter(({ confirm }) => confirm)).toHaveLength(1);
+  });
+
   it("says why a confirm was refused, and can be confirmed again", async () => {
     await openCohort();
     await press(buttonIn(drawer(), copy.send.open));
@@ -540,12 +564,9 @@ describe("a cohort's WhatsApp message", () => {
 
     await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
     await press(buttonIn(drawer(), review.send));
-    expect(sends.at(-1)).toEqual({
-      ...DAYS,
-      template: "cohort_consultation_v1",
-      whom: "not_contacted",
-      confirm: true,
-    });
+    expect(sends.filter(({ confirm }) => confirm)).toEqual([
+      { ...DAYS, template: "cohort_consultation_v1", whom: "not_contacted", confirm: true },
+    ]);
     expect(drawer()?.textContent).toContain(copy.send.done(1));
     expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));

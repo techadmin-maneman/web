@@ -5,6 +5,7 @@
 import { act, createElement, type ContextType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ChatThread } from "../../apps/ops/src/care/care-api.ts";
 import type { Issue } from "../../apps/app/src/api.ts";
 import { issues, live } from "../../apps/app/src/content.ts";
 import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
@@ -216,7 +217,14 @@ it("does not say a payment failed while the hair patch is being sent back", asyn
 });
 
 it("keeps the note begun while a reply was on its way", async () => {
-  const hook = renderHook(() => useWriting("c-1", false, () => undefined));
+  const hook = renderHook(() =>
+    useWriting(
+      { conversation: { id: "c-1" }, items: [] } as unknown as ChatThread,
+      false,
+      () => undefined,
+      () => undefined,
+    ),
+  );
   act(() => {
     hook.current().setText("On our way.");
   });

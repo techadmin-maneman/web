@@ -18,11 +18,11 @@ function lastReply(thread: ChatThread) {
 
 /**
  * What is said once it went: a note added; a reply sent, or that it did not reach the client, with no call asked for to
- * one who asked us not to contact them, or where the chat has no number, as on Instagram.
+ * one who asked us not to contact them, or where the chat has no number, as on Instagram. `became` is what became of the
+ * reply meant, the chat's last where none is given.
  */
-export function saidOf(mode: Mode, thread: ChatThread): string {
+export function saidOf(mode: Mode, thread: ChatThread, became = lastReply(thread)): string {
   if (mode === "note") return compose.noted;
-  const became = lastReply(thread);
   const { no_contact: never, mobile, instagram } = thread.conversation;
   if (became === "unconfirmed") return instagram === null ? compose.unconfirmed : compose.unconfirmedThere;
   if (became !== "failed") return compose.sent;

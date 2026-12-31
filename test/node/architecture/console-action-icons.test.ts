@@ -123,7 +123,6 @@ const IN_WORDS: Readonly<Record<string, string>> = {
   "items/Retirement.tsx copy.retire": "the last press of the retiring, its day chosen above it",
   "library/FileText.tsx copy.showAll(pagesOf(text))": "the rest of a text, where the eye shows what is hidden",
   "marketing/Brought.tsx copy.brought.reset": "the columns, in the panel that chooses them",
-  "purchasing/Receiving.tsx copy.receive.close": "closes an order, where the cross closes a panel",
   "quality/Recall.tsx copy.close": "closes a recall, where the cross closes a panel",
   "technicians/TechnicianLeave.tsx copy.take": "cancels a leave, where the hand takes a task",
 };

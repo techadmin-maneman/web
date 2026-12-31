@@ -39,13 +39,13 @@ for (const step of [
       },
     });
     await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-    const opener = page
-      .getByRole("region", { name: "PO-0007 · Kesh Supplies" })
-      .getByRole("button", { name: step.opens, exact: true });
-    const asking = page.getByRole("dialog", { name: step.title });
+    const drawer = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
+    const opener = drawer.getByRole("button", { name: step.opens, exact: true });
+    // Its answers in the drawer's foot, described by what it says of the order.
+    const asking = page.getByRole("group", { name: step.title, exact: true });
     await opener.click();
-    await expect(asking).toContainText("Kesh Supplies");
-    await expect(asking).toContainText(copy.order.total("Rs. 2,160", "Rs. 388.80", "Rs. 2,548.80"));
+    await expect(asking).toHaveAccessibleDescription(/Kesh Supplies/);
+    await expect(asking).toHaveAccessibleDescription(/Total Rs\.\s2,548\.80/);
     await asking.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
     await expect(asking).toHaveCount(0);
     await expect(opener).toBeFocused();
@@ -57,12 +57,12 @@ for (const step of [
 
     await opener.click();
     await asking.getByRole("button", { name: step.act, exact: true }).click();
-    await expect(asking.getByRole("alert")).toHaveText(copy.errors.unknown);
+    await expect(drawer.getByRole("alert")).toHaveText(copy.errors.unknown);
     expect(sent).toBe(1);
     // Asked again, the last refusal is gone.
     await asking.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
     await opener.click();
-    await expect(asking.getByRole("alert")).toHaveCount(0);
+    await expect(drawer.getByRole("alert")).toHaveCount(0);
   });
 }
 
@@ -72,7 +72,7 @@ test("keeps the question's buttons at the right where the sum puts them on two l
   await open(page, { "GET /api/purchase-orders": json(large) });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   await page.getByRole("button", { name: copy.order.approve, exact: true }).click();
-  const asking = page.getByRole("dialog", { name: copy.order.askApprove("PO-0007") });
+  const asking = page.getByRole("group", { name: copy.order.askApprove("PO-0007"), exact: true });
   const right = async (name: string) => {
     const box = await asking.getByRole("button", { name, exact: true }).last().boundingBox();
     return box === null ? null : { x: box.x + box.width, y: box.y };
