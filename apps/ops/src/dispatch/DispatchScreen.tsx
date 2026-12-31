@@ -59,6 +59,7 @@ function BoardOverlays(props: {
     told: (moveId: string, name: string) => Promise<void>;
     withdraw: (proposalId: string, name: string) => Promise<void>;
     restore: () => void;
+    refresh: () => Promise<Board | null>;
   };
   onChanged: (done: boolean) => Promise<void>;
   picking: (Move & { to: NonNullable<Move["to"]> }) | null;
@@ -85,6 +86,7 @@ function BoardOverlays(props: {
             void drawer.withdraw(proposalId, name).then(drawer.restore);
           }}
           onChange={set.changing}
+          refresh={drawer.refresh}
           step={changing !== null && <ChangePanel changing={changing} onClose={(done) => void onChanged(done)} />}
         />
       )}
@@ -448,7 +450,7 @@ export function DispatchScreen() {
         access={access}
         city={query.city}
         technicians={board?.technicians ?? []}
-        drawer={{ close: closeDrawer, ...drawerMoves(take, land, opener), told, withdraw, restore }}
+        drawer={{ close: closeDrawer, ...drawerMoves(take, land, opener), told, withdraw, restore, refresh }}
         onChanged={changed}
         picking={picking}
         moving={{ rooms, unpick, send }}

@@ -298,6 +298,35 @@ test("lets the technician check in to a visit today past the geofence, with a re
   expect(sent).toEqual([{ reason: "The pin is at the society gate" }]);
 });
 
+test("keeps why a check-in was refused in its step, with what was typed, the board read again behind it", async ({
+  page,
+}) => {
+  const visit = ROHIT_JOB?.appointment_id ?? "";
+  const before = new Date(Date.parse(ROHIT_JOB?.starts_at ?? "") - 30 * 60_000);
+  let reads = 0;
+  await open(
+    page,
+    {
+      [READ_BOARD]: (route) => {
+        reads += 1;
+        return json(BOARD)(route);
+      },
+      [`POST /api/visits/${visit}/let-in`]: fails(409, "not_changeable"),
+    },
+    before,
+  );
+  await press(page, ROHIT_BLOCK);
+  await page.getByRole("dialog").getByRole("button", { name: opsCopy.dispatch.drawer.letIn }).click();
+  const step = page.getByRole("dialog", { name: "Allow Imran Qureshi to check in" });
+  await step.getByRole("textbox", { name: opsCopy.dispatch.letIn.reason }).fill("The pin is at the society gate");
+  const readBefore = reads;
+  await step.getByRole("button", { name: opsCopy.dispatch.drawer.letIn }).click();
+
+  await expect.poll(() => reads).toBeGreaterThan(readBefore);
+  await expect(step.getByRole("alert")).toHaveText(opsCopy.dispatch.letIn.errors.not_changeable);
+  await expect(step.getByRole("textbox")).toHaveValue("The pin is at the society gate");
+});
+
 test("offers no way past the geofence for a visit on another day", async ({ page }) => {
   await open(page, {}, new Date("2025-09-18T02:30:00Z"));
   await press(page, ROHIT_BLOCK);

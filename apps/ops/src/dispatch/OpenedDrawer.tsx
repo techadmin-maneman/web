@@ -1,8 +1,9 @@
 // The drawer of the job open on the dispatch board (./DispatchScreen.tsx): a tray job's, or a block's, with the
 // actions the person's access reaches.
 
-import type { ReactNode } from "react";
-import type { BoardRow } from "../api.ts";
+import { PageRefresh } from "@maneman/ui/refresh";
+import { useCallback, type ReactNode } from "react";
+import type { Board, BoardRow } from "../api.ts";
 import type { Target } from "./job.ts";
 import type { Access } from "../lib/access.ts";
 import { BlockDrawer } from "./BlockDrawer.tsx";
@@ -45,6 +46,14 @@ function OpenedTray(props: {
   );
 }
 
+/** Where a visit changed since it was opened, the board is read behind its drawer: the page drawn anew would hide why. */
+function ReadsBehind({ refresh, children }: { refresh: () => Promise<Board | null>; children: ReactNode }) {
+  const read = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+  return <PageRefresh value={read}>{children}</PageRefresh>;
+}
+
 interface Props {
   opened: Job;
   access: Access;
@@ -60,6 +69,8 @@ interface Props {
   onChange: (changing: Changing) => void;
   /** The change under way to the visit opened, which its drawer shows as a step. */
   step: ReactNode;
+  /** Reads the board again. */
+  refresh: () => Promise<Board | null>;
 }
 
 export function OpenedDrawer({
@@ -73,6 +84,7 @@ export function OpenedDrawer({
   onWithdraw,
   onChange,
   step,
+  refresh,
 }: Props) {
   const mayMove = access.mayCall("POST /api/dispatch/move");
   if (opened.kind === "unassigned") {
@@ -88,49 +100,51 @@ export function OpenedDrawer({
     );
   }
   return (
-    <BlockDrawer
-      job={opened}
-      step={step}
-      onClose={onClose}
-      onMove={
-        mayMove
-          ? () => {
-              onTake(opened);
-            }
-          : null
-      }
-      onMoveAnyway={
-        mayMove
-          ? () => {
-              onTake(opened, true);
-            }
-          : null
-      }
-      onTold={
-        access.mayCall("POST /api/dispatch/moves/{id}/told")
-          ? (moveId) => {
-              onTold(moveId, opened.block.person?.name ?? nameOf(opened));
-            }
-          : null
-      }
-      onWithdraw={
-        access.mayCall("POST /api/dispatch/proposals/{id}/withdraw")
-          ? (proposalId) => {
-              onWithdraw(proposalId, nameOf(opened));
-            }
-          : null
-      }
-      change={changeFor(opened, access)}
-      onChange={(change) => {
-        onChange({ job: opened, change });
-      }}
-      onLetIn={
-        mayLetIn(opened.block, apiNow()) && access.mayCall("POST /api/visits/{id}/let-in")
-          ? () => {
-              onChange({ job: opened, change: "let_in" });
-            }
-          : null
-      }
-    />
+    <ReadsBehind refresh={refresh}>
+      <BlockDrawer
+        job={opened}
+        step={step}
+        onClose={onClose}
+        onMove={
+          mayMove
+            ? () => {
+                onTake(opened);
+              }
+            : null
+        }
+        onMoveAnyway={
+          mayMove
+            ? () => {
+                onTake(opened, true);
+              }
+            : null
+        }
+        onTold={
+          access.mayCall("POST /api/dispatch/moves/{id}/told")
+            ? (moveId) => {
+                onTold(moveId, opened.block.person?.name ?? nameOf(opened));
+              }
+            : null
+        }
+        onWithdraw={
+          access.mayCall("POST /api/dispatch/proposals/{id}/withdraw")
+            ? (proposalId) => {
+                onWithdraw(proposalId, nameOf(opened));
+              }
+            : null
+        }
+        change={changeFor(opened, access)}
+        onChange={(change) => {
+          onChange({ job: opened, change });
+        }}
+        onLetIn={
+          mayLetIn(opened.block, apiNow()) && access.mayCall("POST /api/visits/{id}/let-in")
+            ? () => {
+                onChange({ job: opened, change: "let_in" });
+              }
+            : null
+        }
+      />
+    </ReadsBehind>
   );
 }
