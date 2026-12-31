@@ -3,7 +3,7 @@
 // function a route, so a call is found, and changed, in one place.
 
 import type { Sent } from "@maneman/web-kit/api";
-import { client } from "../api.ts";
+import { client, saveFresh } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
 /** One supplier's orders or claims, or the one with this id; all of them, both left out. */
@@ -17,8 +17,11 @@ export const purchasingApi = {
     client.post("/api/supplier-claims/{id}/decide", { path: { id }, body }),
   draftOrder: (body: Sent<paths["/api/purchase-orders"]["post"]>) => client.post("/api/purchase-orders", { body }),
   orders: (only: Only = {}) => client.get("/api/purchase-orders", { query: only }),
+  /** Under a new key each time: one lost on its way is not answered for again once the order has been moved since. */
   moveDelivery: (id: string, placeId: string) =>
-    client.post("/api/purchase-orders/{id}/place", { path: { id }, body: { delivery_place_id: placeId } }),
+    saveFresh(() =>
+      client.post("/api/purchase-orders/{id}/place", { path: { id }, body: { delivery_place_id: placeId } }),
+    ),
   setLetterhead: (body: Sent<paths["/api/purchase-orders/letterhead"]["post"]>) =>
     client.post("/api/purchase-orders/letterhead", { body }),
   /** `pressId`, a UUID, names the press: it is the receipt's ID once it is in, and the same press is never two. */
