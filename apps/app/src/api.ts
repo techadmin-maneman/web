@@ -324,6 +324,7 @@ async function oneAtATime<T>(work: () => Promise<T>, ifTaken?: T): Promise<T> {
 async function signIn(challengeId: string, code: string) {
   nameBrowser();
   const { proved, isOwedAnew } = await oneAtATime(async () => {
+    const wasIn = phoneEntry()?.startsWith("in:") === true;
     if (!isLogOutOwed()) rememberOwed();
     const begunOn = phoneEntry();
     // That person may have come in while this waited for its turn, their Home drawn here: this window looks (App.tsx).
@@ -336,6 +337,12 @@ async function signIn(challengeId: string, code: string) {
     const isIn = isRight && (isSameMark || !signedOutHere());
     const isLate = !isIn && !isSameMark && (isRight || answer.status === 0);
     if (isIn) rememberSignedIn();
+    // Refused, it opened nothing: whoever was in still is, and every window asks.
+    const isRefused = answer.ok ? !isRight : answer.status === 410;
+    if (wasIn && isSameMark && isRefused) {
+      rememberSignedIn();
+      window.dispatchEvent(new Event("storage"));
+    }
     if (isSameMark && answer.status === 0) rememberOwed();
     if (isLate) {
       rememberOwed();

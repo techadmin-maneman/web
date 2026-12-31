@@ -447,12 +447,11 @@ describe.each(["lock", "code"] as const)(
       expect([homeDrawn(), window.location.pathname]).toEqual(["Mine", "/"]);
     });
 
-    it("leaves a Home up by the mark alone where this one’s was wrong", async () => {
+    it("leaves theirs up where this one’s was wrong, its turn come after theirs or before", async () => {
       await opensOnTheirs();
       isCodeRight = false;
       await release();
-      // Its turn came after theirs, or before.
-      expect([signedOutHere(), homeDrawn()]).toEqual(wait === "lock" ? [true, null] : [false, "Theirs"]);
+      expect([signedOutHere(), homeDrawn()]).toEqual([false, "Theirs"]);
     });
   },
 );
@@ -604,6 +603,14 @@ it("opens on nobody’s Home where another’s code, sent beside this one with n
   isCodeLost = false;
   await release();
   expect([homeDrawn(), isHomeDrawn, signedOutHere(), net.held.word]).toEqual([null, false, true, NOBODY]);
+});
+
+it("leaves in whoever signed in while a code waited its turn, where that code is then refused", async () => {
+  await opensWaiting("lock");
+  elsewhere("sign in");
+  [isCodeRight, home] = [false, "in"];
+  await release();
+  expect([homeDrawn(), signedOutHere(), logOutsHeard, net.held.word]).toEqual(["Theirs", false, 0, "Theirs"]);
 });
 
 it("still owes the log out where one was heard, its window asleep, before a code was cut off once its cookie came", async () => {
