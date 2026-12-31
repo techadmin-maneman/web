@@ -120,7 +120,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/kit": 3,
   "apps/tech/src/me": 4,
   "apps/tech/src/schedule": 1,
-  "apps/tech/src/steps": 4,
+  "apps/tech/src/steps": 3,
   "apps/tech/src/today": 5,
   "apps/tech/src/visit": 1,
   "packages/ui": 121,
@@ -138,7 +138,7 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   "apps/app/src/payments/payments-screen.module.css": ["--fs-22"],
   "apps/app/src/refer/refer-screen.module.css": ["--fs-24", "--fs-24"],
   "apps/tech/src/job/door.module.css": ["--fs-40"],
-  "apps/tech/src/steps/steps.module.css": ["--fs-18", "--fs-22"],
+  "apps/tech/src/steps/steps.module.css": ["--fs-18"],
   "apps/tech/src/today/today.module.css": ["--fs-34"],
   // The titles of sheets and of what a screen says when it holds nothing, until those screens are drawn again.
   "apps/app/src/booking/steps/outcome-steps.module.css": ["--fs-22", "--fs-30"],
