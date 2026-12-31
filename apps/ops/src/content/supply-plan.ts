@@ -82,7 +82,14 @@ export const supplyPlan = {
   approvedSaid: { transfer: "Approved.", order: "Approved. Order drafted in Purchasing." },
   rejectedSaid: "Rejected.",
   /** The lines decided, folded beneath those that wait. */
-  decided: { title: "Decided this week", item: "Item", where: "Where", quantity: "Quantity", status: "Status" },
+  decided: {
+    title: "Decided this week",
+    item: "Item",
+    where: "Where",
+    quantity: "Quantity",
+    status: "Status",
+    open: (name: string) => keptWhole(`Open ${name}`),
+  },
   states: { approved: "Approved", rejected: "Rejected" },
   /** An order line approved: the purchase order it drafted, which Purchasing approves. */
   draftedAs: (number: string) => keptWhole(`${number}, to approve`),

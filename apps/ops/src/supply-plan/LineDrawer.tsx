@@ -24,7 +24,7 @@ import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
 import { notWhole } from "../lib/whole.ts";
-import { outcomeOf } from "./Decided.tsx";
+import { decidedCount, outcomeOf } from "./Decided.tsx";
 import { costOf, holdsOf, needOf, priceOf, whereOf, type Answer, type Line, type Plan } from "./plan-line.ts";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 
@@ -47,6 +47,7 @@ function Figures({ line }: { readonly line: Line }) {
         <Fact term={words.short} details={needOf(Math.max(line.need + line.safety - line.usable, 0), line)} />
       )}
       <Fact term={words.proposed} details={skusOf(line.proposed, line)} />
+      {line.state === "approved" && <Fact term={columns.quantity} details={decidedCount(line)} />}
       {line.state !== "proposed" && <Fact term={words.status} details={<WholeWords text={outcomeOf(line)} />} />}
     </div>
   );
