@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 const MAY_BE_LEFT: Readonly<Record<string, string>> = {
   "apps/app/src/booking/ChangeSheet.tsx":
     "it shows the terms alone; the question after them sends, and holds itself open",
-  "apps/app/src/refer/ShareSheet.tsx": "it makes a picture to share, and tells its page what changed as it closes",
   "apps/tech/src/frame/Safety.tsx": "a person in danger may always put it away; an SOS that fails opens it again",
   "apps/tech/src/job/Reschedule.tsx": "the SOS is behind it, and the card says what came of the ask",
   "apps/tech/src/me/MeScreen.tsx": "it holds the two ways to ops alone; what is busy is its page's Sign out",

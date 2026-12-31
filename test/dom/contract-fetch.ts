@@ -29,6 +29,13 @@ export function spoiltOnItsWay(status: number, cutOff?: string): Response {
   return reply;
 }
 
+/** A file the app is served with, as a picture it bundles, which no API answers; jsdom's own, which a Response cannot hold. */
+export function ownFile(file: Blob): Response {
+  const reply = Object.assign(new Response(), { blob: () => Promise.resolve(file) });
+  NOT_THE_API.add(reply);
+  return reply;
+}
+
 /** What an API older than the contract answers, which it no longer describes. */
 export function olderApi(reply: Response): Response {
   NOT_THE_API.add(reply);

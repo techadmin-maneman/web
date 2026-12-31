@@ -9,6 +9,7 @@ import { ShareSheet } from "../../apps/app/src/refer/ShareSheet.tsx";
 import { useShareFlow, type ShareFlow } from "../../apps/app/src/refer/share-flow.ts";
 import { QUIET_MS } from "../../apps/app/src/refer/stands.ts";
 import { EXAMPLE, filesDrawn, phoneThatShares, ShareApi, signedIn, type How } from "./app-share-api.ts";
+import { contractChecked, ownFile } from "./contract-fetch.ts";
 import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const calls = vi.hoisted(() => ({
@@ -28,7 +29,7 @@ let phone: ReturnType<typeof phoneThatShares>;
 let shares: () => Promise<void>;
 let flow: ShareFlow;
 let root: Root;
-let exampleComes: Promise<unknown>;
+let exampleComes: Promise<Response>;
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -39,8 +40,11 @@ beforeEach(() => {
   calls.revokeCard.mockImplementation(api.revokeCard);
   calls.makeCard.mockImplementation(api.makeCard);
   calls.photos.mockResolvedValue({ ok: false, status: 0 });
-  exampleComes = Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["x".repeat(EXAMPLE)])) });
-  vi.stubGlobal("fetch", () => exampleComes);
+  exampleComes = Promise.resolve(ownFile(new Blob(["x".repeat(EXAMPLE)])));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("client", () => exampleComes),
+  );
   held = filesDrawn();
   shares = () => Promise.resolve();
   phone = phoneThatShares(() => shares());

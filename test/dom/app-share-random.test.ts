@@ -11,6 +11,7 @@ import { useShareFlow, type ShareFlow } from "../../apps/app/src/refer/share-flo
 import { QUIET_MS } from "../../apps/app/src/refer/stands.ts";
 import { randomOf } from "./app-home-network.ts";
 import { EXAMPLE, filesDrawn, LINK, phoneThatShares, ShareApi, signedIn, type How } from "./app-share-api.ts";
+import { contractChecked, ownFile } from "./contract-fetch.ts";
 
 const calls = vi.hoisted(() => ({
   ...{ refer: vi.fn(), photos: vi.fn(), switchConsent: vi.fn(), revokeCard: vi.fn() },
@@ -34,8 +35,10 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   calls.photos.mockResolvedValue({ ok: false, status: 0 });
-  const example = { ok: true, blob: () => Promise.resolve(new Blob(["x".repeat(EXAMPLE)])) };
-  vi.stubGlobal("fetch", () => Promise.resolve(example));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("client", () => ownFile(new Blob(["x".repeat(EXAMPLE)]))),
+  );
 });
 afterEach(() => {
   vi.useRealTimers();
