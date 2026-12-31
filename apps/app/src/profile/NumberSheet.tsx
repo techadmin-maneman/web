@@ -1,0 +1,188 @@
+// "Mobile number", the sheet a number is changed in: the new one, then a code to each number. Another window, the client's
+// other phone or ops can change what stands meanwhile, so what stands is read after every answer, and drawn: a code typed
+// for one change is never sent for another.
+
+import { CodeField } from "@maneman/ui/CodeField";
+import { Field } from "@maneman/ui/Field";
+import { MobileInput } from "@maneman/ui/MobileInput";
+import { typeLook } from "@maneman/ui/type";
+import { isRefused } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { mobileDigits } from "@maneman/web-kit/mobile";
+import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
+import { useRef, useState } from "react";
+import { api, type NumberChange, type Profile } from "../api.ts";
+import { booking, login, missing, profile } from "../content.ts";
+import { EditSheet } from "../frame/EditSheet.tsx";
+import styles from "./profile.module.css";
+
+const copy = profile.change;
+
+interface SheetProps {
+  /** The number now. */
+  readonly mobile: string;
+  /** The change under way, as it was last read. */
+  readonly change: NumberChange | null;
+  /** Reads the profile, and draws it; null where nobody answers. */
+  readonly read: () => Promise<Profile | null>;
+  readonly onClose: () => void;
+}
+
+/** The new number. A press after one whose change was never seen looks first, so no second pair of codes goes out. */
+function NewNumber({ mobile, change, read, onClose }: SheetProps) {
+  const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  /** The change that stood before the first such press: another since is what that press began. */
+  const unseen = useRef<{ readonly before: string | undefined } | null>(null);
+
+  /** Whether a change begun since stands, which is then drawn in this step's place; else why not. */
+  const lookFor = async (before: string | undefined) => {
+    const now = await read();
+    if (now === null) return booking.notChecked;
+    const standing = now.number_change?.request_id;
+    return standing === undefined || standing === before ? copy.failed : null;
+  };
+  const start = () =>
+    once(async () => {
+      const digits = mobileDigits(typed);
+      setProblem(digits === null ? copy.invalid : null);
+      if (digits === null) return;
+      if (unseen.current !== null) {
+        const why = await lookFor(unseen.current.before);
+        if (why !== copy.failed) {
+          setProblem(why);
+          return;
+        }
+      }
+      const answer = await api.startNumberChange(digits);
+      if (!answer.ok && isRefused(answer.status)) {
+        if (answer.code === "rate_limited") setProblem(copy.limited);
+        else setProblem(answer.status === 400 ? copy.invalid : copy.failed);
+        return;
+      }
+      unseen.current ??= { before: change?.request_id };
+      setProblem(await lookFor(unseen.current.before));
+    });
+  const isBox = problem === copy.invalid;
+  return (
+    <EditSheet
+      title={copy.label}
+      now={mobile}
+      saveLabel={copy.start}
+      busy={busy}
+      problem={isBox ? null : problem}
+      onSave={(event) => {
+        event.preventDefault();
+        void start();
+      }}
+      onClose={onClose}
+    >
+      <Field label={copy.newNumber} error={isBox ? problem : null}>
+        {(control) => (
+          <MobileInput
+            {...control}
+            prefix={copy.prefix}
+            placeholder={copy.placeholder}
+            value={typed}
+            onChange={(event) => {
+              setTyped(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    </EditSheet>
+  );
+}
+
+const BOTH = ["old", "new"] as const;
+type Which = (typeof BOTH)[number];
+type OfEach = Readonly<Partial<Record<Which, string>>>;
+
+/** A code to each number: the one already proven says so, and a wrong one says how many tries are left. */
+function Codes({ change, read, onBack, onClose }: SheetProps & { change: NumberChange; onBack: () => void }) {
+  const [codes, setCodes] = useState<OfEach>({});
+  /** What the last check said of each, until it is typed again. */
+  const [notes, setNotes] = useState<OfEach>({});
+  const [busy, once] = useOneAtATime();
+  const isProven = { old: change.old_verified, new: change.new_verified };
+  const pending = BOTH.filter((which) => !isProven[which]);
+  const whole = pending.filter((which) => codes[which]?.length === ONE_TIME_CODE.digits);
+  // One code may be checked before the other has come: a box is missing only while none is whole.
+  const isShort = (which: Which) => (whole.length === 0 && !isProven[which] ? missing.codeDigits : null);
+  const needs = useMissing({ old: isShort("old"), new: isShort("new") });
+  const said = (which: Which) => notes[which] ?? needs.at(which);
+  const labels = { old: copy.oldCode, new: copy.newCode(change.new_mobile) };
+
+  const check = () =>
+    once(async () => {
+      const next: Partial<Record<Which, string>> = {};
+      const lost: Which[] = [];
+      for (const which of whole) {
+        const answer = await api.verifyNumberChange(change.request_id, which, codes[which] ?? "");
+        if (answer.ok) {
+          if (answer.body.attempts_left !== null) next[which] = login.code.mismatch(answer.body.attempts_left);
+        } else if (answer.status === 410) next[which] = login.code.expired;
+        else if (isRefused(answer.status)) next[which] = copy.failed;
+        else lost.push(which);
+      }
+      const now = await read();
+      for (const which of lost) next[which] = now === null ? booking.notChecked : copy.failed;
+      setNotes(next);
+    });
+  return (
+    <EditSheet
+      title={copy.label}
+      saveLabel={copy.check}
+      busy={busy}
+      problem={null}
+      onSave={needs.press(check)}
+      onBack={onBack}
+      onClose={onClose}
+    >
+      {BOTH.map((which) => (
+        <Field key={which} label={labels[which]} error={isProven[which] ? null : said(which)}>
+          {(control) =>
+            isProven[which] ? (
+              <output id={control.id} className={typeLook("secondary", styles.quiet)}>
+                {copy.proven}
+              </output>
+            ) : (
+              <CodeField
+                id={control.id}
+                label={labels[which]}
+                value={codes[which] ?? ""}
+                invalid={said(which) !== null}
+                describedBy={control["aria-describedby"]}
+                checking={busy}
+                onChange={(digits) => {
+                  setCodes((was) => ({ ...was, [which]: digits }));
+                  setNotes((was) => ({ ...was, [which]: undefined }));
+                }}
+              />
+            )
+          }
+        </Field>
+      ))}
+    </EditSheet>
+  );
+}
+
+/** It opens at the codes of a change under way; Back asks for the number again, which sends new ones. */
+export function NumberSheet(props: SheetProps) {
+  const { change } = props;
+  const [backFrom, setBackFrom] = useState<string | null>(null);
+  if (change === null || change.request_id === backFrom) return <NewNumber {...props} />;
+  const id = change.request_id;
+  return (
+    <Codes
+      key={id}
+      {...props}
+      change={change}
+      onBack={() => {
+        setBackFrom(id);
+      }}
+    />
+  );
+}
