@@ -156,7 +156,7 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         await press(copy.confirm);
         if (answers === "late") await passes(READ_WAITS_MS);
         [last, isHeard] = [phone.device_id, answers !== "late"];
-        doubted = answers === "now" && !stands(phone.device_id) ? phone.device_id : null;
+        doubted = answers === "never" || (answers === "now" && !stands(phone.device_id)) ? phone.device_id : null;
         steps.push(`stop ${phone.name}, the roster ${answers}, a colleague ${other < 0.5 ? "allows" : "does nothing"}`);
       } else if (roll < 0.7 && button(copy.allow) !== undefined) {
         await press(copy.allow);
@@ -171,6 +171,8 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         isHeard = true;
         steps.push("the late roster comes");
       }
+      // The page's own read, once a write settles.
+      await passes(1500);
       for (const { device_id, name } of PHONES) {
         const row = [...page.querySelectorAll("li")].find((each) => each.textContent.includes(name));
         const where = `seed ${String(seed)}: ${steps.join("; ")}: ${name}`;

@@ -30,7 +30,7 @@ import { ToCollect } from "./ToCollect.tsx";
 import styles from "./technicians.module.css";
 import { refusal } from "./refusal.ts";
 import { techniciansApi } from "./technicians-api.ts";
-import { useTurns } from "./useTurns.ts";
+import { overEarlier, useTurns } from "./useTurns.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** A technician as the roster carries them, with their phones while they are active. */
@@ -138,7 +138,8 @@ function TechnicianPage({
   const [switched, setSwitched] = useState<Switched | null>(null);
   const belowZero = useBelowZero(summary.id);
   const begin = useTurns();
-  const stops = useStops({ readAgain, begin, onTechnician });
+  const stops = useStops({ name: summary.name, readAgain, begin, onTechnician });
+  const changed = overEarlier(begin, onChange);
 
   const switchedOff = async (visits: readonly ReturnedVisit[], close: () => void): Promise<boolean> => {
     const isLast = begin();
@@ -169,13 +170,12 @@ function TechnicianPage({
             technician={summary}
             cities={cities}
             active={active !== null}
-            onChange={onChange}
+            onChange={changed}
             onSwitchedOff={(visits) => switchedOff(visits, close)}
             onSwitchedOn={async () => {
-              begin();
               close();
               setSwitched({ to: "on" });
-              await onChange();
+              await changed();
             }}
             onDeleted={() => {
               go("/technicians");
@@ -194,7 +194,7 @@ function TechnicianPage({
           belowZero={belowZero}
           everyone={everyone}
           stops={stops}
-          onChange={onChange}
+          onChange={changed}
         />
       )}
     </div>
@@ -237,6 +237,7 @@ export function TechnicianScreen({ technicianId, tab }: { technicianId: string; 
           if (!read.ok) return null;
           return {
             active: read.body.technicians.find(({ id }) => id === technicianId) ?? null,
+            isSwitchedOff: read.body.switched_off.some(({ id }) => id === technicianId),
             show: () => {
               change(read.body);
             },

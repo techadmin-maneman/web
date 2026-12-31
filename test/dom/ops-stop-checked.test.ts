@@ -6,11 +6,12 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Technician } from "../../apps/ops/src/api.ts";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { READ_WAITS_MS } from "../../apps/ops/src/lib/may-be-in.ts";
 import { TechnicianScreen } from "../../apps/ops/src/technicians/TechnicianScreen.tsx";
-import { TECHNICIANS } from "../../e2e/ops/fixtures/technicians.ts";
+import { RAVI, TECHNICIANS } from "../../e2e/ops/fixtures/technicians.ts";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
@@ -38,7 +39,7 @@ let page: HTMLElement;
 let actions: HTMLElement;
 let root: Root;
 /** What the roster answers, null for no answer; a promise is one still to come. */
-let roster: object | null | Promise<object>;
+let roster: object | null | Promise<object | null>;
 let stops: number;
 
 beforeEach(() => {
@@ -59,8 +60,9 @@ beforeEach(() => {
       }
       if (url.endsWith("/allow-sign-in")) return Response.json({ allowed: true });
       if (url.endsWith("/deactivate")) return Response.json({ visits: [] });
-      if (url !== "/api/technicians" || roster === null) return notTheApi();
-      return Response.json(await roster);
+      if (url.endsWith("/reach")) return Response.json({ radius_km: 12 });
+      const read = url === "/api/technicians" ? await roster : null;
+      return read === null ? notTheApi() : Response.json(read);
     }),
   );
   page = document.body.appendChild(document.createElement("div"));
@@ -109,9 +111,9 @@ const revoke = async () => {
 const saysUnsure = () => page.textContent.includes(copy.errors.unconfirmed);
 /** The roster that is still to come, and how it comes. */
 function slow() {
-  let come: (body: object) => void = none;
-  roster = new Promise<object>((resolve) => (come = resolve));
-  return async (body: object) => {
+  let come: (body: object | null) => void = none;
+  roster = new Promise<object | null>((resolve) => (come = resolve));
+  return async (body: object | null) => {
     come(body);
     await passes(10);
   };
@@ -142,12 +144,16 @@ it.each([
   expect(button(REVOKE)).toBeUndefined();
 });
 
-it("takes the stop as done where the roster has no answer", async () => {
+it("does not say a phone is stopped where the roster cannot be read, and offers the stop again", async () => {
   await drawn("phones");
   roster = null;
   await revoke();
-  expect(saysUnsure()).toBe(false);
-  expect(page.textContent).toContain(copy.stopped("22 Sep 2027"));
+  // The page's own read after the write, which has no answer either.
+  await passes(1500);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(saysUnsure()).toBe(true);
+  expect(page.textContent).not.toContain(copy.stopped("22 Sep 2027"));
+  expect(button(REVOKE)).toBeDefined();
 });
 
 it("says a slow roster's no under the phone once it comes, with the stop offered again", async () => {
@@ -160,6 +166,50 @@ it("says a slow roster's no under the phone once it comes, with the stop offered
   await comes(ALLOWED);
   expect(saysUnsure()).toBe(true);
   expect(button(REVOKE)).toBeDefined();
+});
+
+it("says a slow roster that cannot be read in the end under the phone, with the stop offered again", async () => {
+  await drawn("phones");
+  const comes = slow();
+  await revoke();
+  await passes(READ_WAITS_MS);
+  expect(saysUnsure()).toBe(false);
+  await comes(null);
+  await passes(1500);
+  expect(saysUnsure()).toBe(true);
+  expect(button(REVOKE)).toBeDefined();
+});
+
+it.each([
+  { where: "in neither list", off: [], says: true },
+  { where: "switched off", off: [{ ...RAVI, id: IMRAN.id, name: IMRAN.name }], says: false },
+])("says whether the stop is unsure where the roster has them $where", async ({ off, says }) => {
+  await drawn("phones");
+  roster = { ...BEFORE, technicians: OTHERS, switched_off: off };
+  await revoke();
+  expect(saidNow()?.words === `${IMRAN.name}: ${copy.errors.unconfirmed}`).toBe(says);
+});
+
+it("keeps an edit saved since on the page when a slow roster comes, and still says its no", async () => {
+  await drawn("phones");
+  const comes = slow();
+  await revoke();
+  await passes(READ_WAITS_MS);
+  const edited = { ...ALLOWED, technicians: ALLOWED.technicians.map((each) => ({ ...each, radius_km: 12 })) };
+  roster = edited;
+  await drawn("hours");
+  await press(`${EDITING.change} ${technicians.hours.reach}`);
+  act(() => {
+    const box = document.querySelector<HTMLInputElement>("input[inputmode='numeric']");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "12");
+    box?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await press(EDITING.save);
+  expect(page.textContent).toContain(technicians.hours.notes.own);
+  await comes(ALLOWED);
+  expect(page.textContent).toContain(technicians.hours.notes.own);
+  await drawn("phones");
+  expect(saysUnsure()).toBe(true);
 });
 
 it("says nothing of a slow roster once sign-in was allowed again here", async () => {
