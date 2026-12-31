@@ -297,6 +297,9 @@ test("says On leave on each day the whole of which they are away, with the visit
   await expect(week.getByRole("term")).toHaveText(said.map((words) => new RegExp(`${words}$`)));
   await expect(week.getByRole("link")).toHaveText(new RegExp(`^10:00 am · ${visit.client ?? ""}`));
   await expect(week.getByRole("link")).toHaveAttribute("href", new RegExp(visit.appointment_id));
+  // On a phone a visit of one line has a finger's height.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await week.getByRole("link").boundingBox())?.height).toBeGreaterThanOrEqual(48);
 });
 
 test("says what the kit is short of against what it holds now, and asks for a count from the row", async ({ page }) => {
