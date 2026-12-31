@@ -46,16 +46,14 @@ export function SendAgain(props: {
   const [failure, setFailure] = useState<Failure | null>(null);
   const place = useRef<HTMLSpanElement>(null);
   const { id } = chat;
-  const { text, at } = reply;
+  const { at } = reply;
   useEffect(() => {
     const box = place.current?.closest<HTMLElement>("[role=group]") ?? null;
     return () => {
-      // The reply box never goes by this one's key: the same words written there are another reply.
-      careApi.letReplyGo(id, text);
       // The button goes with the reply it stood on.
       if (isFocusFree()) box?.focus({ preventScroll: true });
     };
-  }, [id, text]);
+  }, []);
   const send = () =>
     once(async () => {
       setFailure(null);

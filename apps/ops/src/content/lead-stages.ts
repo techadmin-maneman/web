@@ -24,7 +24,7 @@ export const leadStages = {
   rightNumber: {
     open: "Take off wrong number",
     label: (name: string) => keptWhole(`Take off wrong number for ${name}`),
-    warning: (name: string) => keptWhole(`Take off wrong number for ${name}? Messages go to it again.`),
+    warning: (name: string) => keptWhole(`Take off wrong number for ${name}?`),
     confirm: "Take off",
     sending: "Taking off…",
   },

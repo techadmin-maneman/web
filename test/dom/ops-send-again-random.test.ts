@@ -154,6 +154,8 @@ it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed
     root.render(createElement(Thread, { conversation: ARJUN }));
   });
   await answered();
+  /** The key of the box's last press, where its answer was lost. */
+  let lostKey: string | null = null;
   for (let step = 0; step < 10; step += 1) {
     goes = pick(WAYS);
     isBeaten = false;
@@ -173,12 +175,13 @@ it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed
       type(WORDS);
       const before = said.length;
       const answeredBefore = new Set(byKey.keys());
-      const stands = button(copy.thread.sendAgain) !== undefined;
       await press(copy.compose.send, "box");
       const key = boxKeys.at(-1) ?? "";
-      // The same words written in the box are another reply, never the answer kept for one sent again; but while that
-      // one still stands with its answer lost they go by its key, so the client has them once.
-      if (!stands) expect(key, `step ${String(step)}`).not.toContain("again-");
+      // The same words written in the box are another reply, never one sent again; and pressed again after an answer
+      // that was lost they go by the key they went by, whatever the chat has shown since.
+      expect(key, `step ${String(step)}`).not.toContain("again-");
+      if (lostKey !== null) expect(key, `step ${String(step)}`).toBe(lostKey);
+      lostKey = goes === "answer lost" || goes === "never arrived" ? key : null;
       const isNew = !answeredBefore.has(key);
       if (isNew && (goes === "sent" || goes === "failed")) expect(said.length).toBe(before + 1);
     }

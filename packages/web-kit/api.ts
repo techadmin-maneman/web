@@ -223,6 +223,12 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 /** A write's body as its key compares it: the JSON sent, or nothing for a body of another kind. */
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
+/** What a write is known by till it is answered: by its own key alone where it brings one, so no other takes it up. */
+function nameOf(method: string, url: string, body: BodyInit | undefined, headers: Record<string, string>): string {
+  const own = headers["Idempotency-Key"];
+  return own === undefined ? `${method} ${url} ${textOf(body)}` : `own ${own}`;
+}
+
 /** The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one. */
 function keyFor(unanswered: Keys, sent: string | null, headers: Record<string, string>): string | null {
   if (sent === null) return null;
@@ -571,7 +577,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const told = tellingTo(options.onAsk?.(url));
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
-    const sent = options.keyWrites === true && !onlyLooks(method, init) ? `${method} ${url} ${textOf(body)}` : null;
+    const sent = options.keyWrites === true && !onlyLooks(method, init) ? nameOf(method, url, body, headers) : null;
     const keys = options.turns?.keysFor(unanswered, sent) ?? unanswered;
     const heard = hearing(keys, sent, keyFor(keys, sent, headers));
     const reached = await reach(

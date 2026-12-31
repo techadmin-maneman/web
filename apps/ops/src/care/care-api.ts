@@ -67,10 +67,6 @@ export const careApi = {
       json: { text },
       headers: { "Idempotency-Key": `again-${id}-${at}` },
     }),
-  /** The key kept of a reply in these words whose answer was lost, let go: the same words are then a new reply. */
-  letReplyGo: (id: string, text: string) => {
-    client.letGo(urlOf("/api/conversations/{id}/replies", { id }, undefined), { text });
-  },
   noteChat: (id: string, text: string) =>
     client.post("/api/conversations/{id}/notes", { path: { id }, body: { text } }),
   /** Closed with what it was about, and, where the client's hair system was at fault, why it failed (ADR 0273). */
