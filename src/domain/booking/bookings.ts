@@ -40,7 +40,8 @@ import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { bookedAddOns } from "./add-ons.ts";
 import { holdAdvanceKept } from "../money/advance-links.ts";
 
-type Started = { readonly kind: "free" } | { readonly kind: "pay"; readonly orderId: string };
+/** `amount`: what the order was made for, in paise. */
+type Started = { readonly kind: "free" } | { readonly kind: "pay"; readonly orderId: string; readonly amount: number };
 
 /**
  * A hold's price may change while its order is made, by a discount code entered or taken off, or as another booking
@@ -61,6 +62,10 @@ export async function startBooking(basis: BookingBasis, holdId: string, personId
   }
   return null;
 }
+
+/** The order the hold names, for the price it has: a code that changes the price takes the order off with it. */
+const orderOf = ({ razorpay_order_id: orderId, amount }: HoldRow): Started | "price_changed" =>
+  orderId === null ? "price_changed" : { kind: "pay", orderId, amount };
 
 /**
  * One try. The hold's price is read, and the order made for it, or the hold confirmed free; each is written only while
@@ -93,7 +98,7 @@ async function tryStartBooking({
     if (hold.use_credit === 1) await stopUsingCredit(db, hold.id, now);
     return "price_changed";
   }
-  if (hold.razorpay_order_id !== null) return { kind: "pay", orderId: hold.razorpay_order_id };
+  if (hold.razorpay_order_id !== null) return orderOf(hold);
   if (await useCreditGivenSince(db, hold, now)) return "price_changed";
   const order = await payments.createOrder({
     amount: hold.amount,
@@ -113,9 +118,9 @@ async function tryStartBooking({
     )
     .bind(order.id, now.toISOString(), hold.id, hold.amount)
     .first();
-  if (claimed !== null) return { kind: "pay", orderId: order.id };
-  const won = (await bookingHoldRow(db, holdId))?.razorpay_order_id ?? null;
-  return won === null ? "price_changed" : { kind: "pay", orderId: won };
+  if (claimed !== null) return { kind: "pay", orderId: order.id, amount: hold.amount };
+  const read = await bookingHoldRow(db, holdId);
+  return read === null ? "price_changed" : orderOf(read);
 }
 
 /**
