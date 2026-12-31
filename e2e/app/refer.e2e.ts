@@ -408,10 +408,15 @@ test("makes their own card, records one consent and asks for one card, when Allo
     .toBuffer();
   await firstFitPair(page, "/e2e/before.jpg", "/e2e/after.jpg");
   const asked: string[] = [];
-  await page.route("**/api/refer/card*", (route) => {
+  // Held until both taps are in, so the second lands while the first is still at work.
+  const building = Promise.withResolvers<undefined>();
+  await page.route("**/api/refer/card*", async (route) => {
     const request = route.request();
     asked.push(`${request.method()} ${new URL(request.url()).search}`);
-    if (request.method() === "POST") return route.fulfill({ json: { version: 2 } });
+    if (request.method() === "POST") {
+      await building.promise;
+      return route.fulfill({ json: { version: 2 } });
+    }
     return route.fulfill({ body: card, contentType: "image/jpeg" });
   });
   // The consent itself is answered here too, so the shared client is not left agreeing to anything.
@@ -432,12 +437,15 @@ test("makes their own card, records one consent and asks for one card, when Allo
   const allow = page.getByRole("button", { name: appCopy.refer.consent.allow });
   await allow.click();
   await allow.click({ force: true });
+  building.resolve(undefined);
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   await expect(preview).toBeVisible();
   await expect(preview.getByRole("alert")).toHaveCount(0);
   await expect(preview.locator("img").first()).toHaveAttribute("src", /^blob:/);
-  expect({ consents, asked }).toEqual({ consents: 1, asked: ["POST ", "GET ?v=2"] });
+  // Its address names whose card it is.
+  const whose: unknown = expect.stringMatching(/^GET \?code=[A-Z0-9]{8}&v=2$/);
+  expect({ consents, asked }).toEqual({ consents: 1, asked: ["POST ", whose] });
   // Kept as given on the share sheet (docs/decisions/0094-where-a-consent-was-given.md).
   expect(sent).toEqual([{ granted: true, source: "app_share_sheet" }]);
 

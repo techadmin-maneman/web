@@ -96,7 +96,7 @@ test("says the error when the API cannot be reached, with a way to try again", a
   await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
 });
 
-test("shows the loading shape on white while it asks whether there is a session, not a blank screen", async ({
+test("shows the loading shape on its page’s own ground while it asks whether there is a session, not a blank screen", async ({
   page,
 }) => {
   let answer: () => void = () => undefined;
@@ -110,10 +110,11 @@ test("shows the loading shape on white while it asks whether there is a session,
   await page.goto("/");
   await expect(page.getByRole("status").filter({ hasText: appCopy.states.loading })).toBeAttached();
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await ground()).toBe("rgb(255, 255, 255)");
+  // Home’s, which is grey.
+  expect(await ground()).toBe("rgb(241, 243, 246)");
   answer();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
-  // The sign-in is on white too, as the redesign draws it.
+  // The sign-in is on white, as the redesign draws it.
   expect(await ground()).toBe("rgb(255, 255, 255)");
 });
 
@@ -262,7 +263,8 @@ test("fills a phone wider than the design, Home's grey behind its header and the
   await page.setViewportSize({ width: 430, height: 932 });
   await home(page);
   expect((await page.locator("#root").boundingBox())?.width).toBe(430);
-  const { data, info } = await sharp(await page.screenshot())
+  // Once the page has faded in over the checking screen.
+  const { data, info } = await sharp(await page.screenshot({ animations: "disabled" }))
     .raw()
     .toBuffer({ resolveWithObject: true });
   const at = (x: number, y: number): Rgb => {
