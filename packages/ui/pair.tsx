@@ -28,9 +28,13 @@ export function Pair({
     if ([...at.querySelectorAll("button")].some((each) => linesOf(each) > LINES_MOST)) at.dataset.stacked = "";
   };
   useLayoutEffect(measure);
+  // Its sheet opens after it is drawn, and until then its buttons have no height to measure.
   useLayoutEffect(() => {
+    const sized = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (row.current !== null) sized?.observe(row.current);
     window.addEventListener("resize", measure);
     return () => {
+      sized?.disconnect();
       window.removeEventListener("resize", measure);
     };
   }, []);
