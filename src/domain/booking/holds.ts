@@ -18,6 +18,8 @@ import { spendableCredits } from "../money/credits.ts";
 import { holdDiscount } from "../money/discount-code-holds.ts";
 import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { lateFeeOn, type Price } from "../money/price-book.ts";
+import { paidInMoney } from "./booked-hold.ts";
+import { holdFigures } from "./hold-figures.ts";
 import { graceEndOf, graceEnds, ownAtCheckout, type HoldState } from "./hold-stages.ts";
 import { heldMinutes, visitTimes } from "../visits/visit-times.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
@@ -66,6 +68,10 @@ interface HoldRow {
   moving_draft: number | null;
   appointment_id: string | null;
   moves_appointment_id: string | null;
+  move_kind: "move" | "replace" | null;
+  /** The advance its price is net of, GST included, and when it was paid; null for none. */
+  advance_amount: number | null;
+  advance_paid_at: string | null;
   use_credit: number;
   person_id: string;
   /** Where the visit is to be, whose own late fee comes before the book's. */
@@ -83,7 +89,7 @@ const HELD_ADD_ONS = `(SELECT json_group_array(json_object('code', x.add_on, 'na
 const HOLD_QUERY = `SELECT h.id, h.type, h.tier, h.minutes, s.name AS service_name, h.date, h.window_label, h.start_unit, h.starts_at,
     h.amount, h.amount_ex_gst, h.gst_percent, ${HELD_ADD_ONS} AS add_ons, h.state, h.expires_at, h.grace_seconds, h.confirmed_at, h.late_fee_ex_gst,
     h.late_fee_gst_percent, h.change_notice_hours, h.late_change_charge, t.name AS technician_name, t.initials AS technician_initials, h.appointment_id,
-    h.moves_appointment_id, h.use_credit, h.person_id, h.pincode, h.one_visit, h.technician_chosen,
+    h.moves_appointment_id, h.move_kind, ad.amount AS advance_amount, ad.paid_at AS advance_paid_at, h.use_credit, h.person_id, h.pincode, h.one_visit, h.technician_chosen,
     (SELECT a.technician_draft FROM appointments a WHERE a.id = h.appointment_id) AS visit_draft,
     (SELECT m.technician_draft FROM appointments m WHERE m.id = h.moves_appointment_id) AS moving_draft,
     EXISTS (SELECT 1 FROM payments p WHERE p.razorpay_order_id = h.razorpay_order_id AND p.status = 'captured') AS paid
@@ -92,6 +98,7 @@ const HOLD_QUERY = `SELECT h.id, h.type, h.tier, h.minutes, s.name AS service_na
   JOIN technicians t ON t.id = COALESCE((SELECT a.technician_id FROM appointments a WHERE a.id = h.appointment_id),
                                         h.technician_id)
   LEFT JOIN services s ON s.kind = h.type AND s.tier = h.tier
+  LEFT JOIN advance_links ad ON ad.id = h.advance_link_id
   WHERE h.id = ?1 AND h.person_id = ?2`;
 
 /**
@@ -115,12 +122,19 @@ async function lateFeeOf(db: D1Database, row: HoldRow, charge: Charge): Promise<
 const hasLapsed = (row: HoldRow, now: Date) =>
   row.state === "held" && row.confirmed_at === null && row.expires_at <= now.toISOString();
 
+/**
+ * Whether the client is told on WhatsApp once a hold is booked: always for a payment, whose receipt goes even after a no,
+ * else unless they said no to WhatsApp about their visits.
+ */
+const isTold = async (db: D1Database, personId: string, hold: { amount: number; use_credit: number }) =>
+  paidInMoney(hold) || !(await saidNoToVisits(db, personId));
+
 /** A hold row as the app shows it. */
 async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
   const minutes = heldMinutes(row);
   const lateCharge = row.late_change_charge ?? LATE_CHANGE_CHARGES[row.type];
   const price = { amount_ex_gst: row.amount_ex_gst, amount: row.amount, gst_percent: row.gst_percent };
-  const [schedule, lateFee, credit, discount, inputs, lockHours, city] = await Promise.all([
+  const [schedule, lateFee, credit, discount, inputs, lockHours, city, told] = await Promise.all([
     loadSlotSchedule(db),
     lateFeeOf(db, row, lateCharge),
     creditOn(db, row, now),
@@ -128,6 +142,7 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     readOpsInputs(db, now),
     reminderHoursAt(db, now),
     cityOfPincode(db, row.pincode),
+    isTold(db, row.person_id, row),
   ]);
   const { start, end } =
     row.starts_at === null
@@ -141,6 +156,13 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     row.visit_draft === null
       ? row.technician_chosen === 0 && row.moving_draft !== 0 && bookedAsDraft(start, city, now, lockHours)
       : row.visit_draft === 1;
+  const addOns = JSON.parse(row.add_ons) as AddOn[];
+  const figures = await holdFigures(db, {
+    ...{ type: row.type, tier: row.tier, date: row.date, city, personId: row.person_id },
+    ...{ oneVisit: row.one_visit === 1, moveKind: row.move_kind, addOns },
+    ...{ price, beforeCode: discount?.list_price ?? price },
+    advance: row.advance_amount === null ? null : { amount: row.advance_amount, paidAt: row.advance_paid_at },
+  });
   return {
     id: row.id,
     type: row.type,
@@ -154,6 +176,7 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     arrives_by: new Date(start.getTime() + inputs.bookingRules.arrival * MINUTE_MS).toISOString(),
     technician: draft ? null : { name: row.technician_name, initials: row.technician_initials },
     price,
+    ...figures,
     late_fee: lateFee,
     free_until: freeUntil(start, noticeHours).toISOString(),
     change_notice_hours: noticeHours,
@@ -162,11 +185,14 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     pay_by: graceEndOf(row).toISOString(),
     state: hasLapsed(row, now) ? ("expired" as const) : row.state,
     paid: row.paid === 1,
+    told,
+    under_way: row.state === "held" && row.confirmed_at !== null,
     visit_id: row.appointment_id,
     moves_visit_id: row.moves_appointment_id,
+    move_kind: row.move_kind,
     credit,
     discount,
-    add_ons: JSON.parse(row.add_ons) as AddOn[],
+    add_ons: addOns,
   };
 }
 
@@ -281,10 +307,7 @@ export interface BookingUnderWay {
   readonly paid: boolean;
   /** A consultation and fit in one visit. */
   readonly one_visit: boolean;
-  /**
-   * Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes even after
-   * a no, else unless they said no to WhatsApp about their visits.
-   */
+  /** Whether the client is told on WhatsApp once it is booked. */
   readonly told: boolean;
 }
 
@@ -310,17 +333,16 @@ export async function bookingUnderWay(db: D1Database, personId: string): Promise
       one_visit: number;
     }>();
   if (row === null) return null;
-  const paid = row.amount > 0 && row.use_credit !== 1;
-  const [saidNo, schedule] = await Promise.all([paid ? false : saidNoToVisits(db, personId), loadSlotSchedule(db)]);
+  const [told, schedule] = await Promise.all([isTold(db, personId, row), loadSlotSchedule(db)]);
   return {
     holdId: row.id,
     type: row.type,
     date: row.date,
     window: row.window_label,
     hours: windowTimesOf(schedule.on(row.date))[row.window_label],
-    paid,
+    paid: paidInMoney(row),
     one_visit: row.one_visit === 1,
-    told: !saidNo,
+    told,
   };
 }
 

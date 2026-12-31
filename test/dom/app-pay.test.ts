@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hold } from "../../apps/app/src/api.ts";
 import type { Paid } from "../../apps/app/src/booking/checkout.ts";
 import type { BookingEvent, Step } from "../../apps/app/src/booking/flow.ts";
+import { confirmingTitle, paysNothing } from "../../apps/app/src/booking/pay.ts";
 import { usePay } from "../../apps/app/src/booking/usePay.ts";
 import { booking } from "../../apps/app/src/content.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
@@ -41,11 +42,17 @@ const ORDER = {
 
 const error = (code: string, status: number) => Response.json({ error: { code, request_id: "r-1" } }, { status });
 
+const lost = (): Response => {
+  throw new TypeError("no network");
+};
+
 /** The API as each test has it: what starting the booking answers, and the hold as it stands now. */
-let answers: { booked: () => Response; hold: () => Response };
+let answers: { booked: () => Response; hold: () => Response | Promise<Response> };
 
 /** How many times Home was read, for the phone to keep. */
 let homes: number;
+/** How many times the hold was asked to be let go. */
+let releases: number;
 let events: BookingEvent[];
 let problems: (string | null)[];
 
@@ -55,7 +62,7 @@ beforeEach(() => {
   checkout.outcome = "paid";
   checkout.held = [];
   counted.mockClear();
-  [events, problems, homes] = [[], [], 0];
+  [events, problems, homes, releases] = [[], [], 0, 0];
   answers = {
     booked: () => Response.json({ hold_id: holdOf().id, checkout: ORDER }, { status: 201 }),
     hold: () => Response.json(holdOf()),
@@ -69,7 +76,12 @@ beforeEach(() => {
         homes += 1;
         return error("unavailable", 503);
       }
-      if (pathname.startsWith("/api/holds/") && (init?.method ?? "GET") === "GET") return answers.hold();
+      if (!pathname.startsWith("/api/holds/")) return undefined;
+      if ((init?.method ?? "GET") === "GET") return answers.hold();
+      if (init?.method === "DELETE") {
+        releases += 1;
+        return new Response(null, { status: 204 });
+      }
       return undefined;
     }),
   );
@@ -214,6 +226,7 @@ describe("paying for a hold", () => {
 
   it("goes to the hold's lapse when the API says it ran out before the booking started", async () => {
     answers.booked = () => error("hold_expired", 409);
+    answers.hold = () => Response.json(holdOf({ state: "expired" }));
     await pay(holdOf());
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
   });
@@ -222,15 +235,35 @@ describe("paying for a hold", () => {
   it("shows the price instead of Checkout when the credit it counted on went elsewhere", async () => {
     answers.hold = () => Response.json(holdOf({ credit: null }));
     await pay(holdOf({ credit: { remaining: 0 } }));
-    expect(events.map((event) => event.kind)).toEqual(["held"]);
+    expect(events.map((event) => event.kind)).toEqual(["repriced"]);
     expect(problems).toEqual([null, booking.creditGone]);
   });
 
-  it("says the booking could not start when the hold cannot be read again after its credit went", async () => {
+  it("opens Checkout for the amount on the button alone: for another, the price now is shown, and why", async () => {
+    const now = holdOf({ price: { amount_ex_gst: 200000, amount: 200000, gst_percent: 0 } });
+    answers.hold = () => Response.json(now);
+    await pay(holdOf({ price: { amount_ex_gst: 180000, amount: 180000, gst_percent: 0 } }));
+    expect(checkout.held).toEqual([]);
+    expect(events).toEqual([{ kind: "repriced", hold: now }]);
+    expect(problems).toEqual([null, booking.priceChanged]);
+  });
+
+  it.each([
+    ["as the hold now stands", holdOf({ credit: { remaining: 0 }, under_way: true })],
+    ["at nothing, the hold not read", null],
+  ])("says no payment is on its way where a priced visit was taken free: %s", async (_, fresh) => {
+    answers.booked = () => Response.json({ hold_id: holdOf().id, checkout: null }, { status: 201 });
+    answers.hold = () => (fresh === null ? error("unavailable", 503) : Response.json(fresh));
+    await pay(holdOf());
+    const [event] = events;
+    expect(event?.kind === "paid" && paysNothing(event.hold)).toBe(true);
+  });
+
+  it("says it could not check when the hold cannot be read again after its credit went", async () => {
     answers.hold = () => error("not_found", 404);
     await pay(holdOf({ credit: { remaining: 0 } }));
     expect(events).toEqual([]);
-    expect(problems).toEqual([null, booking.failedToStart]);
+    expect(problems).toEqual([null, booking.notChecked]);
   });
 
   // The clock ran out while Checkout was up: the hold's lapse waited for Checkout, and a payment it took keeps it.
@@ -241,17 +274,214 @@ describe("paying for a hold", () => {
     expect(events.map((event) => event.kind)).toEqual(["paid"]);
   });
 
+  it.each([
+    ["taken free", holdOf({ under_way: true })],
+    ["booked", holdOf({ state: "booked", visit_id: holdOf().id })],
+  ])("never says a visit %s was let go: an answer lost or refused, or the time run out", async (_, now) => {
+    answers.hold = () => Response.json(now);
+    for (const booked of [() => error("hold_expired", 409), lost]) {
+      answers.booked = booked;
+      await pay(holdOf());
+    }
+    checkout.outcome = "dismissed";
+    answers.booked = () => Response.json({ hold_id: holdOf().id, checkout: ORDER }, { status: 201 });
+    await pay(holdOf({ expires_at: minutesFromNow(-1) }));
+    expect(events.map((event) => event.kind)).toEqual(["paid", "paid", "paid"]);
+    expect(problems).toEqual([null, null, null]);
+  });
+
   it("lets a hold go whose time ran out during Checkout with nothing paid", async () => {
     checkout.outcome = "dismissed";
+    answers.hold = () => Response.json(holdOf({ state: "expired" }));
     await pay(holdOf({ expires_at: minutesFromNow(-1) }));
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
   });
 
   it("does not say what the payment was refused of the next time picked", async () => {
-    answers.hold = () => Response.json(holdOf({ credit: null }));
+    let reads = 0;
+    answers.hold = () => {
+      reads += 1;
+      return Response.json(holdOf({ credit: null, state: reads === 1 ? "held" : "expired" }));
+    };
     await pay(holdOf({ credit: { remaining: 0 }, expires_at: minutesFromNow(-1) }));
-    expect(events.map((event) => event.kind)).toEqual(["held", "lapsed"]);
+    expect(events.map((event) => event.kind)).toEqual(["repriced", "lapsed"]);
     expect(problems).toContain(booking.creditGone);
     expect(problems.at(-1)).toBeNull();
+  });
+});
+
+describe("a press that did not start the booking", () => {
+  const FREE = { price: { amount_ex_gst: 0, amount: 0, gst_percent: 0 } };
+  const expired = () => error("hold_expired", 409);
+  const refused = () => error("unavailable", 503);
+
+  /** The hold as each read finds it, the last one again after that; null for a read that is lost. */
+  const read = (...holds: (Hold | null)[]) => {
+    let at = 0;
+    answers.hold = () => {
+      const now = holds[Math.min(at, holds.length - 1)] ?? null;
+      at += 1;
+      return now === null ? lost() : Response.json(now);
+    };
+  };
+
+  const [held, free, gone] = [holdOf(), holdOf(FREE), holdOf({ state: "released" })];
+
+  it.each<[string, () => Response, (Hold | null)[], string[], string | null, number]>([
+    ["refused as over, still held, then let go", expired, [held, gone], ["lapsed"], null, 1],
+    ["refused as over, and an order keeps it", expired, [held, held], ["unbookable"], null, 1],
+    ["refused as over, and booked as it was let go", expired, [held, holdOf({ paid: true })], ["paid"], null, 1],
+    ["refused as over, not to be read after", expired, [held, null], [], booking.notChecked, 1],
+    ["lost, the time let go meanwhile", lost, [gone], ["lapsed"], null, 0],
+    ["lost, still held", lost, [held], [], booking.failedToStart, 0],
+    ["a server's failure, still held", refused, [free], [], booking.failedToStart, 0],
+    ["lost, and the hold not to be read", lost, [null], [], booking.notChecked, 0],
+  ])("%s", async (_, booked, holds, said, problem, asked) => {
+    answers.booked = booked;
+    read(...holds);
+    const { changed } = await pay(holdOf());
+    expect(events.map((event) => event.kind)).toEqual(said);
+    expect([problems.at(-1), releases]).toEqual([problem, asked]);
+    // Home is read again as the sheet closes, unless the first word was that the time is gone.
+    expect(changed.current).toBe(holds[0] !== gone);
+  });
+
+  it.each([
+    ["with something to pay: kept, as an order may stand on it", held, { kept: true, mayLand: false, asks: false }],
+    ["with nothing to pay: it may be left, once it is known", free, { kept: false, mayLand: true, asks: true }],
+    ["and the hold not to be read: kept", null, { kept: true, mayLand: true, asks: false }],
+  ])("lost, %s", async (_, now, left) => {
+    answers.booked = lost;
+    read(now);
+    const paying = await pay(free);
+    const { hasOrder, mayLand, losesTime } = paying;
+    expect({ kept: hasOrder(free), mayLand: mayLand(free), asks: losesTime(free) }).toEqual(left);
+    paying.letGo(free);
+    await answered();
+    expect(releases).toBe(left.kept ? 0 : 1);
+  });
+
+  it.each<[string, Hold | null, boolean, string[], string | null]>([
+    ["let go", gone, true, [], null],
+    ["its time run out", holdOf({ state: "expired" }), true, [], null],
+    ["booked", holdOf({ ...FREE, state: "booked", visit_id: free.id }), false, ["paid"], null],
+    ["under way", holdOf({ ...FREE, under_way: true }), false, ["paid"], null],
+    ["still held, the release lost", free, false, [], booking.failedToStart],
+    ["not to be read", null, false, [], booking.notChecked],
+  ])("is left only once the API says the time is gone: %s", async (_, now, goes, said, why) => {
+    answers.booked = lost;
+    read(free, now);
+    const paying = await pay(free);
+    const go = vi.fn();
+    expect(await paying.leave(free, go)).toBe(why);
+    expect(releases).toBe(1);
+    expect(go).toHaveBeenCalledTimes(goes ? 1 : 0);
+    expect(events.map((event) => event.kind)).toEqual(said);
+  });
+});
+
+describe("the time run out", () => {
+  const SOON = 1_000;
+  const FREE = { price: { amount_ex_gst: 0, amount: 0, gst_percent: 0 } };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** The review of a hold with a second left, Pay pressed or not, and the clock on past its end. */
+  async function runsOut(isPressed: boolean) {
+    const hold = holdOf({ ...FREE, expires_at: new Date(Date.now() + SOON).toISOString() });
+    const step: Step = { kind: "pay", hold };
+    const context = {
+      dialog: { current: null },
+      dispatch: (event: BookingEvent) => events.push(event),
+      movingId: undefined,
+      once: (work: () => Promise<void>) => work(),
+      setProblem: (problem: string | null) => problems.push(problem),
+    };
+    const rendered = renderHook(() => usePay(step, context));
+    if (isPressed) await act(() => rendered.current().payFor(hold));
+    await act(() => vi.advanceTimersByTimeAsync(SOON + 100));
+    return rendered;
+  }
+
+  it.each([
+    ["still held", () => Response.json(holdOf(FREE))],
+    ["not to be read", lost],
+  ])("after a press with no answer, is asked about until it is known: %s", async (_, first) => {
+    answers.booked = lost;
+    answers.hold = first;
+    const rendered = await runsOut(true);
+    expect(events).toEqual([]);
+    expect(problems.at(-1)).toBe(booking.checkingAgain);
+    expect([rendered.current().hasOrder(holdOf()), releases]).toEqual([true, 0]);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(events).toEqual([]);
+    answers.hold = () => Response.json(holdOf({ ...FREE, under_way: true }));
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    expect(events.map((event) => event.kind)).toEqual(["paid"]);
+    rendered.unmount();
+  });
+
+  it.each([
+    ["the signal comes back", () => window.dispatchEvent(new Event("online"))],
+    ["the app comes to the front", () => document.dispatchEvent(new Event("visibilitychange"))],
+  ])("is asked about at once as %s", async (_, comes) => {
+    answers.booked = lost;
+    answers.hold = lost;
+    const rendered = await runsOut(true);
+    answers.hold = () => Response.json(holdOf({ state: "expired" }));
+    await act(async () => {
+      comes();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
+    expect(problems.at(-1)).toBeNull();
+    rendered.unmount();
+  });
+
+  it("is said once, however many looks are answered together: one slow, and the next that shares its answer", async () => {
+    let comes: (response: Response) => void = () => undefined;
+    const slow = new Promise<Response>((resolve) => {
+      comes = resolve;
+    });
+    answers.hold = () => slow;
+    const rendered = await runsOut(false);
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect([events, problems.at(-1)]).toEqual([[], booking.checkingAgain]);
+    await act(async () => {
+      comes(Response.json(holdOf({ state: "expired" })));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
+    expect([problems.at(-1), releases]).toEqual([null, 1]);
+    rendered.unmount();
+  });
+
+  it.each([
+    ["still held", () => Response.json(holdOf(FREE))],
+    ["not to be read", lost],
+  ])("with nothing ever pressed, is let go: %s", async (_, hold) => {
+    answers.hold = hold;
+    const rendered = await runsOut(false);
+    expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
+    expect(releases).toBe(1);
+    rendered.unmount();
+  });
+});
+
+describe("the wait for the booking", () => {
+  const free = { amount_ex_gst: 0, amount: 0, gst_percent: 0 };
+  it.each<[string, Partial<Hold>, string]>([
+    ["a payment", {}, booking.confirming.paid],
+    ["nothing to pay", { price: free }, booking.confirming.free],
+    // Its price stands on the hold, and is not paid.
+    ["a free service visit", { credit: { remaining: 1 } }, booking.confirming.free],
+  ])("says what is being confirmed: %s", (_, hold, says) => {
+    expect(confirmingTitle(holdOf(hold))).toBe(says);
   });
 });

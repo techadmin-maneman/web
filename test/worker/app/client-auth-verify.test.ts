@@ -5,7 +5,9 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "../../../src/lib/hash.ts";
 import { captureLogs, LOCAL_SETTINGS, markDatabase, NOW } from "../basics.ts";
+import { request } from "../helpers.ts";
 import {
+  app,
   BOOKED,
   UNBOOKED,
   useClock,
@@ -230,5 +232,131 @@ describe("sending the code again", () => {
     await verify(body.challenge_id, lastCode());
     later(30);
     expect((await post("/api/auth/otp/resend", { challenge_id: body.challenge_id })).status).toBe(410);
+  });
+});
+
+describe("one client session to a browser", () => {
+  const ONE = "a".repeat(43);
+  const TWO = "b".repeat(43);
+  const from = (browser: string | null, session?: string) => ({
+    Cookie: [
+      browser === null ? "" : `__Host-mm_browser=${browser}`,
+      session === undefined ? "" : `__Host-mm_app=${session}`,
+    ]
+      .filter((each) => each !== "")
+      .join("; "),
+  });
+  const send = async (challengeId: string, code: string, headers: Record<string, string>) => {
+    const res = await post("/api/auth/verify", { challenge_id: challengeId, code }, headers);
+    const cookies = res.headers.getSetCookie();
+    return { status: res.status, cookies, token: /mm_app=([^;]+)/.exec(cookies.join(" "))?.[1] };
+  };
+  const signIn = async (mobile: string, headers: Record<string, string>) => {
+    const { body } = await start(mobile);
+    return send(body.challenge_id, lastCode(), headers);
+  };
+  const isIn = async (token: string | undefined) =>
+    (await request(app, "/api/profile", { headers: from(null, token) })).status === 200;
+
+  beforeEach(async () => {
+    await env.DB.prepare(
+      `INSERT INTO leads (id, person_id, created_at, source, city, first_choice_window, loss_extent, proposed_visit_date, request_id)
+       VALUES ('l-second', 'p-tryon', ?1, 'form', 'Gurgaon', 'weekday_pm', 'crown', '2026-09-24', 'r')`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+  });
+
+  it("ends the session of a sign in whose answer has not come, as the same browser signs in again", async () => {
+    const late = await signIn("98100 00001", from(ONE));
+    later(1);
+    const next = await signIn("98100 00002", from(ONE));
+    expect([await isIn(late.token), await isIn(next.token)]).toEqual([false, true]);
+  });
+
+  it("opens nothing for a code sent before somebody signed in on the browser, and leaves them in", async () => {
+    const { body } = await start("98100 00001");
+    const code = lastCode();
+    later(1);
+    const next = await signIn("98100 00002", from(ONE));
+    const late = await send(body.challenge_id, code, from(ONE));
+    expect([late.status, late.cookies]).toEqual([410, []]);
+    expect(await isIn(next.token)).toBe(true);
+  });
+
+  it("ends the session the request came with, on a browser with no name, and no other", async () => {
+    const elsewhere = await signIn("98100 00001", from(TWO));
+    const before = await signIn("98100 00001", from(null));
+    const next = await signIn("98100 00002", from(null, before.token));
+    expect([await isIn(elsewhere.token), await isIn(before.token), await isIn(next.token)]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it("brings back nobody's session by a late answer, whoever logged out and in on the browser since", async () => {
+    const late = await signIn("98100 00001", from(ONE));
+    later(40);
+    const again = await signIn("98100 00001", from(ONE));
+    await post("/api/auth/logout", {}, from(ONE, again.token));
+    later(1);
+    const next = await signIn("98100 00002", from(ONE));
+    expect([await isIn(late.token), await isIn(again.token), await isIn(next.token)]).toEqual([false, false, true]);
+    // The late answer's cookie now stands over the next person's: they sign in again, and are in.
+    later(40);
+    const back = await signIn("98100 00002", from(ONE, late.token));
+    expect([await isIn(late.token), await isIn(next.token), await isIn(back.token)]).toEqual([false, false, true]);
+  });
+
+  it("lets in who was refused, as another's stalled code landed first, by a code sent since", async () => {
+    const stalled = await start("98100 00001");
+    const stalledCode = lastCode();
+    const { body } = await start("98100 00002");
+    const code = lastCode();
+    later(1);
+    const landed = await send(stalled.body.challenge_id, stalledCode, from(ONE));
+    expect((await send(body.challenge_id, code, from(ONE))).status).toBe(410);
+    later(40);
+    const next = await signIn("98100 00002", from(ONE));
+    expect([await isIn(landed.token), await isIn(next.token)]).toEqual([false, true]);
+  });
+
+  it("counts a code sent again from when it was last sent", async () => {
+    const { body } = await start("98100 00001");
+    later(1);
+    await signIn("98100 00002", from(ONE));
+    later(60);
+    expect((await resend(body.challenge_id)).status).toBe(202);
+    expect((await send(body.challenge_id, lastCode(), from(ONE))).status).toBe(200);
+  });
+
+  it("leaves one person signed in on two browsers in on both", async () => {
+    const phone = await signIn("98100 00001", from(ONE));
+    later(40);
+    const laptop = await signIn("98100 00001", from(TWO));
+    expect([await isIn(phone.token), await isIn(laptop.token)]).toEqual([true, true]);
+  });
+
+  it("ends the pushes of the session it ends, and no other browser's", async () => {
+    const subscribe = (token: string | undefined, name: string) =>
+      post(
+        "/api/me/push-subscriptions",
+        { endpoint: `https://fcm.googleapis.com/fcm/send/${name}` },
+        from(null, token),
+      );
+    await subscribe((await signIn("98100 00001", from(ONE))).token, "ended");
+    later(40);
+    await subscribe((await signIn("98100 00001", from(TWO))).token, "elsewhere");
+    await signIn("98100 00002", from(ONE));
+    const { results } = await env.DB.prepare("SELECT endpoint FROM client_push_subscriptions").all();
+    expect(results).toEqual([{ endpoint: "https://fcm.googleapis.com/fcm/send/elsewhere" }]);
+  });
+
+  it("keeps the browser's name from its pages for 400 days, and only its hash here", async () => {
+    const { cookies } = await signIn("98100 00001", from(ONE));
+    expect(cookies).toContain(`__Host-mm_browser=${ONE}; Max-Age=34560000; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    expect(await env.DB.prepare("SELECT browser FROM sessions").first("browser")).toBe(await sha256Hex(ONE));
+    expect((await signIn("98100 00001", from("short"))).cookies).toHaveLength(1);
   });
 });

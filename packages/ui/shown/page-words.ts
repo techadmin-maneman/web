@@ -91,6 +91,22 @@ export const FACTS = {
   add: { add: "Add service" },
 } as const;
 
+/** A price's parts, which add up. */
+export const PRICE = {
+  patch: "Hair patch",
+  patchAt: keptWhole("Rs. 33,040"),
+  code: "WINTER10",
+  codeAt: keptWhole("−Rs. 3,540"),
+  discount: "Discount code",
+  total: "Total, including GST",
+  totalAt: keptWhole("Rs. 29,500"),
+  advance: keptWhole("Advance paid 20 Nov"),
+  advanceAt: keptWhole("−Rs. 5,900"),
+  toPay: "To pay now",
+  toPayAt: keptWhole("Rs. 23,600"),
+  split: keptWhole("Rs. 20,000 + Rs. 3,600 GST"),
+} as const;
+
 export const FRAME = {
   where: "Where you are",
   clients: "Clients",

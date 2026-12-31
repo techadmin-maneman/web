@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { autoRefundsOf, composeBookingRefunded } from "../../../src/domain/money/auto-refunds.ts";
 import { confirmBooking } from "../../../src/domain/booking/bookings.ts";
+import { releaseHold } from "../../../src/domain/booking/holds.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import {
@@ -21,6 +22,7 @@ import {
   deliverRazorpay,
 } from "../helpers.ts";
 import { createLogger } from "../../../src/log.ts";
+import { racedBy } from "./raced-db.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 let cookie: string;
@@ -141,6 +143,42 @@ describe("POST /api/bookings", () => {
       { razorpay_order_id: orders[0] },
     );
     expect(payments.made.orders.map((order) => order.receipt)).toEqual([holdId, holdId]);
+  });
+
+  describe("a time let go while its booking is on its way", () => {
+    const holdNow = (id: string) =>
+      env.DB.prepare("SELECT state, razorpay_order_id, confirmed_at FROM slot_holds WHERE id = ?1").bind(id).first();
+    const LET_GO = { state: "released", razorpay_order_id: null, confirmed_at: null };
+    const letGo = (holdId: string) => releaseHold(env.DB, { holdId, personId: PERSON, now: NOW });
+
+    it("takes no order, as it goes while the order is made", async () => {
+      const stub = createStubPayments();
+      let holdId = "";
+      const payments = {
+        ...stub,
+        createOrder: async (order: Parameters<typeof stub.createOrder>[0]) => {
+          await letGo(holdId);
+          return stub.createOrder(order);
+        },
+      };
+      const app = appFor("local", fakeDependencies({ payments }), {}, "client");
+      holdId = await heldService(app);
+      const answer = await post(app, "/api/bookings", { hold_id: holdId, terms: true });
+      expect(answer.status).toBe(409);
+      expect(await holdNow(holdId)).toEqual(LET_GO);
+    });
+
+    it("is not booked free, as it goes just before that is written", async () => {
+      await env.DB.prepare("DELETE FROM appointments").run(); // a lead: a consultation is what they may book
+      const app = appFor("local", fakeDependencies(), {}, "client");
+      const held = await post(app, "/api/holds", { type: "consultation", date: "2026-09-22", window: "morning" });
+      const { id } = await held.json<{ id: string }>();
+      const DB = racedBy(() => letGo(id), "SET confirmed_at = COALESCE");
+      const answer = await post(app, "/api/bookings", { hold_id: id, terms: true }, { DB, MESSAGE_QUEUE: fakeQueue() });
+      expect(answer.status).toBe(409);
+      expect(await holdNow(id)).toEqual(LET_GO);
+      expect(await visitOf(id)).toBeNull();
+    });
   });
 
   it("books a free consultation straight away, and refuses a hold that has lapsed", async () => {

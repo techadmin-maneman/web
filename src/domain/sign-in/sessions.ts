@@ -61,6 +61,56 @@ export async function openSession(
   return token;
 }
 
+/** Where a client signs in: the browser, by its own name, if it has one; the code's challenge; and the session its cookie named. */
+interface SignInOver {
+  readonly browser: string | null;
+  readonly challengeId: string;
+  readonly replaces: Session | null;
+}
+
+/**
+ * Opens a client's session on their browser, and returns its token. A browser has one client session at a time: its others
+ * end, and the one its cookie named, with any pushes they took, so a late answer to another sign in brings back nobody's.
+ * Null, with nothing opened or ended, where one was opened there since this code was sent.
+ */
+export async function openSessionOver(
+  db: D1Database,
+  options: { subjectId: string; deviceLabel: string | null; now: Date },
+  over: SignInOver,
+): Promise<string | null> {
+  const token = newSessionToken();
+  const [id, browser] = await Promise.all([sha256Hex(token), over.browser === null ? null : sha256Hex(over.browser)]);
+  const at = options.now.toISOString();
+  const others = `subject_kind = 'client' AND id <> ?1 AND (browser = ?2 OR id = ?3)
+    AND EXISTS (SELECT 1 FROM sessions opened WHERE opened.id = ?1)`;
+  const replaces = over.replaces?.id ?? null;
+  const [opened] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO sessions (id, subject_kind, subject_id, created_at, last_seen_at, expires_at, device_label, browser)
+         SELECT ?1, 'client', ?2, ?3, ?3, ?4, ?5, ?6
+         WHERE NOT EXISTS (SELECT 1 FROM sessions since WHERE since.browser = ?6 AND since.subject_kind = 'client'
+           AND since.created_at > (SELECT last_sent_at FROM otp_challenges WHERE id = ?7))`,
+      )
+      .bind(
+        id,
+        options.subjectId,
+        at,
+        sessionExpiry("client", options.now, options.now).toISOString(),
+        options.deviceLabel,
+        browser,
+        over.challengeId,
+      ),
+    db
+      .prepare(`DELETE FROM client_push_subscriptions WHERE session_id IN (SELECT id FROM sessions WHERE ${others})`)
+      .bind(id, browser, replaces),
+    db
+      .prepare(`UPDATE sessions SET revoked_at = ?4 WHERE ${others} AND revoked_at IS NULL`)
+      .bind(id, browser, replaces, at),
+  ]);
+  return opened?.meta.changes === 1 ? token : null;
+}
+
 /** The live session a cookie's token names, if any. */
 export async function findSession(
   db: D1Database,

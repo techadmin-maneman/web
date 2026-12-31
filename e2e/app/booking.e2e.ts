@@ -11,6 +11,7 @@ import { checkoutOnTop, confirmedByRazorpay, fakeCheckout, noRealCheckout } from
 import { FREE_UNTIL, toPayment, profileAs, type Hold, holdAs, scanOf, AGREE_TERMS } from "./booking-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 import { PRICE } from "../prices.ts";
+import { rupees } from "@maneman/web-kit/money";
 import { PAY_SERVICE } from "./booking-fixtures.ts";
 import { HELD_FOR } from "./picking.ts";
 
@@ -45,6 +46,8 @@ test("books and pays for a service visit through Razorpay Checkout", async ({ pa
   // Every price is GST-inclusive, and the total says so, though GST is nothing here: no split beneath it.
   await expect(pay.getByText(appCopy.booking.pay.totalWithGst, { exact: true })).toBeVisible();
   await expect(pay.getByText(/\+ Rs\. [\d,]+ GST/)).toHaveCount(0);
+  // A line parts the price from the address above it.
+  await expect(pay.getByRole("table").locator("..")).toHaveCSS("border-top-style", "solid");
   // The day picked is never tomorrow, so its window is outside the notice whatever the time of day.
   await expect(pay.getByText(FREE_UNTIL)).toBeVisible();
   // Checkout lists the ways to pay, so the sheet offers no choice Checkout would ignore.
@@ -73,6 +76,43 @@ test("lets Checkout’s own window through, in front of the sheet", async ({ pag
   expect(await page.evaluate(() => (window as unknown as { __checkoutOnTop: boolean | null }).__checkoutOnTop)).toBe(
     true,
   );
+});
+
+test("stays while Pay is on its way, its cross dim: no way out lets the time go under a booking", async ({ page }) => {
+  await holdAs(page, {});
+  let answers: () => void = () => undefined;
+  await page.route("**/api/bookings", async (route) => {
+    await new Promise<void>((resolve) => {
+      answers = resolve;
+    });
+    await route.abort();
+  });
+  const released: string[] = [];
+  await page.route(/\/api\/holds\/[0-9a-f-]{36}$/, (route) => {
+    if (route.request().method() === "DELETE") released.push(route.request().url());
+    return route.abort();
+  });
+  await toPayment(page);
+  const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
+  const cross = pay.getByRole("button", { name: appCopy.booking.close });
+  const colour = () => cross.evaluate((button) => getComputedStyle(button).color);
+  const live = await colour();
+  await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await pay.getByRole("button", { name: PAY_SERVICE }).click();
+  await expect(cross).toBeDisabled();
+  expect(await colour()).not.toBe(live);
+  // Twice, as a browser closes a dialog on a second Escape whatever the page says.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    window.history.back();
+  });
+  answers();
+  // What came of it is said on the review they are still on.
+  await expect(pay.getByRole("alert")).toHaveText(appCopy.booking.notChecked);
+  await expect(cross).toBeEnabled();
+  expect(await colour()).toBe(live);
+  expect(released).toEqual([]);
 });
 
 test("confirms a visit a credit covers as a credit used, never as a payment", async ({ page }) => {
@@ -135,28 +175,32 @@ test("takes a discount code off the price at the pay step, says only that a wron
     const list = { amount_ex_gst: 200_000, amount: 200_000, gst_percent: 0 };
     const discount = { code: "WEDDNG25", amount_ex_gst: 20_000, list_price: list };
     return route.fulfill({
-      json: { ...hold(), price: { ...list, amount_ex_gst: 180_000, amount: 180_000 }, discount },
+      json: { ...hold(), price: { ...list, amount_ex_gst: 180_000, amount: 180_000 }, total: 180_000, discount },
     });
   });
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
-  await pay.getByRole("button", { name: appCopy.booking.pay.code.open }).click();
-  // The box opens in the button's place, and takes the keyboard.
-  await expect(pay.getByLabel(appCopy.booking.pay.code.label)).toBeFocused();
-  await pay.getByLabel(appCopy.booking.pay.code.label).fill("wrong1");
-  await pay.getByRole("button", { name: appCopy.booking.pay.code.apply }).click();
-  await expect(pay.getByRole("alert")).toHaveText("That code doesn’t apply to this visit.");
+  const sheet = page.getByRole("dialog", { name: appCopy.booking.pay.code.label });
+  const box = sheet.getByRole("textbox", { name: appCopy.booking.pay.code.label });
+  await pay.getByRole("button", { name: appCopy.booking.priceTable.addCode }).click();
+  // The sheet opens over the review, and its box takes the keyboard.
+  await expect(box).toBeFocused();
+  await box.fill("wrong1");
+  await sheet.getByRole("button", { name: appCopy.booking.pay.code.apply }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("That code doesn’t apply to this visit.");
 
   applies = true;
-  await pay.getByLabel(appCopy.booking.pay.code.label).fill("weddng25");
-  await pay.getByRole("button", { name: appCopy.booking.pay.code.apply }).click();
-  await expect(pay.getByText("Code WEDDNG25: Rs. 200 off")).toBeVisible();
+  await box.fill("weddng25");
+  await sheet.getByRole("button", { name: appCopy.booking.pay.code.apply }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(pay.getByRole("row", { name: "WEDDNG25" })).toContainText(rupees(-20_000));
+  await expect(pay.getByRole("button", { name: appCopy.booking.priceTable.removeCode })).toBeFocused();
   await expect(pay.getByRole("button", { name: "Pay Rs. 1,800" })).toBeVisible();
   await scanOf(page);
 
-  await pay.getByRole("button", { name: appCopy.booking.pay.code.remove }).click();
+  await pay.getByRole("button", { name: appCopy.booking.priceTable.removeCode }).click();
   await expect(pay.getByRole("button", { name: PAY_SERVICE })).toBeVisible();
-  await expect(pay.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
+  await expect(pay.getByRole("button", { name: appCopy.booking.priceTable.addCode })).toBeFocused();
 });
 
 test("books for a client never asked about WhatsApp with one box to tick, and records no yes of theirs", async ({

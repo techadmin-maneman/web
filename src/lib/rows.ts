@@ -2259,6 +2259,7 @@ export interface Rows {
     readonly expires_at: string;
     readonly device_label: string | null;
     readonly revoked_at: string | null;
+    readonly browser: string | null;
   };
   readonly site_session_days: {
     readonly session_date: string;

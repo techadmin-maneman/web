@@ -70,6 +70,7 @@ describe("the booking sheet’s way through", () => {
     expect(nextStep(failed, { kind: "paid", hold: HOLD }).kind).toBe("confirming");
     expect(nextStep(failed, { kind: "lapsed" })).toEqual({ kind: "expired" });
     expect(nextStep({ kind: "expired" }, { kind: "asking" })).toEqual({ kind: "loading" });
+    expect(nextStep(failed, { kind: "unbookable" })).toEqual({ kind: "broken" });
   });
 
   it("finds a payment that came in as the countdown ended, and says so", () => {
@@ -84,7 +85,7 @@ describe("the booking sheet’s way through", () => {
   it("ends a wait for the booking as booked, refunded, or still waiting after a minute", () => {
     const confirming: Step = { kind: "confirming", hold: HOLD };
     expect(nextStep(confirming, { kind: "refunded" })).toEqual({ kind: "refunded" });
-    expect(nextStep(confirming, { kind: "slow", paid: true })).toEqual({ kind: "slow", paid: true });
+    expect(nextStep(confirming, { kind: "slow", told: true })).toEqual({ kind: "slow", told: true });
   });
 
   it("steps back from the review to the day and time, and from those to the service", () => {
@@ -108,10 +109,17 @@ describe("the booking sheet’s way through", () => {
 
   it("shows the hold again with its price, as a code or a credit gone changes it", () => {
     const priced = { ...HOLD, id: "hold-1" };
-    expect(nextStep({ kind: "pay", hold: HOLD }, { kind: "held", hold: priced })).toEqual({
-      kind: "pay",
-      hold: priced,
-    });
+    for (const kind of ["pay", "failed"] as const)
+      expect(nextStep({ kind, hold: HOLD }, { kind: "repriced", hold: priced })).toEqual({ kind: "pay", hold: priced });
+  });
+
+  it("takes a price read late for the review of that same hold alone, never for a time let go", () => {
+    const [gone, now] = [HOLD, { ...HOLD, id: "hold-2" }];
+    const steps: Step[] = [{ kind: "when" }, { kind: "pay", hold: now }, { kind: "expired" }, { kind: "loading" }];
+    for (const step of steps) expect(nextStep(step, { kind: "repriced", hold: gone })).toBe(step);
+    // Nor is another time held over the one on the review.
+    const review: Step = { kind: "pay", hold: now };
+    expect(nextStep(review, { kind: "held", hold: gone })).toBe(review);
   });
 });
 
@@ -120,8 +128,9 @@ describe("an answer that comes too late", () => {
     const confirmed: Step = { kind: "confirmed", hold: PAID };
     for (const event of [
       { kind: "lapsed" },
+      { kind: "unbookable" },
       { kind: "payFailed", hold: HOLD },
-      { kind: "slow", paid: true },
+      { kind: "slow", told: true },
       { kind: "refunded" },
       { kind: "failed" },
     ] as const) {

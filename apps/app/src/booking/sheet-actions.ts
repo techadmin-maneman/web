@@ -19,6 +19,8 @@ export function useHoldStart(sheet: {
   dispatch: (event: BookingEvent) => void;
   askForAddress: (refused: boolean) => void;
   showNotServed: () => void;
+  /** Refused as no longer theirs to book or move, as where we booked it meanwhile: Home is out of date. */
+  homeOld: { current: boolean };
 }) {
   const { wanted, days } = sheet;
   return () =>
@@ -35,8 +37,18 @@ export function useHoldStart(sheet: {
       else if (answer.code === "not_served") sheet.showNotServed();
       else if (answer.code === "made_to_order") sheet.dispatch({ kind: "madeToOrder" });
       else if (answer.code === "rate_limited") sheet.setProblem(booking.heldTooOften);
-      else sheet.setProblem(booking.failedToStart);
+      else {
+        if (answer.code === "not_bookable" || answer.code === "not_changeable") sheet.homeOld.current = true;
+        sheet.setProblem(booking.failedToStart);
+      }
     });
+}
+
+/** Leaving a hold, which waits for the API's word where a press may still book it (./usePay.ts). */
+interface Leaves {
+  readonly letGo: (hold: Hold) => void;
+  readonly mayLand: (hold: Hold) => boolean;
+  readonly leave: (hold: Hold, go: () => void) => Promise<string | null>;
 }
 
 /**
@@ -44,15 +56,26 @@ export function useHoldStart(sheet: {
  * the time held go for someone else; either way what went wrong on the step left is no longer said.
  */
 export function stepsBack(sheet: {
-  letGo: (hold: Hold) => void;
+  pays: Leaves;
+  once: (work: () => Promise<void>) => Promise<void>;
   setProblem: (problem: string | null) => void;
   dispatch: (event: BookingEvent) => void;
 }) {
   return {
     leaveReview: (hold: Hold, event: BookingEvent) => {
-      sheet.letGo(hold);
-      sheet.setProblem(null);
-      sheet.dispatch(event);
+      const go = () => {
+        sheet.pays.letGo(hold);
+        sheet.setProblem(null);
+        sheet.dispatch(event);
+      };
+      if (!sheet.pays.mayLand(hold)) {
+        go();
+        return;
+      }
+      void sheet.once(async () => {
+        sheet.setProblem(null);
+        sheet.setProblem(await sheet.pays.leave(hold, go));
+      });
     },
     stepBack: () => {
       sheet.setProblem(null);
@@ -63,37 +86,50 @@ export function stepsBack(sheet: {
 
 /**
  * Closing the sheet over a time held and not paid for, which lets that time go and so is asked first. The question is of
- * that one hold: it goes as its time runs out. Escape, Back and a tap outside ask too, but not as a payment starts, when
- * the sheet makes way for Checkout.
+ * that one hold: it goes as its time runs out. Escape, Back and a tap outside ask too. While what was pressed is on its
+ * way the sheet is `held`, as any other is: left then, its time would be let go under a booking that may land. Held no
+ * longer once it makes way for Checkout.
  */
 export function useLeaving(context: {
   readonly dialog: RefObject<HTMLDialogElement | null>;
   readonly unpaid: Hold | null;
+  /** Something pressed in the sheet is on its way: Pay, a code, a time asked for, a way out that waits. */
   readonly busy: boolean;
+  readonly setProblem: (problem: string | null) => void;
   /** The sheet's paying (./usePay.ts). */
-  readonly pays: {
-    readonly letGo: (hold: Hold) => void;
+  readonly pays: Leaves & {
     readonly losesTime: (hold: Hold) => boolean;
-    readonly paying: { readonly current: boolean };
+    readonly looksAgain: (hold: Hold) => boolean;
+    readonly isAside: boolean;
     readonly changed: { readonly current: boolean };
   };
   readonly onClose: (changed: boolean) => void;
 }) {
   const { dialog, unpaid, pays } = context;
   const [asked, setAsked] = useState<string | null>(null);
+  const held = context.busy && !pays.isAside;
   const shut = () => dialog.current?.close();
+  // A press on the sheet begins: what the last one came to is said no more. But that a time run out is still being
+  // asked about is, which no press answers.
+  const onPress = () => {
+    if (unpaid === null || !pays.looksAgain(unpaid)) context.setProblem(null);
+  };
   const close = () => {
+    if (held) return;
+    onPress();
     if (unpaid !== null && pays.losesTime(unpaid)) setAsked(unpaid.id);
     else shut();
   };
   return {
     close,
+    held,
+    onPress,
     ways: {
       ...(unpaid === null || context.busy ? {} : { onCancel: close, onBack: close }),
       onClose: () => {
         // Stepping out of Checkout's way is not the client closing the sheet (Sheet ignores that close's event if it
         // arrives after the sheet has risen again).
-        if (pays.paying.current) return;
+        if (pays.isAside) return;
         // Closed before it was paid for, the hold is let go for someone else.
         if (unpaid !== null) pays.letGo(unpaid);
         context.onClose(pays.changed.current);
@@ -101,7 +137,8 @@ export function useLeaving(context: {
     },
     asks: unpaid !== null && asked === unpaid.id,
     answers: {
-      onYes: shut,
+      // The question waits for the API's word, and says why they stay where they do.
+      onYes: unpaid !== null && pays.mayLand(unpaid) ? () => pays.leave(unpaid, shut) : shut,
       onNo: () => {
         setAsked(null);
       },

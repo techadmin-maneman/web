@@ -46,12 +46,15 @@ async function hold() {
     movingId: undefined,
     setProblem: (problem) => done.push(`problem ${String(problem)}`),
     dispatch: (event: BookingEvent) => done.push(`step ${event.kind}`),
+    homeOld,
     askForAddress: (refused) => done.push(`address ${String(refused)}`),
     showNotServed: () => done.push("not served"),
   });
   await start();
   return done;
 }
+
+const homeOld = { current: false };
 
 describe("a hold the API refuses", () => {
   it("takes the sheet to its own step where the hair system is made to order in the client's size", async () => {
@@ -66,5 +69,13 @@ describe("a hold the API refuses", () => {
     expect(await hold()).toEqual(["problem null", "address true"]);
     refusing(409, "taken");
     expect(await hold()).toEqual(["problem null", `problem ${booking.when.gone}`, `ask again from ${DATE}`]);
+  });
+
+  it("has Home read again where the visit was booked meanwhile, by us or on a call, and not for a try too many", async () => {
+    refusing(422, "not_bookable");
+    expect([await hold(), homeOld.current]).toEqual([["problem null", `problem ${booking.failedToStart}`], true]);
+    homeOld.current = false;
+    refusing(429, "rate_limited");
+    expect([await hold(), homeOld.current]).toEqual([["problem null", `problem ${booking.heldTooOften}`], false]);
   });
 });

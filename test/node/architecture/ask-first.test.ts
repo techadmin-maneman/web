@@ -76,12 +76,13 @@ const surfaceOf = (act: string | null): string | null =>
 const unnamed = (screens: readonly Screen[]) =>
   screens.flatMap(({ file, surface, acts }) => acts.filter((act) => surfaceOf(act) !== surface).map(() => file));
 
-/** Each file that makes an act's call and neither asks nor is opened by files that all do. */
+/** Each file that makes an act's call and neither asks nor is opened by files that all do, themselves or by the same rule. */
 function unasked(screens: readonly Screen[]): string[] {
-  const asks = (file: string, act: string): boolean => {
+  const asks = (file: string, act: string, from: readonly string[] = []): boolean => {
     if (screens.some((each) => each.file === file && each.acts.includes(act))) return true;
     const openers = screens.filter(({ opens }) => opens.has(file));
-    return openers.length > 0 && openers.every(({ acts }) => acts.includes(act));
+    const isRound = from.includes(file);
+    return !isRound && openers.length > 0 && openers.every((each) => asks(each.file, act, [...from, file]));
   };
   return Object.entries(CALLS).flatMap(([act, calls]) =>
     screens
@@ -299,5 +300,11 @@ describe("what asks first", () => {
     const silent = read("apps/tech/src/c.tsx", 'import { send } from "./b.ts";');
     expect(unasked([helper, ...asking])).toEqual([]);
     expect(unasked([helper, ...asking, silent])).toEqual(["apps/tech/src/b.ts"]);
+    // By way of another that only passes it on: right where whoever opens that one asks, and nowhere else.
+    const through = read("apps/tech/src/d.ts", 'import { send } from "./b.ts";');
+    const above = read("apps/tech/src/e.tsx", 'import { on } from "./d.ts"; <ConfirmSheet act="advance.send" />');
+    expect(unasked([helper, through, above])).toEqual([]);
+    expect(unasked([helper, through])).toEqual(["apps/tech/src/b.ts"]);
+    expect(unasked([helper, through, read("apps/tech/src/e.tsx", 'import "./d.ts";')])).toEqual(["apps/tech/src/b.ts"]);
   });
 });

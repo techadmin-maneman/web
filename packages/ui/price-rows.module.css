@@ -1,0 +1,93 @@
+/* A price's rows (./PriceRows.tsx): each at least 48 px on a hairline, a long name wrapping, an amount never but the last,
+   which may where it is wider than its row; the last total larger, with no line beneath it. */
+
+@layer base, ui;
+
+@layer ui {
+  /* The amount goes beneath a name whose longest word leaves it no room. */
+  .table > * {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: calc(var(--sp-8) + var(--sp-2));
+    min-height: var(--sp-48);
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  /* A name of two lines keeps clear of the hairlines, and an amount beneath its name. */
+  .table > :not(:has(button)) {
+    padding-block: var(--above, var(--sp-8)) var(--beneath, var(--sp-8));
+  }
+
+  /* A row with a button is as tall as the button, so its words keep clear by themselves. */
+  .table > :has(button) > :not(:has(button)),
+  .code > span {
+    padding-block: var(--sp-8);
+  }
+
+  .name {
+    flex: 1 1 min-content;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .amount {
+    margin-left: auto;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .line .amount {
+    font-weight: var(--weight-medium);
+  }
+
+  .note {
+    display: block;
+    color: var(--ui-text-muted);
+  }
+
+  /* A name with its own button at its end. */
+  .code {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+  }
+
+  .code > span {
+    min-width: 0;
+  }
+
+  /* Pressed 48 px wide, and standing as the 36 px drawn; its ring keeps off the name. */
+  .code > button {
+    margin-inline-end: calc(-1 * (var(--sp-4) + var(--sp-2)));
+  }
+
+  .table > :is(.total, .last, .sum) {
+    --above: calc(var(--sp-12) + var(--sp-2));
+    --beneath: var(--sp-12);
+
+    align-items: baseline;
+  }
+
+  .table > :is(.last, .sum) {
+    --beneath: var(--sp-16);
+
+    border-bottom: 0;
+  }
+
+  :is(.last, .sum) .amount {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Its amount's GST is wide: that goes beneath the name before the name breaks. */
+  .sum .name {
+    flex-basis: max-content;
+  }
+
+  .last .amount {
+    font-size: var(--fs-22);
+    line-height: calc(28 / 22);
+  }
+}

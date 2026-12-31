@@ -534,8 +534,9 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     },
   },
   sessions: {
-    leftOut: ["id", "subject_kind", "subject_id"],
-    whyLeftOut: "Each sign-in's own key, which lets a phone in, and whose it is.",
+    leftOut: ["id", "subject_kind", "subject_id", "browser"],
+    whyLeftOut:
+      "Each sign-in's own key, which lets a phone in, whose it is, and the hash of a random name its browser has.",
     erasure: { why: "Every sign-in ends at once, and is deleted with the other ended ones." },
   },
   slot_holds: {
