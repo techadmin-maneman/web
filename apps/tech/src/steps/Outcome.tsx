@@ -392,9 +392,7 @@ function ConsultationOutcome({
         onAction={next}
       >
         <Card>
-          <div className={shared.stack}>
-            <OptionsList job={job} picked={picked} onPick={setPicked} />
-          </div>
+          <OptionsList job={job} picked={picked} onPick={setPicked} />
         </Card>
       </StepFrame>
     );

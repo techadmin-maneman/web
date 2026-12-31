@@ -2,6 +2,8 @@
    head (../frame/frame.module.css), and the body; the step slides in on the house curve, unless motion is reduced. */
 
 .screen {
+  --choice-rule-last: 0; /* a list of choices ends where its card does */
+
   animation: var(--duration-quick) var(--ease-house) backwards step-in;
 }
 

@@ -19,7 +19,7 @@
 }
 
 .product:last-child {
-  border-bottom: 0;
+  border-bottom-width: var(--choice-rule-last);
 }
 
 .name {

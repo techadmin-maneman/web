@@ -15,6 +15,7 @@ import { api, type Job, type Options } from "../api.ts";
 import { options as copy } from "../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
+import shared from "./steps.module.css";
 import styles from "./options-list.module.css";
 
 type Package = Options["packages"][number];
@@ -108,10 +109,11 @@ export function OptionsList({
   const [loaded, retry] = useLoad(read);
   const priced = new Map(loaded.state === "loaded" ? loaded.value.packages.map((one) => [one.code, one]) : []);
   const choosing = onPick !== undefined && job.products.length > 0;
+  const stands = onPick === undefined ? "first" : "plain";
   return (
-    <>
+    <div className={shared.stack}>
       <section aria-labelledby="prices-title">
-        <SectionHead id="prices-title" size="section" stands="plain" title={copy.prices} end={copy.inclGst} />
+        <SectionHead id="prices-title" size="section" stands={stands} title={copy.prices} end={copy.inclGst} />
         {job.products.length === 0 && <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>}
         {/* A list of products, which is one choice where the client picks. */}
         <div role={choosing ? "radiogroup" : undefined} aria-labelledby={choosing ? "prices-title" : undefined}>
@@ -137,6 +139,6 @@ export function OptionsList({
         )}
       </section>
       {loaded.state === "loaded" && loaded.value.looks.length > 0 && <Looks looks={loaded.value.looks} />}
-    </>
+    </div>
   );
 }

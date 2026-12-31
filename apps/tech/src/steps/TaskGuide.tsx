@@ -15,7 +15,7 @@ export function TaskGuide({ words, inCards = false }: { readonly words: TaskWord
   return (
     <>
       {words.how.length > 0 && (
-        <Part>
+        <Part {...(inCards ? {} : { className: styles.how })}>
           <NumberedSteps ruled steps={words.how} />
         </Part>
       )}

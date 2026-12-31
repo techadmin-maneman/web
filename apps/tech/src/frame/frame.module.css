@@ -25,9 +25,6 @@
 
 /* A grey screen's cards, one above another; nearer the edges where the text is so large that a line needs the room. */
 .cards {
-  /* A list of choices ends where its card does, with no rule beneath the last. */
-  --choice-rule-last: 0;
-
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-12);
