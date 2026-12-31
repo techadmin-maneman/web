@@ -162,6 +162,8 @@ describe("days off", () => {
       const refused = await post(lead, `/api/care-team/leave/${at}/restore`, { ...leave, ...change });
       expect(refused.status, JSON.stringify(change)).toBe(404);
     }
+    const noKind = await post(lead, `/api/care-team/leave/${id}/restore`, { ...leave, leave_type: "holiday" });
+    expect(noKind.status).toBe(400);
     await env.DB.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(RAVI).run();
     const left = await post(lead, `/api/care-team/leave/${id}/restore`, leave);
     expect(left.status).toBe(409);

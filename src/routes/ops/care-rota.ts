@@ -93,6 +93,7 @@ const restoreRoute = opsRoute({
   request: { params: z.object({ id: z.uuid() }), body: { required: true, ...json(LeaveGoneSchema) } },
   responses: {
     204: { description: "Back" },
+    400: errorResponse("invalid_request"),
     404: errorResponse("not_found: no such leave was taken back, or it is back already"),
     409: errorResponse("not_changeable: they are no longer one of the Care team"),
   },
