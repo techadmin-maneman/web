@@ -1,6 +1,7 @@
 // Paying for a hold through Razorpay Checkout, from the booking sheet.
 
 import type { Booking, Hold } from "../api.ts";
+import { booking } from "../content.ts";
 import { loadCheckout, pay, type Paid } from "./checkout.ts";
 
 /** A hold that costs the client nothing now: a free visit, or one a credit covers. Checkout never opens for it. */
@@ -30,3 +31,7 @@ export async function throughCheckout(
   paying.current = false;
   return outcome;
 }
+
+/** What the wait for the booking says: a payment is being confirmed only where one was made. */
+export const confirmingTitle = (hold: Hold): string =>
+  paysNothing(hold) ? booking.confirming.free : booking.confirming.paid;

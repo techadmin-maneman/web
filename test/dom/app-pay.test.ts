@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hold } from "../../apps/app/src/api.ts";
 import type { Paid } from "../../apps/app/src/booking/checkout.ts";
 import type { BookingEvent, Step } from "../../apps/app/src/booking/flow.ts";
-import { paysNothing } from "../../apps/app/src/booking/pay.ts";
+import { confirmingTitle, paysNothing } from "../../apps/app/src/booking/pay.ts";
 import { usePay } from "../../apps/app/src/booking/usePay.ts";
 import { booking } from "../../apps/app/src/content.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
@@ -452,5 +452,17 @@ describe("the time run out", () => {
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
     expect(releases).toBe(1);
     rendered.unmount();
+  });
+});
+
+describe("the wait for the booking", () => {
+  const free = { amount_ex_gst: 0, amount: 0, gst_percent: 0 };
+  it.each<[string, Partial<Hold>, string]>([
+    ["a payment", {}, booking.confirming.paid],
+    ["nothing to pay", { price: free }, booking.confirming.free],
+    // Its price stands on the hold, and is not paid.
+    ["a free service visit", { credit: { remaining: 1 } }, booking.confirming.free],
+  ])("says what is being confirmed: %s", (_, hold, says) => {
+    expect(confirmingTitle(holdOf(hold))).toBe(says);
   });
 });

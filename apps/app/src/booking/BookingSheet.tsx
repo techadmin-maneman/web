@@ -25,6 +25,7 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useSession } from "../session.ts";
 import { holdOf, nextStep, type Step } from "./flow.ts";
+import { confirmingTitle } from "./pay.ts";
 import { hasLaterDays } from "./days.ts";
 import type { Days } from "./useDays.ts";
 import { useSheetData } from "./useSheetData.ts";
@@ -219,11 +220,7 @@ function HeldSteps(
       return step.paidIn === true ? (
         <WaitStep title={booking.paidIn} waiting onClose={props.onClose} />
       ) : (
-        <WaitStep
-          title={step.hold.price.amount > 0 ? booking.confirming.paid : booking.confirming.free}
-          waiting
-          onClose={props.onClose}
-        />
+        <WaitStep title={confirmingTitle(step.hold)} waiting onClose={props.onClose} />
       );
     case "confirmed":
       return <ConfirmedStep hold={step.hold} moving={props.moving} address={props.address} onDone={props.onClose} />;
