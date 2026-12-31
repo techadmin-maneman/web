@@ -138,3 +138,11 @@ td > .asked:empty {
     gap: var(--sp-8);
   }
 }
+
+/* On the narrowest, five of them go on that line. */
+@media (max-width: 340px) {
+  .icons,
+  .ownerActs {
+    gap: var(--sp-4);
+  }
+}

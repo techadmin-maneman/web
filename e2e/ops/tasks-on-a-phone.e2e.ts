@@ -54,3 +54,39 @@ for (const size of [
       await holds(page, size, "their page", "main");
     });
   });
+
+/** A move to call about: the kind with most to do beside its main button, five in all. */
+const MOVE: typeof EVERY_KIND = {
+  ...EVERY_KIND,
+  staff: ["ops@localhost"],
+  groups: EVERY_KIND.groups
+    .filter(({ group }) => group === "untold_move")
+    .map((group) => ({
+      ...group,
+      tasks: group.tasks.map((task) => ({
+        ...task,
+        person: task.person === null ? null : { ...task.person, mobile: "+919000004471" },
+      })),
+    })) as typeof EVERY_KIND.groups,
+};
+
+for (const width of [390, 320])
+  test(`keeps every step of a task inside the foot of its drawer, at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, MOVE, NO_ALERTS, SIGNED_IN);
+    await list(page).getByRole("button").first().click();
+    const foot = page.getByRole("dialog").locator("[data-panel-foot]");
+    const steps = foot.locator("a, button");
+    await expect(steps).toHaveCount(6);
+    const past = await foot.evaluate((edge) => {
+      const box = edge.getBoundingClientRect();
+      const { paddingLeft, paddingRight } = getComputedStyle(edge);
+      return [...edge.querySelectorAll("a, button")]
+        .filter((step) => {
+          const { left, right } = step.getBoundingClientRect();
+          return left < box.left + parseFloat(paddingLeft) - 1 || right > box.right - parseFloat(paddingRight) + 1;
+        })
+        .map((step) => step.textContent);
+    });
+    expect(past).toEqual([]);
+  });
