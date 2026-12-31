@@ -4,15 +4,9 @@
   margin-block: calc(-1 * var(--sp-8));
 }
 
-.rows > ul {
-  container-type: inline-size;
-}
-
 /* A small phone whose text is drawn larger: the mark gives up room, so a state keeps its line in wider letters. */
-@container (width < 12.5rem) {
-  .rows > ul > li > * {
-    gap: var(--sp-4);
-  }
+.rows > ul > li > * {
+  gap: clamp(var(--sp-4), 100% - 12rem, var(--sp-12));
 }
 
 /* With no Resend beside it a row says a longer state, "waiting for the client". */

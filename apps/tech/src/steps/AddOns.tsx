@@ -151,7 +151,7 @@ function AddedRow(props: {
 function Rows(props: {
   readonly read: Read;
   readonly busy: boolean;
-  readonly onResend: (addOn: AddedAddOn) => void;
+  readonly onResend: (addOn: AddedAddOn) => Promise<void>;
   readonly onRemove: (addOn: AddedAddOn) => void;
   readonly onList: () => void;
 }) {
@@ -163,9 +163,7 @@ function Rows(props: {
           key={addOn.code}
           addOn={addOn}
           busy={props.busy}
-          onResend={() => {
-            props.onResend(addOn);
-          }}
+          onResend={() => void props.onResend(addOn)}
           onRemove={() => {
             props.onRemove(addOn);
           }}
@@ -276,8 +274,7 @@ function useFocusOnAdded(read: Read | null) {
     const name = read?.added.find((each) => each.code === added.current)?.name;
     if (name === undefined) return;
     added.current = null;
-    const remove = rows.current?.querySelector(`[aria-label="${CSS.escape(copy.removeOne(name))}"]`);
-    const row = remove?.closest("li");
+    const row = rows.current?.querySelector<HTMLElement>(`li:has([aria-label="${CSS.escape(copy.removeOne(name))}"])`);
     if (row === null || row === undefined) return;
     row.tabIndex = -1;
     row.focus();
@@ -319,7 +316,7 @@ function OnTheVisit({ job }: { readonly job: Job }) {
         <Rows
           read={read}
           busy={calls.busy}
-          onResend={(addOn) => void calls.resend(addOn)}
+          onResend={calls.resend}
           onRemove={setTaking}
           onList={() => {
             setSheet("list");
