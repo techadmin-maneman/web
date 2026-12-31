@@ -101,7 +101,7 @@ async function sinceLandings<A>(
   const asked = landings();
   const answer = await ask();
   const before = landings() > asked && jobsOf(answer).some((id) => landedSince(asked, id));
-  if (!before) jobsOf(answer).forEach((id) => refused().delete(id));
+  if (!before && refused().size > 0) jobsOf(answer).forEach((id) => refused().delete(id));
   if (!before) return answer;
   const next = await sinceLandings(ask, jobsOf, isNone);
   return isNone(next) ? answer : next;

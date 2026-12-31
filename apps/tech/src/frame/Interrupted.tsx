@@ -11,7 +11,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api, type Alert, type Alerts } from "../api.ts";
 import { interrupted as copy, ops } from "../content.ts";
 import { jobLabel } from "../lib/kind.ts";
@@ -116,7 +116,11 @@ function Said({ title, onToday }: { readonly title: string; readonly onToday: ()
 
 export function Interrupted() {
   const waiting = useOutbox();
-  const held = useHeldJobs(waiting);
+  const now = useHeldJobs(waiting);
+  // Whose a visit was, for this sheet alone: once it is another's the phone holds it no more.
+  const known = useRef(now);
+  known.current = new Map([...known.current, ...now]);
+  const held = known.current;
   const [alerts] = useLoad(api.alerts);
   const [, setSaid] = useState(0);
   const { sheets } = useSos();

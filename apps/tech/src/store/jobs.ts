@@ -20,7 +20,7 @@ import { isOfPatch, type KeptArrival, type KeptClosure, type KeptDay } from "./r
 import { allOfTheirs, oneOfTheirs } from "./settled.ts";
 
 export const notRefused = <V extends { readonly id: string }>(visits: readonly V[]): readonly V[] =>
-  visits.filter(({ id }) => !refused().has(id));
+  refused().size === 0 ? visits : visits.filter(({ id }) => !refused().has(id));
 
 const keptDays = async () =>
   (await allKnown("days", (day: KeptDay) => day.date)).map((day) => ({ ...day, jobs: notRefused(day.jobs) }));

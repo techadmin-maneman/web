@@ -34,6 +34,8 @@ import {
   lockedCard,
   TOMORROW_JOB_ID,
   relockedOf,
+  SECOND_JOB_ID,
+  secondCard,
   tomorrowCard,
   type Step,
 } from "./fixtures.ts";
@@ -837,6 +839,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       const arrivesBy = new Date(Date.parse(fake.movedTo) + window).toISOString();
       return reply(route, 200, { ...answered, starts_at: fake.movedTo, arrives_by: arrivesBy });
     }
+    if (path === `/api/tech/jobs/${SECOND_JOB_ID}`) return reply(route, 200, secondCard(today));
     if (path === `/api/tech/jobs/${LOCKED_JOB_ID}`) return reply(route, 200, lockedCard(today));
     if (path === `/api/tech/jobs/${TOMORROW_JOB_ID}` && fake.tomorrow) {
       return reply(route, 200, tomorrowCard(today));
