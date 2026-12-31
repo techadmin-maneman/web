@@ -11,7 +11,7 @@ import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
 import { FILE_UNREAD } from "../../apps/ops/src/content/common.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { files } from "../../packages/ui/words.ts";
-import { yesNow } from "./question.ts";
+import { noThenYes, yesNow } from "./question.ts";
 
 const words = stock.upload;
 /** The template's own headings, and the columns the files below fill, read by those words in any order. */
@@ -88,8 +88,7 @@ test("records the file's movements in its order, and says how many", async ({ pa
     `count,${IMRAN},,tape_strips,,,23,,,,`,
   );
   await expect(drawer.getByText(words.read(2), { exact: true })).toBeVisible();
-  await drawer.getByRole("button", { name: words.submit(2) }).click();
-  await yesNow(page).click();
+  await noThenYes(page, drawer.getByRole("button", { name: words.submit(2) }), `${words.submit(2)}?`);
 
   await expect(page.getByRole("status").getByText(words.done(2))).toBeVisible();
   await expect(drawer).toBeHidden();

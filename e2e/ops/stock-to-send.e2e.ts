@@ -26,7 +26,7 @@ import { DISMISS } from "../../packages/ui/words.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { personPath } from "../../apps/ops/src/route.ts";
 import { states, tables } from "../../packages/ui/words.ts";
-import { yesNow } from "./question.ts";
+import { noThenYes, yesNow } from "./question.ts";
 
 const panel = (page: Page) => page.getByRole("region", { name: copy.title });
 const rows = (page: Page) => panel(page).getByRole("row");
@@ -252,12 +252,8 @@ test("says why a transfer could not be sent back", async ({ page }) => {
   await expect(page.getByText(stockTransit.errors.transfer_settled).first()).toBeVisible();
 });
 
-test("asks before it sends a transfer back, and No sends nothing", async ({ page }) => {
-  const asked: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith("/send-back")) asked.push(request.url());
-  });
-  await openToSend(page);
+test("asks before it sends a transfer back, once, and No sends nothing", async ({ page }) => {
+  await openToSend(page, { [`POST /api/stock/transfers/${LATE_TRANSFER}/send-back`]: json(WITHOUT_LATE) });
   const words = stockTransit.sendBackLabel("Tape strips", WAREHOUSE);
   const back = panel(page).getByRole("button", { name: words });
   await back.click();
@@ -265,7 +261,11 @@ test("asks before it sends a transfer back, and No sends nothing", async ({ page
   await question.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(question).toHaveCount(0);
   await expect(back).toBeFocused();
-  expect(asked).toEqual([]);
+  const sent = await noThenYes(page, back, `${words}?`);
+  await expect(page.getByRole("status").filter({ hasText: stockTransit.sentBack })).toBeVisible();
+  expect(sent.map((request) => new URL(request.url()).pathname)).toEqual([
+    `/api/stock/transfers/${LATE_TRANSFER}/send-back`,
+  ]);
 });
 
 for (const width of [390, 1440]) {
