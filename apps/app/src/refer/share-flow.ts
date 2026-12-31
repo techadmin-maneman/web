@@ -110,15 +110,15 @@ function useSending(can: boolean, link: string, file: File | null, message: stri
 
   async function send(way: keyof typeof ways) {
     if (!can) return;
-    setFailed(null);
     await ways[way]().then(
       () => {
+        setFailed(null);
         usage({ name: "invite_shared" });
       },
       (error: unknown) => {
         // Backed out of, or pressed again under the phone's own sheet, which is still to be answered.
-        if (error instanceof DOMException && ["AbortError", "InvalidStateError"].includes(error.name)) return;
-        setFailed(way);
+        const isLeft = error instanceof DOMException && ["AbortError", "InvalidStateError"].includes(error.name);
+        setFailed(isLeft ? null : way);
       },
     );
   }
