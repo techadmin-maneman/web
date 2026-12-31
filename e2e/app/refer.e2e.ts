@@ -413,11 +413,16 @@ test("makes their own card, records one consent and asks for one card, when Allo
   const asked: string[] = [];
   // Held until both taps are in, so the second lands while the first is still at work.
   const building = Promise.withResolvers<undefined>();
+  let isMade = false;
+  await changed(page, "/api/refer", (refer) =>
+    isMade ? { ...refer, card: { state: "personal", version: 2, consented: true } } : refer,
+  );
   await page.route("**/api/refer/card*", async (route) => {
     const request = route.request();
     asked.push(`${request.method()} ${new URL(request.url()).search}`);
     if (request.method() === "POST") {
       await building.promise;
+      isMade = true;
       return route.fulfill({ json: { version: 2 } });
     }
     return route.fulfill({ body: card, contentType: "image/jpeg" });
