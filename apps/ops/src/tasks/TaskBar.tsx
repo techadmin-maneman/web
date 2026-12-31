@@ -75,9 +75,9 @@ export function TaskBarPlace(props: {
 
 function BarButton({ act, look, presses }: { act: Act; look: "main" | "words" | "icon"; presses: Presses }) {
   const { sending } = presses;
+  const icon = look === "icon" ? act.icon : undefined;
   const drawn = {
     variant: look === "main" ? "primary" : "secondary",
-    ...(look === "icon" ? { icon: act.icon } : {}),
     ...(act.said === undefined ? {} : { "aria-label": act.said }),
     children: (
       <>
@@ -86,14 +86,15 @@ function BarButton({ act, look, presses }: { act: Act; look: "main" | "words" | 
       </>
     ),
   } as const;
-  if ("to" in act) return <OpsButtonLink {...drawn} to={act.to} />;
-  if ("href" in act) return <ButtonLink {...drawn} href={act.href} />;
+  if ("to" in act) return <OpsButtonLink {...drawn} icon={icon} to={act.to} />;
+  if ("href" in act) return <ButtonLink {...drawn} icon={icon} href={act.href} />;
   const waits = { busy: sending === act.id, settling: sending !== null && sending !== act.id };
   if ("work" in act) {
     return (
       <Button
         {...drawn}
         {...waits}
+        icon={icon}
         busyLabel={act.busyLabel ?? drawn.children}
         onClick={() => void presses.send(act.id, act.work)}
       />
@@ -103,6 +104,7 @@ function BarButton({ act, look, presses }: { act: Act; look: "main" | "words" | 
     <Button
       {...drawn}
       {...waits}
+      icon={icon}
       aria-haspopup="dialog"
       onClick={() => {
         presses.begin();

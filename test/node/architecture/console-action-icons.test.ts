@@ -125,6 +125,8 @@ const IN_WORDS: Readonly<Record<string, string>> = {
   "marketing/Brought.tsx copy.brought.reset": "the columns, in the panel that chooses them",
   "quality/Recall.tsx copy.close": "closes a recall, where the cross closes a panel",
   "technicians/TechnicianLeave.tsx copy.take": "cancels a leave, where the hand takes a task",
+  "tasks/TasksScreen.tsx props.shown ? tasks.hideLapsed : tasks.showLapsed":
+    "ends the sentence that says how many tasks lapsed off the board",
 };
 
 /** A verb by another name in the words' own keys. */
