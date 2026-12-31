@@ -70,7 +70,7 @@
   .action {
     grid-column: 3;
     align-self: center;
-    margin-block: calc(-1 * var(--sp-12));
+    margin: calc(-1 * var(--sp-12)) 0;
   }
 
   /* A side column's. */

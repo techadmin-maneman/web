@@ -19,6 +19,19 @@ const lists: readonly (readonly [string, ReactElement])[] = [
   ["definitions", createElement(Definitions, { items })],
 ];
 
+it("keeps a way on from a fact among its values: a list of facts holds names and values alone", () => {
+  const page = document.createElement("div");
+  const change = createElement("button", { type: "button" }, "Change");
+  page.innerHTML = renderToStaticMarkup(
+    createElement(DescriptionList, { items: [{ term: "Address", details: "14 Palm Court", action: change }] }),
+  );
+  expect([...page.querySelectorAll("dl > div > *")].map((each) => `${each.localName} ${each.textContent}`)).toEqual([
+    "dt Address",
+    "dd 14 Palm Court",
+    "dd Change",
+  ]);
+});
+
 it.each(lists)("is a name and its value to each fact: %s", (_name, list) => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(list);
