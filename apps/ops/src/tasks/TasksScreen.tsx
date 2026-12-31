@@ -77,8 +77,8 @@ function BoardNotes(props: { truncated: boolean; lapsed: number; shown: boolean;
     <>
       {props.truncated && <p className={typeLook("body", styles.note)}>{tasks.truncated}</p>}
       {(props.lapsed > 0 || props.shown) && (
-        <p className={typeLook("body", styles.note)}>
-          {props.shown ? null : <>{tasks.lapsed(props.lapsed)} </>}
+        <p className={typeLook("body", styles.lapsed)}>
+          {!props.shown && tasks.lapsed(props.lapsed)}
           <Button words variant="secondary" size="small" onClick={props.onToggle}>
             {props.shown ? tasks.hideLapsed : tasks.showLapsed}
           </Button>

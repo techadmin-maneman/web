@@ -2,6 +2,7 @@
 // it under its UTR, which closes the task and sends the client their receipt (docs/decisions/0209). A "Payment owed"
 // task offers it too, for a one visit whose link was never paid.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -56,14 +57,6 @@ function UpiStep(props: { due: Due; subject: string; onRecorded: () => void; onC
       sub={copy.sub(`${subject}, ${dispatch.typeNames[due.kind]}`, sum)}
       onBack={onClose}
       onSubmit={missing.press(ask)}
-      foot={
-        <>
-          <CancelButton onClick={onClose} />
-          <Button type="submit" variant="primary">
-            {copy.record}
-          </Button>
-        </>
-      }
     >
       <Field label={copy.utr} error={missing.at("utr")}>
         {(control) => (
@@ -77,6 +70,11 @@ function UpiStep(props: { due: Due; subject: string; onRecorded: () => void; onC
           />
         )}
       </Field>
+      <ActionBar cancel={<CancelButton onClick={onClose} />}>
+        <Button type="submit" variant="primary">
+          {copy.record}
+        </Button>
+      </ActionBar>
       {asking && (
         <ConfirmSheet act="visit.record-upi" {...askRecorded(sum, "from", subject)} onYes={record} onNo={close} />
       )}

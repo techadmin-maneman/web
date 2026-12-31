@@ -155,10 +155,18 @@
   text-align: right;
 }
 
-.note {
+.note,
+.lapsed {
   margin: 0;
   text-wrap: balance;
   color: var(--ui-text-muted);
+}
+
+/* How many lapsed, and beside it the way to them. */
+.lapsed {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
 }
 
 /* The way to the rest of the rows, beneath them, in from the panel's edges. */
