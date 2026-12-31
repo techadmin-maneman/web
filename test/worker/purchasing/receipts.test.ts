@@ -11,6 +11,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { receiveOrder } from "../../../src/domain/purchasing/receipts.ts";
+import { receiptIdOf } from "../../../src/lib/receipt-id.ts";
 import { landedUnitCosts } from "../../../src/policy/purchasing.ts";
 import { racedBy } from "../booking/raced-db.ts";
 import { markDatabase, NOW, request } from "../helpers.ts";
@@ -157,11 +158,13 @@ describe("a receipt against an order in rupees", () => {
         body: JSON.stringify(receipt([line(at.lines[0]?.id ?? "", 24)], { supplier_invoice: invoice })),
       });
       await env.DB.prepare("DELETE FROM idempotency").run();
+      // The key is never shown, in the orders or a refusal.
+      expect(await answer.text()).not.toContain(PRESS);
       return answer.status;
     };
     expect([await press(order, "INV-88"), await press(order, "INV-88")]).toEqual([200, 200]);
     expect((await env.DB.prepare("SELECT id, po_id FROM receipts").all()).results).toEqual([
-      { id: PRESS, po_id: order.id },
+      { id: await receiptIdOf(PRESS), po_id: order.id },
     ]);
     // Never said to be in on another order.
     expect(await press(other, null)).toBe(500);
@@ -350,6 +353,27 @@ describe("a receipt against an order delivered to a stockroom", () => {
     expect(taken.status).toBe(200);
     expect(await held("solvent", room)).toBe(24);
     expect(await held("solvent")).toBe(0);
+  });
+
+  it("answers who recorded it again, and tells anyone else who sends its key and body nothing", async () => {
+    await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
+    const PRESS = "5b2e7c14-90ad-4f3b-8d61-2a7f0c9e4b38";
+    const sentBy = (email: string) =>
+      request(opsAs(person(email)), `/api/purchase-orders/${order.id}/receipts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test", "Idempotency-Key": PRESS },
+        body: JSON.stringify(receipt([line(order.lines[0]?.id ?? "", 24)])),
+      });
+    const first = await sentBy("head@maneman.test");
+    expect(first.status).toBe(200);
+    const theirs = await sentBy("ops.gurgaon@maneman.test");
+    expect(theirs.status).toBe(422);
+    expect(Object.keys(await theirs.json<object>())).toEqual(["error"]);
+    // The same person, in a second window.
+    const again = await sentBy("head@maneman.test");
+    expect([again.status, await again.json()]).toEqual([200, await first.json()]);
+    expect(await held("solvent", room)).toBe(24);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM receipts").first<number>("n")).toBe(1);
   });
 
   it("lands at the place the order names, whatever place the request names", async () => {

@@ -258,8 +258,9 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
     onSaid(said);
     toTitle();
   };
-  /** What was asked is over, the order read again since, with why. */
-  const movedOn = (why: string) => {
+  /** What was asked is over, with why: the order read again since, or as `next` has it. */
+  const movedOn = async (why: string, next: Orders | null = null) => {
+    if (next !== null) await take(next);
     setStep(null);
     setRefused(why);
     toTitle();
@@ -273,7 +274,7 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
     const why = errorText(copy.errors, answer);
     if (hasMovedOn(answer.code)) {
       await inTime(readAgain());
-      movedOn(why);
+      await movedOn(why);
       return null;
     }
     if (mayBeIn(answer.code)) void readAgain();
@@ -318,7 +319,7 @@ function OpenOrder(props: OpenProps) {
             orders={orders}
             order={order}
             onReceived={(next, said) => void done(next, said)}
-            onMovedOn={movedOn}
+            onMovedOn={(why, next) => void movedOn(why, next)}
             readAgain={readAgain}
           />
         </DrawerStep>

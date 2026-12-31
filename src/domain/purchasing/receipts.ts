@@ -203,7 +203,7 @@ export async function receiveOrder(
     readonly extras: { readonly freight: number; readonly duty: number; readonly clearing: number };
     readonly note: string | null;
     readonly within: ReadonlySet<Place> | null;
-    /** The press it came from, a UUID, which is then its ID; null where nothing names it. */
+    /** Its ID, made of the press it came from (src/lib/receipt-id.ts); null where nothing names that. */
     readonly pressId: string | null;
   },
   written: Written,

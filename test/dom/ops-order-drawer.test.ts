@@ -14,6 +14,7 @@ import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { DISMISS, LEAVING, states } from "../../packages/ui/words.ts";
+import { receiptIdOf } from "../../src/lib/receipt-id.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -355,8 +356,8 @@ describe("receiving", () => {
   /** The receipt in and its answer lost: under its press's own key, or one of a colleague's instead. */
   const landing =
     (id?: string, by = ME) =>
-    (key: string) => {
-      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id ?? key, 24, by)] };
+    async (key: string) => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id ?? (await receiptIdOf(key)), 24, by)] };
       return lost();
     };
   const press24 = async () => {
