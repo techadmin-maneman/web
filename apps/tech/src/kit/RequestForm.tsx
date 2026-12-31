@@ -22,7 +22,7 @@ import { kit as kitCopy, steps } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
 import { redirect } from "../route.ts";
 import { useSession } from "../session.ts";
-import { Chips } from "../steps/index.ts";
+import { PillField } from "../steps/index.ts";
 import { ItemName } from "./ItemName.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
 import { shortOf } from "./short.ts";
@@ -227,7 +227,8 @@ export function RequestForm({ kit }: { readonly kit: Kit }) {
             </ul>
           </section>
         ))}
-        <Chips
+        <PillField
+          className={styles.words}
           title={copy.why}
           options={REQUEST_REASONS.map((id) => ({ id, label: copy.reasons[id] }))}
           isChosen={(id) => id === draft.reason}

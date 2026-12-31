@@ -4,8 +4,3 @@
 .step {
   --icon-button-size: var(--tech-stepper);
 }
-
-/* Add item: a plus and the words, at the tap's height, as the design has it. */
-.addItem {
-  margin-top: var(--sp-8);
-}

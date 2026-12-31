@@ -4,10 +4,12 @@
 // technician asks again. A client who will not or cannot sign is recorded with why. The ask and the decline go through
 // the outbox, so both work with no signal.
 
+import { Card } from "@maneman/ui/Card";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useEffect, useState } from "react";
 import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
@@ -16,7 +18,7 @@ import { ScreenLoading } from "../frame/States.tsx";
 import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { stamp } from "../lib/when.ts";
-import { go, stepPath } from "../route.ts";
+import { follow, stepPath } from "../route.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
 import { StepFrame } from "./StepFrame.tsx";
@@ -39,6 +41,7 @@ async function queueAndSend(...args: Parameters<typeof queue>): Promise<void> {
 function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; onClose: () => void }) {
   const [why, setWhy] = useState("");
   const [busy, keep] = useSheetKeeps(onClose);
+  const missing = useMissing({ why: why.trim() === "" ? "" : null });
   return (
     <Sheet
       title={copy.decline.title}
@@ -49,13 +52,12 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
           variant="primary"
           size="action"
           busy={busy}
-          disabled={why.trim() === ""}
-          onClick={() =>
-            void keep(async () => {
+          onClick={missing.press(() =>
+            keep(async () => {
               await queueAndSend("sign_off_declined", job.id, { reason: why.trim() }, job.starts_at);
               onDone();
-            })
-          }
+            }),
+          )}
         >
           {copy.decline.record}
         </Button>
@@ -63,7 +65,7 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
       onClose={onClose}
     >
       <div className={styles.panel}>
-        <Field label={copy.decline.why}>
+        <Field label={copy.decline.why} error={missing.at("why")}>
           {(control) => (
             <TextArea
               {...control}
@@ -90,6 +92,7 @@ function StandingLine(props: {
   held: Queued | undefined;
   /** What there is to upload before the sign-off's latest write goes; null once it has. */
   unsent: string | null;
+  isMissed: boolean;
 }) {
   const { job, standing, held } = props;
   const signOff = job.sign_off;
@@ -114,7 +117,13 @@ function StandingLine(props: {
   if (standing === "asked") {
     return (
       <div role="status">
-        <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={props.unsent} />
+        <AskWaiting
+          jobId={job.id}
+          title={copy.waiting}
+          line={copy.waitingLine}
+          unsent={props.unsent}
+          isMissed={props.isMissed}
+        />
       </div>
     );
   }
@@ -176,23 +185,29 @@ function Signing({
     };
   }, [listening, readAgain]);
   const closes = standing === "signed" || standing === "declined";
+  const missing = useMissing({ answer: standing === "asked" ? "" : null });
   return (
     <StepFrame
       job={job}
       title={visit.screens.sign_off}
       action={actionWords(standing)}
-      ready={standing !== "asked"}
-      unfinished={unsent ?? copy.unfinished}
+      missing={missing}
       onBack={back}
       onAction={async () => {
-        if (closes) go(stepPath(job.id, "outcome"));
+        if (closes) follow(stepPath(job.id, "outcome"));
         else await queueAndSend("sign_off_request", job.id, {}, job.starts_at);
       }}
     >
-      <div className={styles.content}>
-        <StandingLine job={job} standing={standing} held={held} unsent={unsent} />
+      <Card>
+        <StandingLine
+          job={job}
+          standing={standing}
+          held={held}
+          unsent={unsent}
+          isMissed={missing.at("answer") !== null}
+        />
         {!closes && <Decline job={job} />}
-      </div>
+      </Card>
     </StepFrame>
   );
 }

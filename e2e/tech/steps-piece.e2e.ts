@@ -8,7 +8,15 @@ import { axeViolations } from "../a11y.ts";
 import { JOB_ID, ONE_VISIT_CHECKLIST, ROHITS_PIECE, ROHITS_PROFILE, todayInIndia } from "./fixtures.ts";
 import { heldOnPhone, queuedOnPhone } from "./on-phone.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { holding, startedThrough, stepAction, throughTheTasks, wearsNone, writesTo } from "./steps-fixtures.ts";
+import {
+  findsMissing,
+  holding,
+  startedThrough,
+  stepAction,
+  throughTheTasks,
+  wearsNone,
+  writesTo,
+} from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 /** "Type the code", and the code typed in. */
@@ -46,12 +54,10 @@ test.describe("the hair system step", () => {
     const typed = page.getByRole("textbox", { name: techCopy.steps.piece.typedLabel });
     await expect(typed).toHaveValue("MM-STD-7193-C");
     // Checked as it reads, with no step of its own: not in the kit, so the fit does not go on.
-    await expect(page.getByText(techCopy.steps.piece.notInKitAction, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
 
     await typed.fill("MM-STD-71");
-    await expect(page.getByText(techCopy.steps.piece.checkFirst, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     await expect(page.getByText(techCopy.steps.piece.malformed)).toBeVisible();
   });
 
@@ -163,7 +169,6 @@ test.describe("the hair system step", () => {
     await expect(page.getByRole("heading", { level: 2, name: techCopy.steps.piece.pickTitle })).toBeFocused();
     // The kit's labelled hair system is listed too, one of a set, and Next waits for one to be picked.
     const kit = page.getByRole("group", { name: techCopy.steps.piece.kit.title });
-    await expect(page.getByText(techCopy.steps.piece.pickFromKit, { exact: true })).toBeVisible();
     await kit.getByRole("radio").first().check();
     expect(await axeViolations(page)).toEqual([]);
     await stepAction(page).click();
@@ -274,8 +279,7 @@ test.describe("the hair system step", () => {
 
     await typeCode(page, "MM-ESS-0000008-J");
     await expect(page.getByRole("alert").filter({ hasText: techCopy.steps.piece.expired })).toBeVisible();
-    await expect(page.getByText(techCopy.steps.piece.expiredAction, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
 
     await typeCode(page, "mm-ess-0000007-h");
     const read = page.getByRole("region", { name: "MM-ESS-0000007-H" });
@@ -300,7 +304,7 @@ test.describe("the hair system step", () => {
     await typeCode(page, "MM-STD-5120-A");
     await page.getByRole("button", { name: techCopy.steps.piece.confirmed.rescan }).click();
     await expect(page.getByText(techCopy.steps.piece.pointAt)).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
   });
 
   test("says so when no camera opens, and the code can still be typed", async ({ page }) => {
@@ -346,7 +350,7 @@ test.describe("the hair system step", () => {
     await expect(page.getByText(techCopy.steps.piece.unknown)).toBeVisible();
     await page.waitForTimeout(1800);
     await expect(page.getByText(techCopy.steps.piece.unknown)).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     expect(writesTo(fake, "piece")).toEqual([]);
   });
 
@@ -355,8 +359,7 @@ test.describe("the hair system step", () => {
     await typeCode(page, "MM-STD-9999-Z");
 
     await expect(page.getByRole("alert").filter({ hasText: techCopy.steps.piece.notThisClient })).toBeVisible();
-    await expect(page.getByText(techCopy.steps.piece.notThisClientAction, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
   });
 
   // Opened again after its piece landed, the step named the new piece as the one coming off.
@@ -493,8 +496,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
 
   test("asks the client’s choice first, by name, and sends the product with the piece fitted", async ({ page }) => {
     const fake = await onTheChoice(page);
-    await expect(page.getByText(techCopy.oneVisit.chooseFirst, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     expect(await axeViolations(page)).toEqual([]);
 
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
@@ -523,8 +525,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await expect(page.getByText(techCopy.fitApproval.waiting, { exact: true })).toBeVisible();
     await expect.poll(() => writesTo(fake, "fit-approval").length).toBe(1);
     expect(writesTo(fake, "fit-approval")[0]?.body).toEqual({ product: "natural" });
-    await expect(stepAction(page)).toBeDisabled();
-    await expect(page.getByText(techCopy.fitApproval.unfinished, { exact: true })).toBeVisible();
+    await findsMissing(page);
     expect(await axeViolations(page)).toEqual([]);
 
     // Not paid yet: Razorpay is asked, the screen says so, and it waits on.
@@ -532,7 +533,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     await expect(page.getByText(techCopy.fitApproval.notPaid, { exact: true })).toBeVisible();
     await page.clock.fastForward(5_000);
     await expect(page.getByText(techCopy.fitApproval.notPaid, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
 
     // Paid in the client's app: the card, read again every few seconds, says so, and the label opens.
     fake.fitApproval = { ...(fake.fitApproval ?? PAID), state: "paid", paid_at: new Date().toISOString() };
@@ -560,10 +561,9 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     // The screen hears the ask go while the card is still on its way, well before the read gives up: it waits on.
     await page.waitForTimeout(500);
     await expect(page.getByText(techCopy.fitApproval.waiting, { exact: true })).toBeVisible({ timeout: 500 });
-    await expect(stepAction(page)).toBeDisabled({ timeout: 500 });
+    await findsMissing(page);
     held.resolve(null);
-    await expect(page.getByText(techCopy.fitApproval.unfinished, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
   });
 
   test("says the client wants another hair system, with the way to choose another", async ({ page }) => {
@@ -612,8 +612,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     ).toBeVisible();
     await expect(page.getByText(techCopy.steps.piece.pointAt)).toHaveCount(0);
     await expect(stepAction(page)).toHaveText(techCopy.fitApproval.send);
-    await expect(stepAction(page)).toBeDisabled();
-    await expect(page.getByText(techCopy.fitApproval.refundFirst, { exact: true })).toBeVisible();
+    await findsMissing(page);
     await page.getByRole("button", { name: techCopy.fitApproval.change, exact: true }).click();
     await page.getByRole("radio", { name: "Mane Man Natural", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: techCopy.fitApproval.paid })).toBeVisible();

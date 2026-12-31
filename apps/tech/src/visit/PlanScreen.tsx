@@ -3,6 +3,7 @@
 // done beside when to finish with the visit's time gone beneath, then each screen numbered with what it is, and
 // Continue to the one under way. A screen done or under way opens from here; one to do waits its turn.
 
+import { Card } from "@maneman/ui/Card";
 import { Button } from "@maneman/ui/Button";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
@@ -25,6 +26,7 @@ import { go, stepPath } from "../route.ts";
 import { putRightOn, type Queued } from "../store/outbox.ts";
 import { AddOns, ChangedLink, ServiceInstead } from "../steps/index.ts";
 import { screensOf, type Screen } from "./engine.ts";
+import frame from "../frame/frame.module.css";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./plan.module.css";
 
@@ -102,6 +104,7 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
       sub={started === null ? copy.plan.title : copy.plan.started(clock(new Date(started).toISOString()))}
       back={`/jobs/${job.id}`}
       safety={job.id}
+      ground="page"
       foot={
         underWay === undefined ? null : (
           <Button
@@ -116,42 +119,42 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
         )
       }
     >
-      {toFix.length > 0 && (
-        <div className={styles.fixes}>
-          {toFix.map((screen) => (
-            <FixCard key={screen.id} job={job} queued={queued} screen={screen} />
-          ))}
-        </div>
-      )}
-      <section className={styles.head}>
-        <p className={typeLook("secondary", styles.counts)}>
-          <span className={styles.count}>{copy.plan.done(doneCount, screens.length)}</span>
-          {job.ends_at !== null && <span className={styles.finish}>{copy.plan.finishBy(clock(job.ends_at))}</span>}
-        </p>
-        <TimeGone job={job} started={started} />
-      </section>
-      <ListRows className={styles.list} label={copy.plan.title}>
-        {screens.map((screen, index) => {
-          const state = stateOf(screen.event);
-          const opens = state !== "todo";
-          const line = lineOf(job, screen, state);
-          return (
-            <ListRow
-              key={screen.id}
-              mark={<StepMark state={state} n={index + 1} />}
-              current={state === "now" && "step"}
-              title={screen.title}
-              meta={line && <span className={state === "fix" ? styles.fix : undefined}>{line}</span>}
-              to={opens ? stepPath(job.id, screen.event) : undefined}
-            />
-          );
-        })}
-      </ListRows>
-      <ChangedLink job={job} />
-      {started !== null && underWay !== undefined && <AddOns job={job} />}
-      {job.may_be_service && started !== null && underWay !== undefined && (
-        <ServiceInstead job={job} readAgain={readAgain} />
-      )}
+      <div className={frame.cards}>
+        {toFix.map((screen) => (
+          <FixCard key={screen.id} job={job} queued={queued} screen={screen} />
+        ))}
+        <Card>
+          <p className={typeLook("secondary", styles.counts)}>
+            <span className={styles.count}>{copy.plan.done(doneCount, screens.length)}</span>
+            {job.ends_at !== null && <span className={styles.finish}>{copy.plan.finishBy(clock(job.ends_at))}</span>}
+          </p>
+          <TimeGone job={job} started={started} />
+        </Card>
+        <Card>
+          <ListRows className={styles.list} label={copy.plan.title}>
+            {screens.map((screen, index) => {
+              const state = stateOf(screen.event);
+              const opens = state !== "todo";
+              const line = lineOf(job, screen, state);
+              return (
+                <ListRow
+                  key={screen.id}
+                  mark={<StepMark state={state} n={index + 1} />}
+                  current={state === "now" && "step"}
+                  title={screen.title}
+                  meta={line && <span className={state === "fix" ? styles.fix : undefined}>{line}</span>}
+                  to={opens ? stepPath(job.id, screen.event) : undefined}
+                />
+              );
+            })}
+          </ListRows>
+        </Card>
+        <ChangedLink job={job} />
+        {started !== null && underWay !== undefined && <AddOns job={job} />}
+        {job.may_be_service && started !== null && underWay !== undefined && (
+          <ServiceInstead job={job} readAgain={readAgain} />
+        )}
+      </div>
     </CardFrame>
   );
 }

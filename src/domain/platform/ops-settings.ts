@@ -144,6 +144,8 @@ export interface OpsInputs {
   readonly callTimes: CallTimes;
   readonly promotionTimes: PromotionTimes;
   readonly personLimits: PersonLimits;
+  /** How many words of one visit a technician may send its client (src/policy/technician-words.ts). */
+  readonly technicianWords: number;
   /** Days after the welcome that someone who wears their own hair patch is nudged (src/policy/own-patch.ts). */
   readonly ownPatchNudgeDays: number;
   /** How long a patch we did not supply is worn, and when Care call before it ends (src/policy/current-patch.ts). */
@@ -227,6 +229,7 @@ function shape(values: OpsValues): OpsInputs {
     callTimes: values.call_hours,
     promotionTimes: values.promotion_hours,
     personLimits: values.person_limits,
+    technicianWords: values.technician_words,
     patchWear: values.patch_wear,
     ownPatchNudgeDays: values.own_patch_nudge_days,
     referralMonthlyCap: values.referral_monthly_cap,

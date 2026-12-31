@@ -3,6 +3,7 @@
 // sign-off's does; while the client is to pay, the card is read again, and the technician may ask Razorpay at once.
 // Never an amount.
 
+import { Card } from "@maneman/ui/Card";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -55,12 +56,9 @@ function useAskGoing(job: Job, product: string | null, queued: readonly Queued[]
   return was.product === product && !holding && was.card === job;
 }
 
-/** What it waits on: the client's payment, or ops giving back another hair system's. */
-const UNFINISHED: Partial<Record<FitStanding, string>> = { asked: copy.unfinished, other_paid: copy.refundFirst };
-
 /**
  * The step's part in the ask for the hair system to be paid for first, null for none: where it stands, the action's
- * words and what it waits on, and the send. While the client is to pay, or ops to give another payment back, the card
+ * words, and the send. While the client is to pay, or ops to give another payment back, the card
  * is read again, the last one standing.
  */
 export function useFitAsk(
@@ -83,7 +81,6 @@ export function useFitAsk(
   const sync = useSyncWords(job.id);
   const held = standing === "asked" && product !== null && holdsAsk(job, product, listen.queued);
   const unsent = held ? sync : null;
-  const waitsOn = standing === null ? undefined : UNFINISHED[standing];
   return {
     standing,
     /** What there is to upload before the client is asked, while the ask is on the phone; null otherwise. */
@@ -91,7 +88,6 @@ export function useFitAsk(
     sends,
     // Another hair system paid for waits, dimmed, until ops give that payment back; the card then lets it go.
     action: sends || standing === "other_paid" ? copy.send : undefined,
-    unfinished: unsent ?? waitsOn,
     send: async () => {
       if (product === null) return;
       // The ask held for another hair system goes, so the one chosen last is asked.
@@ -148,12 +144,12 @@ function Way({ onClick, children }: { onClick: () => void; children: ReactNode }
 }
 
 /** Where it stands, said as it changes: one region whose words change, so "Paid. Start the fit." is heard. */
-function StandingWords(props: { jobId: string; standing: FitStanding; unsent: string | null }) {
-  const { jobId, standing, unsent } = props;
+function StandingWords(props: { jobId: string; standing: FitStanding; unsent: string | null; isMissed: boolean }) {
+  const { jobId, standing, unsent, isMissed } = props;
   return (
     <div className={styles.status} role="status">
       {standing === "asked" && (
-        <AskWaiting jobId={jobId} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
+        <AskWaiting jobId={jobId} title={copy.waiting} line={copy.waitingLine} unsent={unsent} isMissed={isMissed} />
       )}
       {(standing === "paid" || standing === "free") && (
         <p className={typeLook("body", classes(strong, styles.done))}>{standing === "paid" ? copy.paid : copy.free}</p>
@@ -167,6 +163,8 @@ export function FitApproval(props: {
   readonly standing: FitStanding;
   /** What there is to upload before the client is asked; null once they are. */
   readonly unsent: string | null;
+  /** The step's action was pressed while it waits on the payment, or on ops. */
+  readonly isMissed: boolean;
   readonly readAgain: () => void;
   /** Choose another hair system. */
   readonly onChange: () => void;
@@ -194,25 +192,31 @@ export function FitApproval(props: {
   const changes = standing === "asked" || standing === "not_this_one" || standing === "other_paid";
   const paidFor = job.products.find((one) => one.tier === job.fit_approval?.product)?.name ?? oneVisit.chosenProduct;
   return (
-    <div className={styles.content}>
-      <StandingWords jobId={job.id} standing={standing} unsent={unsent} />
-      {standing === "not_this_one" && <ProblemCard live className={styles.flag} title={copy.notThisOne} />}
-      {standing === "other_paid" && <ProblemCard live className={styles.flag} title={copy.paidFor(paidFor)} />}
-      <div className={styles.ways}>
-        {standing === "asked" && <CheckPayment job={job} asked={unsent === null} readAgain={props.readAgain} />}
-        {changes && <Way onClick={change}>{copy.change}</Way>}
-        {standing === "asked" && (
-          <Way
-            onClick={() => {
-              props.onDecline();
-              focusRows("client-choice");
-            }}
-          >
-            {oneVisit.declined}
-          </Way>
+    <Card>
+      <div className={styles.content}>
+        <StandingWords jobId={job.id} standing={standing} unsent={unsent} isMissed={props.isMissed} />
+        {standing === "not_this_one" && <ProblemCard live className={styles.flag} title={copy.notThisOne} />}
+        {standing === "other_paid" && (
+          <div tabIndex={-1} data-missing={props.isMissed ? "" : undefined}>
+            <ProblemCard live className={styles.flag} title={copy.paidFor(paidFor)} />
+          </div>
         )}
-        {standing !== "paid" && standing !== "free" && standing !== "other_paid" && cannotPay}
+        <div className={styles.ways}>
+          {standing === "asked" && <CheckPayment job={job} asked={unsent === null} readAgain={props.readAgain} />}
+          {changes && <Way onClick={change}>{copy.change}</Way>}
+          {standing === "asked" && (
+            <Way
+              onClick={() => {
+                props.onDecline();
+                focusRows("client-choice");
+              }}
+            >
+              {oneVisit.declined}
+            </Way>
+          )}
+          {standing !== "paid" && standing !== "free" && standing !== "other_paid" && cannotPay}
+        </div>
       </div>
-    </div>
+    </Card>
   );
 }

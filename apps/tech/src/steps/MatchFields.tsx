@@ -11,6 +11,7 @@ import {
   type FitForm,
   type Measurement,
 } from "@maneman/web-kit/hair-profile";
+import { Card } from "@maneman/ui/Card";
 import { useId, type ReactNode } from "react";
 import { profile as copy } from "../content.ts";
 import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields.tsx";
@@ -32,7 +33,7 @@ function BaseFields({ form, onChange }: { form: FitForm; onChange: (form: FitFor
   const baseId = useId();
   const howId = useId();
   return (
-    <section className={shared.field} aria-labelledby={baseId}>
+    <Card as="section" labelledBy={baseId}>
       <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={baseId}>
         {copy.sections.base}
       </h2>
@@ -54,7 +55,7 @@ function BaseFields({ form, onChange }: { form: FitForm; onChange: (form: FitFor
           />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -84,7 +85,7 @@ export function MatchFields({
         isChosen={chosen("colour")}
         onChoose={choose("colour")}
       />
-      <div className={shared.field}>
+      <Card>
         <Figure
           label={copy.sections.grey}
           value={form.figures.grey_percent}
@@ -93,7 +94,7 @@ export function MatchFields({
           own={greyBox(form.figures.grey_percent, onGrey)}
           onChange={onGrey}
         />
-      </div>
+      </Card>
       <Chips
         title={copy.sections.density}
         options={densityOptions()}

@@ -9,6 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
+import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
@@ -325,58 +326,60 @@ function OnTheVisit({ job }: { readonly job: Job }) {
     calls.setProblem(null);
   };
   return (
-    <div className={own.rows}>
-      <ListRows label={copy.label}>
-        {read.added.map((addOn) => (
-          <AddedRow
-            key={addOn.code}
-            addOn={addOn}
+    <Card>
+      <div className={own.rows}>
+        <ListRows label={copy.label}>
+          {read.added.map((addOn) => (
+            <AddedRow
+              key={addOn.code}
+              addOn={addOn}
+              busy={calls.busy}
+              onResend={() => void calls.resend(addOn)}
+              onRemove={() => {
+                setTaking(addOn);
+              }}
+            />
+          ))}
+          {read.offered.length > 0 && (
+            <ListRow
+              icon={ICONS.plus}
+              title={copy.add}
+              meta={read.offered.map((offer) => offer.name).join(", ")}
+              chevron
+              onClick={() => {
+                setSheet("list");
+              }}
+            />
+          )}
+        </ListRows>
+        {/* Here before anything is said, so a screen reader hears each answer; new words each time, so a repeat is heard. */}
+        <p
+          className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : typeLook("secondary", own.said)}
+          role="status"
+        >
+          {calls.said !== null && <span key={calls.said.time}>{calls.said.words}</span>}
+        </p>
+        {sheet === "list" && <ListSheet offered={read.offered} onPick={setSheet} onClose={close} />}
+        {sheet !== null && sheet !== "list" && (
+          <AddSheet
+            job={job}
+            offer={sheet}
+            problem={calls.problem}
             busy={calls.busy}
-            onResend={() => void calls.resend(addOn)}
-            onRemove={() => {
-              setTaking(addOn);
-            }}
+            onAdd={() => void calls.add(sheet, close)}
+            onClose={close}
           />
-        ))}
-        {read.offered.length > 0 && (
-          <ListRow
-            icon={ICONS.plus}
-            title={copy.add}
-            meta={read.offered.map((offer) => offer.name).join(", ")}
-            chevron
-            onClick={() => {
-              setSheet("list");
+        )}
+        {taking !== null && (
+          <TakeOff
+            addOn={taking}
+            onTake={() => calls.takeOff(taking)}
+            onClose={() => {
+              setTaking(null);
             }}
           />
         )}
-      </ListRows>
-      {/* Here before anything is said, so a screen reader hears each answer; new words each time, so a repeat is heard. */}
-      <p
-        className={calls.said?.wrong === true ? messageLook({ tone: "error" }) : typeLook("secondary", own.said)}
-        role="status"
-      >
-        {calls.said !== null && <span key={calls.said.time}>{calls.said.words}</span>}
-      </p>
-      {sheet === "list" && <ListSheet offered={read.offered} onPick={setSheet} onClose={close} />}
-      {sheet !== null && sheet !== "list" && (
-        <AddSheet
-          job={job}
-          offer={sheet}
-          problem={calls.problem}
-          busy={calls.busy}
-          onAdd={() => void calls.add(sheet, close)}
-          onClose={close}
-        />
-      )}
-      {taking !== null && (
-        <TakeOff
-          addOn={taking}
-          onTake={() => calls.takeOff(taking)}
-          onClose={() => {
-            setTaking(null);
-          }}
-        />
-      )}
-    </div>
+      </div>
+    </Card>
   );
 }

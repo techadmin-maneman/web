@@ -35,10 +35,20 @@ export function loadAfreshOnNextMove(): void {
   loadAfresh = true;
 }
 
-/** The pages of this app beneath the one shown, kept in its entry: how many, and the path of the nearest. */
+/**
+ * The pages of this app beneath the one shown, kept in its entry: how many, and the path of the nearest; `over`, the
+ * entries between that one and this, as those of the steps done since it was left.
+ */
 interface Beneath {
   readonly depth: number;
   readonly from?: string;
+  readonly over?: number;
+}
+
+/** A figure the entry shown keeps by this name; 0 for none. */
+export function figureKept(name: "over" | "page" | "passed"): number {
+  const figure = entryState()[name];
+  return typeof figure === "number" && Number.isInteger(figure) && figure > 0 ? figure : 0;
 }
 
 /** What the entry shown says is beneath it: nothing, unless a move within the app wrote it. */
@@ -72,23 +82,41 @@ export function go(path: string): void {
 /** Whether the path last changed by a redirect, which shows the page already open under its own address. */
 let redirected = false;
 
+/** Whether the page shown was reached by Back or Forward from one at another address. */
+let steppedTo = false;
+
 /** Back and Forward open another page, as a link does. Node, where a test reads an app's routes, has no window. */
 if (typeof window !== "undefined") {
+  let shown = window.location.pathname;
   window.addEventListener("popstate", (event) => {
     if (event.isTrusted) redirected = false;
+    steppedTo = event.isTrusted && window.location.pathname !== shown;
+    shown = window.location.pathname;
   });
 }
+
+/** Whether the page shown was reached by the browser's Back or Forward, and not by a move of the app's own. */
+export const wasSteppedTo = (): boolean => steppedTo;
 
 /** Whether the path shown is one a redirect put in place of the one before, rather than another page opened. */
 export const wasRedirected = (): boolean => redirected;
 
 /** Puts `path` in the entry shown, with what is beneath it kept. */
-function putInPlace(path: string, moved: boolean): void {
+function putInPlace(path: string, moved: boolean, over = figureKept("over")): void {
   if (window.location.pathname === path) return;
   redirected = moved;
-  const state = beneath();
+  const state = over === 0 ? beneath() : { ...beneath(), over };
   window.history.replaceState(state.depth === 0 ? null : state, "", path);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  if (!moved && loadAfresh) window.location.reload();
+  else window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/** Puts the page that comes next in the place of one done with, so what is beneath stays the page both were opened from. */
+export function follow(path: string): void {
+  afterSheets(() => {
+    // In place of an open sheet's entry, the page the sheet was over still lies beneath.
+    putInPlace(path, false, figureKept("over") + (atSheetEntry() ? 1 : 0));
+  });
 }
 
 /** Puts `path` in place of the one shown, as a page that has moved does: no new entry in the history, and no reload. */
@@ -116,9 +144,13 @@ function stepBackOr(path: string, isThere: (page: Beneath) => boolean): void {
       window.clearTimeout(timer);
       steppingBack = false;
     };
-    const timer = window.setTimeout(landed, WAIT_MS);
+    const timer = window.setTimeout(() => {
+      landed();
+      // No page came: nobody is left on one that is done with.
+      if (beneath().from === path) putInPlace(path, false);
+    }, WAIT_MS);
     window.addEventListener("popstate", landed);
-    window.history.back();
+    window.history.go(-1 - figureKept("over"));
   });
 }
 

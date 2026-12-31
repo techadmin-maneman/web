@@ -25,7 +25,7 @@ useFieldDay();
 
 /** A UUIDv7 event ID queued `minutes` before NOW, as the phone makes one. */
 function eventAt(minutesBefore: number, tail: string): string {
-  const hex = (NOW.getTime() - minutesBefore * 60_000).toString(16).padStart(12, "0");
+  const hex = (NOW.getTime() - Math.round(minutesBefore * 60_000)).toString(16).padStart(12, "0");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-7000-8000-${tail.padStart(12, "0")}`;
 }
 
@@ -257,4 +257,109 @@ it("tells a client who said no in their app alone, and the technician that it wa
   // One that had gone before they said no is with them.
   await env.DB.prepare("UPDATE outbound_messages SET state = 'sent' WHERE subject_id = ?1").bind(event).run();
   expect(await answered(twenty, event)).toEqual({ sent: true });
+});
+
+describe("how many words of a visit its client is told", () => {
+  const setMost = (most: number) =>
+    env.DB.prepare(
+      `INSERT OR REPLACE INTO ops_settings (name, value, set_by, set_at)
+       VALUES ('technician_words', ?1, 'ops@localhost', ?2)`,
+    )
+      .bind(JSON.stringify(most), NOW.toISOString())
+      .run();
+  /** A word of so many minutes, pressed later the more it says, so none is overtaken by the one before. */
+  const word = (minutes: number, startsAt?: string) =>
+    answered({ ...twenty, minutes }, eventAt(3 - minutes / 60, String(600 + minutes)), startsAt);
+  /** Words of 5, 10, 15 ... minutes, each new, with what each was answered. */
+  const words = async (count: number) => {
+    const said: unknown[] = [];
+    for (let each = 1; each <= count; each++) said.push(await word(each * 5));
+    return said;
+  };
+  const sent = { sent: true };
+  const notSent = { sent: false };
+
+  it("is twelve until ops say, and one past it is kept nowhere", async () => {
+    expect(await words(12)).toEqual(Array.from({ length: 12 }, () => sent));
+    expect(await word(65)).toEqual(notSent);
+    expect([await kept(), (await messages()).length, messageQueue.sent.length]).toEqual([12, 12, 12]);
+  });
+
+  it("is what ops set, also where it is less than has gone", async () => {
+    await words(4);
+    await setMost(3);
+    expect(await word(25)).toEqual(notSent);
+    await setMost(5);
+    expect(await word(25)).toEqual(sent);
+  });
+
+  it("still says the last word went, repeated or tried again after its answer was lost", async () => {
+    await setMost(3);
+    await words(3);
+    expect(await word(15)).toEqual(sent);
+    expect(await answered({ ...twenty, minutes: 15 }, eventAt(0, "700"))).toEqual(sent);
+    expect(messageQueue.sent).toHaveLength(3);
+  });
+
+  it("gives the last place to one of two words at once, and to both tries of one", async () => {
+    await setMost(3);
+    await words(2);
+    const both = await Promise.all([word(15), word(15)]);
+    expect(both).toEqual([sent, sent]);
+    await setMost(4);
+    const two = (await Promise.all([word(40), word(50)])) as { sent: boolean }[];
+    expect(two.filter((each) => each.sent)).toHaveLength(1);
+    expect(await kept()).toBe(4);
+  });
+
+  it("counts none that came too late", async () => {
+    await setMost(3);
+    await answered(twenty, eventAt(45, "701"));
+    expect([await word(20), await word(30), await word(40), await word(50)]).toEqual([sent, sent, sent, notSent]);
+  });
+
+  // Their app has told them of each as it was recorded, whatever became of its message.
+  it.each([
+    ["failed", "the number is not on WhatsApp"],
+    ["skipped", "a later word went to the client first"],
+    ["skipped", "messaging is off"],
+  ])("counts one whose message then %s: %s", async (state, why) => {
+    await setMost(3);
+    for (const minutes of [10, 20, 30]) {
+      await word(minutes);
+      await env.DB.prepare("UPDATE outbound_messages SET state = ?1, last_error = ?2 WHERE state = 'queued'")
+        .bind(state, why)
+        .run();
+    }
+    expect(await word(40)).toEqual(notSent);
+    expect([await kept(), (await clientInboxOf(env.DB, PERSON, NOW)).length]).toEqual([3, 3]);
+  });
+
+  it("begins again once the visit has moved, and goes on with the technician it is given to", async () => {
+    await setMost(3);
+    await words(3);
+    await setVisit("technician_id", SAMEER);
+    await setVisit("technician_id", IMRAN);
+    expect(await word(40)).toEqual(notSent);
+    await moved("ops");
+    expect(await word(40, LATER)).toEqual(sent);
+  });
+
+  it("holds for a client who said no, whose app is told of each", async () => {
+    await aConsent(PERSON, { granted: 0 });
+    await setMost(3);
+    // As the send leaves each: skipped for their no, or for the word after it.
+    for (const [minutes, why] of [
+      [10, "a later word went to the client first"],
+      [20, NO_VISITS_CONSENT],
+      [30, NO_VISITS_CONSENT],
+    ] as const) {
+      await word(minutes);
+      await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped', last_error = ?1 WHERE state = 'queued'")
+        .bind(why)
+        .run();
+    }
+    await word(40);
+    expect(await kept()).toBe(3);
+  });
 });

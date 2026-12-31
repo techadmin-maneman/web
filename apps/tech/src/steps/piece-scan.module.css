@@ -1,15 +1,8 @@
 /* The hair system step scan-first (./PieceScan.tsx), at the prototype's sizes: its head, the rows of what is expected,
    the scanner's band with its buttons beneath, and the piece once read. */
 
-.scan {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--screen-gutter);
-}
-
 .title {
   margin: 0;
-  padding-top: var(--sp-20);
   color: var(--ui-strong);
 }
 
@@ -21,7 +14,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  margin-top: var(--sp-4);
+  /* The camera's own room above: the cards' gap stands there already. */
+  margin-top: calc(var(--sp-8) * -1);
 }
 
 .links {
@@ -30,6 +24,8 @@
 
 /* Asked for, the box comes into view clear of the foot, not down on its edge; so does what a read came to. */
 .scanner input,
+.note,
+.warn,
 .end {
   scroll-margin-block-end: var(--sp-16);
 }
@@ -57,20 +53,7 @@
   color: var(--ui-error);
 }
 
-/* The piece read, under the strong rule: its disc and label, then its rows and Rescan. */
-.confirmed {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: var(--sp-16);
-  padding-top: var(--sp-12);
-  border-top: var(--rule-strong) solid var(--ui-strong);
-}
-
-.rows {
-  align-self: stretch;
-}
-
+/* The piece read: its disc and label, then its rows and Rescan. */
 .read {
   display: flex;
   gap: var(--sp-12);

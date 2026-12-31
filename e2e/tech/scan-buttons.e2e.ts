@@ -6,7 +6,7 @@ import { expect, test } from "../support.ts";
 import { JOB_ID, ROHITS_PIECE, ROHITS_PROFILE } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { queuedOnPhone } from "./on-phone.ts";
-import { holding, startedThrough } from "./steps-fixtures.ts";
+import { holding, startedThrough, stepAction } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import hindi from "../../apps/tech/src/lang/app-hi.json" with { type: "json" };
 import catalog from "../../design/tech-redesign/strings-hi.json" with { type: "json" };
@@ -241,6 +241,31 @@ for (const phone of PHONES)
           );
       });
     }
+
+for (const phone of PHONES)
+  for (const [way, given] of Object.entries(ways))
+    for (const { name, label, says, ...rest } of ANSWERS.filter((each) => !("isOffline" in each)))
+      test(`a press goes to why a code ${way} ${name}, at ${String(phone.width)}`, async ({ page }) => {
+        await stepOpen(page, phone, "kit" in rest ? rest.kit : {});
+        await cameraReads(page, label);
+        await page.goto(`/jobs/${JOB_ID}/piece`);
+        const type = page.getByRole("button", { name: typeCode, exact: true });
+        await expect(type).toBeVisible();
+        await textOf(page, phone);
+        await given(page, label);
+        const [reason] = says;
+        await inSight(page.getByText(reason, { exact: true }), reason);
+        await page.evaluate(() => {
+          for (const each of document.querySelectorAll("*")) each.scrollTop = 0;
+        });
+        await stepAction(page).click();
+        const box = page.getByRole("textbox", { name: typedLabel });
+        const marked = way === "typed" || reason === malformed ? box : type;
+        await expect(marked).toBeFocused();
+        await expect(marked).toHaveAccessibleDescription(reason);
+        await inSight(marked, "the mark");
+        await inSight(page.getByText(reason, { exact: true }), reason);
+      });
 
 /** The step on the shorter phone, its kit a list of hair systems for another fit whose pieces carry no labels. */
 async function kitOfOthers(page: Page): Promise<void> {

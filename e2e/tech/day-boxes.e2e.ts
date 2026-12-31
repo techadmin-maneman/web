@@ -36,7 +36,7 @@ async function openClose(page: Page): Promise<void> {
   await stepAction(page).click();
   // Not now, then why, then yes to wearing one, the first of the last two.
   await page.getByRole("radio").nth(1).click();
-  await page.getByRole("button", { name: "Client moved to another city" }).click();
+  await page.getByRole("radio", { name: "Client moved to another city" }).click();
   await page.getByRole("radio").nth(-2).check();
 }
 

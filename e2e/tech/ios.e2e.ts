@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { devices, type Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { backThroughTheVisit } from "./back-walk.ts";
 import { expectHoursInStep } from "./day-column.ts";
 import { JOB_ID, ONE_VISIT_CHECKLIST } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
@@ -136,6 +137,10 @@ test("keeps a long checklist’s action at the foot of the screen, with its head
   });
   await expect(page.locator("main > div").last().getByRole("button")).toBeInViewport({ ratio: 1 });
   expect(await pageScrolls(page)).toBe(false);
+});
+
+test("goes back through a visit page by page, and never to a finished step", async ({ page }) => {
+  await backThroughTheVisit(page);
 });
 
 test("opens on an engine that offers no StorageManager at all", async ({ page }) => {

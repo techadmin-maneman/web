@@ -1,6 +1,7 @@
 // When a one visit's chosen hair system is fitted (docs/decisions/0247-the-steps-left.md): today, or another day ops
 // book with the client, which closes the visit as a consultation going ahead, with nothing to pay now.
 
+import { Card } from "@maneman/ui/Card";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { oneVisit } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -15,16 +16,19 @@ export function When({
   product,
   canFitToday,
   later,
+  missed,
   onLater,
 }: {
   product: string;
   canFitToday: boolean;
   later: boolean;
+  /** A press found it to be booked for later: the kit does not hold the one chosen. */
+  missed: string | null;
   onLater: (later: boolean) => void;
 }) {
   return (
-    <div className={shared.field}>
-      <ChoiceGroup legend={oneVisit.when} ruled>
+    <Card>
+      <ChoiceGroup legend={oneVisit.when} ruled error={missed}>
         <Radio
           name="when"
           label={oneVisit.fitToday}
@@ -46,6 +50,6 @@ export function When({
         />
       </ChoiceGroup>
       {later && <p className={typeLook("secondary", shared.ruledNote)}>{oneVisit.laterNote}</p>}
-    </div>
+    </Card>
   );
 }
