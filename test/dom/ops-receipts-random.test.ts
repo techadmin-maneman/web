@@ -36,6 +36,8 @@ let sentHere: Set<string>;
 let heard: Set<string>;
 /** Presses still on their way as their answer was given up on. */
 let onTheirWay: (() => void)[];
+/** What else happens as a receipt is answered. */
+let asAnswered: () => void;
 /** What was sent while another press from here was in and not heard of. */
 let unread: string[];
 let said: string[];
@@ -68,12 +70,21 @@ const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (url.includes("whoami")) return Response.json(SIGNED_IN);
   if (init.method !== "POST") return areReadsLost ? lost() : Response.json(book());
+  const answer = answerTo(init);
+  asAnswered();
+  return answer;
+}
+
+function answerTo(init: RequestInit): Response | Promise<Response> {
   const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
   const brought = JSON.parse(init.body as string) as Brought;
   pressed = brought.lines[0]?.received ?? 0;
   sentHere.add(key);
   if (inFromHere().some((id) => id !== key && !heard.has(id))) unread.push(key);
-  if (fate === "late") onTheirWay.push(() => receive(ME, brought, key));
+  if (fate === "late")
+    onTheirWay.push(() => {
+      receive(ME, brought, key);
+    });
   if (fate === "lost" || fate === "late") return lost();
   receive(ME, brought, key);
   if (fate === "landed") return lost();
@@ -137,6 +148,7 @@ beforeEach(() => {
   forgetKept();
   [areReadsLost, fate, said, pressed] = [false, "done", [], null];
   [sentHere, heard, onTheirWay, unread] = [new Set(), new Set(), [], []];
+  asAnswered = () => undefined;
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -212,12 +224,7 @@ it.each([
   } else {
     // Its answer is lost, and the first lands before the order is read for it.
     fate = when === "both" ? "landed" : "lost";
-    const [asIs] = [globalThis.fetch];
-    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
-      const answer = asIs(url, init);
-      if (init.method === "POST") land();
-      return answer;
-    });
+    asAnswered = land;
   }
   await send("5", "500");
   expect([inStock(), said.length], what).toEqual(now);
@@ -285,7 +292,7 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         // Of one press alone, the very one where one was pressed.
         expect(isNew, `${trail()}: said to be in`).toHaveLength(1);
         const [one] = order.receipts.filter(({ id }) => id === isNew[0]);
-        if (pressed !== null) expect(one?.lines[0]?.received, `${trail()}: the one pressed`).toBe(pressed);
+        expect([null, one?.lines[0]?.received], `${trail()}: the one pressed`).toContain(pressed);
         heard.add(isNew[0] ?? "");
       } else if (!wasSaid && isEarlierSaid()) {
         expect(isNew.length, `${trail()}: said of an earlier one`).toBeGreaterThan(0);
@@ -304,7 +311,10 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
     [areReadsLost, fate] = [false, "done"];
     for (const each of onTheirWay.splice(0)) each();
     for (const name of ["retry", "back", "open", "back", "open", "back", "open"]) await step(name);
-    expect([...inFromHere()].filter((id) => !heard.has(id)), `${trail()}, settled`).toEqual([]);
+    expect(
+      [...inFromHere()].filter((id) => !heard.has(id)),
+      `${trail()}, settled`,
+    ).toEqual([]);
   },
   20_000,
 );
