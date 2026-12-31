@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api as technicianApi, type Angle } from "../../apps/tech/src/api.ts";
 import { removeFrame } from "../../apps/tech/src/camera/remove-frame.ts";
-import { capture, clientRecord, job as jobCopy, reschedule } from "../../apps/tech/src/content.ts";
+import { capture, clientRecord, job as jobCopy, reschedule, today as todayCopy } from "../../apps/tech/src/content.ts";
 import { Stopped } from "../../apps/tech/src/frame/Banners.tsx";
 import { SharePosition } from "../../apps/tech/src/frame/SharePosition.tsx";
 import { ClientHistoryScreen } from "../../apps/tech/src/job/ClientHistoryScreen.tsx";
@@ -19,7 +19,8 @@ import { OutboxContext, useOutboxSubscription } from "../../apps/tech/src/lib/us
 import { ScheduleScreen } from "../../apps/tech/src/schedule/ScheduleScreen.tsx";
 import { SessionContext } from "../../apps/tech/src/session.ts";
 import { CloseOut } from "../../apps/tech/src/steps/CloseOut.tsx";
-import { wipe } from "../../apps/tech/src/store/db.ts";
+import { Profile } from "../../apps/tech/src/steps/Profile.tsx";
+import { clear, deviceRecord, wipe } from "../../apps/tech/src/store/db.ts";
 import {
   dropCards,
   forgetOld,
@@ -82,6 +83,8 @@ const api = {
   out: [] as (() => void)[],
   sent: [] as string[],
   sos: [] as unknown[],
+  /** What a photograph's link is answered with; nothing for no answer. */
+  photos: null as (() => Response) | null,
 };
 
 function reply(url: string, init?: RequestInit): Promise<Response> | Response {
@@ -91,6 +94,7 @@ function reply(url: string, init?: RequestInit): Promise<Response> | Response {
     api.sent.push(`${method} ${url.replace("/api/tech", "")}`);
     if (url.endsWith("/sos")) api.sos.push((JSON.parse(init?.body as string) as { job_id: unknown }).job_id);
     if (!api.isTheirs && url.endsWith("/checklist")) return movedToSameer();
+    if (url.endsWith("/photos/upload-url") && api.photos !== null) return api.photos();
     if (url.endsWith("/reschedule-request") || url.endsWith("/position") || url.endsWith("/checklist")) {
       return api.isTheirs ? refusal(503, "unavailable") : refusal(404, "not_found");
     }
@@ -116,7 +120,7 @@ function reply(url: string, init?: RequestInit): Promise<Response> | Response {
 }
 
 beforeEach(() => {
-  Object.assign(api, { isTheirs: true, signal: true, isHeld: false, out: [], sent: [], sos: [] });
+  Object.assign(api, { isTheirs: true, signal: true, isHeld: false, out: [], sent: [], sos: [], photos: null });
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
@@ -444,6 +448,60 @@ describe("a page open as the visit is refused", () => {
     await refusedMeanwhile();
     expect(document.querySelector("dialog")?.textContent).toContain(jobCopy.changed.title);
     expect(await events()).toEqual([]);
+  });
+
+  /** A set of Rohit's photographs waits; the visit is given away, and the outbox alone hears of it. */
+  const setRefused = async (says: () => Response) => {
+    Object.assign(api, { isTheirs: false, signal: true, photos: says });
+    await replay();
+    api.signal = false;
+    await turns();
+  };
+
+  it.each([
+    ["the API", true, movedToSameer],
+    ["the API", true, () => refusal(404, "not_found")],
+    ["the phone", false, movedToSameer],
+    ["the phone", false, () => refusal(404, "not_found")],
+  ])("Today, its day from %s, says whose photographs stopped by time, kind and area", async (_, signal, says) => {
+    await loaded();
+    await keepFrame({ jobId: JOB_ID, angle: "front" satisfies Angle, phase: "before", frame: new Blob(["front"]) });
+    await queue("before_photos", JOB_ID, { phase: "before" }, THEIRS.starts_at);
+    api.signal = signal;
+    const today = await open(TodayScreen, {});
+    expect(today.says()).toMatch(ROHIT);
+    await setRefused(says);
+    expect(today.says()).toContain(
+      `${todayCopy.setFailed}9:30 am service visit · Sector 65 · ${todayCopy.toFixSteps.before_photos}`,
+    );
+    expect(today.says()).not.toMatch(ROHIT);
+  });
+
+  it("Today that would not load lets a step to fix go with its visit", async () => {
+    await loaded();
+    await clear("days");
+    api.signal = false;
+    const today = await open(TodayScreen, {});
+    expect(today.says()).toContain(todayCopy.failed);
+    expect(today.says()).toMatch(ROHIT);
+    api.signal = true;
+    await refusedMeanwhile();
+    expect(today.says()).toContain(todayCopy.failed);
+    expect(today.says()).not.toMatch(ROHIT);
+    expect(today.says()).not.toContain(todayCopy.toFix(1));
+  });
+
+  it("a profile half filled in, begun from the client's own, goes with the page; another visit's stays", async () => {
+    await loaded();
+    await open(Profile, { id: JOB_ID });
+    expect(await deviceRecord("profile_draft")).toMatchObject({ job_id: JOB_ID });
+    await refusedMeanwhile();
+    expect(await deviceRecord("profile_draft")).toBeNull();
+
+    Object.assign(api, { isTheirs: true, signal: true });
+    await open(Profile, { id: SECOND_JOB_ID });
+    await refusedMeanwhile();
+    expect(await deviceRecord("profile_draft")).toMatchObject({ job_id: SECOND_JOB_ID });
   });
 
   it("Today opened on a list asked for before leaves it out", async () => {

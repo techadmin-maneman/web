@@ -105,6 +105,11 @@ async function dropCopies(id: string, theirs: () => boolean): Promise<void> {
         () =>
           update("days", date, (day) => day && { ...day, jobs: notRefused(day.jobs) }),
     ),
+    // Begun from the client's own profile, of which it is a copy (../steps/Profile.tsx).
+    async () => {
+      const draft = await get("device", "profile_draft");
+      if (draft?.key === "profile_draft" && draft.job_id === id && isRefused(id)) await remove("device", draft.key);
+    },
     async () => {
       if (visit === null || !work.some(({ job_id }) => job_id === id)) return;
       const { starts_at, type, one_visit, sector } = visit;

@@ -22,6 +22,7 @@ import {
   keptJob,
   keptJobs,
   keptNames,
+  keptToFix,
   landedSince,
   landings,
   type HeldJob,
@@ -259,8 +260,12 @@ export function useJob(
 
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_JOBS: ReadonlyMap<string, HeldJob> = new Map();
+const NONE_TO_FIX: readonly VisitToFix[] = [];
 
-/** What a read of IndexedDB answers, read again whenever `watch` changes. A store that will not open gives nothing. */
+/**
+ * What a read of IndexedDB answers, read again whenever `watch` changes. A store that will not open gives nothing. Until it
+ * is read again it is what it was, so each read below takes a visit refused since off what it gives.
+ */
 function useStored<T>(read: () => Promise<T>, nothing: T, watch: unknown): T {
   return valueOr(useAsync(read, watch)[0], nothing);
 }
@@ -271,15 +276,27 @@ function useStored<T>(read: () => Promise<T>, nothing: T, watch: unknown): T {
  * before the day's list carried names.
  */
 export function useNames(watch: unknown = null): ReadonlyMap<string, string> {
-  return useStored(keptNames, NO_NAMES, watch);
+  const refused = useRefused();
+  const names = useStored(keptNames, NO_NAMES, watch);
+  return useMemo(() => new Map([...names].filter(([id]) => !refused.has(id))), [names, refused]);
 }
 
-/** Each job the phone holds, locked or not, for the screens that must name a job whose card has gone. */
+/** The visits with steps ops sent back, as the phone last kept them. */
+export function useToFix(watch: unknown): readonly VisitToFix[] {
+  const refused = useRefused();
+  return notRefused(useStored(keptToFix, NONE_TO_FIX, watch), refused);
+}
+
+/** Each job the phone holds, locked or not, for the screens that must name a job whose card has gone; a refused one's client never. */
 export function useHeldJobs(watch: unknown = null): ReadonlyMap<string, HeldJob> {
   const refused = useRefused();
-  return useStored(
+  const held = useStored(
     keptJobs,
     NO_JOBS,
     useMemo(() => [watch, refused], [watch, refused]),
+  );
+  return useMemo(
+    () => new Map([...held].map(([id, job]) => [id, refused.has(id) ? { ...job, client: null } : job])),
+    [held, refused],
   );
 }

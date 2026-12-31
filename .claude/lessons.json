@@ -10959,6 +10959,20 @@
    "added": "2026-12-31",
    "ref": "test/dom/tech-refusals-heard.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M900",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page that holds what it last read of a store, when what it holds is withdrawn: every such read is sifted by the withdrawal as it is drawn, not read again and waited for; tried on a page drawn from the phone and on one whose own list did not load, with the notices beside the list",
+   "source": "PR 83b #1259, round 1: all three reviewers; an open Today went on naming the client of a refused visit",
+   "added": "2026-12-31",
+   "ref": "test/dom/tech-refused-visit.test.ts",
+   "automate": "test"
   }
  ]
 }
