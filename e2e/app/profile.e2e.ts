@@ -299,6 +299,8 @@ test("lands on where we come once the address is saved", async ({ page }) => {
   await page.getByLabel(appCopy.profile.form.city).fill("Gurgaon");
   await page.getByLabel(appCopy.profile.form.pincode).fill("122018");
   await page.getByRole("button", { name: appCopy.profile.form.save }).click();
+  // Its sheet, of the same name, gone first.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const heading = page.getByRole("heading", { name: appCopy.profile.where });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();

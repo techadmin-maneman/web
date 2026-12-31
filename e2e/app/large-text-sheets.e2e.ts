@@ -200,7 +200,9 @@ for (const size of SIZES) {
     await holds(page, size, "address");
 
     // A switch that was not kept, with what being off means above it, its row's words and its switch side by side.
-    await page.route("**/api/consents/*", (route) => route.fulfill({ status: 503, json: {} }));
+    await page.route("**/api/consents/*", (route) =>
+      route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } }),
+    );
     await page.goto("/profile/privacy");
     await page.getByRole("switch", { name: profile.purposes.whatsapp_visits }).click();
     await expect(page.getByRole("alert")).toHaveText(profile.switchFailed);
