@@ -11,6 +11,7 @@ import { rememberOwed, rememberSignedIn } from "../../apps/app/src/lib/signed-ou
 import { ConsentList, type Consent } from "../../apps/app/src/profile/ConsentList.tsx";
 import { NumberChangeCard } from "../../apps/app/src/profile/NumberChangeCard.tsx";
 import { readAndDraw } from "../../apps/app/src/profile/useProfile.ts";
+import { useShareFlow, type ShareFlow } from "../../apps/app/src/refer/share-flow.ts";
 import { TrackerScreen } from "../../apps/app/src/refer/TrackerScreen.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import type { Undo } from "../../packages/ui/say.ts";
@@ -22,11 +23,12 @@ import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 const calls = vi.hoisted(() => ({
   ...{ switchConsent: vi.fn(), profile: vi.fn(), note: vi.fn(), revokeCard: vi.fn(), refer: vi.fn() },
   ...{ startNumberChange: vi.fn(), verifyNumberChange: vi.fn() },
-  ...{ withdrawNumberChange: vi.fn(), restoreNumberChange: vi.fn() },
+  ...{ withdrawNumberChange: vi.fn(), restoreNumberChange: vi.fn(), photos: vi.fn(), makeCard: vi.fn() },
 }));
 vi.mock("../../apps/app/src/api.ts", async (original) => {
   const real = await original<typeof import("../../apps/app/src/api.ts")>();
-  return { ...real, api: { ...real.api, ...calls } };
+  const { makeCard, ...api } = calls;
+  return { ...real, makeCard, api: { ...real.api, ...api } };
 });
 interface Said {
   readonly words: string;
@@ -113,6 +115,8 @@ it("a sign in, and the log out still owed, are sent with a session still standin
 /** What the API holds, and whether its answers to writes are lost; each is kept all the same. */
 let isLost: boolean;
 let isRead: boolean;
+/** Whether the API will not make a card, which has the sheet go on to take the last one down. */
+let isCardRefused: boolean;
 let change: NumberChange | null;
 let consent: Consent;
 const CHANGE: NumberChange = {
@@ -132,6 +136,8 @@ const ANSWERS: Record<keyof typeof calls, (...sent: never[]) => object> = {
   note: (_: string, words: string) => ({ note: words }),
   revokeCard: () => ({}),
   refer: () => invite,
+  photos: () => ({ visits: [] }),
+  makeCard: () => ({ version: 4 }),
   startNumberChange: () => {
     change = CHANGE;
     return { request_id: "c1", expires_in_s: 600 };
@@ -146,7 +152,7 @@ const ANSWERS: Record<keyof typeof calls, (...sent: never[]) => object> = {
     return {};
   },
 };
-const READS: readonly string[] = ["profile", "refer"];
+const READS: readonly string[] = ["profile", "refer", "photos"];
 
 /** Each wait of a press as it ends, in order; the one in which somebody else signs in; and what came for them. */
 let waits: string[];
@@ -173,6 +179,7 @@ beforeEach(() => {
       if (isOther && isWrite) late.push(`sent: ${name}`);
       const body = ANSWERS[name as keyof typeof calls](...sent);
       await signsIn(name);
+      if (name === "makeCard" && isCardRefused) return { ok: false, status: 503 };
       return (isWrite ? isLost : !isRead) ? LOST : { ok: true, status: 200, body };
     });
   }
@@ -224,6 +231,20 @@ const Note = () =>
       draws("the note's sheet");
     },
   });
+/** The invite's sheet, by what it does: what it would say, and the preview it would open on. */
+let flow: ShareFlow;
+const Invite = () => {
+  flow = useShareFlow();
+  if (flow.step === "share") draws("the invite");
+  return createElement("p", { role: "alert" }, flow.said);
+};
+const goes = (doing: () => unknown) => () => {
+  act(() => {
+    void doing();
+  });
+  return act(() => new Promise((done) => setTimeout(done, 5)));
+};
+const onExample = () => (invite.card = { ...invite.card, state: "house" });
 const toggles = () => {
   act(() => document.querySelector<HTMLElement>("[role=switch]")?.click());
   return act(() => new Promise((done) => setTimeout(done, 5)));
@@ -256,6 +277,25 @@ const ACTS: Readonly<Record<string, Act>> = {
   "the card taken down": {
     ...{ page: () => createElement(TrackerScreen), presses: () => press(refer.revoke.open) },
     ...{ answered: ["revokeCard", "refer"], lost: ["revokeCard", "revokeCard", "refer"] },
+  },
+  "their own card, which could not be made": {
+    ...{ page: () => createElement(Invite), presses: goes(() => flow.makeTheirOwn(false)) },
+    holds: () => {
+      onExample();
+      isCardRefused = true;
+    },
+    answered: ["refer", "makeCard", "revokeCard", "refer"],
+    lost: ["refer", "makeCard", "revokeCard"],
+  },
+  "a yes to their own card": {
+    ...{ page: () => createElement(Invite), presses: goes(() => flow.makeTheirOwn(true)), holds: onExample },
+    // The invite read last still shows the example, so it is made to.
+    answered: ["switchConsent", "refer", "makeCard", "refer", "revokeCard", "refer"],
+    lost: ["switchConsent"],
+  },
+  "the example, not their own": {
+    ...{ page: () => createElement(Invite), presses: goes(() => flow.takeTheExample()), holds: onExample },
+    ...{ answered: ["revokeCard", "refer"], lost: ["revokeCard"] },
   },
   "a note": {
     ...{ page: () => createElement(Note), presses: () => press(note.save) },
@@ -305,7 +345,8 @@ async function goesThrough(name: string, isLostNow: boolean, nth: number | null)
   await somebodyIn();
   [isLost, isRead, change, isOther, at] = [isLostNow, true, null, false, null];
   consent = { purpose: "photos_referral_cards", granted: true, since: "2027-03-01T08:00:00.000Z" };
-  [late, said.length] = [[], 0];
+  [late, said.length, isCardRefused] = [[], 0, false];
+  invite.card = { ...invite.card, state: "personal" };
   each.holds?.();
   const page = document.body.appendChild(document.createElement("div"));
   const root = createRoot(page);
