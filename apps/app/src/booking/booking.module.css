@@ -182,8 +182,9 @@
 }
 
 .bill {
-  /* The longest name on one line, and the value the rest: the address has Change at its side. */
-  --fact-columns: minmax(min(calc(var(--fs-15) * 5.5), 40%), 1fr) fit-content(80%);
+  /* The longest name on one line, and the value the rest: the address has Change at its side. In a row too narrow for
+     the pair the name gives way to Change, as in any list of facts. */
+  --fact-columns: minmax(min(calc(var(--fs-15) * 5.5), 40%, 100% - 8lh), 1fr) fit-content(80%);
 
   padding: var(--sp-2) var(--card-room-x);
 }

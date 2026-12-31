@@ -51,6 +51,8 @@ const APART: Readonly<Record<string, string>> = {
   "BulkActions.tsx Button control, SelectionBar.tsx Button small": "the same bar",
   "TellClient.tsx ButtonLink action, TellClient.tsx Button action, Reschedule.tsx Button control":
     "Ask ops to reschedule is on a line of its own beneath the three tiles",
+  "PayLink.tsx ButtonLink control, AddOnCards.tsx Button action":
+    "never together: an add-on is agreed to, then paid for in its place",
 };
 
 describe("the buttons of one row", () => {
