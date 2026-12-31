@@ -130,12 +130,14 @@ export const booking = {
     /** A first fit's and a replacement's, as the design titles them. */
     titleDate: "Pick a date",
     titleMove: "Move your visit",
-    /** "Earliest: Tue 18 Nov, 9:30 am" */
-    earliest: (day: string, time: string) => keptWhole(`Earliest: ${day}, ${time}`),
-    /** "Due: Fri 28 Nov, 10:00 am", the day the visit is due on, taken at a tap. */
-    dueOn: (day: string, time: string) => keptWhole(`Due: ${day}, ${time}`),
+    /** Over the earliest open time, "Tue 18 Nov, 9:30 am". */
+    earliest: "Earliest",
+    at: (day: string, time: string) => `${day}, ${keptWhole(time)}`,
+    choose: "Choose",
+    /** Choose, read out with the time it picks. */
+    chooseAt: (time: string) => `Choose ${time}`,
     full: "Full",
-    /** Beneath the figure of the day the visit is due on. */
+    /** Over the due day's time, and beneath that day's figure. */
     due: "Due",
     fullyBooked: "Fully booked",
     // Our words: the design marks no time; under the day's times that cost least.
@@ -332,7 +334,7 @@ export const booking = {
   /** Whether a press booked the visit could not be read: pressing again asks anew. */
   notChecked: "We couldn’t check that. Try again.",
   /** The same with its time over, where the app goes on asking by itself. */
-  checkingAgain: "We couldn’t check that. Trying again.",
+  checkingAgain: "Your time is over. Checking what became of it.",
   /** The times a client may hold in an hour are spent. */
   heldTooOften: "Too many tries this hour. Try again later.",
   /** Pay would charge another amount than it said, so nothing was opened: the price now stands on it. */
@@ -418,7 +420,6 @@ export const change = {
     acceptCredit: "Cancel and use it",
     doneLine: (visit: string) => keptWhole(`${visit} is cancelled.`),
     refundPending: (amount: string) => keptWhole(`Your refund of ${amount} is on its way.`),
-    close: "Done",
   },
   // What came of a change that did not go through.
   termsChanged: "Cancelling is no longer free.",

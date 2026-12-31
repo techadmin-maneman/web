@@ -155,7 +155,10 @@ test("Home asks beneath each kind of card, one rule between the row and what fol
     await expect(page.getByText(appCopy.home.customOrder.arrived)).toBeVisible();
     const rule = await row(page).evaluate((link) => {
       const next = link.closest("ul")?.nextElementSibling;
-      return next === null || next === undefined ? "none" : getComputedStyle(next).borderTopWidth;
+      if (next === null || next === undefined) return "none";
+      const { borderTopWidth, borderTopColor } = getComputedStyle(next);
+      // A card on grey keeps an edge of no colour, which forced colours draw.
+      return borderTopColor === "rgba(0, 0, 0, 0)" ? "0px" : borderTopWidth;
     });
     expect(rule, `the rule above what follows the row, beneath the ${card}`).toBe("0px");
     for (const size of SIZES) await holds(page, size, `${card} at ${named(size)}`);

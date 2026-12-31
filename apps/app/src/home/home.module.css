@@ -1,8 +1,9 @@
-/* Home (design/client-redesign, Home): the greeting, the next visit's card on navy, what to expect, the prompt and the
-   notes beneath it on white. */
+/* Home (design/client-redesign, Home): the greeting, then a card for each part on the page's grey, the next visit's on
+   navy and every other white (packages/ui/Card.tsx). */
 
 .home {
-  --local-home-gap: var(--sp-24); /* between Home's parts; rows straight under rows take it back, below */
+  --local-home-gap: var(--sp-12); /* between its cards */
+  --local-prompt-gap: calc(var(--sp-12) + var(--sp-2)); /* a card's words to the button beneath them */
 
   display: flex;
   flex-direction: column;
@@ -11,11 +12,16 @@
 }
 
 .greeting {
-  margin: 0;
+  margin: 0 var(--sp-4);
   color: var(--ui-title);
 }
 
-/* A section's title on white, as "What to expect" and "We missed you". */
+/* The place of a part on its way (./HoldsPlace.tsx), with a card's room, which it closes with it. */
+.holds {
+  padding: var(--sp-16) var(--card-room-x);
+}
+
+/* A card's title, as "What to expect" and "We missed you". */
 .label {
   margin: 0;
 }
@@ -183,11 +189,6 @@
   text-align: center;
 }
 
-.expect {
-  padding-top: var(--sp-20);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
 .steps {
   margin-top: var(--sp-16);
 }
@@ -212,13 +213,13 @@
   line-height: var(--lh-115);
 }
 
-/* Home's way to book (packages/ui/Button.tsx), the width of the page. */
+/* Home's way to book (packages/ui/Button.tsx), the width of its card. */
 .book {
   width: 100%;
 }
 
-/* Weightless, so a class's own margin always wins over it. */
-:where(.prompt) p {
+/* A card's own lines, and not a sheet's opened from it. Weightless, so a class's own margin always wins over it. */
+:where(.ruled, .home > [data-ground="card"], .home > [role="alert"] > [data-ground="card"]) > :where(p) {
   margin: 0;
 }
 
@@ -236,27 +237,13 @@
   color: var(--ui-text-muted);
 }
 
-/* Rows straight under rows (a prompt's, an invoice's, Home's own): one list, a rule between them, not two rules a gap
-   apart. */
-.home > ul + ul {
-  margin-top: calc(-1 * var(--local-home-gap));
-  border-top: 0;
-}
-
-/* What to expect, or a line, straight under rows: their rule is the one between them. */
-.home > ul + .expect,
-.home > ul + .prompt {
-  padding-top: 0;
-  border-top: 0;
-}
-
 /* An invoice that did not open, said close beneath its row. */
 .invoiceRefusal {
-  margin: calc(var(--sp-8) - var(--local-home-gap)) 0 0;
+  margin: calc(var(--sp-8) - var(--local-home-gap)) var(--sp-4) 0;
 }
 
-/* Each line beneath the card, ruled from what is above it, so together they read as a list of things to do. */
-.prompt {
+/* A held visit's line on Visits, ruled from what is above it. */
+.ruled {
   padding-top: var(--sp-16);
   border-top: var(--hairline) solid var(--ui-line);
 }
@@ -267,17 +254,22 @@
 }
 
 .promptLink {
-  margin-top: var(--sp-8);
+  margin-top: var(--local-prompt-gap, var(--sp-8));
 }
 
-/* The prompt's ways on, side by side where they fit: a booking, and what a replacement involves (ADR 0086). Each is
-   as high as its words, a thumb's height apart, and pressed in a thumb's height about them, so the prompt ends at its
-   words, as a section does, not a square's height under them. */
+/* The prompt's ways on, one beneath the other: a booking, the other visit they may book, and what a replacement
+   involves (ADR 0086). */
 .promptActions {
   display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--tap) - 1lh) var(--sp-24);
-  padding-top: calc((var(--tap) - 1lh) / 2);
+  flex-direction: column;
+  gap: var(--sp-8);
+  margin-top: var(--local-prompt-gap);
+}
+
+/* As high as its words, clear of the button by as far as its reach goes past them. */
+.involves {
+  align-self: flex-start;
+  margin-block: var(--sp-4);
 }
 
 /* The page on what a replacement involves: its one action, across the foot. */

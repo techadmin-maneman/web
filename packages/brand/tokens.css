@@ -262,8 +262,10 @@
  * role, never the palette: grey page, white cards, navy for what is pressed or chosen. The console's dark theme
  * (apps/ops/src/styles/theme.css) sets the same names again.
  */
-/* The light set: the page's, and again that of a card or a sheet on a navy one or over the technician app's camera. */
+/* The light set: the page's, and again that of a card or a sheet, white or grey, on a navy one or over the technician
+   app's camera. */
 :where([data-ground="ink"], [data-chrome="camera"]) [data-ground="card"],
+:where([data-ground="ink"], [data-chrome="camera"]) [data-ground="page"],
 :root {
   --ui-ground: var(--cool-100); /* the page */
   --ui-raised: var(--white); /* a card, a sheet, a drawer, a menu */

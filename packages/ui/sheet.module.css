@@ -56,6 +56,10 @@
     overflow-y: auto;
   }
 
+  .grey {
+    background: var(--ui-ground);
+  }
+
   /* It alone scrolls, and nothing beneath it. The room above is a focus ring's, which it would cut. */
   .body {
     flex: 1 1 auto;

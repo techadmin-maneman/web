@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Address } from "../../apps/app/src/api.ts";
+import { AddressStep } from "../../apps/app/src/booking/steps/AddressStep.tsx";
 import { AddressForm } from "../../apps/app/src/profile/AddressForm.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -77,6 +78,27 @@ async function save() {
 }
 
 const link = (name: string) => [...page.querySelectorAll("a")].find((each) => each.textContent === name);
+
+describe("a step's address", () => {
+  it("is saved by the button at the step's foot, which says there why it was not", async () => {
+    refuseWith(409, "visit_booked");
+    act(() => {
+      root.render(
+        createElement(AddressStep, {
+          ...{ refused: false, address: IN_MUMBAI, step: undefined },
+          ...{ onSaved: () => undefined, onClose: () => undefined },
+        }),
+      );
+    });
+    const foot = page.querySelector("[data-panel-foot]");
+    act(() => {
+      foot?.querySelector("button")?.click();
+    });
+    for (let turn = 0; turn < 20 && page.querySelector('[role="alert"]') === null; turn += 1) await answered();
+    expect(foot?.querySelector('[role="alert"]')?.textContent).toContain("You have a visit booked here.");
+    expect(page.querySelectorAll('button[type="submit"]')).toHaveLength(1);
+  });
+});
 
 describe("an address the API will not save", () => {
   it("says we do not come to its pincode, marks the pincode, and offers the waitlist", async () => {

@@ -4,6 +4,7 @@
 // notifications, until they are on.
 
 import { BRAND_MARKS, CLIENT_ICONS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -43,6 +44,7 @@ function FittedRows({ me }: { me: Me }) {
       {me.refers && (
         <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" />
       )}
+      <NotificationsRow />
     </ListRows>
   );
 }
@@ -71,6 +73,7 @@ function LeadRows({ me }: { me: Me }) {
       {me.refers && (
         <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" />
       )}
+      {hasBooked(me) && <NotificationsRow />}
     </ListRows>
   );
 }
@@ -89,11 +92,11 @@ function LastVisit() {
       </TextLink>
     </div>
   );
-  if (last === undefined) return <HoldsPlace title={head} empty={loaded.state !== "loading"} />;
+  if (last === undefined) return <HoldsPlace card title={head} empty={loaded.state !== "loading"} />;
   return (
-    <section aria-labelledby="last-visit">
+    <Card as="section" labelledBy="last-visit">
       {head}
-      <ListRows>
+      <ListRows inPanel className={styles.last}>
         <ListRow
           icon={CLIENT_ICONS.calendar}
           title={`${plainDate(last.date)} · ${visitTitle(last)}`}
@@ -101,21 +104,19 @@ function LastVisit() {
           to={`/visits/${last.id}`}
         />
       </ListRows>
-    </section>
+    </Card>
   );
 }
 
-/** A visit is on the books, or one has been: the client knows what the notifications will be about. */
-const hasBooked = (me: Me): boolean =>
-  me.state === "fitted" || me.next_visit !== null || me.consultation !== null || me.being_booked !== null;
+/** A visit is on the books, so a client not yet fitted knows what the notifications will be about. */
+const hasBooked = (me: Me): boolean => me.next_visit !== null || me.consultation !== null || me.being_booked !== null;
 
 export function HomeRows({ me }: { me: Me }) {
-  const fitted = me.state === "fitted";
+  if (me.state !== "fitted") return <LeadRows me={me} />;
   return (
     <>
-      {fitted ? <FittedRows me={me} /> : <LeadRows me={me} />}
-      {hasBooked(me) && <NotificationsRow />}
-      {fitted && <LastVisit />}
+      <FittedRows me={me} />
+      <LastVisit />
     </>
   );
 }

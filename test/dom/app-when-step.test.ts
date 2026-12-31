@@ -1,5 +1,5 @@
 // The booking sheet's day and time (apps/app/src/booking/steps/WhenStep.tsx; docs/decisions/0210-booking-by-start-time.md,
-// docs/decisions/0430-book-from-today.md): the earliest open time to take at a tap, and the due day's, the days with no
+// docs/decisions/0430-book-from-today.md): the earliest open time to choose, and the due day's, the days with no
 // count and the due day marked, the day's starts under its morning, afternoon and evening, today's from its first open
 // one, a taken one struck through and not to be chosen, and the time chosen saying when the technician arrives.
 
@@ -76,6 +76,7 @@ const step = (picked: string | null, offered: string | null = null, offeredWindo
     chosenStart: picked,
     later: null,
     busy: false,
+    holding: false,
     problem: null,
     onChooseDate: () => undefined,
     onChooseStart: (startsAt: string) => {
@@ -107,18 +108,55 @@ afterEach(() => {
 /** The day's times, as their labels read. */
 const times = () => [...page.querySelectorAll('input[name="booking-time"]')].map((input) => input.closest("label"));
 
+/** The row that offers a time, by its title, and its Choose. */
+const rowOf = (title: string) => [...page.querySelectorAll("li")].find((row) => row.textContent.startsWith(title));
+const chooseOf = (title: string) => rowOf(title)?.querySelector("button");
+
 describe("the day and time", () => {
-  it("offers the earliest open time at a tap", () => {
+  it("offers the earliest open time with Choose, read with the time it picks, and its row is not pressed", () => {
     act(() => {
       root.render(step(null));
     });
-    const row = [...page.querySelectorAll("button")].find((button) =>
-      button.textContent.includes(copy.earliest(plainDay(DAY.date), "11:30 am")),
-    );
+    const row = rowOf(copy.earliest);
+    expect(row?.textContent).toContain(copy.at(plainDay(DAY.date), "11:30 am"));
     act(() => {
       row?.click();
     });
+    expect(earliest).toEqual([]);
+    expect(chooseOf(copy.earliest)?.getAttribute("aria-label")).toBe(
+      copy.chooseAt(copy.at(plainDay(DAY.date), "11:30 am")),
+    );
+    act(() => {
+      chooseOf(copy.earliest)?.click();
+    });
     expect(earliest).toEqual([`${DAY.date} ${DAY.starts[1]?.starts_at ?? ""}`]);
+  });
+
+  it("holds Choose, the days, the times and later dates while Continue is on its way", () => {
+    act(() => {
+      root.render(createElement(WhenStep, { ...step(null, DAY.date, "evening").props, busy: true, holding: true }));
+    });
+    for (const row of [copy.earliest, copy.due]) {
+      act(() => {
+        chooseOf(row)?.click();
+      });
+      expect(chooseOf(row)?.getAttribute("aria-disabled")).toBe("true");
+    }
+    expect(earliest).toEqual([]);
+    for (const name of ["booking-date", "booking-time"])
+      expect(page.querySelector(`input[name="${name}"]`)?.closest("[inert]")).not.toBeNull();
+  });
+
+  it("lets another time be picked while the days are read again after one was taken, Continue still waiting", () => {
+    act(() => {
+      root.render(createElement(WhenStep, { ...step(null).props, busy: true }));
+    });
+    expect(page.querySelector("[inert]")).toBeNull();
+    act(() => {
+      chooseOf(copy.earliest)?.click();
+    });
+    expect(earliest).toHaveLength(1);
+    expect(page.querySelector('button[aria-busy="true"]')?.textContent).toContain(copy.continue);
   });
 
   it("says no count under a day, a full one Full and not to be chosen, and marks the day the visit is due on", () => {
@@ -131,32 +169,28 @@ describe("the day and time", () => {
   });
 
   it("offers the due day at a tap, at its first open time in the window offered, else its first open time", () => {
-    // "Due: " and no day or time.
-    const dueWords = copy.dueOn("", "").replace(/,\s*$/, "");
-    const dueRow = () => [...page.querySelectorAll("button")].find((button) => button.textContent.startsWith(dueWords));
     act(() => {
       root.render(step(null, DAY.date, "evening"));
     });
     const evening = DAY.starts[3]?.starts_at ?? "";
-    expect(dueRow()?.textContent).toContain(copy.dueOn(plainDay(DAY.date), clockOf(evening)));
+    expect(rowOf(copy.due)?.textContent).toContain(copy.at(plainDay(DAY.date), clockOf(evening)));
     act(() => {
-      dueRow()?.click();
+      chooseOf(copy.due)?.click();
     });
     expect(earliest).toEqual([`${DAY.date} ${evening}`]);
     act(() => {
       root.render(step(null, DAY.date, "afternoon"));
     });
-    expect(dueRow()?.textContent).toContain(copy.dueOn(plainDay(DAY.date), clockOf(DAY.starts[1]?.starts_at ?? "")));
+    expect(rowOf(copy.due)?.textContent).toContain(
+      copy.at(plainDay(DAY.date), clockOf(DAY.starts[1]?.starts_at ?? "")),
+    );
     // The due time is the earliest one too, so it is offered once, as the due day.
-    const earliestWords = copy.earliest("", "").replace(/,\s*$/, "");
-    expect(
-      [...page.querySelectorAll("button")].filter((button) => button.textContent.startsWith(earliestWords)),
-    ).toEqual([]);
-    // A full due day offers nothing to tap.
+    expect(rowOf(copy.earliest)).toBeUndefined();
+    // A full due day offers nothing to choose.
     act(() => {
       root.render(step(null, FULL.date));
     });
-    expect(dueRow()).toBeUndefined();
+    expect(rowOf(copy.due)).toBeUndefined();
   });
 
   it("leaves out today's times before its first open one", () => {

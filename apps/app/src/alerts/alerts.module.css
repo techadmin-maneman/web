@@ -6,13 +6,6 @@
   text-wrap: balance;
 }
 
-/* A card on the page's grey, its label over it. */
-.page .rows {
-  --list-corner: var(--radius-card);
-  --list-edge-block: 0;
-  --row-pad-x: var(--sp-20);
-}
-
 .note {
   margin: var(--sp-20) 0 0;
   color: var(--ui-text-muted);

@@ -5,6 +5,7 @@
 // a client's visits in a row (docs/decisions/0111-a-technician-never-takes-two-visits-in-a-row.md).
 
 import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
+import { cardLook } from "@maneman/ui/Card";
 import { classes } from "@maneman/ui/classes";
 import { DateStrip, type StripDate } from "@maneman/ui/DateStrip";
 import { Icon } from "@maneman/ui/Icon";
@@ -22,7 +23,7 @@ import type { ReactNode, SyntheticEvent } from "react";
 import type { Availability, BookingWindow } from "../../api.ts";
 import { arrivalHours, BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../../content.ts";
 import { earliestOpen, firstOpenIn, isFull, offeredFullLine, type Day } from "../days.ts";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 import { DAY_NAMES, Frame, type StepAt } from "./shared.tsx";
 
@@ -80,18 +81,53 @@ export interface LaterDays {
   readonly onShow: () => void;
 }
 
+/** A time offered, and Choose, which picks it in the days beneath: "Earliest", over "Tue 18 Nov, 9:30 am". */
+function TimeRow(props: {
+  icon: string;
+  title: string;
+  date: string;
+  startsAt: string;
+  busy: boolean;
+  onChoose: (date: string, startsAt: string) => void;
+}) {
+  const { date, startsAt } = props;
+  const time = copy.at(plainDay(date), clockOf(startsAt));
+  return (
+    <ListRow
+      icon={props.icon}
+      title={props.title}
+      wrap
+      meta={time}
+      metaWraps
+      end={
+        <Button
+          variant="secondary"
+          size="small"
+          aria-label={copy.chooseAt(time)}
+          settling={props.busy}
+          onClick={() => {
+            props.onChoose(date, startsAt);
+          }}
+        >
+          {copy.choose}
+        </Button>
+      }
+    />
+  );
+}
+
 /**
- * "Earliest: Tue 18 Nov, 9:30 am", and beneath it "Due: Fri 28 Nov, 10:00 am" where the day the visit is due on is
- * open, at its first open time in the window offered, else its first open time; each taken at a tap. Where the two
- * are the same time, only the due one.
+ * The earliest open time, and beneath it the due day's where that day is open: its first in the window offered, else its
+ * first. Where the two are the same time, only the due one.
  */
 function Earliest(props: {
   days: readonly Day[];
   offered: string | null;
   offeredWindow: BookingWindow | null;
+  busy: boolean;
   onChoose: (date: string, startsAt: string) => void;
 }) {
-  const { days, onChoose } = props;
+  const { days, busy, onChoose } = props;
   const earliest = earliestOpen(days);
   if (earliest === null) return null;
   const due = days.find((day) => day.date === props.offered && !isFull(day));
@@ -101,23 +137,23 @@ function Earliest(props: {
       : (firstOpenIn(due, props.offeredWindow) ?? due.starts.find((start) => start.open)?.starts_at);
   const same = due?.date === earliest.date && dueStart === earliest.start.starts_at;
   return (
-    <ListRows tint className={styles.suggest}>
+    <ListRows className={styles.suggest}>
       {!same && (
-        <ListRow
+        <TimeRow
           icon={GLYPHS.clock}
-          title={copy.earliest(plainDay(earliest.date), clockOf(earliest.start.starts_at))}
-          onClick={() => {
-            onChoose(earliest.date, earliest.start.starts_at);
-          }}
+          title={copy.earliest}
+          date={earliest.date}
+          startsAt={earliest.start.starts_at}
+          {...{ busy, onChoose }}
         />
       )}
       {due !== undefined && dueStart !== undefined && (
-        <ListRow
+        <TimeRow
           icon={CLIENT_ICONS.calendar}
-          title={copy.dueOn(plainDay(due.date), clockOf(dueStart))}
-          onClick={() => {
-            onChoose(due.date, dueStart);
-          }}
+          title={copy.due}
+          date={due.date}
+          startsAt={dueStart}
+          {...{ busy, onChoose }}
         />
       )}
     </ListRows>
@@ -154,13 +190,17 @@ function WhenFooter(props: {
 function MoveNotice({ line, charged }: { line: ReactNode; charged: boolean }) {
   return (
     <div className={classes(typeLook("secondary", styles.notice), charged && styles.noticeError)}>
-      <Icon className={styles.noticeIcon} d={charged ? CLIENT_ICONS.alert : ICONS.tick} size="md" />
+      <Icon
+        className={charged ? styles.noticeIcon : styles.noticeTick}
+        d={charged ? CLIENT_ICONS.alert : ICONS.tick}
+        size="md"
+      />
       <p>{line}</p>
     </div>
   );
 }
 
-/** The month, the days in a row that scrolls, and the times on the day chosen. */
+/** The month, the days in a row that scrolls, and the times on the day chosen, on one card: still while Continue holds one. */
 function DayAndTimes(props: {
   days: readonly Day[];
   offered: string | null;
@@ -169,6 +209,7 @@ function DayAndTimes(props: {
   later: LaterDays | null;
   /** What a press found missing: a time, or, with no times shown, the day they are on. */
   missed: string | null;
+  busy: boolean;
   onChooseDate: (date: string) => void;
   onChooseStart: (startsAt: string) => void;
 }) {
@@ -177,10 +218,10 @@ function DayAndTimes(props: {
   const month = day?.date ?? days[0]?.date;
   const hasTimes = day !== undefined && !isFull(day);
   return (
-    <>
+    <div className={cardLook("paper", styles.days)} data-ground="card" inert={props.busy}>
       <div className={styles.monthRow}>
         {month !== undefined && (
-          <p className={typeLook("secondary", classes(strong, styles.month))} id={MONTH_ID}>
+          <p className={typeLook("card")} id={MONTH_ID}>
             {fullMonth(month.slice(0, 7))}
           </p>
         )}
@@ -216,7 +257,7 @@ function DayAndTimes(props: {
           />
         </Marked>
       )}
-    </>
+    </div>
   );
 }
 
@@ -238,6 +279,8 @@ export function WhenStep(props: {
   /** Null when no later day may be booked. */
   later: LaterDays | null;
   busy: boolean;
+  /** Continue is holding the time drawn, so no other may be picked; once refused, one may, as the days are read again. */
+  holding: boolean;
   problem: string | null;
   onChooseDate: (date: string) => void;
   onChooseStart: (startsAt: string) => void;
@@ -265,25 +308,34 @@ export function WhenStep(props: {
         />
       }
     >
-      {props.moveNotice !== null && <MoveNotice {...props.moveNotice} />}
-      {props.stockNote !== null && (
-        <div className={typeLook("secondary", styles.notice)}>
-          <Icon className={styles.noticeIcon} d={CLIENT_ICONS.layers} size="md" />
-          <p>{props.stockNote}</p>
-        </div>
-      )}
-      {fullLine !== null && <p className={typeLook("body", styles.why)}>{fullLine}</p>}
-      <Earliest days={days} offered={props.offered} offeredWindow={props.offeredWindow} onChoose={props.onEarliest} />
-      <DayAndTimes
-        days={days}
-        offered={props.offered}
-        date={props.date}
-        chosenStart={props.chosenStart}
-        later={props.later}
-        missed={needs.at("time")}
-        onChooseDate={props.onChooseDate}
-        onChooseStart={props.onChooseStart}
-      />
+      <div className={styles.cards}>
+        {props.moveNotice !== null && <MoveNotice {...props.moveNotice} />}
+        {props.stockNote !== null && (
+          <div className={typeLook("secondary", styles.notice)}>
+            <Icon className={styles.noticeIcon} d={CLIENT_ICONS.layers} size="md" />
+            <p>{props.stockNote}</p>
+          </div>
+        )}
+        {fullLine !== null && <p className={typeLook("body", styles.why)}>{fullLine}</p>}
+        <Earliest
+          days={days}
+          offered={props.offered}
+          offeredWindow={props.offeredWindow}
+          busy={props.holding}
+          onChoose={props.onEarliest}
+        />
+        <DayAndTimes
+          days={days}
+          offered={props.offered}
+          date={props.date}
+          chosenStart={props.chosenStart}
+          later={props.later}
+          missed={needs.at("time")}
+          busy={props.holding}
+          onChooseDate={props.onChooseDate}
+          onChooseStart={props.onChooseStart}
+        />
+      </div>
     </Frame>
   );
 }

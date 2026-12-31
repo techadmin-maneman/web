@@ -2,6 +2,7 @@
 // replacement may be booked (docs/decisions/0253-replacement-when-due-and-change-of-hair-system.md); or another brand's,
 // for someone we have not fitted, and when it is due to be replaced (ADR 0425). Its history is a page of its own.
 
+import { Card } from "@maneman/ui/Card";
 import { ProgressLine } from "@maneman/ui/Progress";
 import { TextLink } from "@maneman/ui/TextLink";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -37,7 +38,7 @@ const ageOf = (fittedOn: string, of: number): Age => ({
 function Block({ name, age, line }: { name: string; age: Age | null; line: string | null }) {
   const copy = home.hairSystem;
   return (
-    <section aria-labelledby="hair-system">
+    <Card as="section" labelledBy="hair-system">
       <div className={styles.head}>
         <h2 className={typeLook("card", styles.title)} id="hair-system">
           {copy.title}
@@ -54,7 +55,7 @@ function Block({ name, age, line }: { name: string; age: Age | null; line: strin
         {age !== null && <ProgressLine className={styles.age} value={age.month / age.of} tone="accent" />}
         {line !== null && <p className={typeLook("secondary", styles.line)}>{line}</p>}
       </div>
-    </section>
+    </Card>
   );
 }
 

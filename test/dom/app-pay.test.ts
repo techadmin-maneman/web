@@ -297,7 +297,7 @@ describe("paying for a hold", () => {
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
   });
 
-  it("does not say what the payment was refused of the next time picked", async () => {
+  it("lets the time go too once its price was drawn again, where it ran out meanwhile", async () => {
     let reads = 0;
     answers.hold = () => {
       reads += 1;
@@ -305,8 +305,7 @@ describe("paying for a hold", () => {
     };
     await pay(holdOf({ credit: { remaining: 0 }, expires_at: minutesFromNow(-1) }));
     expect(events.map((event) => event.kind)).toEqual(["repriced", "lapsed"]);
-    expect(problems).toContain(booking.creditGone);
-    expect(problems.at(-1)).toBeNull();
+    expect(problems.at(-1)).toBe(booking.creditGone);
   });
 });
 
@@ -417,7 +416,8 @@ describe("the time run out", () => {
     const rendered = await runsOut(true);
     expect(events).toEqual([]);
     expect(problems.at(-1)).toBe(booking.checkingAgain);
-    expect([rendered.current().hasOrder(holdOf()), releases]).toEqual([true, 0]);
+    const { looksAgain, losesTime } = rendered.current();
+    expect([looksAgain(holdOf()), losesTime(holdOf()), releases]).toEqual([true, false, 0]);
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(events).toEqual([]);
     answers.hold = () => Response.json(holdOf({ ...FREE, under_way: true }));
@@ -439,7 +439,6 @@ describe("the time run out", () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
-    expect(problems.at(-1)).toBeNull();
     rendered.unmount();
   });
 
@@ -458,7 +457,7 @@ describe("the time run out", () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
-    expect([problems.at(-1), releases]).toEqual([null, 1]);
+    expect(releases).toBe(1);
     rendered.unmount();
   });
 
