@@ -9547,7 +9547,7 @@ The client's own card while it is live: the JPEG the invite shows
 }
 ```
 
-**404**: not_found: no card of theirs is live: none made, taken down, the consent off, or erased
+**404**: not_found: no card of theirs is live: none made, taken down, the consent off, or erased; or the code is not theirs
 
 ```json
 {

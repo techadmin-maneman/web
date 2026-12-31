@@ -6932,8 +6932,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so the day the phone may keep the card never shows an older one. */
+                    /** @description The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so a page showing the older card asks for the new one. */
                     v?: string;
+                    /** @description The client's own code, from GET /api/refer. Another's is answered not_found. */
+                    code?: string;
                 };
                 header?: never;
                 path?: never;
@@ -7004,7 +7006,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no card of theirs is live: none made, taken down, the consent off, or erased */
+                /** @description not_found: no card of theirs is live: none made, taken down, the consent off, or erased; or the code is not theirs */
                 404: {
                     headers: {
                         [name: string]: unknown;
