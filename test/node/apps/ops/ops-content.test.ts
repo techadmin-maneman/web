@@ -264,6 +264,9 @@ const SAY_IT_FAILED = [
   ...["tasks.ts tasks.leave.errors", "tasks.ts needsAHand.errors"],
 ];
 
+/** Lists of refusals of calls that only look: with no answer each is offline, as a read is, and changed nothing. */
+const ONLY_LOOK = ["clients.ts clients.find.errors", "clients.ts clients.photos.errors"];
+
 /** The lists of refusals among some words, by where they stand: each says what a call that is not allowed is told. */
 function refusalsIn(words: unknown, at: string): [string, object][] {
   if (typeof words !== "object" || words === null) return [];
@@ -279,7 +282,10 @@ describe("a write whose answer was lost", () => {
       lists.push(...Object.entries(words).flatMap(([name, each]) => refusalsIn(each, `${file} ${name}`)));
     }
     expect(lists.length).toBeGreaterThan(100);
-    expect(lists.filter(([, errors]) => !("unconfirmed" in errors)).map(([at]) => at)).toEqual(SAY_IT_FAILED);
+    expect(lists.filter(([, errors]) => !("unconfirmed" in errors)).map(([at]) => at)).toEqual([
+      ...ONLY_LOOK,
+      ...SAY_IT_FAILED,
+    ]);
     for (const errors of [staffNotes.errors, packagesCopy.errors, care.remedy.errors])
       expect(errors).toHaveProperty("unconfirmed", UNCONFIRMED);
   });

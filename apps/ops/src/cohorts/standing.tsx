@@ -1,10 +1,12 @@
 // Where someone in a cohort stands (src/policy/lead-groups.ts's COHORT_STATUSES), drawn one way wherever it is said:
 // the parts of a cohort's bar, the key beneath it, the choices over its list, and each person's own mark.
 
+import { LegendMark } from "@maneman/ui/Legend";
+import { ShareBar } from "@maneman/ui/ShareBar";
 import { CellDetail } from "@maneman/ui/Table";
-import { classes } from "@maneman/ui/classes";
 import { COHORT_STATUSES, type CohortStatus } from "@rules/policy/lead-groups.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
+import { COHORT_TONES } from "../lib/state-tones.ts";
 import styles from "./cohorts.module.css";
 
 /** How many of a cohort stand each way. */
@@ -27,24 +29,18 @@ export function standingOf(people: readonly { readonly status: CohortStatus }[])
   return standing;
 }
 
-/** The colour of each, the same on the bar as beside its word. */
-const COLOURS: Readonly<Record<CohortStatus, string | undefined>> = {
-  booked: styles.booked,
-  contacted: styles.contacted,
-  not_contacted: styles.notContacted,
-  dont_contact: styles.dontContact,
-  lost: styles.lost,
-};
-
+/** A choice of one way they stand, with its mark. */
 export const Square = ({ status }: { readonly status: CohortStatus }) => (
-  <span className={classes(styles.square, COLOURS[status])} aria-hidden="true" />
+  <span className={styles.square}>
+    <LegendMark tone={COHORT_TONES[status]} />
+  </span>
 );
 
-/** Someone's square and its word, and what the word alone does not say beneath. */
+/** Someone's mark and its word, and what the word alone does not say beneath. */
 export const Mark = ({ status, step = null }: { readonly status: CohortStatus; readonly step?: string | null }) => (
   <>
     <span className={styles.mark}>
-      <Square status={status} />
+      <LegendMark tone={COHORT_TONES[status]} />
       {copy.statuses[status]}
     </span>
     {step !== null && (
@@ -55,30 +51,19 @@ export const Mark = ({ status, step = null }: { readonly status: CohortStatus; r
   </>
 );
 
-/** A length on the bar, set from script: the page's policy allows no inline style. */
-const asLongAs = (count: number) => (part: HTMLSpanElement | null) => {
-  part?.style.setProperty("--people", String(count));
-};
-
 /**
  * A cohort's people as a bar, a part for each way they stand. `of`: as long as their share of that many, so rows
  * compare; the bar's whole width otherwise. `lit`: the part its list shows, the rest drawn faint. Read aloud by the key
  * or the choices beside it.
  */
 export function StandingBar(props: { readonly standing: Standing; readonly of?: number; readonly lit?: Shown }) {
-  const { standing, lit = "all" } = props;
-  const all = countOf(standing, "all");
-  const rest = Math.max((props.of ?? all) - all, 0);
+  const { standing, of, lit } = props;
   return (
-    <span className={styles.bar} aria-hidden="true">
-      {COHORT_STATUSES.filter((status) => standing[status] > 0).map((status) => (
-        <span
-          key={status}
-          ref={asLongAs(standing[status])}
-          className={classes(COLOURS[status], !isShown(lit, status) && styles.faint)}
-        />
-      ))}
-      {rest > 0 && <span ref={asLongAs(rest)} className={styles.rest} />}
-    </span>
+    <ShareBar
+      className={styles.bar}
+      parts={COHORT_STATUSES.map((status) => ({ key: status, value: standing[status], tone: COHORT_TONES[status] }))}
+      {...(of === undefined ? {} : { of })}
+      lit={lit === undefined ? undefined : COHORT_STATUSES.filter((status) => isShown(lit, status))}
+    />
   );
 }

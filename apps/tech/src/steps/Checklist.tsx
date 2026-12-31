@@ -32,6 +32,8 @@ import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
 import { typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
+import frame from "../frame/frame.module.css";
 import styles from "./steps.module.css";
 
 /** The list's title: a declined one visit's, a one visit's, the visit's kind, or the step's where it is not known. */
@@ -136,8 +138,10 @@ function Tasks({
     >
       {waits && <OwnPatchAsk job={job} unsent={unsentAsk} readAgain={readAgain} onAskAgain={letCloseGo} />}
       {!waits && item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
-      {job.may_be_service && at === 0 && <ServiceInstead job={job} readAgain={readAgain} />}
-      {mayClose && <CannotService job={job} offered={at === 0} refused={close} onClose={onClose} />}
+      <div className={classes(frame.boxes, styles.ends)}>
+        {job.may_be_service && at === 0 && <ServiceInstead job={job} readAgain={readAgain} />}
+        {mayClose && <CannotService job={job} offered={at === 0} refused={close} onClose={onClose} />}
+      </div>
     </StepFrame>
   );
 }

@@ -287,6 +287,42 @@
     display: block;
   }
 
+  /* A figure that opens what it counts: its reach is its cell, or its own line where it stands beneath another value. */
+  .figureOpener {
+    composes: holds from "./pressed.module.css";
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .figureOpener > span {
+    border-bottom: var(--hairline) solid var(--ui-line-control);
+  }
+
+  .figureOpener::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  @media (hover: hover) {
+    .figureOpener:hover > span {
+      border-bottom-color: currentcolor;
+    }
+  }
+
+  .table :is(td, .openerMeta):has(.figureOpener) {
+    position: relative;
+  }
+
+  /* Pressed, its cell alone is lit, over the row's own ground. */
+  .table :is(tbody, tfoot) tr > td:has(.figureOpener:active) {
+    background: var(--ui-pressed);
+  }
+
   /* Its line of detail a step below the name, at the body's leading. */
   .openerMeta {
     margin-top: var(--sp-2);
@@ -661,8 +697,51 @@
     flex-wrap: nowrap;
   }
 
+  /* A figure's reach stays its own line of the card. */
+  .table[data-cards] :is(tbody, tfoot) td:has(.figureOpener) {
+    position: relative;
+  }
+
+  /* At the foot a figure stands on a line by itself, which is its reach whole. */
+  .table[data-cards] tfoot tr.footRow:has(.figureOpener) {
+    position: relative;
+  }
+
+  .table[data-cards] tfoot tr.footRow td:has(.figureOpener) {
+    position: static;
+    background: none;
+  }
+
+  /* And a finger's square about the figure, over a line above or beneath that opens nothing of its own. */
+  .table[data-cards] tbody td .figureOpener:not(.openerMeta *) > span {
+    position: relative;
+  }
+
+  .table[data-cards] tbody td .figureOpener:not(.openerMeta *) > span::after {
+    position: absolute;
+    inset: 0 var(--reach-x);
+    content: "";
+  }
+
+  .table[data-cards]
+    tbody
+    :not(:has(.figureOpener:not(.openerMeta *)))
+    + td
+    .figureOpener:not(.openerMeta *)
+    > span::after {
+    top: var(--reach-y);
+  }
+
+  .table[data-cards]
+    tbody
+    td:not(:has(+ td .figureOpener:not(.openerMeta *)))
+    .figureOpener:not(.openerMeta *)
+    > span::after {
+    bottom: var(--reach-y);
+  }
+
   /* A line of detail takes a line of its own, however short the value over it. */
-  .table[data-cards] tbody td > .openerMeta {
+  .table[data-cards] :is(tbody, tfoot) td > .openerMeta {
     flex-basis: 100%;
   }
 
@@ -738,13 +817,15 @@
 
   .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum) {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--sp-12);
+    justify-content: flex-end;
+    gap: var(--sp-4) var(--sp-12);
     padding: var(--sp-4) 0;
   }
 
   .table[data-cards] tfoot tr:has(td:not(:empty, .noSum) ~ td:not(:empty, .noSum)) td:not(:empty, .noSum)::before {
+    margin-right: auto;
     content: attr(data-label);
     font-weight: var(--weight-regular);
     color: var(--ui-text-muted);

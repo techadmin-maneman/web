@@ -93,6 +93,7 @@ export const ASKS = {
   "role.take": { surface: "ops", why: "permanent" },
   "service-token.remove": { surface: "ops", why: "permanent" },
   "sos.handled": { surface: "ops", why: "permanent" },
+  "spend.remove": { surface: "ops", why: "permanent" },
   "staff.remove": { surface: "ops", why: "permanent" },
   "stock.back": { surface: "ops", why: "stock" },
   "stock.count": { surface: "ops", why: "stock" },

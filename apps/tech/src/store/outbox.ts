@@ -62,11 +62,10 @@ type Stopped = "offline" | "signed-out" | null;
 
 type Refusal = Extract<Verdict, { readonly kind: "refused" }>;
 
-interface Replayed {
-  readonly sent: number;
-  readonly superseded: number;
-  readonly refused: number;
+interface Replayed extends Readonly<Record<"sent" | "superseded" | "refused", number>> {
   readonly stopped: Stopped;
+  /** Whether it stopped as "offline" for a photograph that would not go up: the other visits' writes were tried. */
+  readonly notUp?: boolean;
 }
 
 const listeners = new Set<() => void>();
@@ -527,7 +526,7 @@ async function run(): Promise<Replayed> {
   for (;;) {
     notLetGo = false;
     const event = nextToSend((await events()).filter((each) => !notUp.has(each.job_id)));
-    if (event === null) return { ...round, stopped: notUp.size > 0 ? "offline" : null };
+    if (event === null) return { ...round, stopped: notUp.size > 0 ? "offline" : null, notUp: notUp.size > 0 };
 
     notLetGo = true;
     const theirs = sameHands();

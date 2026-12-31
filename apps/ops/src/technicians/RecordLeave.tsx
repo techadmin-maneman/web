@@ -24,7 +24,7 @@ import type { TechnicianSummary } from "../api.ts";
 import { technicians } from "../content.ts";
 import { WAITING_FOR } from "../content/common.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
-import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
+import { heardOfAdd, inTime, mayBeIn } from "../lib/may-be-in.ts";
 import { TimeField } from "./TechnicianHours.tsx";
 import shared from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
@@ -203,7 +203,7 @@ export function RecordLeave({
         return;
       }
       // An answer kept from an earlier press may be of leave taken back since. One already ended is never listed.
-      if ((await find(answer.body.id)) === false && leave.to >= todayInIndia(apiNow())) {
+      if ((await inTime(find(answer.body.id))) === false && leave.to >= todayInIndia(apiNow())) {
         setFailed({ code: "unconfirmed" });
         return;
       }

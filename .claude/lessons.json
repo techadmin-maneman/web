@@ -11115,6 +11115,73 @@
    "merged": [
     "M227"
    ]
+  },
+  {
+   "id": "M912",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "what the phone knows has landed is never undone by an answer asked for before it: where the newer answer never came, the older is neither shown nor kept over the phone's copy; tried with writes that change something (a close, a no-show), never only with one that changes nothing, by what is returned and by what is kept",
+   "source": "PR 83c #1262, round 1, logic: a visit closed on the phone went back to do on Today; the test's write was a check-in that said nothing",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/tech-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M913",
+   "class": "async",
+   "triggers": [
+    "async",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a POST that only looks (confirm false, a count, a preview) sent with a write's idempotency key: its answer lost, the next is given the old answer, not how things stand; it carries no key, and the test's fake answers a key once, as the API does",
+   "source": "#1261 R1 logic",
+   "added": "2026-12-31",
+   "ref": "test/node/front-ends/web-kit-kept-key.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M914",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a phone card's foot measured by itself, not taken from the rows above it: its longest total at 320 px and 130% text within the card's edge, and with Compare on the days before beneath each figure, not beside it",
+   "source": "#1261 R1 ui",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/table-heads.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M915",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a figure that opens something, given its reach in a table's rows: pressed in the table's foot too, at both ends of its line on a phone, where the rules for the body's cells do not reach",
+   "source": "#1261 R1 ui",
+   "added": "2026-12-31",
+   "ref": "e2e/ops/campaign-links.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M916",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared call (packages/web-kit, packages/ui) changed so a refusal comes back under another code: every page that says that code is read, before and now, words nothing can reach any more go, and every test file that reaches it through a changed call runs by name, not only the shared file's own",
+   "source": "#1261, CI on 47dcbbc51",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-look-unanswered.test.ts",
+   "automate": "test"
   }
  ]
 }

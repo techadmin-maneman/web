@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FindClientScreen } from "../../apps/ops/src/clients/FindClientScreen.tsx";
 import { clients } from "../../apps/ops/src/content.ts";
+import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { keptSearch, rememberClient } from "../../apps/ops/src/lib/client-search.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { states, withoutRetry } from "../../packages/ui/words.ts";
@@ -371,26 +372,36 @@ it.each(Array.from({ length: 120 }, (_, nth) => nth + 1))("shows only what was a
   }
 });
 
-it("says a search that never reached the server only failed, not that something may have gone through", async () => {
+it("says a search that got no answer is offline, never that it may have gone through, and asks it again", async () => {
   await type("tarun");
   await enter();
   await asked[0]?.lose();
-  expect([says(withoutRetry(copy.errors.unconfirmed, states.retry)), copy.errors.unconfirmed]).toEqual([
-    true,
-    copy.errors.unknown,
-  ]);
+  expect([says(withoutRetry(copy.errors.offline, states.retry)), says(UNCONFIRMED)]).toEqual([true, false]);
+  await again();
+  expect(asked.map(({ text }) => text)).toEqual(["tarun", "tarun"]);
 });
 
 it("takes no more than the server does", () => {
   expect(box().maxLength).toBe(60);
 });
 
-it("reads out how many were found, and that there are more", async () => {
+it.each([
+  [
+    "how many were found, and that there are more",
+    (search: (typeof asked)[number]) => search.some(true),
+    `${clients.list.sub(1, null)}. ${copy.more}`,
+  ],
+  ["how many were found", (search: (typeof asked)[number]) => search.some(false), clients.list.sub(1, null)],
+  ["that there was no match", (search: (typeof asked)[number]) => search.none(), copy.none("tarun")],
+])("reads out %s, in its one line alone, there before the answer", async (_what, reply, line) => {
   await type("tarun");
   await enter();
-  await asked[0]?.some(true);
-  const read = [...page.querySelectorAll('[role="status"]')].map(({ textContent }) => plain(textContent));
-  expect(read).toContain(plain(`${clients.list.sub(1, null)}. ${copy.more}`));
+  const stood = [...page.querySelectorAll('[role="status"]')];
+  const [search] = asked;
+  if (search !== undefined) await reply(search);
+  const said = [...page.querySelectorAll('[role="status"]')].filter(({ textContent }) => textContent !== "");
+  expect(said.map(({ textContent }) => plain(textContent))).toEqual([plain(line)]);
+  expect(stood).toContain(said[0]);
 });
 
 it("keeps nothing in the history entry once cleared, nor of an answer that comes after the page is left", async () => {

@@ -5,26 +5,25 @@
 
 import { HELPER } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { ProblemCard } from "@maneman/ui/ProblemCard";
-import { type ReactNode, useState } from "react";
+import { Notice } from "@maneman/ui/Notice";
+import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { job as copy, visit as visitCopy, whatStopped } from "../content.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { nextStep, stageOf, stepsToFix, type Stage } from "../lib/progress.ts";
-import type { OnSheet } from "../lib/still.ts";
-import { useJob } from "../lib/useDay.ts";
-import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { apiDate, dayAfter, todayInIndia } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
 import { CardFrame, nameOf, whenOf } from "../frame/CardFrame.tsx";
+import frame from "../frame/frame.module.css";
 import { leaveJob } from "../lib/opened-from.ts";
 import { CheckInFailed, useCheckIn } from "./CheckIn.tsx";
 import { JobCard } from "./JobCard.tsx";
+import { type SheetNews, useJobPage } from "./useJobPage.ts";
 import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import styles from "./job-screen.module.css";
 
 /** What ops changed, in the app's words: the new time when the card now carries one, else the field that moved. */
@@ -94,11 +93,12 @@ function footFor(stage: Stage, job: Job, queued: readonly Queued[]): ReactNode {
 }
 
 /** A job today, at the door: Check in, or At the door once checked in; how far a failed one was measured. */
-function AtTheJob({ job, queued, onSheet }: { job: Job; queued: readonly Queued[]; onSheet: OnSheet }) {
+function AtTheJob({ job, queued, sheets }: { job: Job; queued: readonly Queued[]; sheets: SheetNews }) {
   const checkIn = useCheckIn(job, queued);
   if (checkIn.here) {
     return (
       <CardFrame
+        ground="page"
         title={nameOf(job)}
         sub={whenOf(job)}
         back={() => {
@@ -117,13 +117,16 @@ function AtTheJob({ job, queued, onSheet }: { job: Job; queued: readonly Queued[
           </Button>
         }
       >
-        <JobCard job={job} onSheet={onSheet} />
+        <div className={frame.cards}>
+          <JobCard job={job} sheets={sheets} />
+        </div>
       </CardFrame>
     );
   }
   // Safety comes from the door on, as the design has it: before the check-in the visit has not begun.
   return (
     <CardFrame
+      ground="page"
       title={nameOf(job)}
       sub={whenOf(job)}
       back={() => {
@@ -143,28 +146,29 @@ function AtTheJob({ job, queued, onSheet }: { job: Job; queued: readonly Queued[
         </Button>
       }
     >
-      {checkIn.failed !== null && <CheckInFailed distance={checkIn.failed.distance} radius={job.checkin_radius_m} />}
-      <JobCard job={job} onSheet={onSheet} />
+      <div className={frame.cards}>
+        {checkIn.failed !== null && <CheckInFailed distance={checkIn.failed.distance} radius={job.checkin_radius_m} />}
+        <JobCard job={job} sheets={sheets} />
+      </div>
     </CardFrame>
   );
 }
 
 export function JobScreen({ id }: { id: string }) {
-  const waiting = useOutbox();
-  const [hasSheet, onSheet] = useState(false);
-  const [loaded, retry] = useJob(id, signatureOf(waiting), hasSheet);
+  const { drawn, retry, sheets } = useJobPage(id);
+  const { loaded, queued } = drawn;
 
   if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
 
   const job = loaded.value;
-  const queued = waiting.events;
   const stage = stageOf(job, queued, todayInIndia());
-  if (stage === "door") return <AtTheJob job={job} queued={queued} onSheet={onSheet} />;
+  if (stage === "door") return <AtTheJob job={job} queued={queued} sheets={sheets} />;
 
   const line = stateLine(stage, job);
   return (
     <CardFrame
+      ground="page"
       title={nameOf(job)}
       sub={whenOf(job)}
       back={() => {
@@ -173,18 +177,24 @@ export function JobScreen({ id }: { id: string }) {
       safety={stage === "started" ? job.id : undefined}
       foot={footFor(stage, job, queued)}
     >
-      {stage === "changed" && (
-        <ProblemCard className={styles.changed} title={copy.changed.title} live level={2}>
-          {whatChanged(job, queued)}
-        </ProblemCard>
-      )}
-      {line !== null && <p className={typeLook("secondary", classes(strong, styles.state))}>{line}</p>}
-      {stage === "started" && (
-        <ListRows className={styles.plan}>
-          <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} />
-        </ListRows>
-      )}
-      <JobCard job={job} onSheet={onSheet} />
+      <div className={frame.cards}>
+        {stage === "changed" && (
+          <Notice tone="bad" title={copy.changed.title} live level={2}>
+            {whatChanged(job, queued)}
+          </Notice>
+        )}
+        {line !== null && (
+          <Card>
+            <p className={typeLook("secondary", strong)}>{line}</p>
+            {stage === "started" && (
+              <ListRows className={styles.plan}>
+                <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} />
+              </ListRows>
+            )}
+          </Card>
+        )}
+        <JobCard job={job} sheets={sheets} />
+      </div>
     </CardFrame>
   );
 }

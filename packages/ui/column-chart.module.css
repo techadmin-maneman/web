@@ -1,0 +1,64 @@
+/* A figure for each day as a column of parts (./ColumnChart.tsx), set in from a panel's edges as a note is. */
+
+@layer base, ui;
+
+@layer ui {
+  .chart {
+    margin: var(--sp-12) var(--note-inset) var(--sp-16);
+    overflow: hidden;
+  }
+
+  .chart svg {
+    display: block;
+    margin: 0 auto;
+    print-color-adjust: exact;
+  }
+
+  .chart text {
+    fill: var(--ui-text);
+    text-anchor: middle;
+  }
+
+  .chart .mark {
+    fill: var(--ui-text-muted);
+  }
+
+  .chart .first {
+    text-anchor: start;
+  }
+
+  .chart .last {
+    text-anchor: end;
+  }
+
+  .weekday {
+    font-weight: var(--weight-medium);
+  }
+
+  .part {
+    fill: var(--chart-tone);
+  }
+
+  /* The days before's line, edged in the panel's own colour, as it may cross a column in its own ink. */
+  .was {
+    fill: var(--ui-text);
+    stroke: var(--ui-raised);
+    stroke-width: var(--sp-2);
+    paint-order: stroke;
+  }
+
+  .floor {
+    fill: var(--ui-line-control);
+  }
+
+  @media (forced-colors: active) {
+    .part {
+      stroke: CanvasText;
+    }
+
+    .was,
+    .floor {
+      fill: CanvasText;
+    }
+  }
+}

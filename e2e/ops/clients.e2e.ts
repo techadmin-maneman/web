@@ -8,6 +8,7 @@ import { PATCH_NAMES } from "../../src/config/patch-kinds.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { spokenOn } from "./spoken.ts";
 import {
   answer,
   CLIENT,
@@ -221,9 +222,9 @@ test("says so when nobody matches, and when more match than are listed", async (
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("98100 0441");
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
   const list = page.getByRole("region", { name: opsCopy.clients.title, exact: true });
-  await expect(list.getByRole("status")).toContainText("No match for “98100 0441”.");
-  // The line that reads out how many were found has nothing to add: none is said once.
-  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toHaveCount(1);
+  await expect(list.getByText("No match for “98100 0441”.")).toBeVisible();
+  // Read out once, by the line that says how many were found.
+  await expect(spokenOn(page)).toHaveText("No match for “98100 0441”.");
 
   await answer(page, { [FIND]: json({ clients: [FOUND], more: true }) });
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");

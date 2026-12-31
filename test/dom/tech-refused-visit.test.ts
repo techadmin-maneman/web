@@ -88,6 +88,8 @@ const api = {
   sos: [] as unknown[],
   /** What a photograph's link is answered with; nothing for no answer. */
   photos: null as (() => Response) | null,
+  /** Whether ops called the visit off: its card says so, and an ask to move it is refused as closed. */
+  isOff: false,
 };
 
 function reply(url: string, init?: RequestInit): Promise<Response> | Response {
@@ -98,6 +100,8 @@ function reply(url: string, init?: RequestInit): Promise<Response> | Response {
     if (url.endsWith("/sos")) api.sos.push((JSON.parse(init?.body as string) as { job_id: unknown }).job_id);
     if (!api.isTheirs && url.endsWith("/checklist")) return movedToSameer();
     if (url.endsWith("/photos/upload-url") && api.photos !== null) return api.photos();
+    if (url.endsWith("/reschedule-request") && api.isOff) return refusal(409, "not_changeable");
+    if (url.endsWith("/updates") && !api.isTheirs) return refusal(404, "not_found");
     if (url.endsWith("/reschedule-request") || url.endsWith("/position") || url.endsWith("/checklist")) {
       return api.isTheirs ? refusal(503, "unavailable") : refusal(404, "not_found");
     }
@@ -111,7 +115,11 @@ function reply(url: string, init?: RequestInit): Promise<Response> | Response {
     }
     if (url.includes(SECOND_JOB_ID)) return Response.json(secondCard(TODAY));
     if (!api.isTheirs) return refusal(404, "not_found");
-    return Response.json(url.endsWith("/client-history") ? { alerts: [], visits: [] } : THEIRS);
+    return Response.json(
+      url.endsWith("/client-history")
+        ? { alerts: [], visits: [] }
+        : { ...THEIRS, ...(api.isOff ? { status: "cancelled" } : {}) },
+    );
   };
   const now = answer();
   if (!api.isHeld) return now;
@@ -123,7 +131,16 @@ function reply(url: string, init?: RequestInit): Promise<Response> | Response {
 }
 
 beforeEach(() => {
-  Object.assign(api, { isTheirs: true, signal: true, isHeld: false, out: [], sent: [], sos: [], photos: null });
+  Object.assign(api, {
+    isTheirs: true,
+    signal: true,
+    isHeld: false,
+    out: [],
+    sent: [],
+    sos: [],
+    photos: null,
+    isOff: false,
+  });
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
@@ -400,6 +417,84 @@ describe("a page open as the visit is refused", () => {
     await turns();
     expect(job.says()).toContain(jobCopy.gone);
     expect(job.says()).not.toMatch(ROHIT);
+  });
+
+  const inSheet = () => document.querySelector("dialog")?.textContent.replaceAll("\u00a0", " ") ?? "";
+  /** The open sheet closed by its cross, as a browser tells of it. */
+  const closeSheet = async (job: { readonly press: (name: string) => Promise<void> }, cross: string) => {
+    await job.press(cross);
+    act(() => void document.querySelector("dialog")?.dispatchEvent(new Event("close")));
+    await turns();
+  };
+
+  it("Reschedule gives its own ask's answer alone, not that the job changed as well", async () => {
+    await loaded();
+    const job = await open(JobScreen, { id: JOB_ID });
+    await job.press(reschedule.open);
+    await job.press(reschedule.reasons.client_asked);
+    api.isTheirs = false;
+    await job.press(reschedule.send);
+    expect(inSheet()).toContain(reschedule.gone);
+    expect(inSheet()).not.toContain(jobCopy.changed.title);
+  });
+
+  it.each([
+    ["Reschedule", reschedule.open, reschedule.close],
+    ["Message", jobCopy.message("Rohit"), jobCopy.tell.close],
+  ])("the job's %s stands and says the job changed; closed, the job is not on their list", async (_, way, cross) => {
+    await loaded();
+    const job = await open(JobScreen, { id: JOB_ID });
+    await job.press(way);
+    await refusedMeanwhile();
+    expect(inSheet()).toContain(jobCopy.changed.title);
+    expect(document.querySelector('dialog [role="alert"]')?.textContent).toContain(jobCopy.changed.title);
+    expect(job.says()).toMatch(ROHIT);
+    await closeSheet(job, cross);
+    expect(job.says()).toContain(jobCopy.gone);
+    expect(job.says()).not.toMatch(ROHIT);
+    expect(await events()).toEqual([]);
+  });
+
+  it("the job given back beneath its sheet is drawn as that closes, though the sheet says it changed", async () => {
+    await loaded();
+    const job = await open(JobScreen, { id: JOB_ID });
+    await job.press(jobCopy.message("Rohit"));
+    await refusedMeanwhile();
+    Object.assign(api, { isTheirs: true, signal: true });
+    await loadDay(TODAY);
+    await turns();
+    expect(inSheet()).toContain(jobCopy.changed.title);
+    await closeSheet(job, jobCopy.tell.close);
+    expect(job.says()).toMatch(ROHIT);
+    expect(job.says()).not.toContain(jobCopy.gone);
+  });
+
+  it("a word its client is not sent, the visit another's by then, is said neither to have gone nor not", async () => {
+    await loaded();
+    const job = await open(JobScreen, { id: JOB_ID });
+    await job.press(jobCopy.message("Rohit"));
+    const said = vi.spyOn(message, "say");
+    api.isTheirs = false;
+    await job.press(jobCopy.tell.onTheWay(20));
+    await turns();
+    expect(api.sent.filter((each) => each.endsWith("/updates"))).toHaveLength(1);
+    expect(said).not.toHaveBeenCalled();
+    expect(job.says()).toContain(jobCopy.gone);
+    expect(await copies()).toMatchObject({ card: false, name: false });
+  });
+
+  it("a visit called off, as an ask to move it hears, offers its client no word once that sheet closes", async () => {
+    await loaded();
+    const job = await open(JobScreen, { id: JOB_ID });
+    await job.press(reschedule.open);
+    await job.press(reschedule.reasons.client_asked);
+    api.isOff = true;
+    await job.press(reschedule.send);
+    expect(inSheet()).toContain(reschedule.closed);
+    expect(inSheet()).not.toContain(jobCopy.changed.title);
+    await closeSheet(job, reschedule.close);
+    await job.press(jobCopy.message("Rohit"));
+    expect(inSheet()).toContain(jobCopy.changed.title);
   });
 
   it("the history that would not load names nobody, tried again too, and is not theirs once the card says", async () => {

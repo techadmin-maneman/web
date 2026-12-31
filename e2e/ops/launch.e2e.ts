@@ -176,7 +176,7 @@ test("leads to the area’s name only those whose access reaches Service area", 
 
 // Every pincode on staging's waitlist was outside the service area, so
 // "Mark live" answered "We have no such pincode", and no screen could add one.
-test("adds a pincode the service area does not hold, then marks it live in the same panel", async ({ page }) => {
+test("adds a pincode the service area does not hold, then marks it live", async ({ page }) => {
   const preview = { pincode: "560001", waiting: 3, in_city: 0, alerts: 2, launched: false, city_off: false };
   await open(
     page,
@@ -190,8 +190,13 @@ test("adds a pincode the service area does not hold, then marks it live in the s
   await expect(row).toContainText(areasCopy.waitlist.notHeld);
   await row.getByRole("button", { name: "Add 560001, then mark live" }).click();
 
-  const adding = page.getByRole("region", { name: "Add 560001" });
-  await expect(adding).toBeFocused();
+  const adding = page.getByRole("dialog", { name: "Add 560001" });
+  await expect(adding).toBeVisible();
+  // Closed, it gives the keyboard back to the row that opened it.
+  await page.keyboard.press("Escape");
+  await expect(adding).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Add 560001, then mark live" })).toBeFocused();
+  await row.getByRole("button", { name: "Add 560001, then mark live" }).click();
   await adding.getByRole("button", { name: areasCopy.areas.add.add }).click();
   await expect(adding.getByLabel(areasCopy.areas.add.area)).toBeFocused();
   await expect(adding.getByLabel(areasCopy.areas.add.city)).toHaveAttribute("aria-invalid", "true");
@@ -213,7 +218,7 @@ test("adds a pincode the service area does not hold, then marks it live in the s
 test("says so when the pincode is held already, and adds nothing", async ({ page }) => {
   await open(page, { "POST /api/pincodes": fails(409, "pincode_held") }, { ...AREAS, areas: [...AREAS.areas, UNHELD] });
   await page.getByRole("button", { name: "Add 560001, then mark live" }).click();
-  const adding = page.getByRole("region", { name: "Add 560001" });
+  const adding = page.getByRole("dialog", { name: "Add 560001" });
   await adding.getByLabel(areasCopy.areas.add.area).fill("MG Road");
   await adding.getByLabel(areasCopy.areas.add.city).selectOption("Bengaluru");
   await adding.getByRole("button", { name: areasCopy.areas.add.add }).click();

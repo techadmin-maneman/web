@@ -1,30 +1,5 @@
-/* The job in the new look (./JobCard.tsx): the map's place, the address and its way in, the three actions, then each
+/* The job in the new look (./JobCard.tsx): the address and its way in, the three actions, then each
    section under its head. */
-
-.map {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  align-items: center;
-  justify-content: flex-end;
-  min-height: calc(var(--sp-64) * 2);
-  padding: var(--sp-12) var(--screen-gutter);
-  background: var(--ui-shade);
-}
-
-.mapIcon {
-  margin: auto 0;
-  color: var(--ui-text);
-}
-
-.mapLine {
-  align-self: flex-start;
-  color: var(--ui-text-soft);
-}
-
-.place {
-  padding: var(--sp-20) var(--screen-gutter) 0;
-}
 
 .address {
   margin: 0;
@@ -67,19 +42,6 @@
 
 .noteFrom {
   color: var(--ui-text-soft);
-}
-
-/* The client block: its head keeps the design's 24 px above its rule, so the section adds none. */
-.section {
-  padding: 0 var(--screen-gutter);
-}
-
-.rowList {
-  margin: var(--sp-24) var(--screen-gutter) 0;
-}
-
-.locked {
-  padding: var(--sp-24) var(--screen-gutter);
 }
 
 .lockedTitle {

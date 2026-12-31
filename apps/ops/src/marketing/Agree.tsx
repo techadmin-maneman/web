@@ -3,18 +3,18 @@
 // chosen, and opened, day by day. A day where GA4's and ours are more than a tenth apart is marked.
 
 import { Badge } from "@maneman/ui/Badge";
+import { ExpandedRow, ExpandRows } from "@maneman/ui/ExpandRows";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { classes } from "@maneman/ui/classes";
 import { percent, quantity } from "@maneman/web-kit/figures";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { channelNamed } from "@rules/policy/channels.ts";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import type { Marketing } from "./marketing-api.ts";
-import { Name } from "./Name.tsx";
 import s from "./marketing.module.css";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
@@ -71,19 +71,17 @@ function ChannelRows({ id, days, none }: { id: string; days: Marketing["sources"
     return gapOf(d) > APART ? <Badge tone={STATE_TONES.figures.differ}>{words.apart(by)}</Badge> : words.apart(by);
   };
   return (
-    <Fragment>
-      <tr>
-        <RowHead>
-          <Name
-            name={channelNamed(id)}
-            level={0}
-            opens={days.length > 0}
-            open={open}
-            onFlip={() => {
+    <ExpandRows
+      name={channelNamed(id)}
+      {...(days.length > 0
+        ? {
+            open,
+            onToggle: () => {
               setOpen(!open);
-            }}
-          />
-        </RowHead>
+            },
+          }
+        : {})}
+      cells={
         <Cells
           c={add(days)}
           none={none}
@@ -95,17 +93,12 @@ function ChannelRows({ id, days, none }: { id: string; days: Marketing["sources"
             )
           }
         />
-      </tr>
-      {open &&
-        [...days].reverse().map((d) => (
-          <tr key={d.day}>
-            <RowHead>
-              <Name name={plainDay(d.day)} level={1} opens={false} open={false} onFlip={() => undefined} />
-            </RowHead>
-            <Cells c={d} none={none} state={dayState(d)} />
-          </tr>
-        ))}
-    </Fragment>
+      }
+    >
+      {[...days].reverse().map((d) => (
+        <ExpandedRow key={d.day} head={plainDay(d.day)} cells={<Cells c={d} none={none} state={dayState(d)} />} />
+      ))}
+    </ExpandRows>
   );
 }
 
@@ -129,11 +122,9 @@ export function Agree({ read }: { read: Marketing }) {
               </th>
             </tr>
           </thead>
-          <tbody>
-            {CHANNELS.map((id) => (
-              <ChannelRows key={id} id={id} days={read.sources.filter((d) => d.channel === id)} none={none} />
-            ))}
-          </tbody>
+          {CHANNELS.map((id) => (
+            <ChannelRows key={id} id={id} days={read.sources.filter((d) => d.channel === id)} none={none} />
+          ))}
         </Table>
       </TableScroll>
     </Panel>

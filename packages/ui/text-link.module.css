@@ -24,8 +24,8 @@
     min-height: var(--sp-24);
   }
 
-  /* The least a press may be wide, for a word of two or three letters; a figure in a table keeps to its column. */
-  .compact:not(.figure, table *) {
+  /* The least a press may be wide, for a word of two or three letters. */
+  .compact:not(table *) {
     min-width: var(--sp-24);
   }
 
@@ -156,19 +156,10 @@
     inset-inline: 0;
   }
 
-  .figure::after {
-    inset-inline: var(--reach-x);
-  }
-
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */
   :where(table) .words {
     font-weight: var(--weight-medium);
     text-decoration-line: none;
-  }
-
-  /* At a table's foot a figure that opens what it counts has no row's name beside it to open, so it keeps its line. */
-  :where(table tfoot) .words {
-    text-decoration-line: underline;
   }
 
   /* Its height is the row's, not a button's: a row with a name in it stands as high as one without. */
