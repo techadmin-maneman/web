@@ -1,5 +1,5 @@
-// A Checkout order a discount code let go as it changed the hold's price (./discount-code-holds.ts), and a payment made
-// on it since, in a window where Checkout was still open. It books nothing and is given back whole, once, by the event
+// A Checkout order let go before it was paid, as a discount code changed the hold's price (./discount-code-holds.ts) or
+// the client left the pincode it was held at (src/domain/booking/bookings.ts), and a payment made on it since, in a window where Checkout was still open. It books nothing and is given back whole, once, by the event
 // that tells of it, or by the cron's cancel_refunds job where that could not
 // (docs/decisions/0100-a-refund-is-made-once.md). Which payment it is goes by Razorpay's order alone, never by the
 // payment's notes, which a client can write.
@@ -53,14 +53,15 @@ const ROWS = `SELECT ${KEY} AS key, d.order_id, d.hold_id, d.payment_id, p.razor
   FROM dropped_orders d JOIN payments p ON p.id = d.payment_id
   WHERE ${UNSETTLED}`;
 
-const whatFor = (amount: number): string => `${rupees(amount)} paid on an order a discount code had replaced`;
+const REASON = "paid on an order let go before it was paid";
+const whatFor = (amount: number): string => `${rupees(amount)} ${REASON}`;
 
 const linkOf = ({ person_id: personId }: DroppedRow) => (personId === null ? {} : { link: paymentsTab(personId) });
 
 function debtOf(db: D1Database, deps: OwedDeps, row: DroppedRow, now: Date): Debt {
   return {
     ...{ paymentId: row.payment_id, key: row.key, amount: row.amount, receipt: null },
-    notes: { hold_id: row.hold_id, reason: "paid on an order a discount code had replaced" },
+    notes: { hold_id: row.hold_id, reason: REASON },
     stillOwed: {
       sql: "EXISTS (SELECT 1 FROM dropped_orders d WHERE d.order_id = ?9 AND d.settled_at IS NULL)",
       id: row.order_id,
