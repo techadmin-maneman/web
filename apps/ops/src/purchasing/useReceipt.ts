@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { whoami } from "../lib/access.ts";
 import { inTime, mayBeIn } from "../lib/may-be-in.ts";
-import { forgetReceipt, isReceiptIn, isReceiptLost, rememberReceipt, type ReceiptSent } from "./lost-receipt.ts";
+import { forgetReceipt, foundReceipts, isReceiptLost, rememberReceipt, type ReceiptSent } from "./lost-receipt.ts";
 import { hasMovedOn, mayArrive } from "./OrderActs.tsx";
 import { purchasingApi } from "./purchasing-api.ts";
 import type { Order, Orders } from "./types.ts";
@@ -54,12 +54,12 @@ function useLookFor({ order, onReceived, readAgain }: ReceiveProps) {
       setAt("unread");
       return;
     }
-    if (!isReceiptIn(now.order, me)) {
+    const found = foundReceipts(now.order, me);
+    if (found.length === 0) {
       setAt("not_in");
       return;
     }
-    forgetReceipt(order.id);
-    purchasingApi.letGoReceipt(order.id);
+    for (const sent of found) forgetReceipt(order.id, sent);
     onReceived(now.orders, copy.receive.done);
   };
   const isFirst = useRef(true);
@@ -91,7 +91,7 @@ export function useReceipt(props: ReceiveProps) {
       setMoved(null);
       const answer = await purchasingApi.receive(order.id, body);
       if (answer.ok) {
-        forgetReceipt(order.id);
+        forgetReceipt(order.id, body);
         props.onReceived(answer.body ?? null, copy.receive.done);
         return;
       }

@@ -3,6 +3,7 @@
 
 import type { Sent } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
+import { purchasingApi } from "./purchasing-api.ts";
 import type { Order } from "./types.ts";
 
 type Receipt = Order["receipts"][number];
@@ -14,17 +15,16 @@ interface Lost {
   readonly before: ReadonlySet<string>;
 }
 
-/** By its order: the first of its presses, which every later look compares with. */
-const LOST = new Map<string, Lost>();
+/** By its order: each receipt lost, which every later look compares with. */
+const LOST = new Map<string, readonly Lost[]>();
+const lostOf = (orderId: string) => LOST.get(orderId) ?? [];
 
-export const isReceiptLost = (orderId: string): boolean => LOST.has(orderId);
+export const isReceiptLost = (orderId: string): boolean => lostOf(orderId).length > 0;
 
+/** Pressed again and lost again, it is still the first press that is looked for. */
 export function rememberReceipt(orderId: string, lost: Lost): void {
-  if (!LOST.has(orderId)) LOST.set(orderId, lost);
-}
-
-export function forgetReceipt(orderId: string): void {
-  LOST.delete(orderId);
+  const isIn = lostOf(orderId).some((each) => JSON.stringify(each.sent) === JSON.stringify(lost.sent));
+  if (!isIn) LOST.set(orderId, [...lostOf(orderId), lost]);
 }
 
 type Line = Pick<
@@ -46,17 +46,24 @@ const cameIn = (lines: readonly Line[]): string =>
     .sort()
     .join();
 
-/** Whether the order, as read since, has the receipt lost: one new to it, by the same person, of the same things. */
-export function isReceiptIn(order: Order, by: string): boolean {
-  const lost = LOST.get(order.id);
-  return (
-    lost !== undefined &&
-    order.receipts.some(
-      (each) =>
-        !lost.before.has(each.id) &&
-        each.received_by.toLowerCase() === by.toLowerCase() &&
-        each.supplier_invoice === lost.sent.supplier_invoice &&
-        cameIn(each.lines) === cameIn(lost.sent.lines),
-    )
+const isSame = (one: Pick<Receipt, "supplier_invoice"> & { readonly lines: readonly Line[] }, sent: ReceiptSent) =>
+  one.supplier_invoice === sent.supplier_invoice && cameIn(one.lines) === cameIn(sent.lines);
+
+/** Forgets a receipt that is in, and each other lost one of the same things: the same again is a delivery of its own. */
+export function forgetReceipt(orderId: string, sent: ReceiptSent): void {
+  for (const lost of lostOf(orderId)) if (isSame(lost.sent, sent)) purchasingApi.letGoReceipt(orderId, lost.sent);
+  LOST.set(
+    orderId,
+    lostOf(orderId).filter((lost) => !isSame(lost.sent, sent)),
   );
 }
+
+/** The lost receipts the order, as read since, has: each new to it, by the same person, of the same things. */
+export const foundReceipts = (order: Order, by: string): readonly ReceiptSent[] =>
+  lostOf(order.id).flatMap(({ sent, before }) =>
+    order.receipts.some(
+      (each) => !before.has(each.id) && each.received_by.toLowerCase() === by.toLowerCase() && isSame(each, sent),
+    )
+      ? [sent]
+      : [],
+  );

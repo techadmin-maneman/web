@@ -275,7 +275,7 @@ function hearing(keys: Keys, sent: string | null, key: string | null) {
 function gave(text: string, fields: Readonly<Record<string, unknown>>): boolean {
   if (text === "") return false;
   const body = JSON.parse(text) as Readonly<Record<string, unknown>>;
-  return Object.entries(fields).every(([name, value]) => (body[name] ?? null) === value);
+  return Object.entries(fields).every(([name, value]) => JSON.stringify(body[name] ?? null) === JSON.stringify(value));
 }
 
 /** Lets go the keys kept of writes to a URL and to those under it, or of those to it alone that gave these fields. */

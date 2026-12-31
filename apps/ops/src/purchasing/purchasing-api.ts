@@ -24,8 +24,8 @@ export const purchasingApi = {
   receive: (id: string, body: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>) =>
     client.post("/api/purchase-orders/{id}/receipts", { path: { id }, body }),
   /** Lets go the key of a receipt a read has shown to be in: the same count again is a delivery of its own. */
-  letGoReceipt: (id: string) => {
-    client.letGo(urlOf("/api/purchase-orders/{id}/receipts", { id }, undefined), {});
+  letGoReceipt: (id: string, sent: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>) => {
+    client.letGo(urlOf("/api/purchase-orders/{id}/receipts", { id }, undefined), { ...sent });
   },
   scorecard: () => client.get("/api/supplier-scorecard"),
   approveOrder: (id: string) => client.post("/api/purchase-orders/{id}/approve", { path: { id } }),

@@ -33,9 +33,15 @@ let fate: "done" | "lost" | "landed" | "failed";
 let kept: Set<string>;
 let said: string[];
 
-const receive = (by: string) => {
+/** What a receipt brings: how many of the one thing ordered, and its freight, which the order does not show. */
+interface Brought {
+  readonly lines: readonly { readonly received: number }[];
+}
+const TWO: Brought = { lines: [{ received: 2 }] };
+
+const receive = (by: string, { lines: [brought] }: Brought) => {
   const id = `rc-${String(order.receipts.length + 1)}`;
-  const line = { po_line_id: "pl-1", received: 2, damaged: 0, qc_failed: 0 };
+  const line = { po_line_id: "pl-1", received: brought?.received ?? 0, damaged: 0, qc_failed: 0 };
   const receipt: Order["receipts"][number] = {
     ...{ id, received_by: by, received_at: "2026-09-21T06:30:00.000Z", supplier_invoice: null },
     ...{ books: "next_sync", books_refused: null },
@@ -52,7 +58,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (init.method !== "POST") return areReadsLost ? lost() : Response.json(book());
   const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
   if (fate === "lost") return lost();
-  if (!kept.has(key)) receive(ME);
+  if (!kept.has(key)) receive(ME, JSON.parse(init.body as string) as Brought);
   if (fate !== "failed") kept.add(key);
   if (fate === "landed") return lost();
   if (fate === "failed") return Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
@@ -62,7 +68,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
 function Host() {
   const [orders, setOrders] = useState(book);
   const onSaid = (words: string) => void said.push(words);
-  return createElement(OrderDrawer, { id: ORDER.id, orders, onOrders: setOrders, onSaid, onClose: () => undefined });
+  return createElement(OrderDrawer, { id: order.id, orders, onOrders: setOrders, onSaid, onClose: () => undefined });
 }
 
 const drawer = () => document.querySelector("dialog");
@@ -90,6 +96,12 @@ const type = async (box: HTMLInputElement | null | undefined, words: string) => 
 };
 
 const isOffered = (words: string) => named(words).some((each) => !each.disabled);
+const freightBox = () => {
+  const label = [...(drawer()?.querySelectorAll("label") ?? [])].find((each) =>
+    each.textContent.startsWith(copy.receive.freight),
+  );
+  return label?.control as HTMLInputElement | null | undefined;
+};
 const boxes = () => [...(drawer()?.querySelectorAll("fieldset input") ?? [])] as HTMLInputElement[];
 
 /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
@@ -120,39 +132,67 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const send = async () => {
+const send = async (count = "2", freight = "0") => {
   if (!isOffered(copy.receive.send) && isOffered(copy.receive.open)) await press(copy.receive.open);
   if (!isOffered(copy.receive.send)) return;
-  if (boxes()[0]?.closest("fieldset")?.disabled !== true) await type(boxes()[0], "2");
+  if (boxes()[0]?.closest("fieldset")?.disabled !== true) {
+    await type(boxes()[0], count);
+    await type(freightBox(), freight);
+  }
   await press(copy.receive.send);
 };
+
+const back = async () => {
+  if (!isOffered(DISMISS.back)) return;
+  await press(DISMISS.back);
+  if (isOffered(LEAVING.yes)) await press(LEAVING.yes);
+};
+
+/** An order of its own for each test, as a lost receipt is kept for the page's life. */
+async function openOrder(id: string) {
+  order = { ...ORDER, id, state: "sent" };
+  await act(async () => {
+    root.render(createElement(QuestionPlace, { value: QuestionDrawer }, createElement(Host)));
+    await answered();
+  });
+}
+
+it.each([
+  ["of another count", ["3", "0"]],
+  ["of the same count, its freight changed", ["1", "500"]],
+])("finds a second lost receipt after one that never landed, %s", async (what, first) => {
+  await openOrder(`po-${what}`);
+  fate = "lost";
+  await send(...first);
+  await back();
+  fate = "landed";
+  await send("1");
+  expect([mine(), said.length]).toEqual([1, 1]);
+  // The same again is a delivery of its own.
+  fate = "done";
+  await send("1");
+  expect([mine(), said.length]).toEqual([2, 2]);
+});
 
 it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
   "brings each delivery in once, seed %i",
   async (seed) => {
     const next = numbers(seed);
-    order = { ...ORDER, state: "sent" };
-    await act(async () => {
-      root.render(createElement(QuestionPlace, { value: QuestionDrawer }, createElement(Host)));
-      await answered();
-    });
+    await openOrder(`po-${String(seed)}`);
+    const pick = (from: readonly string[]) => from[Math.floor(next() * from.length)];
     const steps: string[] = [];
     const events: Record<string, () => Promise<void> | void> = {
-      send,
-      back: async () => {
-        if (!isOffered(DISMISS.back)) return;
-        await press(DISMISS.back);
-        if (isOffered(LEAVING.yes)) await press(LEAVING.yes);
-      },
+      send: () => send(pick(["1", "2", "3"]), pick(["0", "500"])),
+      back,
       retry: () => (isOffered(states.retry) ? press(states.retry) : undefined),
       reads: () => {
         areReadsLost = !areReadsLost;
       },
       colleague: () => {
-        receive("asha@maneman.in");
+        receive("asha@maneman.in", TWO);
       },
     };
-    const names = ["send", "send", "send", ...Object.keys(events)];
+    const names = ["send", "send", "send", "back", "back", ...Object.keys(events)];
     for (let nth = 0; nth < 8; nth += 1) {
       const name = names[Math.floor(next() * names.length)] ?? "send";
       fate = (["done", "lost", "landed", "failed"] as const)[Math.floor(next() * 4)] ?? "done";
