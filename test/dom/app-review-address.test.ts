@@ -75,6 +75,7 @@ afterEach(async () => {
   await historySettled();
   page.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 async function review(hold: Hold) {
@@ -93,6 +94,7 @@ async function review(hold: Hold) {
         stored = { ...OLD, ...address };
         return isLost ? lost() : Response.json(stored);
       }
+      if (call === `GET /api/holds/${hold.id}`) return Response.json({ ...hold, state: "expired" });
       if (call !== `DELETE /api/holds/${hold.id}`) return undefined;
       return new Promise((done, fail) => {
         letsGo = (how) => {
@@ -136,12 +138,16 @@ async function press(name: string) {
   await settle();
 }
 const form = () => document.querySelector("form#address-form");
-async function saves(line1: string) {
-  const box = document.querySelector<HTMLInputElement>("#address-line1");
+const line1Box = () => document.querySelector<HTMLInputElement>("#address-line1");
+function types(line1: string) {
+  const box = line1Box();
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, line1);
     box?.dispatchEvent(new Event("input", { bubbles: true }));
   });
+}
+async function saves(line1: string) {
+  types(line1);
   await press(booking.address.save);
 }
 /** What would book the time held, or lead off it, and the address it was held at. */
@@ -178,6 +184,35 @@ it.each(
     await settle();
     expect(sent.slice(before)).toEqual(["GET /api/availability", "GET /api/profile"]);
     expect(document.body.textContent).toContain(booking.when.title);
+    expect(sent).not.toContain("POST /api/bookings");
+  },
+);
+
+it.each([PAID, FREE].flatMap((hold) => (["left", "saved"] as const).map((way) => [hold === FREE, way, hold] as const)))(
+  "a time held (free: %s) that runs out as the address is typed: the words stay, and then, %s",
+  async (_, way, hold) => {
+    await review(hold);
+    types("Fern Court");
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse(hold.expires_at) + 1);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await settle();
+    expect(line1Box()?.value).toBe("Fern Court");
+    expect(document.body.textContent).toContain(booking.expired.title);
+    if (way === "left") {
+      await press(profile.form.cancel);
+      expect(form()).toBeNull();
+      expect(document.body.textContent).toContain(booking.expired.title);
+    } else {
+      await press(booking.address.save);
+      expect(form()).toBeNull();
+      expect(document.body.textContent).not.toContain(booking.expired.title);
+      letsGo("gone");
+      await settle();
+      expect(document.body.textContent).toContain(booking.when.title);
+    }
+    expect(ofTheReview()).toEqual([]);
     expect(sent).not.toContain("POST /api/bookings");
   },
 );
