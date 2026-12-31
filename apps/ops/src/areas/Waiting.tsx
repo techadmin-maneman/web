@@ -7,7 +7,7 @@ import { NextToOpen } from "./Demand.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field } from "@maneman/ui/Field";
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
+import { Drawer } from "@maneman/ui/Drawer";
 import { errorText } from "@maneman/web-kit/refusal";
 import { classes } from "@maneman/ui/classes";
 import { RowOpener, Table } from "@maneman/ui/Table";
@@ -146,7 +146,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
   );
 }
 
-/** The panel for a pincode the service area does not hold: it is added, then marked live as any other. */
+/** The drawer for a pincode the service area does not hold: it is added, then marked live as any other. */
 function AddPanel({
   area,
   cities,
@@ -158,14 +158,10 @@ function AddPanel({
   onAdded: (added: ServedPincode) => void;
   onCancel: () => void;
 }) {
-  const panel = useFocusOnMount<HTMLElement>();
   return (
-    <section className={shared.launch} aria-labelledby="add" ref={panel} tabIndex={-1}>
-      <p className={typeLook("body", shared.launchLabel)} id="add">
-        {areas.add.label(area.pincode)}
-      </p>
+    <Drawer title={areas.add.label(area.pincode)} onClose={onCancel}>
       <AddPincode pincode={area.pincode} cities={cities} onAdded={onAdded} onCancel={onCancel} />
-    </section>
+    </Drawer>
   );
 }
 

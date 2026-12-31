@@ -122,20 +122,6 @@
 
 /* ---- Marking a pincode live --------------------------------------------- */
 
-.launch {
-  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
-
-  padding: var(--sp-20);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
-  background: var(--ui-raised);
-}
-
-.launchLabel {
-  margin: 0 0 var(--sp-16);
-  color: var(--ui-text-muted);
-}
-
 .launchTitle {
   margin: 0;
 }
