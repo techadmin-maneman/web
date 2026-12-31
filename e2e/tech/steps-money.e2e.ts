@@ -151,11 +151,21 @@ for (const language of ["en", "hi"] as const)
         for (const width of [320, 360, 390])
           for (const zoom of [1, 1.3]) {
             await page.setViewportSize({ width, height: 844 });
-            await page.evaluate((larger) => {
-              document.documentElement.style.setProperty("zoom", String(larger));
-            }, zoom);
-            for (const what of await wrongWith(page, whole))
-              wrong.push(`${name}, ${String(width)} px at ${String(zoom * 100)}%: "${whole}" ${what}`);
+            // As this machine draws the letters, then the state 8 px wider: another's fonts are wider than these.
+            for (const wider of [0, 8]) {
+              const spacing = `${String(wider / zoom / whole.length)}px`;
+              await page.evaluate(
+                ([larger, apart]) => {
+                  document.documentElement.style.setProperty("zoom", larger);
+                  document.documentElement.style.setProperty("letter-spacing", apart);
+                },
+                [String(zoom), spacing] as const,
+              );
+              for (const what of await wrongWith(page, whole))
+                wrong.push(
+                  `${name}, ${String(width)} px at ${String(zoom * 100)}%, ${String(wider)} px wider: "${whole}" ${what}`,
+                );
+            }
           }
       }
       expect(wrong).toEqual([]);
