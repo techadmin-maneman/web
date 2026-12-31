@@ -73,11 +73,7 @@ function Counted({
         <span className={typeLook("body", shared.countUnit)}>
           {copy.consumables.unit(consumable.unit, consumable.expected)}
         </span>
-        <span
-          className={
-            count > consumable.in_kit + taken ? typeLook("body", shared.countOver) : typeLook("body", shared.countUnit)
-          }
-        >
+        <span className={typeLook("body", count > consumable.in_kit + taken ? shared.countOver : shared.countUnit)}>
           {copy.consumables.inKit(consumable.in_kit, consumable.unit)}
         </span>
       </span>

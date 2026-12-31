@@ -152,7 +152,7 @@ export function FitToday({ job }: { readonly job: Job }) {
   if (offer === null) return null;
   const offered = (
     <>
-      <p className={typeLook("secondary", styles.fitLine)}>
+      <p className={typeLook("secondary", styles.said)}>
         {copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}
       </p>
       <p className={typeLook("secondary", styles.fitPays)}>{paysLine(offer.pays_by)}</p>

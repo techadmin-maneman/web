@@ -20,7 +20,6 @@ import { useSession } from "../session.ts";
 import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
 import { clock } from "../lib/when.ts";
-import type { Problem } from "../frame/NotDone.tsx";
 import { changedAt } from "./own-patch-standing.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -48,9 +47,9 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   // Paid, or made and sent by the API itself since the press that failed: what that press came to is no matter any more.
   const settled = paid || (link.url !== null && !tried.made);
   const sends = settled ? NONE_FAILED : tried.sends;
-  const failed = (code: string, made: boolean, why: Problem) => {
+  const failed = (code: string, made: boolean, words: string | undefined, requestId: string | null) => {
     setTried((was) => ({ sends: afterFailure(made && !was.made ? NONE_FAILED : was.sends, code), made }));
-    came.failed(why);
+    came.failed({ words: words ?? copy.payment.failed.unknown, requestId });
   };
   const resend = () =>
     once(async () => {
@@ -60,7 +59,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
       if (!answer.ok) {
         const words = (copy.payment.failed as Partial<Record<string, string>>)[answer.code];
-        failed(answer.code, made, { words: words ?? copy.payment.failed.unknown, requestId: answer.requestId });
+        failed(answer.code, made, words, answer.requestId);
         return;
       }
       const { outcome } = answer.body;
@@ -68,10 +67,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       const words = (copy.payment.said as Partial<Record<string, string>>)[outcome];
       // Only a link made already is not texted, whether or not this page has read that it was.
       if (linkNotSent(outcome))
-        failed(words === undefined ? "unknown" : outcome, made || outcome === "not_texted", {
-          words: words ?? copy.payment.failed.unknown,
-          requestId: null,
-        });
+        failed(words === undefined ? "unknown" : outcome, made || outcome === "not_texted", words, null);
       else setTried({ sends: NONE_FAILED, made: true });
       setFound(outcome === "paid" || outcome === "closed" ? outcome : null);
       // "resent": the cron made the link after this page read the job, so it was made all the same.
@@ -194,7 +190,7 @@ export function NextUp({ next, name }: { next: JobSummary; name: string }) {
           )
         }
       />
-      <p className={typeLook("card", styles.nextWho)}>{`${clock(next.starts_at)} · ${name}`}</p>
+      <p className={typeLook("card", styles.said)}>{`${clock(next.starts_at)} · ${name}`}</p>
       <p className={typeLook("secondary", styles.note)}>
         {meta.filter((part) => part !== null && part !== "").join(" · ")}
       </p>
@@ -212,7 +208,7 @@ export function DoneForToday({ first }: { first: JobSummary }) {
         stands="plain"
         end={<span className={styles.leaveBy}>{copy.next.doneForToday}</span>}
       />
-      <p className={typeLook("card", styles.nextWho)}>{copy.next.tomorrow(clock(first.starts_at))}</p>
+      <p className={typeLook("card", styles.said)}>{copy.next.tomorrow(clock(first.starts_at))}</p>
       <p className={typeLook("secondary", styles.note)}>
         {[kindName(first), first.sector].filter((part) => part !== null && part !== "").join(" · ")}
       </p>
