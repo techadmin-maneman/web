@@ -3,7 +3,7 @@
 // leaves them beneath the step after, which counts them as it goes back to the plan (packages/ui/router.tsx, `over`).
 
 import { figureKept } from "@maneman/ui/router";
-import { afterSheets, entryState, pastLeftSheets } from "@maneman/ui/sheetHistory";
+import { entryState, pastLeftSheets } from "@maneman/ui/sheetHistory";
 import { useEffect, useRef, useState } from "react";
 
 const keep = (page: number) => {
@@ -40,7 +40,7 @@ export function usePages(opensAt: number, most: number) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const next = () => {
-    afterSheets(() => {
+    pastLeftSheets(() => {
       const kept = { page: shown + 1, passed: figureKept("passed") + 1, over: figureKept("over") + 1 };
       window.history.pushState({ ...entryState(), ...kept }, "");
       setPage(shown + 1);
