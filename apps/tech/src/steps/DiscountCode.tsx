@@ -44,7 +44,7 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
   }
 
   return (
-    <div className={styles.field}>
+    <div>
       <Field label={copy.label} error={problem}>
         {(control) => (
           <TextInput

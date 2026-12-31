@@ -20,6 +20,7 @@ import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
 import { PAYMENT_LINK_KEYS, PAYMENT_LINKS } from "./pay-by-link.ts";
+import { TECHNICIAN_WORDS } from "./technician-words.ts";
 import { LOOK_PER_NUMBER_DAYS } from "./tryon-delivery.ts";
 import { WHATSAPP_MENU, WHATSAPP_MENU_CHOICES, WHATSAPP_MENU_KEYS } from "./whatsapp-menu.ts";
 
@@ -125,6 +126,17 @@ export const CLIENT_SETTINGS = [
     max: 5,
     keys: PERSON_LIMIT_KEYS,
     fallback: PERSON_LIMITS,
+  },
+  {
+    // docs/decisions/0145-technician-presets.md.
+    name: "technician_words",
+    title: "Messages from a technician",
+    note: "How many times a technician can message a client about one visit. Past that, the message isn’t sent.",
+    unit: "a visit",
+    min: 3,
+    max: 30,
+    keys: null,
+    fallback: TECHNICIAN_WORDS,
   },
   {
     name: "credit_reminder_days",

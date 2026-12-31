@@ -25,7 +25,7 @@ import { expect, test } from "../support.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID, ROHITS_PROFILE, todayInIndia } from "./fixtures.ts";
 import { atTheDoor, deviceRecordOnPhone, heldOnPhone } from "./on-phone.ts";
-import { ago, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
+import { findsMissing, ago, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
 const copy = steps.cannotService;
 const NOT_ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: null, asks: 0, price: null };
@@ -78,7 +78,7 @@ test.describe("waiting for the client to accept", () => {
     const fake = await onTheService(page, NOT_ASKED);
     await expect(asked(page)).toContainText(ownPatch.waitingLine);
     await expect(page.getByText(ownPatch.line)).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     await expect(tasks(page)).toHaveCount(0);
     await expect.poll(() => writesTo(fake, "own-patch-request").length).toBe(1);
     // Nor once the phone has let the ask go, before the card has been read again.
@@ -470,7 +470,7 @@ for (const recorded of [false, true]) {
 // The hair profile and the patch's details are taken at each service of it, and its close asks nothing of it
 // (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
 test.describe("the hair profile at the service", () => {
-  const { patch, match, sayPatch, sections } = profile;
+  const { patch, match, sections } = profile;
 
   async function atTheProfile(page: Page, recorded: Fake["currentPatch"] = null): Promise<Fake> {
     const fake = await fakeTech(page);
@@ -496,13 +496,12 @@ test.describe("the hair profile at the service", () => {
   test("needs the brand, type and month, each of which may be not known", async ({ page }) => {
     const fake = await atTheProfile(page);
     await expect(page.getByRole("radiogroup", { name: sections.product, exact: true })).toHaveCount(0);
-    await expect(page.getByText(sayPatch, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     expect(await axeViolations(page)).toEqual([]);
 
     await page.getByRole("textbox", { name: patch.brand }).fill("Norvane");
     await typed(page, "mono").click();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     await notKnown(page, patch.fitted).click();
     await expect(page.getByLabel(patch.fitted, { exact: true }).and(page.locator("input"))).toBeDisabled();
     await expect(stepAction(page)).toBeEnabled();

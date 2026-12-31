@@ -1,16 +1,15 @@
 // A step of the visit in the new look (docs/prompts/tech-redesign.md, "Visit engine"; docs/decisions/0245-the-steps.md):
 // the step's name with the client and the visit beneath, the visit's steps as a bar with "Step n of N" and All steps,
-// the step's own body, and one action at the foot, "Next: <the step after>". What the action still waits on is said
-// above it. A step the API refused says so in red.
+// the step's own groups, each a white card on the grey, and one action at the foot, "Next: <the step after>". Pressed with
+// something missing it sends nothing and goes to it (@maneman/ui/useMissing). A step the API refused says so in red.
 //
 // A step slides in on the house curve, 160 ms. A second tap that lands as it arrives was the first one's, so it does
 // nothing (packages/ui/second-tap.ts).
 
-import { ActionBar, HELPER } from "@maneman/ui/ActionBar";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { StepProgress, type StepState } from "@maneman/ui/Progress";
-import { Link } from "@maneman/ui/router";
 import { ScreenHead } from "@maneman/ui/ScreenHead";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -18,12 +17,13 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { steps as copy, visit } from "../content.ts";
+import { Chevron } from "../frame/Chevron.tsx";
 import { Safety } from "../frame/Safety.tsx";
 import { kindNameLower } from "../lib/kind.ts";
 import { done, sentBackFor } from "../lib/progress.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useScreen } from "../lib/useScreen.ts";
-import { routeOf, usePath } from "../route.ts";
+import { leaveFor, planPath, routeOf, usePath } from "../route.ts";
 import { screensOf } from "../visit/index.ts";
 import type { Stopped } from "./stopped.ts";
 import { classes } from "@maneman/ui/classes";
@@ -58,19 +58,26 @@ function useWhere(job: Job): Where | null {
   return { at: here + 1, states, next: next?.title ?? null, sentBack: sentBackFor(job, events, route.step) };
 }
 
-/** The visit's steps as a bar, with which one this is, opening the visit's plan. */
+/** The visit's steps as a bar, with which one this is, and the way to the visit's plan. */
 function StepBar({ jobId, where }: { jobId: string; where: Where }) {
   return (
-    <Link className={typeLook("secondary", styles.bar)} to={`/jobs/${jobId}/plan`}>
+    <div className={typeLook("secondary", styles.bar)}>
       <StepProgress steps={where.states} />
-      <span className={styles.barLine}>
+      <div className={styles.barLine}>
         <span>{visit.step(where.at, where.states.length)}</span>
-        <span className={styles.allSteps}>
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
+          onClick={() => {
+            leaveFor(planPath(jobId));
+          }}
+        >
           {visit.allSteps}
-          <span aria-hidden="true"> ›</span>
-        </span>
-      </span>
-    </Link>
+          <Chevron />
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -86,29 +93,27 @@ function labelOf(where: Where | null): string {
 const sentBackLine = (reason: string | null): string | null =>
   reason === null ? null : keptWhole(/[.!?]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`);
 
-/** The step's one action at the foot, dimmed while it waits on something, said above it, and busy while it keeps the step. */
+/** The step's one action at the foot, live but while it keeps the step or something it sends is being checked. */
 function StepAction(props: {
-  readonly ready: boolean;
-  readonly unfinished: string | undefined;
+  readonly missing: Missing | undefined;
+  readonly checking: boolean;
   readonly onAction: () => void | Promise<void>;
   readonly children: string;
 }) {
   const [busy, once] = useOneAtATime();
-  // Nothing is missing here that `ready` does not say; a day typed that is none holds the step.
+  // Where nothing can be missing, a day typed that is none still holds the step.
   const unread = useMissing({});
   const act = () =>
     void once(async () => {
       await props.onAction();
     });
   return (
-    <ActionBar helper={!props.ready && props.unfinished}>
+    <ActionBar>
       <Button
         variant="primary"
         size="action"
-        disabled={!props.ready}
-        busy={busy}
-        aria-describedby={HELPER}
-        onClick={unread.press(act)}
+        busy={busy || props.checking}
+        onClick={(props.missing ?? unread).press(act)}
       >
         {props.children}
       </Button>
@@ -116,14 +121,17 @@ function StepAction(props: {
   );
 }
 
+/** What the step still needs, as its action asks it. */
+type Missing = Pick<ReturnType<typeof useMissing>, "press">;
+
 export function StepFrame({
   job,
   title,
   at,
   of,
   action,
-  ready,
-  unfinished,
+  missing,
+  checking = false,
   notice,
   onBack,
   onAction,
@@ -137,9 +145,10 @@ export function StepFrame({
   readonly of?: number;
   /** The action's words where they are not "Next: <the step after>": the outcome's, say. */
   readonly action?: string;
-  /** False keeps the action in place and dims it, with `unfinished` above it saying what is missing. */
-  readonly ready: boolean;
-  readonly unfinished?: string;
+  /** What the step still needs; left out where it needs nothing. */
+  readonly missing?: Missing;
+  /** Something the action sends is being checked, which it waits for. */
+  readonly checking?: boolean;
   /** What stopped this step as it was sent, which is being put right (./stopped.ts). */
   readonly notice?: Stopped | null;
   readonly onBack: () => void;
@@ -154,7 +163,7 @@ export function StepFrame({
   const sentBack = sentBackLine(where?.sentBack ?? null);
   const stopped = notice ?? (sentBack === null ? null : { title: visit.refused, said: sentBack });
   return (
-    <main className={classes(frame.screen, styles.screen)} data-ground="card">
+    <main className={classes(frame.screen, styles.screen)}>
       <header className={frame.head}>
         <ScreenHead
           size="page"
@@ -167,20 +176,22 @@ export function StepFrame({
         />
       </header>
       {where !== null && <StepBar jobId={job.id} where={where} />}
-      <div className={classes(frame.body, styles.body)} data-page-end="">
-        {stopped !== null && (
-          <ProblemCard className={styles.notice} title={stopped.title} live>
-            {stopped.said}
-          </ProblemCard>
-        )}
-        {at !== undefined && of !== undefined && (
-          <p className={typeLook("secondary", styles.count)} role="status">
-            {copy.of(at, of)}
-          </p>
-        )}
-        {children}
+      <div className={frame.body} data-page-end="">
+        <div className={frame.cards}>
+          {stopped !== null && (
+            <ProblemCard title={stopped.title} live>
+              {stopped.said}
+            </ProblemCard>
+          )}
+          {at !== undefined && of !== undefined && (
+            <p className={typeLook("secondary", styles.count)} role="status">
+              {copy.of(at, of)}
+            </p>
+          )}
+          {children}
+        </div>
       </div>
-      <StepAction ready={ready} unfinished={unfinished} onAction={onAction}>
+      <StepAction missing={missing} checking={checking} onAction={onAction}>
         {label}
       </StepAction>
     </main>

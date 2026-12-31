@@ -15,7 +15,7 @@ import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { nextStep, stageOf, stepsToFix, type Stage } from "../lib/progress.ts";
 import { apiDate, dayAfter, todayInIndia } from "../lib/when.ts";
-import { go, stepPath } from "../route.ts";
+import { go, openStep } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
 import { CardFrame, nameOf, whenOf } from "../frame/CardFrame.tsx";
 import frame from "../frame/frame.module.css";
@@ -57,7 +57,7 @@ function footFor(stage: Stage, job: Job, queued: readonly Queued[]): ReactNode {
         variant="primary"
         size="action"
         onClick={() => {
-          go(stepPath(job.id, toFix));
+          openStep(job.id, toFix);
         }}
       >
         {copy.putRight}
@@ -71,7 +71,8 @@ function footFor(stage: Stage, job: Job, queued: readonly Queued[]): ReactNode {
         variant="primary"
         size="action"
         onClick={() => {
-          go(step === null ? `/jobs/${job.id}/done` : stepPath(job.id, step));
+          if (step === null) go(`/jobs/${job.id}/done`);
+          else openStep(job.id, step);
         }}
       >
         {copy.continueJob}

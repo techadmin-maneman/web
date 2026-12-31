@@ -57,7 +57,15 @@ export const RULE_GROUPS = [
   },
   {
     id: "reminders",
-    rules: ["reminder_hour", "call_hours", "library_check_days", "promotion_hours", "person_limits", "patch_wear"],
+    rules: [
+      "reminder_hour",
+      "call_hours",
+      "library_check_days",
+      "promotion_hours",
+      "person_limits",
+      "technician_words",
+      "patch_wear",
+    ],
   },
   { id: "referrals", rules: ["referral_reward", "referral_monthly_cap"] },
   { id: "tryon", rules: ["tryon_look_days"] },

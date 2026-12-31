@@ -29,11 +29,12 @@
 //   /jobs/:id/outcome        step 6
 //   /jobs/:id/done           the close-out
 
+import { go } from "@maneman/ui/router";
 import { VISIT_TYPES, type VisitType } from "@rules/config/visit-types.ts";
 import type { Step } from "./api.ts";
 
 /** The router the apps share (packages/ui/router.tsx), so a screen takes its routes and its way between them from here. */
-export { go, leaveFor, redirect, usePath } from "@maneman/ui/router";
+export { follow, go, leaveFor, redirect, usePath } from "@maneman/ui/router";
 
 /** The URL each step is at, and the step each URL means. The API's names, with hyphens. */
 export const STEP_PATHS = {
@@ -115,3 +116,11 @@ export function routeOf(path: string): Route {
 }
 
 export const stepPath = (id: string, step: InJobStep) => `/jobs/${id}/${STEP_PATHS[step]}`;
+
+export const planPath = (id: string) => `/jobs/${id}/plan`;
+
+/** Opens a step from outside the plan, with the plan beneath it, where Back from any step goes. */
+export function openStep(id: string, step: InJobStep): void {
+  go(planPath(id));
+  go(stepPath(id, step));
+}

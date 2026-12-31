@@ -29,7 +29,7 @@ import { buzz } from "../lib/haptics.ts";
 import { outcomeOf, stageOf, theWait } from "../lib/progress.ts";
 import { type OnSheet, useHolds, useStill } from "../lib/still.ts";
 import { clock, countdown, metres, todayInIndia } from "../lib/when.ts";
-import { go, redirect, stepPath } from "../route.ts";
+import { go, planPath, redirect, stepPath } from "../route.ts";
 import { useSession } from "../session.ts";
 import { keepCalled, keepClosed, keepPhotographed, keptArrival, keptCalled, keptPhotographed } from "../store/jobs.ts";
 import {
@@ -373,6 +373,8 @@ function AtTheDoor(props: {
     void once(async () => {
       await queue("start", job.id, null, job.starts_at);
       void replay();
+      // The plan takes the door's place, so Back from the step reaches it and then the job.
+      redirect(planPath(job.id));
       go(stepPath(job.id, "before_photos"));
     });
   return (

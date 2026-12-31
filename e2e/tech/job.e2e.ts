@@ -12,7 +12,7 @@ import { ANSWERS, JOB_ID, ROHITS_PIECE, ROHITS_PROFILE, TOMORROW_JOB_ID } from "
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor, pageScrolls } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
-import { stepAction, throughTheTasks, shots } from "./steps-fixtures.ts";
+import { findsMissing, stepAction, throughTheTasks, shots } from "./steps-fixtures.ts";
 import { plainDate } from "../../packages/web-kit/plain-date.ts";
 
 const door = techCopy.notHome.door;
@@ -805,12 +805,10 @@ test("walks the steps of a service visit and closes it out", async ({ page }) =>
 
   // Step 5: the outcome, with nothing chosen for them.
   await expect(page.getByRole("heading", { level: 1, name: techCopy.steps.titles.outcome })).toBeVisible();
-  await expect(page.getByText(techCopy.steps.outcome.choose, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
+  await findsMissing(page);
   await page.getByRole("radio", { name: techCopy.steps.outcome.partial, exact: true }).click();
-  await expect(page.getByText(techCopy.steps.outcome.pickReason, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
-  await page.getByRole("button", { name: "Client stopped it partway" }).click();
+  await findsMissing(page);
+  await page.getByRole("radio", { name: "Client stopped it partway" }).click();
   await stepAction(page).click();
 
   // The close-out.

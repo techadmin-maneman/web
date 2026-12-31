@@ -685,7 +685,6 @@ export const steps = localised({
     /** Less than the service expects, or nothing at all on a visit that always uses something: why, for ops. */
     whyShort: "Why less than expected?",
     whyNone: "Nothing used. Why?",
-    pickWhy: "Pick why to continue",
     shortReasons: {
       client_supplies: "Client’s own supplies",
       ran_out: "Ran out",
@@ -816,7 +815,6 @@ export const steps = localised({
     noLabel: "No label on it",
     pickTitle: "Pick the hair patch",
     scanInstead: "Scan the label instead",
-    pickFromKit: "Pick the hair patch from your kit",
     typedLabel: "Code on the label",
     cannotFit: {
       action: "Can’t fit today",
@@ -848,23 +846,18 @@ export const steps = localised({
     camera: { opening: "Opening the camera…", refused: "No camera. Type the code instead.", retry: "Try again" },
     expired: "This hair patch has expired. Use another.",
     otherThanFitted: "This is for another fit. Check with ops first.",
-    expiredAction: "That hair patch has expired",
     placeholder: "MM-ESS-0000000-X",
     // The board draws no label typed wrong.
     malformed: "Like MM-ESS-0000123-K",
-    checkFirst: "Scan or type the code to continue",
     /** A label is checked as soon as it reads; again only once there is signal (docs/prompts/tech-redesign.md). */
     checking: "Checking the label…",
     checkAgain: "Check again",
     unknown: "Not in your kit. Check the label.",
-    notInKitAction: "That label isn’t in your kit",
-    uncheckedAction: "Waiting for the label check",
     // The board draws no lookup with no signal.
     offline: "No signal. Label not checked.",
     /** The same where the phone has stopped saving. */
     offlineUnsaved: "No signal. Not checked.",
     notThisClient: "That hair patch isn’t this client’s.",
-    notThisClientAction: "That hair patch isn’t this client’s",
     // "MM-ESS-0000451-D · fitted 10 May": the piece a replacement takes off.
     listed: (code: string, fitted: string | null) => (fitted === null ? code : `${code} · fitted ${fitted}`),
     // The board draws no kit stock without labels: a hair system the kit took in before its pieces carried labels is
@@ -907,10 +900,7 @@ export const steps = localised({
     /** A one visit closed as done texts the client the payment link. */
     sendLinkAndClose: "Send link and close",
     sureLink: "Send link and close?",
-    // The board draws Done chosen already; nothing is chosen for the technician here. What the dim Next waits on, as
-    // the prototype words it.
-    choose: "Pick a result",
-    pickReason: "Pick a reason",
+    // The board draws Done chosen already; nothing is chosen for the technician here.
     done: "Done",
     partial: "Partly done",
     // After a consultation: whether the client is going ahead with a fit, and why not (docs/decisions/0149-lost-reasons.md).
@@ -921,12 +911,6 @@ export const steps = localised({
     picked: (name: string) => `Their pick: ${name}.`,
     /** The head over a choice's reasons, a partly done's or a not now's. */
     reason: "Reason",
-    pickWhy: "Pick a reason",
-    answerFirst: "Pick yes or not now",
-    /** Not yet said whether they wear one, then which type it is. */
-    sayPatch: "Say if they wear a hair patch",
-    pickPatch: "Pick its type",
-    fixDays: "Set the days to the next service",
   },
   /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
   currentPatch: {
@@ -1169,7 +1153,6 @@ export const oneVisit = localised({
   declined: "Decided against it",
   // Ops offer no hair system for the visit's day, so there is nothing to choose from.
   noProducts: "No hair patch offered. Call ops.",
-  chooseFirst: "Choose the hair patch, or mark it declined",
   /** When the chosen hair system is fitted: today, or another day ops book (docs/decisions/0247-the-steps-left.md). */
   when: "When",
   fitToday: "Fit today",
@@ -1178,7 +1161,6 @@ export const oneVisit = localised({
   /** Fit today's line: whether the technician's kit holds the hair system chosen, which a fit today needs. */
   inKit: (product: string) => `${product} is in your kit`,
   notInKit: (product: string) => `${product} isn’t in your kit`,
-  notInKitAction: "Not in your kit: book the first fit",
   laterNote: "Nothing to pay now.",
   /** Closing as done, once the client booked the fit for another day: by the hair system's name. */
   endsGoingAhead: (product: string) => `Ends as a demo. Ops book ${product}, paid at the fit.`,
@@ -1263,12 +1245,6 @@ export const profile = localised({
   yearRange: (first: number, last: number) => `${String(first)}–${String(last)}`,
   /** A birth year outside what we take: the first and the last we do. */
   birthYearRange: (first: number, last: number) => `Between ${String(first)} and ${String(last)}`,
-  checkFigures: "Check the figures to continue",
-  sayPatch: "Say the brand, type and month to continue",
-  /** Next, held back until the Norwood stage is chosen. */
-  chooseStage: "Choose the stage to continue",
-  /** Next, held back by a figure outside its range: which one. */
-  checkFigure: (figure: string) => `${figure.replace(/ \(.*\)$/, "")} is out of range`,
   /** The second page, after what the client is asked. */
   match: { title: "Measure and match" },
   /** The first page's head: a new client is asked; answers already held are checked with them. */
@@ -1465,7 +1441,6 @@ export const signOff = localised({
   /** "Closed without sign-off: Client in a hurry". */
   declined: (reason: string) => `Closed without sign-off: ${reason}`,
   declineOpen: "Client declined to sign",
-  unfinished: "Waiting for sign-off",
   decline: {
     title: "Client declined to sign",
     why: "Why?",
@@ -1517,9 +1492,6 @@ export const fitApproval = localised({
   free: "Nothing to pay. Start the fit.",
   /** "Paid for Mane Man Natural. Ops must refund it first." */
   paidFor: (product: string) => `Paid for ${product}. Ops must refund it first.`,
-  unfinished: "Waiting for the client to pay",
-  /** Another hair system was paid for: this one is sent once ops give that payment back. */
-  refundFirst: "Waiting for ops to refund",
 } as const);
 
 /** Ask ops to reschedule, from the job (./job/Reschedule.tsx). */

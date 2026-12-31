@@ -45,9 +45,18 @@ export async function throughTheTasks(page: Page): Promise<void> {
   await expect(count).toHaveText(visit.task(total, total));
 }
 
+/** The step's action, pressed with something missing: it goes to what is marked, and the step stays. */
+export async function findsMissing(page: Page): Promise<void> {
+  await stepAction(page).click();
+  const marked = page.locator('main :is([aria-invalid="true"], [data-missing])');
+  await expect
+    .poll(() => marked.evaluateAll((all) => all.some((each) => each.contains(document.activeElement))))
+    .toBe(true);
+}
+
 /** Says the client wears no patch, which the close of one not going ahead waits for, and what it then sends. */
 export async function wearsNone(page: Page): Promise<object> {
-  await expect(stepAction(page)).toBeDisabled();
+  await findsMissing(page);
   await page.getByRole("radio", { name: stepWords.currentPatch.no, exact: true }).check();
   return { current_patch: { kind: "none", brand: null, fitted_month: null, last_service_date: null } };
 }

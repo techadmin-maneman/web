@@ -36,11 +36,14 @@ function standInWindow(path: string) {
       entries[index] = { state, url: address(url) };
     },
     back() {
+      this.go(-1);
+    },
+    go(by: number) {
       coming += 1;
       setTimeout(() => {
         coming -= 1;
-        if (index === 0) return;
-        index -= 1;
+        if (entries[index + by] === undefined) return;
+        index += by;
         tab.dispatchEvent(new Event("popstate"));
       }, 1);
     },

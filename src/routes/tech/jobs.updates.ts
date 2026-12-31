@@ -1,12 +1,13 @@
 // A technician's word to the client from the job card (docs/decisions/0145-technician-presets.md):
 // It never refuses a word the phone could send again: one that reaches us too late, or of a visit since given away, moved
-// or closed, is answered as not sent, so the job's queue on the phone carries on.
+// or closed, or past how many a visit may have, is answered as not sent, so the job's queue on the phone carries on.
 
 import { z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { techRoute } from "../../http/session-routes.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import { queueMessage } from "../../http/queue-message.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
@@ -71,6 +72,7 @@ export function registerTechUpdates(app: App): void {
       // Never later than now: a phone whose clock runs fast would have the words after it dropped as older.
       writtenAt: claimed > now ? now : claimed,
       now,
+      most: (await opsInputs(c)).technicianWords,
     });
     if (messageId !== null) await queueMessage(c, messageId);
     return c.json({ sent }, 200);

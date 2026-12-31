@@ -2,6 +2,7 @@
 // for the API (docs/decisions/0038-offline-writes.md). A step the API refused opens again to be put right; a closed job
 // takes no more steps.
 
+import { wasSteppedTo } from "@maneman/ui/router";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useState } from "react";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -10,8 +11,9 @@ import { closed, done, sentBackFor, stepsOf } from "../lib/progress.ts";
 import type { KeptLoad } from "../lib/useDay.ts";
 import { useJob } from "../lib/useDay.ts";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
-import { go, leaveFor, redirect, stepPath, type InJobStep } from "../route.ts";
+import { follow, leaveFor, planPath, redirect, stepPath, type InJobStep } from "../route.ts";
 import { keepClosed } from "../store/jobs.ts";
+import { forgetDraft, type DraftKey } from "./drafts.ts";
 import { correct, putRightOn, queue, replay, type EventKind, type Queued } from "../store/outbox.ts";
 
 const LOADING: KeptLoad<Job> = { state: "loading" };
@@ -19,10 +21,42 @@ const LOADING: KeptLoad<Job> = { state: "loading" };
 /** The step's own event; none for the sign-off's step, whose ask and decline are writes of their own. */
 type WrittenAs<K extends InJobStep> = Extract<K, EventKind>;
 
+/** The draft each step keeps, let go once the step itself is on the phone: a full phone loses neither. */
+const DRAFT_OF: Partial<Record<InJobStep, DraftKey>> = {
+  checklist: "checklist_draft",
+  profile: "profile_draft",
+  outcome: "options_draft",
+};
+
 /** A close without the note for the next technician, the alert and the client's patch, which only the API keeps. */
 function decidedOf(body: OutcomeRequest): OutcomeRequest {
   const { handoff_note: _note, client_alert: _alert, current_patch: _patch, ...decided } = body;
   return decided;
+}
+
+/**
+ * Whether a step reached by the browser's Back or Forward was finished already, as its card and the phone's list first
+ * have it: it is passed over for the plan. One opened from the plan, or read again, never is.
+ */
+function usePassedOver(id: string, step: InJobStep, isFinished: boolean | null): boolean {
+  const [passes, setPasses] = useState<boolean | null>(() => (wasSteppedTo() ? null : false));
+  if (passes === null && isFinished !== null) setPasses(isFinished);
+  useEffect(() => {
+    if (passes !== true) return;
+    const leave = () => {
+      if (window.location.pathname === stepPath(id, step)) leaveFor(planPath(id));
+    };
+    // A second press may land on another page of the same step: looked at again, once that press has been told of.
+    const landed = () => {
+      window.setTimeout(leave);
+    };
+    leave();
+    window.addEventListener("popstate", landed);
+    return () => {
+      window.removeEventListener("popstate", landed);
+    };
+  }, [passes, id, step]);
+  return passes ?? isFinished === true;
 }
 
 interface Standing<K extends InJobStep> {
@@ -64,7 +98,10 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
   const sentBack = job === null ? null : sentBackFor(job, waiting.events, step);
   // A step being put right opens, refused or sent back by ops: the job's close does not shut it. Finishing a step can
   // close the job, and then the screen moves on by itself.
-  const leaves = !finishing && job !== null && !toPutRight && sentBack === null && closed(job, waiting.events);
+  const putsRight = toPutRight || sentBack !== null;
+  const leaves = !finishing && job !== null && !putsRight && closed(job, waiting.events);
+  const isFinished = job === null ? null : !leaves && !putsRight && done(job, waiting.events).has(step);
+  const isPassed = usePassedOver(id, step, isFinished);
 
   useEffect(() => {
     if (leaves) redirect(`/jobs/${id}`);
@@ -77,6 +114,8 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
       // A step with no event of its own takes no body, so it never reaches here.
       if (refused === null) await queue(step as WrittenAs<K>, id, body, job.starts_at);
       else await correct(refused.seq, body);
+      const draft = DRAFT_OF[step];
+      if (draft !== undefined) await forgetDraft(draft, id).catch(() => undefined);
       // The duration the close-out shows runs from Start job to the outcome, and nothing gives it back. The close's
       // words about the client go to the API alone: the phone keeps what was decided, not what was written.
       if (step === "outcome") await keepClosed(id, apiNow(), decidedOf(body as OutcomeRequest));
@@ -87,7 +126,7 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
         .slice(stepsOf(job).indexOf(step) + 1)
         .find((later) => !sent.has(later));
       if (following === undefined || step === "outcome") redirect(`/jobs/${id}/done`);
-      else go(stepPath(id, following));
+      else follow(stepPath(id, following));
     });
 
   const closeWith = (outcome: EventBody<"outcome">) =>
@@ -106,11 +145,11 @@ export function useStep<K extends InJobStep>(id: string, step: K): Standing<K> {
 
   // A step goes back to the visit's plan, which lists every step and opens any of them.
   const back = () => {
-    leaveFor(`/jobs/${id}/plan`);
+    leaveFor(planPath(id));
   };
 
   return {
-    loaded: leaves ? LOADING : loaded,
+    loaded: leaves || isPassed ? LOADING : loaded,
     retry,
     readAgain,
     refused,

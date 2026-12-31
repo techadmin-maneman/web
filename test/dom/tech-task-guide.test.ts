@@ -30,7 +30,7 @@ describe("a guided task", () => {
     act(() => {
       root.render(createElement(TaskGuide, { words }));
     });
-    expect([...page.querySelectorAll("ol li")].map((line) => line.textContent)).toEqual([...words.how]);
+    expect([...page.querySelectorAll("ol li p")].map((line) => line.textContent)).toEqual([...words.how]);
     expect(page.textContent).toContain(visit.watchFor);
     expect(page.querySelector("[role='img'], img")).toBeNull();
   });

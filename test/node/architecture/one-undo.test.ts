@@ -78,6 +78,7 @@ const TECH_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/tech/src/job/DoorScreen.tsx": "counts the wait at the door",
   "apps/tech/src/kit/Arriving.tsx": "adds a label typed to the list on screen",
   "apps/tech/src/lib/parts.ts": "stops waiting for the code of a screen the phone does not keep",
+  "apps/tech/src/steps/useStep.ts": "goes on to the plan from a finished step that Back reached",
   "apps/tech/src/lib/useDay.ts": "stops waiting for the phone's own copy",
   "apps/tech/src/lib/useRefreshTick.ts": "reads the day",
   "apps/tech/src/lib/useSessionLifecycle.ts": "reads who is signed in",

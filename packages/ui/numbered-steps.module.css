@@ -44,6 +44,23 @@
     font-variant-numeric: lining-nums tabular-nums;
   }
 
+  .ruled {
+    gap: 0;
+  }
+
+  .ruled .step {
+    padding: var(--sp-12) 0;
+  }
+
+  .ruled .step + .step {
+    border-top: var(--hairline) solid var(--ui-line);
+  }
+
+  .ruled .disc {
+    width: var(--sp-28);
+    height: var(--sp-28);
+  }
+
   .dot {
     width: calc(var(--sp-4) + var(--sp-2));
     height: calc(var(--sp-4) + var(--sp-2));

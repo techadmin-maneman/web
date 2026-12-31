@@ -546,3 +546,22 @@ for (const language of ["en", "hi"] as const) {
     }
   });
 }
+
+test("asks why on the page itself, in line with the note under it", async ({ page }) => {
+  withItems(await fakeTech(page));
+  await page.goto("/kit/request");
+  const why = page.getByRole("region", { name: copy.request.why });
+  const note = page.getByRole("textbox", { name: copy.request.note });
+  await expect(why).toBeVisible();
+  await expect(note).toBeVisible();
+  const [title, box] = [await why.getByRole("heading").boundingBox(), await note.boundingBox()];
+  expect([title?.x, title?.width], "the group's left edge and its width").toEqual([box?.x, box?.width]);
+  // White on white, a card would draw its line round the group: nothing between it and the page's body has one.
+  const lines = await why.evaluate((group) => {
+    const edged: string[] = [];
+    for (let each: Element | null = group; each !== null && each.tagName !== "MAIN"; each = each.parentElement)
+      if (getComputedStyle(each).borderLeftWidth !== "0px") edged.push(each.className);
+    return edged;
+  });
+  expect(lines, "a line round the group").toEqual([]);
+});

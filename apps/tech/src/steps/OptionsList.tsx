@@ -82,7 +82,7 @@ function Product(props: {
 
 function Looks({ looks }: { looks: Options["looks"] }) {
   return (
-    <section className={shared.field} aria-labelledby="looks-title">
+    <section aria-labelledby="looks-title">
       <h2 className={typeLook("secondary", classes(strong, styles.head))} id="looks-title">
         {copy.looksTitle}
       </h2>
@@ -109,10 +109,11 @@ export function OptionsList({
   const [loaded, retry] = useLoad(read);
   const priced = new Map(loaded.state === "loaded" ? loaded.value.packages.map((one) => [one.code, one]) : []);
   const choosing = onPick !== undefined && job.products.length > 0;
+  const stands = onPick === undefined ? "first" : "plain";
   return (
-    <>
-      <section className={styles.products} aria-labelledby="prices-title">
-        <SectionHead id="prices-title" size="section" stands="first" title={copy.prices} end={copy.inclGst} />
+    <div className={shared.stack}>
+      <section aria-labelledby="prices-title">
+        <SectionHead id="prices-title" size="section" stands={stands} title={copy.prices} end={copy.inclGst} />
         {job.products.length === 0 && <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>}
         {/* A list of products, which is one choice where the client picks. */}
         <div role={choosing ? "radiogroup" : undefined} aria-labelledby={choosing ? "prices-title" : undefined}>
@@ -138,6 +139,6 @@ export function OptionsList({
         )}
       </section>
       {loaded.state === "loaded" && loaded.value.looks.length > 0 && <Looks looks={loaded.value.looks} />}
-    </>
+    </div>
   );
 }

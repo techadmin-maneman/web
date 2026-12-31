@@ -224,6 +224,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `call_hours` | Call hours | time of the day, in India | `{"opens":540,"closes":1260}` |
 | `promotion_hours` | Promotional message hours | time of the day, in India | `{"opens":540,"closes":1260}` |
 | `person_limits` | Limits for one person | a day | `{"talks":1,"unanswered":3,"promotions":1}` |
+| `technician_words` | Messages from a technician | a visit | `12` |
 | `credit_reminder_days` | Free visit reminders | days | `{"first":30,"last":7}` |
 | `check_in_days` | Follow-ups after a fit | days | `{"first":2,"second":21}` |
 | `patch_wear` | Hair patches from elsewhere | months | `{"mono":8,"french_lace":6,"silk":6,"skin":4,"other":6,"call_days":14}` |
