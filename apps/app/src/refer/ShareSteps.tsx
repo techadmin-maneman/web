@@ -7,13 +7,11 @@ import { classes } from "@maneman/ui/classes";
 import { BRAND_MARKS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
-import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { Refusal } from "@maneman/ui/Refusal";
-import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { whatsappShare } from "@maneman/web-kit/whatsapp";
 import type { Refer } from "../api.ts";
-import { profile, refer } from "../content.ts";
-import { noticeUrl } from "../lib/notices.ts";
+import { refer } from "../content.ts";
+import { PhotoConsent } from "../frame/PhotoConsent.tsx";
 import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { CardPreview, type Shown } from "./CardPreview.tsx";
@@ -21,7 +19,6 @@ import { rewardOf } from "./reward.ts";
 import { HOUSE, type ShareFlow, type Which } from "./share-flow.ts";
 import { withCard } from "./share.ts";
 import { strong, typeLook } from "@maneman/ui/type";
-import { usePressed } from "@maneman/ui/usePressed";
 import referSheet from "./refer.module.css";
 import styles from "./share-steps.module.css";
 
@@ -77,7 +74,9 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
             }}
           />
         </div>
-        {flow.problem !== null && <Refusal said={flow.problem} className={referSheet.refused} />}
+        {flow.step === "choice" && flow.problem !== null && (
+          <Refusal said={flow.problem} className={referSheet.refused} />
+        )}
         <Button
           variant="primary"
           size="action"
@@ -92,49 +91,25 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
   );
 }
 
-/** The consent sheet: the line their own photographs on a card need agreeing to, and the card being composed once they do. */
-export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
+/** What their own photographs on a card need agreeing to, over the choice, and the card being composed once they do. */
+export function ConsentStep({ flow, onClose }: StepProps) {
   return (
-    <>
-      <p className={typeLook("body", referSheet.line)}>
-        <ConsentLine
-          line={{ says: profile.referralCards.line, link: null }}
-          href={noticeUrl("photos")}
-          more={CLIENT_WORDS.noticeMore}
-        />
-      </p>
-      {flow.problem !== null && <Refusal said={flow.problem} className={referSheet.refused} />}
+    <PhotoConsent
+      title={refer.consent.title}
+      no={refer.consent.instead}
+      yes={refer.consent.allow}
+      busy={flow.busy}
+      refused={flow.problem}
+      onNo={() => void flow.takeTheExample()}
+      onYes={() => void flow.makeTheirOwn(true)}
+      onLeave={onClose}
+    >
       {flow.step === "composing" && (
         <p className={typeLook("secondary", referSheet.composing)} role="status">
           {refer.composing}
         </p>
       )}
-    </>
-  );
-}
-
-/** What the consent sheet asks: to use their own card, or the example. */
-export function ConsentFoot({ flow }: Pick<StepProps, "flow">) {
-  const pressed = usePressed(flow.busy);
-  return (
-    <div className={referSheet.stack}>
-      <Button
-        variant="primary"
-        size="action"
-        className={referSheet.primary}
-        {...pressed("own", () => flow.makeTheirOwn(true))}
-      >
-        {refer.consent.allow}
-      </Button>
-      <Button
-        variant="secondary"
-        size="action"
-        className={referSheet.outline}
-        {...pressed("example", () => flow.takeTheExample())}
-      >
-        {refer.consent.instead}
-      </Button>
-    </div>
+    </PhotoConsent>
   );
 }
 

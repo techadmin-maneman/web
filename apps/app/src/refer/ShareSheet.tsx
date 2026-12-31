@@ -11,10 +11,9 @@
 import { Sheet } from "@maneman/ui/Sheet";
 import { useEffect, useRef } from "react";
 import type { Refer } from "../api.ts";
-import { refer as copy } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useShareFlow } from "./share-flow.ts";
-import { ChoiceStep, ConsentFoot, ConsentStep, ShareStep, TITLE_ID } from "./ShareSteps.tsx";
+import { ChoiceStep, ConsentStep, ShareStep, TITLE_ID } from "./ShareSteps.tsx";
 import styles from "./refer.module.css";
 
 export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: (changed: boolean) => void }) {
@@ -29,22 +28,21 @@ export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: 
 
   const close = () => dialog.current?.close();
   const asks = step === "consent" || step === "composing";
-  const head = asks
-    ? { title: copy.consent.title, closeLabel: copy.close, foot: <ConsentFoot flow={flow} /> }
-    : { labelledBy: TITLE_ID, className: styles.dialog };
   return (
-    <Sheet
-      ref={dialog}
-      {...head}
-      busy={flow.busy}
-      says={step} // the choice and the share have one heading's id between them
-      onClose={() => {
-        onClose(flow.changed());
-      }}
-    >
-      {step === "choice" && <ChoiceStep flow={flow} onClose={close} />}
-      {asks && <ConsentStep flow={flow} />}
-      {step === "share" && <ShareStep flow={flow} onClose={close} />}
-    </Sheet>
+    <>
+      <Sheet
+        ref={dialog}
+        labelledBy={TITLE_ID}
+        className={styles.dialog}
+        busy={flow.busy}
+        says={step === "share" ? "share" : "choice"} // the two have one heading's id between them
+        onClose={() => {
+          onClose(flow.changed());
+        }}
+      >
+        {step === "share" ? <ShareStep flow={flow} onClose={close} /> : <ChoiceStep flow={flow} onClose={close} />}
+      </Sheet>
+      {asks && <ConsentStep flow={flow} onClose={close} />}
+    </>
   );
 }

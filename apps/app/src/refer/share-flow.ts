@@ -10,7 +10,8 @@ import { say } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
 import { api, cardUrl, makeCard, storedCard, type Refer } from "../api.ts";
-import { refer } from "../content.ts";
+import { booking, refer } from "../content.ts";
+import { became, type Became } from "../lib/became.ts";
 import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { firstFitPhotos, type FirstFitPair } from "./card.ts";
@@ -101,10 +102,34 @@ function useSending(link: string, file: File | null, message: string) {
   return { shareFailed, sharing, copyLink, otherApps };
 }
 
-export function useShareFlow(opened: Refer) {
-  // The invite as it stands, read again once the sheet has changed it: the preview must name the client, and show
-  // the card, exactly as the invite now will.
+/**
+ * The invite as it stands, read again once the sheet has changed it: the preview must name the client, and show the
+ * card, exactly as the invite now will.
+ */
+function useInvite(opened: Refer) {
   const [state, setState] = useState(opened);
+  const changed = useRef(false);
+  /**
+   * The sheet changed the invite, or may have: it is read again, and the Refer page will be when the sheet closes. As it
+   * stands now, or null where it could not be read.
+   */
+  async function changedInvite() {
+    changed.current = true;
+    const fresh = await api.refer();
+    if (!fresh.ok) return null;
+    setState(fresh.body);
+    return fresh.body.card;
+  }
+  /** Whether no card of theirs stands; null where that could not be read. */
+  const isDown = async () => {
+    const card = await changedInvite();
+    return card === null ? null : card.state !== "personal";
+  };
+  return { state, changed, changedInvite, isDown };
+}
+
+export function useShareFlow(opened: Refer) {
+  const { state, changed, changedInvite, isDown } = useInvite(opened);
   const [step, setStep] = useState<Step>("choice");
   const [which, setWhich] = useState<Which>(state.card.state === "personal" ? "mine" : "house");
   const { pair, missing } = useFirstFitPair();
@@ -112,7 +137,6 @@ export function useShareFlow(opened: Refer) {
   // The card the share step sends, made ready before it shows.
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const changed = useRef(false);
   // One card per intent: a second Allow would record the consent again and build the whole card again.
   const [busy, once] = useOneAtATime();
 
@@ -136,22 +160,23 @@ export function useShareFlow(opened: Refer) {
     setStep("share");
   }
 
-  /** The sheet changed the invite: it is read again, and the Refer page will be when the sheet closes. */
-  async function changedInvite() {
-    changed.current = true;
-    const fresh = await api.refer();
-    if (fresh.ok) setState(fresh.body);
+  /** What a consent or a card taken down came to: true once it stands, else said, with nothing said to be undone that is not known to be. */
+  async function stands(did: Promise<Became>) {
+    const came = await did;
+    if (came !== "done") setProblem(came === "unknown" ? booking.notChecked : refer.notChanged);
+    return came === "done";
   }
 
   /** Their own card: the consent recorded if it is still to give, then the card made, then read back to send. */
   const makeTheirOwn = (consentToo: boolean) =>
     once(async () => {
-      setStep("composing");
+      // Agreed to before, the card is made with nothing asked again.
+      if (consentToo) setStep("composing");
       setProblem(null);
       if (consentToo) {
-        const consent = await api.switchConsent("photos_referral_cards", true, "app_share_sheet");
-        if (!consent.ok) {
-          setProblem(refer.notChanged);
+        const agrees = () => api.switchConsent("photos_referral_cards", true, "app_share_sheet");
+        const agreed = async () => (await changedInvite())?.consented ?? null;
+        if (!(await stands(became(agrees, agreed)))) {
           setStep("consent");
           return;
         }
@@ -174,12 +199,9 @@ export function useShareFlow(opened: Refer) {
   /** The example: any card of theirs comes down first, and until it has, nothing is shared. */
   const takeTheExample = () =>
     once(async () => {
+      setProblem(null);
       if (state.card.state === "personal") {
-        const revoked = await api.revokeCard();
-        if (!revoked.ok) {
-          setProblem(refer.notChanged);
-          return;
-        }
+        if (!(await stands(became(api.revokeCard, isDown, true)))) return;
         await changedInvite();
       }
       await toShare("house", null);
@@ -213,6 +235,7 @@ export function useShareFlow(opened: Refer) {
     changed: () => changed.current,
     choose: setWhich,
     askConsent: () => {
+      setProblem(null);
       setStep("consent");
     },
     makeTheirOwn,
