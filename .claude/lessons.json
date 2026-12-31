@@ -11168,6 +11168,20 @@
    "added": "2026-12-31",
    "ref": "e2e/ops/campaign-links.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M916",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared call (packages/web-kit, packages/ui) changed so a refusal comes back under another code: every page that says that code is read, before and now, words nothing can reach any more go, and every test file that reaches it through a changed call runs by name, not only the shared file's own",
+   "source": "#1261, CI on 47dcbbc51",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-look-unanswered.test.ts",
+   "automate": "test"
   }
  ]
 }
