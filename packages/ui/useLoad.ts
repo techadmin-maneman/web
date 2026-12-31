@@ -75,6 +75,14 @@ export function holdReads(): () => void {
   };
 }
 
+/** Whether reads are held, for a page that reads again by a timer of its own. */
+export const areReadsHeld = (): boolean => held > 0;
+
+/** Holds reads while `isHolding`, as while a sheet is open over what they would redraw, and never past its page. */
+export function useHoldReads(isHolding: boolean): void {
+  useEffect(() => (isHolding ? holdReads() : undefined), [isHolding]);
+}
+
 /**
  * Runs several writes with reads held until the last is answered, or until the page they are sent from closes; one run
  * after that holds none.
