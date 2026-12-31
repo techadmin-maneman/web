@@ -180,8 +180,13 @@ it("nothing leaves it while its answer is on its way", async () => {
 
 it("is open for a client with no address; closed, the page says there is none, and a first one has no Undo", async () => {
   stored = null;
+  // The page's own title may have the keyboard as the sheet opens with it.
+  const title = document.body.appendChild(document.createElement("h1"));
+  title.tabIndex = -1;
+  title.focus();
   drawProfile(null);
   await press(profile.form.cancel);
+  title.remove();
   expect(page.textContent).toContain(profile.noAddress);
   expect(document.activeElement).toBe(page.querySelector("#where"));
   shown = { ...HOME, line1: "" };

@@ -35,13 +35,17 @@ export function AddressSection({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [isOpen, setIsOpen] = useState(address === null);
-  const wasOpen = useRef(isOpen);
-  // The sheet gives the keyboard back to the button that opened it; where there is none, the heading takes it.
+  const openedBy = useRef<"page" | "button" | null>(isOpen ? "page" : null);
+  // The sheet gives the keyboard back to the button that opened it. Where that has gone, or the sheet opened with the
+  // page and gives it to whatever had it then, the heading takes it.
   useEffect(() => {
-    if (wasOpen.current && !isOpen) focusIfLost(heading.current);
-    wasOpen.current = isOpen;
+    if (isOpen) return;
+    if (openedBy.current === "page") heading.current?.focus();
+    else if (openedBy.current === "button") focusIfLost(heading.current);
+    openedBy.current = null;
   }, [isOpen]);
   const open = () => {
+    openedBy.current = "button";
     setIsOpen(true);
   };
 
