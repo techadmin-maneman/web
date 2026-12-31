@@ -167,6 +167,28 @@ it.each(["before the press", "as what is stored is read", "as it is put back"])(
   },
 );
 
+it.each(["answered", "lost after", "refused"] as const)(
+  "a save %s once the page has found somebody else in says nothing, and gives them no Undo",
+  async (came) => {
+    drawProfile(HOME);
+    await press(profile.editAddress);
+    types("House 12");
+    how = came;
+    const saves = calls.saveAddress.getMockImplementation();
+    let answer: () => void = () => undefined;
+    calls.saveAddress.mockImplementation(async (address: unknown) => {
+      await new Promise<void>((done) => (answer = done));
+      return (await saves?.(address)) as unknown;
+    });
+    await press(SAVE);
+    await somebodyIn();
+    answer();
+    await settle();
+    expect(say).not.toHaveBeenCalled();
+    expect([shown?.flat, alert()]).toEqual([HOME.flat, null]);
+  },
+);
+
 it("offers no Undo where the address before it lacks a part that the API asks for", async () => {
   drawProfile({ ...HOME, flat: null });
   await press(profile.editAddress);
