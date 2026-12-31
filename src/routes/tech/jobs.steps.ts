@@ -281,7 +281,9 @@ function registerSteps(app: App): void {
           (consumable) => !consumable.tool && !hairSystems.has(consumable.code),
         );
         const codes = new Set(catalogue.map((consumable) => consumable.code));
-        if (items.some((item) => "code" in item && !codes.has(item.code))) return { invalid: ["items"] };
+        const sent = new Set(items.flatMap((item) => ("code" in item ? [item.code] : [])));
+        const unknown = [...sent].filter((code) => !codes.has(code)).map((code) => `items.${code}`);
+        if (unknown.length > 0) return { invalid: ["items", ...unknown] };
         shortfall = await shortfallOfStep(c.env.DB, job, items, catalogue);
         // Less than the service expects, or nothing on a visit that always uses something, is said why (ADR 0222).
         if (needsReason(shortfall) && reason === undefined) return { invalid: ["short_reason"] };

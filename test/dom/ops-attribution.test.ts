@@ -20,6 +20,7 @@ import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 import { SAID } from "../../packages/ui/words.ts";
+import { yearInIndia } from "../../packages/web-kit/dates.ts";
 import { drawMessages } from "./draw-messages.ts";
 
 drawMessages();
@@ -360,10 +361,10 @@ describe("A client's lead", () => {
 
   it("keeps the year of the day they were fitted, in the same year too", async () => {
     answers.set(`GET /api/clients/${PERSON}/attribution`, () =>
-      Response.json({ ...FOUND, fitted_at: `${String(new Date().getUTCFullYear())}-06-15T06:30:00.000Z` }),
+      Response.json({ ...FOUND, fitted_at: `${String(yearInIndia(Date.now()))}-06-15T06:30:00.000Z` }),
     );
     await show(createElement(LeadStages, { clientId: PERSON, name: "Rohit Malhotra", reasons: REASONS }));
-    expect(page.textContent).toContain(`15 Jun ${String(new Date().getUTCFullYear())}`);
+    expect(page.textContent).toContain(`15 Jun ${String(yearInIndia(Date.now()))}`);
   });
 
   it("names a reason ops have taken off the list in its own words, never its code", async () => {

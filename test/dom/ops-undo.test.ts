@@ -34,6 +34,7 @@ import { WordRecord } from "../../apps/ops/src/words/WordForm.tsx";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { undoBegun } from "../../packages/ui/undo-out.ts";
 import { EDITING, review } from "../../packages/ui/words.ts";
+import { plainDay } from "../../packages/web-kit/plain-date.ts";
 import { HAIR_PROFILE } from "../../e2e/ops/fixtures/clients.ts";
 import { PRICE_ROWS, QC_POINTS, SERVICE_AREA, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
@@ -712,7 +713,7 @@ it("puts back the wording in force, not the earlier one its box opened with", as
   };
   reply = (path) => (path.includes("history") ? { versions: [earlier] } : { word });
   await show(createElement(WordRecord, { word, onSaved: nothing } as never));
-  await press(words.versions.useLabel("Wed 1 Sep 2027"));
+  await press(words.versions.useLabel(plainDay("2027-09-01")));
   await press(EDITING.save);
   expect(sent).toMatchObject([{ body: { text: "Earlier words" } }]);
   expect(await undone()).toEqual([{ path: "/api/words", body: { key: word.key, text: "Words in force" } }]);

@@ -15,9 +15,10 @@ import { useSession } from "../session.ts";
 import { dropOtherAsk } from "../store/fit-asks.ts";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
+import { DoneLine } from "./DoneLine.tsx";
+import { Refused, useCame } from "./Refused.tsx";
 import { fitStandingOf, holdsAsk, type FitStanding } from "./fit-approval-standing.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./fit-approval.module.css";
 
 /** How often the card is read again while the client is to pay. */
@@ -86,7 +87,7 @@ export function useFitAsk(
     /** What there is to upload before the client is asked, while the ask is on the phone; null otherwise. */
     unsent,
     sends,
-    // Another hair system paid for waits, dimmed, until ops give that payment back; the card then lets it go.
+    // Another hair system paid for waits until ops give that payment back; the card then lets it go.
     action: sends || standing === "other_paid" ? copy.send : undefined,
     send: async () => {
       if (product === null) return;
@@ -99,19 +100,22 @@ export function useFitAsk(
 
 /** Asks Razorpay whether the client has paid, and says what came of it where they have not: not before they are asked. */
 function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; readAgain: () => void }) {
-  const { offline } = useSession();
+  const { noNetwork } = useSession();
   const [busy, once] = useOneAtATime();
   const [said, setSaid] = useState<string | null>(null);
-  const words = busy ? copy.checking : copy.check;
+  const came = useCame();
   const check = () =>
     once(async () => {
       setSaid(null);
+      came.begin();
       const answer = await api.checkFitPayment(job.id);
       if (answer.ok) {
         setSaid(answer.body.state === "paid" || answer.body.state === "free" ? null : copy.notPaid);
         readAgain();
-      } else if (answer.code === "rate_limited") setSaid(copy.failed.rate_limited);
-      else setSaid(answer.code === "offline" ? copy.failed.offline : copy.failed.unknown);
+        return;
+      }
+      const words = (copy.failed as Partial<Record<string, string>>)[answer.code];
+      came.failed({ words: words ?? copy.failed.unknown, requestId: answer.requestId });
     });
   return (
     <>
@@ -120,16 +124,18 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
         size="small"
         inRow
         busy={busy}
-        disabled={offline || !asked}
+        busyLabel={copy.checking}
+        disabled={noNetwork || !asked}
         onClick={() => void check()}
       >
-        {offline ? copy.needsSignal : words}
+        {copy.check}
       </Button>
       {said !== null && (
         <p className={typeLook("body", styles.line)} role="status">
           {said}
         </p>
       )}
+      <Refused problem={came.problem} />
     </>
   );
 }
@@ -152,7 +158,7 @@ function StandingWords(props: { jobId: string; standing: FitStanding; unsent: st
         <AskWaiting jobId={jobId} title={copy.waiting} line={copy.waitingLine} unsent={unsent} isMissed={isMissed} />
       )}
       {(standing === "paid" || standing === "free") && (
-        <p className={typeLook("body", classes(strong, styles.done))}>{standing === "paid" ? copy.paid : copy.free}</p>
+        <DoneLine>{standing === "paid" ? copy.paid : copy.free}</DoneLine>
       )}
     </div>
   );

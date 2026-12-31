@@ -30,10 +30,6 @@
   color: var(--ui-text-soft);
 }
 
-.problem {
-  margin-top: var(--sp-8);
-}
-
 /* The list takes the keyboard without an edge, as a heading does. */
 .rows:focus {
   --focus-ring: var(--no-ring);

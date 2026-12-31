@@ -205,7 +205,7 @@ describe("a piece fitted", () => {
       { items: [{ code, quantity: 1 }] },
       "event-consumables-02",
     );
-    expect((await errorOf(refused)).fields).toEqual(["items"]);
+    expect((await errorOf(refused)).fields).toEqual(["items", `items.${code}`]);
     await job.post(`/api/tech/jobs/${JOB}/consumables`, { items: [], short_reason: "other" }, "event-consumables-03");
     expect(await heldInKit(code)).toBe(1);
   });

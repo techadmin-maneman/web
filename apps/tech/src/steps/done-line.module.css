@@ -1,0 +1,9 @@
+/* A thing done and its mark (./DoneLine.tsx). */
+
+.line {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  margin: 0;
+  color: var(--ui-text);
+}

@@ -172,17 +172,15 @@ test.describe("not changed", () => {
     await expect(sheetOf(page).getByRole("button", { name: copy.change })).toHaveCount(0);
   });
 
-  test("with no signal says so, and goes once there is", async ({ page, context }) => {
+  test("with no answer says so, and goes once there is one", async ({ page }) => {
     const { fake } = await atTheDemo(page);
     await opens(page).click();
     await sheetOf(page).getByRole("button", { name: copy.change }).click();
     fake.online = false;
-    await context.setOffline(true);
     await sureOf(page).getByRole("button", { name: copy.change }).click();
     // The question stays, with why above its buttons.
     await expect(sureOf(page).getByRole("alert")).toContainText(copy.failed.offline);
     fake.online = true;
-    await context.setOffline(false);
     await sureOf(page).getByRole("button", { name: copy.change }).click();
     await expect(page.getByText(ownPatch.waiting).first()).toBeVisible();
   });
@@ -231,7 +229,7 @@ test.describe("its payment link", () => {
     const fake = await onTheChanged(page, {}, ["before_photos"], "plan");
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
     await link(page).getByRole("button", { name: closeOut.payment.resend }).click();
-    await expect(link(page)).toContainText(closeOut.payment.said.resent);
+    await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.resent })).toBeVisible();
     startedThrough(fake, "before_photos", "checklist", "consumables", "profile", "after_photos");
     await page.goto(`/jobs/${JOB_ID}/outcome`);
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
@@ -259,7 +257,7 @@ test.describe("its payment link", () => {
     await expect(link(page)).toContainText(closeOut.payment.notMade);
     fake.resendOutcome = "sent";
     await link(page).getByRole("button", { name: closeOut.payment.send, exact: true }).click();
-    await expect(link(page)).toContainText(closeOut.payment.said.sent);
+    await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.sent })).toBeVisible();
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
     await expect(link(page).getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
   });
@@ -268,7 +266,7 @@ test.describe("its payment link", () => {
     const fake = await onTheChanged(page, { paymentLink: { ...LINK, url: null } }, ["before_photos"], "plan");
     fake.resendOutcome = "resent";
     await link(page).getByRole("button", { name: closeOut.payment.send, exact: true }).click();
-    await expect(link(page)).toContainText(closeOut.payment.said.resent);
+    await expect(page.getByRole("status").filter({ hasText: closeOut.payment.said.resent })).toBeVisible();
     await expect(link(page)).toContainText(closeOut.payment.notPaid);
     await expect(link(page)).not.toContainText(closeOut.payment.notMade);
     await expect(link(page).getByRole("button", { name: closeOut.payment.resend })).toBeVisible();

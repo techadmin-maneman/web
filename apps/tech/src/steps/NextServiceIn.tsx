@@ -1,12 +1,8 @@
 // At a service visit's close, the client's own days to their next service, with that day beneath
 // (docs/decisions/0429-a-clients-own-service-interval.md): the same count as a consumable's (./Consumables.tsx).
-import { ICONS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
-import { Button } from "@maneman/ui/Button";
-import { Field, NumberInput } from "@maneman/ui/Field";
-import { IconButton } from "@maneman/ui/IconButton";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { Stepper } from "@maneman/ui/Stepper";
 import { isServiceEveryDays, SERVICE_EVERY_DAYS } from "@rules/policy/packages.ts";
 import { useId, useState } from "react";
 import type { Job, OutcomeRequest } from "../api.ts";
@@ -15,7 +11,6 @@ import { steps as copy } from "../content.ts";
 import { daysAfter, todayInIndia } from "../lib/when.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
-import consumables from "./consumables.module.css";
 
 type ServiceEvery = NonNullable<Job["service_every"]>;
 
@@ -44,52 +39,6 @@ function lineOf(every: ServiceEvery, days: number, visitDay: string): string {
   return days === every.package ? copy.outcome.packageUsual(day) : copy.outcome.packageIs(day, every.package);
 }
 
-function Figure({ days, most, onChange }: { days: number; most: number; onChange: (days: number) => void }) {
-  const [typing, setTyping] = useState<string | null>(null);
-  const done = () => {
-    const typed = Number.parseInt(typing ?? "", 10);
-    if (Number.isFinite(typed)) onChange(Math.min(999, Math.max(0, typed)));
-    setTyping(null);
-  };
-  if (typing === null) {
-    return (
-      <Button
-        variant="secondary"
-        size="control"
-        className={shared.number}
-        aria-label={copy.outcome.typeDays}
-        onClick={() => {
-          setTyping(String(days));
-        }}
-      >
-        {days}
-      </Button>
-    );
-  }
-  return (
-    <Field label={copy.outcome.typeDays} labelHidden>
-      {(control) => (
-        <NumberInput
-          {...control}
-          autoFocus
-          className={shared.number}
-          inputMode="numeric"
-          min={SERVICE_EVERY_DAYS.min}
-          max={most}
-          value={typing}
-          onChange={(event) => {
-            setTyping(event.target.value);
-          }}
-          onBlur={done}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") done();
-          }}
-        />
-      )}
-    </Field>
-  );
-}
-
 function NextServiceIn({
   job,
   every,
@@ -103,13 +52,9 @@ function NextServiceIn({
   days: number;
   onChange: (days: number) => void;
 }) {
-  const said = useId();
-  const line = useId();
   const head = useId();
   const visitDay = todayInIndia(new Date(job.starts_at));
-  const step = (by: 1 | -1) => {
-    onChange(Math.min(mostOf(every), Math.max(SERVICE_EVERY_DAYS.min, days + by)));
-  };
+  const line = lineOf(every, days, visitDay);
   return (
     <Card as="section" labelledBy={head}>
       <SectionHead id={head} title={copy.outcome.nextService} stands="plain" />
@@ -118,40 +63,24 @@ function NextServiceIn({
           <span className={shared.countLabel}>
             {copy.outcome.daysFromNow}
             <span
-              id={line}
               className={
                 isDaysFor(every, days) ? typeLook("body", shared.countUnit) : typeLook("body", shared.countOver)
               }
             >
-              {lineOf(every, days, visitDay)}
+              {line}
             </span>
           </span>
-          <span className={shared.stepper}>
-            <IconButton
-              edged
-              className={consumables.step}
-              d={ICONS.minus}
-              label={copy.outcome.dayFewer}
-              aria-describedby={`${said} ${line}`}
-              onClick={() => {
-                step(-1);
-              }}
-            />
-            <Figure days={days} most={mostOf(every)} onChange={onChange} />
-            <IconButton
-              edged
-              className={consumables.step}
-              d={ICONS.plus}
-              label={copy.outcome.dayMore}
-              aria-describedby={`${said} ${line}`}
-              onClick={() => {
-                step(1);
-              }}
-            />
-            <VisuallyHidden id={said} role="status">
-              {copy.outcome.daysNow(days)}
-            </VisuallyHidden>
-          </span>
+          <Stepper
+            value={days}
+            min={SERVICE_EVERY_DAYS.min}
+            max={mostOf(every)}
+            onChange={onChange}
+            onType={onChange}
+            typeLabel={copy.outcome.typeDays}
+            lessLabel={copy.outcome.dayFewer}
+            moreLabel={copy.outcome.dayMore}
+            said={`${copy.outcome.daysNow(days)} ${line}`}
+          />
         </li>
       </ul>
     </Card>

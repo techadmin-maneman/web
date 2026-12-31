@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DAY_MS, HOUR_MS } from "../../../src/lib/durations.ts";
 import { eraseByMobile, markDatabase, NOW, request } from "../helpers.ts";
-import { JOB, SAMEER, working } from "../job-fixtures.ts";
+import { IMRAN, JOB, SAMEER, working } from "../job-fixtures.ts";
 
 interface Story {
   sent_back: { kind: string; reason: string }[];
@@ -69,6 +69,40 @@ describe("a step sent back", () => {
       "event-consumables-03",
     );
     expect(await third.json()).toMatchObject({ error: { code: "already_closed" } });
+  });
+
+  it("leaves the kit at the last counts: corrected after the close, sent back days later, and sent twice", async () => {
+    const clock = { now: NOW };
+    const job = await working("service", { now: () => clock.now });
+    await job.opsPost("/api/consumables", { name: "Tape strips", unit: "strip", sku_cost: 1200 });
+    await job.opsPost("/api/stock/deliveries", { consumable_code: "tape_strips", quantity: 12 });
+    await job.opsPost("/api/stock/transfers", {
+      consumable_code: "tape_strips",
+      quantity: 12,
+      from: "central",
+      to: IMRAN,
+    });
+    await job.workTo("consumables");
+    const count = async (quantity: number, event: string) => {
+      const body = { items: [{ code: "tape_strips", quantity }] };
+      expect((await job.post(`/api/tech/jobs/${JOB}/consumables`, body, event)).status).toBe(202);
+      const { holdings } = await (
+        await request(job.ops, "/api/stock")
+      ).json<{ holdings: { consumable_code: string; place_id: string; quantity: number }[] }>();
+      return holdings.find((each) => each.consumable_code === "tape_strips" && each.place_id === IMRAN)?.quantity;
+    };
+    expect(await count(4, "event-counts-01")).toBe(8);
+    await job.post(`/api/tech/jobs/${JOB}/photos`, { phase: "after" }, "event-after-01");
+    const closed = await job.post(`/api/tech/jobs/${JOB}/outcome`, { outcome: "done" }, "event-outcome-01");
+    expect(closed.status).toBe(202);
+
+    clock.now = new Date(NOW.getTime() + HOUR_MS / 2);
+    expect(await count(6, "event-counts-02")).toBe(6);
+    await job.opsPost(`/api/visits/${JOB}/send-back`, { step: "consumables", reason: "Count again." });
+    clock.now = new Date(NOW.getTime() + 3 * DAY_MS);
+    expect(await count(6, "event-counts-03")).toBe(6);
+    // The same event replayed moves nothing either.
+    expect(await count(6, "event-counts-03")).toBe(6);
   });
 
   it("is on the day's list from whatever day, naming the client only while the visit is unlocked", async () => {

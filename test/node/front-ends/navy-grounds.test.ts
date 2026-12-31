@@ -167,8 +167,15 @@ it("a look that is navy somewhere says so everywhere it is worn", () => {
   ).toEqual([]);
 });
 
-/** The technician's screen frame, worn grey: what is loading, and a job that did not load, stand on the page itself. */
-const ON_THE_PAGE = ["apps/tech/src/frame/JobFailed.tsx", "apps/tech/src/frame/States.tsx"];
+/**
+ * The technician's screen frame, worn grey: what is loading, a job that did not load, and a close with its cards, stand
+ * on the page itself.
+ */
+const ON_THE_PAGE = [
+  "apps/tech/src/frame/JobFailed.tsx",
+  "apps/tech/src/frame/States.tsx",
+  "apps/tech/src/steps/CloseOut.tsx",
+];
 
 it("a look that is a white card somewhere says so everywhere it is worn", () => {
   const looks = new Set(drawn.filter(({ ground }) => ground === '"card"').map(({ key }) => key));

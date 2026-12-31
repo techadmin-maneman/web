@@ -101,7 +101,14 @@ test("keeps no kit, which says there is no signal and comes once there is; the s
   await context.route("**/assets/KitPart-*", refuse);
   fake.online = false;
   await context.setOffline(true);
+  let opened = 0;
+  page.on("framenavigated", () => {
+    opened += 1;
+  });
   await page.goto("/kit");
+  // The app loads itself again, once, for the part it could not fetch (packages/web-kit/load-or-reload.ts): opened over
+  // that, the next page is interrupted by it.
+  await expect.poll(() => opened).toBe(2);
   await expect(page.getByRole("heading", { level: 1, name: techCopy.kit.title })).toBeVisible();
   await expect(page.getByRole("alert")).toBeVisible();
 

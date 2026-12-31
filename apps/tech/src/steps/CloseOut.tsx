@@ -3,9 +3,10 @@
 // done, and the next job with Today and Navigate; a no-show's evidence in place of the rows. It says what is true: a
 // job whose outcome neither landed nor waits on the phone is not called closed.
 
-import { ICONS } from "@maneman/brand/icons";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
-import { Icon } from "@maneman/ui/Icon";
+import { Card } from "@maneman/ui/Card";
+import { Outcome as Ending } from "@maneman/ui/Outcome";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { useCallback } from "react";
 import type { Job, JobSummary, OutcomeRequest } from "../api.ts";
@@ -34,13 +35,11 @@ import {
 import type { Queued } from "../store/outbox.ts";
 import type { KeptClosure } from "../store/records.ts";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
-import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
 import { changedAt } from "./own-patch-standing.ts";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
 import { AdvanceLink } from "./Advance.tsx";
 import { paymentOf } from "./OutcomeParts.tsx";
-import styles from "./close-out.module.css";
 import { sayKnown, theirs, useLanguage } from "../lang/index.ts";
 
 const NOTHING_HEARD: ReadonlyMap<string, Heard> = new Map();
@@ -131,7 +130,7 @@ function Evidence({ job }: { job: Job }) {
   // no record of them here, and the close says only what the API knows.
   const keptHere = kept !== null && (kept.arrival !== null || kept.called !== null || photographed !== null);
   return (
-    <DescriptionList className={styles.rows}>
+    <DescriptionList>
       {checkedIn !== null && (
         <Row
           name={copy.noShow.checkedIn}
@@ -232,7 +231,7 @@ function Rows(props: {
     props.took === null ? null : <Row name={copy.duration} value={copy.length(props.took.hours, props.took.minutes)} />;
   if (consultation) {
     return (
-      <DescriptionList className={styles.rows}>
+      <DescriptionList>
         {took}
         <Row name={copy.photos} value={props.photos} />
         <Decided job={props.job} closing={props.closing} />
@@ -241,7 +240,7 @@ function Rows(props: {
     );
   }
   return (
-    <DescriptionList className={styles.rows}>
+    <DescriptionList>
       <Decided job={props.job} closing={props.closing} />
       {took}
       <Row name={copy.photos} value={props.photos} />
@@ -259,7 +258,7 @@ function NotFittedRows({ job, said, photos }: { job: Job; said: OutcomeRequest |
   const code = said?.outcome === "partial" ? said.not_fitted_reason : undefined;
   const why = job.not_fitted_reasons.find((reason) => reason.id === code)?.label;
   return (
-    <DescriptionList className={styles.rows}>
+    <DescriptionList>
       <Row name={copy.result} value={copy.notFittedWhy(why === undefined ? null : theirs(sayKnown(why)))} />
       <Row name={copy.photos} value={photos} />
       <Row name={copy.nextStep} value={copy.opsRebook} />
@@ -272,7 +271,7 @@ function NotServicedRows({ job, photos }: { job: Job; photos: string }) {
   const linkClosed = job.badge === "at_visit" && job.payment_link !== null;
   const givenBack = linkClosed ? copy.linkClosed : copy.givenBack[job.badge];
   return (
-    <DescriptionList className={styles.rows}>
+    <DescriptionList>
       <Row name={copy.result} value={copy.cannotService} />
       <Row name={copy.photos} value={photos} />
       {givenBack !== null && <Row name={copy.paymentRow} value={givenBack} />}
@@ -353,6 +352,28 @@ function NotClosed({ id }: { id: string }) {
   );
 }
 
+/** Today and, where the next job has an address, the way there, which then is the main one. */
+function Ways({ later }: { readonly later: JobSummary | null }) {
+  const goesOn = later !== null && later.address !== null;
+  const today = (
+    <Button
+      variant={goesOn ? "secondary" : "primary"}
+      size="action"
+      onClick={() => {
+        go("/");
+      }}
+    >
+      {later === null ? copy.lastJob : copy.next.today}
+    </Button>
+  );
+  if (!goesOn) return <ActionBar>{today}</ActionBar>;
+  return (
+    <ActionBar cancel={today}>
+      <NavigateNext next={later} />
+    </ActionBar>
+  );
+}
+
 export function CloseOut({ id }: { id: string }) {
   const waiting = useOutbox();
   const [loaded, retry] = useJob(id, signatureOf(waiting));
@@ -395,50 +416,48 @@ export function CloseOut({ id }: { id: string }) {
   const closing = waiting.events.some((event) => event.job_id === id && event.kind === "outcome");
 
   return (
-    <main className={frame.screen} data-ground="card">
-      <section className={styles.closed} data-page-end="">
-        <span className={outcome === "no_show" || early !== null ? styles.markQuiet : styles.mark} aria-hidden="true">
-          <Icon d={ICONS.tick} size="lg" />
-        </span>
-        <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
-          {titleOf(outcome, early)}
-        </h1>
-        <p className={typeLook("body", styles.sub)}>
-          {copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, early))}
-        </p>
-        {outcome === "no_show" && <Evidence job={job} />}
-        {early === "not_fitted" && <NotFittedRows job={job} said={said} photos={photos} />}
-        {early === "not_serviced" && <NotServicedRows job={job} photos={photos} />}
-        {outcome !== "no_show" && early === null && (
-          <Rows job={job} took={took} photos={photos} piece={fittedPiece(job, waiting.events)} closing={closing} />
-        )}
-        {/* A card the phone kept from before one visits names no link. */}
-        {(job.one_visit || (changedAt(job) !== null && early === null)) && job.payment_link !== null && (
-          <PaymentLink job={job} link={job.payment_link} />
-        )}
-        {outcome === "partial" && early !== "not_serviced" && <FinishTheWork job={job} closing={closing} />}
-        {/* Asked once the close has reached us, which the offer reads. */}
-        {outcome === "done" && !closing && job.type === "consultation" && !job.one_visit && <FitToday job={job} />}
-        {/* The card names an advance on a demo only. */}
-        {outcome === "done" && !closing && job.advance !== null && (
-          <AdvanceLink job={job} advance={job.advance} who={who} />
-        )}
-        <WhatsNext later={later} todayLoaded={day.state === "loaded"} names={names} />
-      </section>
-
-      <div className={styles.foot} data-page-foot="">
-        <Button
-          variant={later?.address === null || later === null ? "primary" : "secondary"}
-          size="action"
-          className={styles.today}
-          onClick={() => {
-            go("/");
-          }}
-        >
-          {later === null ? copy.lastJob : copy.next.today}
-        </Button>
-        {later !== null && <NavigateNext next={later} />}
+    <main className={frame.screen}>
+      <div className={frame.body} data-page-end="">
+        <div className={frame.cards}>
+          <Ending
+            ground="page"
+            state={outcome === "no_show" || early !== null ? "closed" : "done"}
+            title={titleOf(outcome, early)}
+            line={copy.sub(who, kindNameLower(job), closedAs(job, outcome, waiting.events, early))}
+            headingRef={heading}
+          />
+          <Card>
+            <div className={frame.rowAlone}>
+              {outcome === "no_show" && <Evidence job={job} />}
+              {early === "not_fitted" && <NotFittedRows job={job} said={said} photos={photos} />}
+              {early === "not_serviced" && <NotServicedRows job={job} photos={photos} />}
+              {outcome !== "no_show" && early === null && (
+                <Rows
+                  job={job}
+                  took={took}
+                  photos={photos}
+                  piece={fittedPiece(job, waiting.events)}
+                  closing={closing}
+                />
+              )}
+            </div>
+          </Card>
+          {/* A card the phone kept from before one visits names no link. */}
+          {(job.one_visit || (changedAt(job) !== null && early === null)) && job.payment_link !== null && (
+            <PaymentLink job={job} link={job.payment_link} />
+          )}
+          {outcome === "partial" && early !== "not_serviced" && <FinishTheWork job={job} closing={closing} />}
+          {/* Asked once the close has reached us, which the offer reads. */}
+          {outcome === "done" && !closing && job.type === "consultation" && !job.one_visit && <FitToday job={job} />}
+          {/* The card names an advance on a demo only. */}
+          {outcome === "done" && !closing && job.advance !== null && (
+            <AdvanceLink job={job} advance={job.advance} who={who} />
+          )}
+          <WhatsNext later={later} todayLoaded={day.state === "loaded"} names={names} />
+        </div>
       </div>
+
+      <Ways later={later} />
     </main>
   );
 }

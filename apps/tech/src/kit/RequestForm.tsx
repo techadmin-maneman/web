@@ -24,7 +24,7 @@ import { redirect } from "../route.ts";
 import { useSession } from "../session.ts";
 import { PillField } from "../steps/index.ts";
 import { ItemName } from "./ItemName.tsx";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { NotDone, type Problem } from "../frame/NotDone.tsx";
 import { shortOf } from "./short.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";

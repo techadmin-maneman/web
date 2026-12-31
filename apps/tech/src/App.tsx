@@ -12,7 +12,7 @@ import { Unsaved } from "./frame/Unsaved.tsx";
 import { noSignal, session as sessionCopy } from "./content/first.ts";
 import { useLanguage } from "./lang/index.ts";
 import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
-import { useReplayTriggers } from "./lib/useReplayTriggers.ts";
+import { useCountsDelivered, useReplayTriggers } from "./lib/useReplayTriggers.ts";
 import { useSessionLifecycle } from "./lib/useSessionLifecycle.ts";
 import { useFetchedAhead, useSignedIn } from "./lib/useSignedIn.ts";
 import { SignIn } from "./login/SignIn.tsx";
@@ -32,6 +32,7 @@ function Screens({ path }: { readonly path: string }) {
 /** What there is once there is a session: the SOS, and the screens as soon as they are here. */
 function Inside({ session, path }: { readonly session: Session; readonly path: string }) {
   const waiting = useOutboxSubscription();
+  useCountsDelivered();
   return (
     <SessionContext value={session}>
       <OutboxContext value={waiting}>
