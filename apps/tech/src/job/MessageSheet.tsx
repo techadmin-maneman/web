@@ -21,7 +21,7 @@ import { useWent } from "./words.ts";
 
 type Preset = EventBody<"update">["preset"];
 
-/** How long the API holds the same word back, from its press (docs/decisions/0145-technician-presets.md). */
+/** How long the API holds the same word back, from its press. */
 const HELD_MS = 10 * 60_000;
 
 const phoneNow = (): number => Date.now();

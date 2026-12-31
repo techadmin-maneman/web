@@ -25,6 +25,7 @@ import { JobCard } from "./JobCard.tsx";
 import { type SheetNews, useJobPage } from "./useJobPage.ts";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
+import door from "./door.module.css";
 import styles from "./job-screen.module.css";
 
 /** What ops changed, in the app's words: the new time when the card now carries one, else the field that moved. */
@@ -186,7 +187,7 @@ export function JobScreen({ id }: { id: string }) {
         )}
         {line !== null && (
           <Card>
-            <p className={typeLook("secondary", classes(strong, styles.line))}>{line}</p>
+            <p className={typeLook("secondary", classes(strong, door.standing))}>{line}</p>
             {stage === "started" && (
               <ListRows className={styles.plan}>
                 <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} />
