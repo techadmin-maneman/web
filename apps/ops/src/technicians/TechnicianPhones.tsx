@@ -19,6 +19,7 @@ import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import { RefusedPress } from "@maneman/ui/Refusal";
@@ -46,8 +47,13 @@ const withRevoked = (was: Technician, device: string, at: string): Technician =>
 });
 
 function PhoneState({ phone }: { phone: Device }) {
-  if (phone.revoked_at !== null) return <Badge>{copy.revoked(longDate(phone.revoked_at))}</Badge>;
-  return phone.signed_in ? <Badge tone="done">{copy.signedIn}</Badge> : <Badge>{copy.signedOut}</Badge>;
+  const tones = STATE_TONES.phone;
+  if (phone.revoked_at !== null) return <Badge tone={tones.revoked}>{copy.revoked(longDate(phone.revoked_at))}</Badge>;
+  return phone.signed_in ? (
+    <Badge tone={tones.signed_in}>{copy.signedIn}</Badge>
+  ) : (
+    <Badge tone={tones.signed_out}>{copy.signedOut}</Badge>
+  );
 }
 
 function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
