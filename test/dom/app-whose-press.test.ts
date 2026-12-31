@@ -10,6 +10,7 @@ import { note, profile, refer } from "../../apps/app/src/content.ts";
 import { rememberOwed, rememberSignedIn } from "../../apps/app/src/lib/signed-out.ts";
 import { ConsentList, type Consent } from "../../apps/app/src/profile/ConsentList.tsx";
 import { NumberChangeCard } from "../../apps/app/src/profile/NumberChangeCard.tsx";
+import { readAndDraw } from "../../apps/app/src/profile/useProfile.ts";
 import { TrackerScreen } from "../../apps/app/src/refer/TrackerScreen.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import type { Undo } from "../../packages/ui/say.ts";
@@ -206,10 +207,11 @@ const Number = () => {
   const [now, setNow] = useState(stored);
   return createElement(NumberChangeCard, {
     ...{ mobile: "+91 98xxx x4417", change: now.number_change, decided: null },
-    onRead: (next) => {
-      draws("the number");
-      setNow(next);
-    },
+    read: () =>
+      readAndDraw((next) => {
+        draws("the number");
+        setNow(next);
+      }),
   });
 };
 const Note = () =>

@@ -9,6 +9,7 @@ import { say, type Undo } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import { isRefused } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
@@ -60,13 +61,10 @@ const putBack =
  * Until ops decide it, the client can take the change back; why it could not be is said beside its own button. The device
  * that asked for it takes it back at once, with Undo. On any other it cannot be put back, so it is asked first.
  */
-function Withdrawal(props: {
-  change: NumberChange;
-  decided: Profile["number_change_decided"];
-  read: () => Promise<Profile | null>;
-}) {
-  const { change } = props;
+function Withdrawal({ change, read }: { change: NumberChange; read: () => Promise<Profile | null> }) {
   const id = change.request_id;
+  // By the API's clock, as a decision's time is: one made before this was of another change.
+  const [firstSeen] = useState(apiNow);
   const [problem, setProblem] = useState<string | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const [busy, once] = useOneAtATime();
@@ -75,13 +73,13 @@ function Withdrawal(props: {
     const answer = await api.withdrawNumberChange(id);
     if (!isTheirs()) return null;
     // Decided first, or never answered: what stands says what became of it.
-    const now = await props.read();
+    const now = await read();
     if (!isTheirs()) return null;
     const isKnown = answer.ok || answer.status === 409;
     if (!isKnown && now === null) return isRefused(answer.status) ? copy.failed : booking.notChecked;
     if (!isKnown && now?.number_change?.request_id === id) return copy.failed;
     setIsAsking(false);
-    const isDecided = now !== null && now.number_change_decided?.decided_at !== props.decided?.decided_at;
+    const isDecided = Date.parse(now?.number_change_decided?.decided_at ?? "") >= firstSeen;
     if (answer.ok || (!isKnown && !isDecided))
       say(change.asked_here ? { words: copy.withdrawn, undo: putBack(id, isTheirs) } : { words: copy.withdrawn });
     return null;
@@ -119,14 +117,14 @@ export function NumberChangeCard({
   mobile,
   change,
   decided,
-  onRead,
+  read,
 }: {
   /** The number now. */
   mobile: string;
   change: NumberChange | null;
   decided: Profile["number_change_decided"];
-  /** Takes the profile as it was just read. */
-  onRead: (now: Profile) => void;
+  /** Reads the profile, and draws it; null where nobody answers. */
+  read: () => Promise<Profile | null>;
 }) {
   /** The sheet's change; "none" where it asks for the new number, with none under way. */
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -136,13 +134,6 @@ export function NumberChangeCard({
     setOpenOn(change?.state === "verifying" ? standing : null);
   } else if (openOn !== null && change?.state === "awaiting_ops") setOpenOn(null);
 
-  const read = async () => {
-    const isTheirs = pressedBy();
-    const now = await api.profile();
-    if (!now.ok || !isTheirs()) return null;
-    onRead(now.body);
-    return now.body;
-  };
   const open = () => {
     setOpenOn(standing);
   };
@@ -167,7 +158,7 @@ export function NumberChangeCard({
           </Button>
         )}
         {/* Another change is another question: Yes to the last one is no answer to it. */}
-        {change !== null && <Withdrawal key={change.request_id} change={change} decided={decided} read={read} />}
+        {change !== null && <Withdrawal key={change.request_id} change={change} read={read} />}
       </div>
       {openOn !== null && (
         <NumberSheet

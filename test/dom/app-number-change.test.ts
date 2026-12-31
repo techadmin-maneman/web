@@ -7,14 +7,22 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NumberChange, Profile } from "../../apps/app/src/api.ts";
 import { booking, login, profile } from "../../apps/app/src/content.ts";
 import { NumberChangeCard } from "../../apps/app/src/profile/NumberChangeCard.tsx";
+import { readAndDraw } from "../../apps/app/src/profile/useProfile.ts";
 import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const copy = profile.change;
-const calls = vi.hoisted(() => ({ startNumberChange: vi.fn(), verifyNumberChange: vi.fn(), profile: vi.fn() }));
+const calls = vi.hoisted(() => ({
+  ...{ startNumberChange: vi.fn(), verifyNumberChange: vi.fn(), profile: vi.fn(), withdrawNumberChange: vi.fn() },
+}));
 vi.mock("../../apps/app/src/api.ts", async (original) => {
   const real = await original<typeof import("../../apps/app/src/api.ts")>();
   return { ...real, api: { ...real.api, ...calls } };
 });
+const said = vi.hoisted((): { words: string; undo?: unknown }[] => []);
+vi.mock("@maneman/ui/say", async (original) => ({
+  ...(await original<typeof import("@maneman/ui/say")>()),
+  say: (one: (typeof said)[number]) => said.push(one),
+}));
 
 const LOST = { ok: false, status: 0, code: "offline" } as const;
 const changeOf = (nth: number, over: Partial<NumberChange> = {}): NumberChange => ({
@@ -24,28 +32,30 @@ const changeOf = (nth: number, over: Partial<NumberChange> = {}): NumberChange =
 
 /** The change the API holds, how many were begun, and whether it can be read. */
 let held: NumberChange | null;
+let decided: Profile["number_change_decided"];
 let begun: number;
 let reads: boolean;
 let page: HTMLElement;
 let root: Root;
 
 const Page = () => {
-  const [now, setNow] = useState({ number_change: held } as Profile);
+  const [now, setNow] = useState({ number_change: held, number_change_decided: decided } as Profile);
   return createElement(NumberChangeCard, {
-    ...{ mobile: "+91 98xxx x4417", change: now.number_change, decided: null },
-    onRead: (next) => {
-      setNow(next);
-    },
+    ...{ mobile: "+91 98xxx x4417", change: now.number_change, decided: now.number_change_decided },
+    read: () => readAndDraw(setNow),
   });
 };
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
-  [held, begun, reads] = [null, 0, true];
+  [held, decided, begun, reads] = [null, null, 0, true];
+  said.length = 0;
   calls.profile
     .mockReset()
-    .mockImplementation(() => Promise.resolve(reads ? { ok: true, body: { number_change: held } } : LOST));
+    .mockImplementation(() =>
+      Promise.resolve(reads ? { ok: true, body: { number_change: held, number_change_decided: decided } } : LOST),
+    );
   calls.startNumberChange.mockReset().mockImplementation(() => {
     held = changeOf((begun += 1));
     return Promise.resolve({ ok: true, body: { request_id: held.request_id, expires_in_s: 600 } });
@@ -170,4 +180,36 @@ it("a number sent, and nobody can say: the next press looks before it sends agai
   reads = true;
   await press(copy.start);
   expect([calls.startNumberChange.mock.calls.length, says(copy.newCode("+91 98xxx x0001"))]).toEqual([1, true]);
+});
+
+it("a number corrected after a press with no answer is sent at once, and what stands is drawn", async () => {
+  await opens(copy.start);
+  types(0, "9800000001");
+  calls.startNumberChange.mockImplementation(lost(() => (held = changeOf(1))));
+  reads = false;
+  await press(copy.start);
+  types(0, "9800000002");
+  // It never reached the API, so the first is what stands.
+  calls.startNumberChange.mockResolvedValue(LOST);
+  reads = true;
+  await press(copy.start);
+  expect(calls.startNumberChange.mock.calls.map(([digits]) => digits as string)).toEqual(["9800000001", "9800000002"]);
+  expect(says(copy.newCode("+91 98xxx x0001"))).toBe(true);
+});
+
+const rejected = (msFromNow: number, new_mobile: string): NonNullable<typeof decided> => ({
+  ...{ state: "rejected", new_mobile, reason: null },
+  decided_at: new Date(Date.now() + msFromNow).toISOString(),
+});
+it.each([
+  ["with none decided", null, true],
+  ["with an older no to the same number", rejected(-86_400_000, "+91 98xxx x0001"), true],
+  ["with an older no to another", rejected(-86_400_000, "+91 98xxx x0009"), true],
+  ["with a no given meanwhile", rejected(60_000, "+91 98xxx x0001"), false],
+])("a withdrawal never answered, the change gone, %s", async (_, then, isWithdrawn) => {
+  held = changeOf(1, { state: "awaiting_ops", old_verified: true, new_verified: true });
+  calls.withdrawNumberChange.mockImplementation(lost(() => ([held, decided] = [null, then])));
+  await opens(copy.withdraw);
+  expect(said).toEqual(isWithdrawn ? [{ words: copy.withdrawn, undo: expect.any(Function) as unknown }] : []);
+  expect(page.textContent.includes("we didn’t change your number")).toBe(then !== null);
 });

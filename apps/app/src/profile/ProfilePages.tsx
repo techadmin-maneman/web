@@ -18,7 +18,7 @@ import { DeletionCard } from "./DeletionCard.tsx";
 import { NumberChangeCard } from "./NumberChangeCard.tsx";
 import { SessionsCard } from "./SessionsCard.tsx";
 import { UsageLine } from "./UsageLine.tsx";
-import { useProfile } from "./useProfile.ts";
+import { readAndDraw, useProfile } from "./useProfile.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./profile-screen.module.css";
 
@@ -112,7 +112,7 @@ export function AccountScreen() {
             mobile={now.mobile}
             change={now.number_change}
             decided={now.number_change_decided}
-            onRead={answered}
+            read={() => readAndDraw(answered)}
           />
           <DataCard grievances={now.grievances} answerDays={law?.grievance_days ?? null} onRaised={refresh} />
           <SessionsCard />

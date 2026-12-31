@@ -29,13 +29,16 @@ interface SheetProps {
   readonly onClose: () => void;
 }
 
-/** The new number. A press after one whose change was never seen looks first, so no second pair of codes goes out. */
+/**
+ * The new number. The same digits pressed again, after a press whose change was never seen, look first, so no second pair
+ * of codes goes out. Others are another ask, which takes the place of the first.
+ */
 function NewNumber({ mobile, change, read, onClose }: SheetProps) {
   const [typed, setTyped] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-  /** The change that stood before the first such press: another since is what that press began. */
-  const unseen = useRef<{ readonly before: string | undefined } | null>(null);
+  /** The last such press's digits, and the change that stood before the first: another since is what one of them began. */
+  const unseen = useRef<{ readonly digits: string; readonly before: string | undefined } | null>(null);
 
   /** Whether a change begun since stands, which is then drawn in this step's place; else why not. */
   const lookFor = async (before: string | undefined) => {
@@ -50,7 +53,7 @@ function NewNumber({ mobile, change, read, onClose }: SheetProps) {
       setProblem(digits === null ? copy.invalid : null);
       if (digits === null) return;
       const isTheirs = pressedBy();
-      if (unseen.current !== null) {
+      if (unseen.current?.digits === digits) {
         const why = await lookFor(unseen.current.before);
         if (!isTheirs()) return;
         if (why !== copy.failed) {
@@ -65,7 +68,7 @@ function NewNumber({ mobile, change, read, onClose }: SheetProps) {
         else setProblem(answer.status === 400 ? copy.invalid : copy.failed);
         return;
       }
-      unseen.current ??= { before: change?.request_id };
+      unseen.current = { digits, before: unseen.current === null ? change?.request_id : unseen.current.before };
       const why = await lookFor(unseen.current.before);
       if (isTheirs()) setProblem(why);
     });
