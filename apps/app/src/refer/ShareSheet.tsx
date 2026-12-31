@@ -23,7 +23,7 @@ export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: 
 
   // What is refused is said at the body's end, which a small screen or larger text puts out of sight.
   useEffect(() => {
-    dialog.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
+    dialog.current?.querySelector("[role=alert]")?.scrollIntoView({ block: "nearest" });
   }, [problem, shareFailed]);
 
   return (

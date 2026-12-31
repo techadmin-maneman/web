@@ -14,7 +14,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { listMonth, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Refer } from "../api.ts";
 import { booking, empty, refer } from "../content.ts";
 import { became } from "../lib/became.ts";
@@ -36,6 +36,14 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const copy = refer.revoke;
+  const isDone = useRef(false);
+  // The button goes with the card: its page's heading has the keyboard after it.
+  useEffect(
+    () => () => {
+      if (isDone.current) focusIfLost(document.querySelector("h1"));
+    },
+    [],
+  );
   const revoke = () =>
     once(async () => {
       setRefused(null);
@@ -48,9 +56,7 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
         setRefused(came === "unknown" ? booking.notChecked : copy.failed);
         return;
       }
-      // The button goes with the card: its page's heading has the keyboard after it.
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      focusIfLost(document.querySelector("h1"));
+      isDone.current = true;
       say({ words: copy.done });
       onRevoked();
     });

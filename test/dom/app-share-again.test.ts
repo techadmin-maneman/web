@@ -15,6 +15,9 @@ vi.mock("../../apps/app/src/api.ts", async (original) => {
   return { ...real, storedCard: calls.storedCard, api: { ...real.api, refer: calls.refer, photos: calls.photos } };
 });
 
+// The app's own picture, read without a server.
+vi.mock("../../apps/app/src/refer/invite-house.jpg", () => ({ default: "data:text/plain,example" }));
+
 const invite = (state: "personal" | "house", version: number, consented = true) =>
   ({
     ...{ code: "AB12CD34", link: "https://maneman.test/r/AB12CD34", named: false, invite_credits: null },
@@ -37,7 +40,6 @@ beforeEach(async () => {
   calls.storedCard
     .mockReset()
     .mockImplementation((_code, version) => Promise.resolve({ ok: true, body: new Blob([`card ${String(version)}`]) }));
-  vi.stubGlobal("fetch", () => Promise.resolve(new Response("example")));
   root = createRoot(document.createElement("div"));
   act(() => {
     root.render(createElement(SessionContext, { value: session }, createElement(Probe)));
@@ -48,7 +50,6 @@ afterEach(() => {
   act(() => {
     root.unmount();
   });
-  vi.unstubAllGlobals();
 });
 
 const reached = async () => {
