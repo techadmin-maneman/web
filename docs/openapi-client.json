@@ -18857,11 +18857,21 @@
           {
             "schema": {
               "type": "string",
-              "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so the day the phone may keep the card never shows an older one."
+              "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so a page showing the older card asks for the new one."
             },
             "required": false,
-            "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so the day the phone may keep the card never shows an older one.",
+            "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so a page showing the older card asks for the new one.",
             "name": "v",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The client's own code, from GET /api/refer. Another's is answered not_found."
+            },
+            "required": false,
+            "description": "The client's own code, from GET /api/refer. Another's is answered not_found.",
+            "name": "code",
             "in": "query"
           }
         ],
@@ -18991,7 +19001,7 @@
             }
           },
           "404": {
-            "description": "not_found: no card of theirs is live: none made, taken down, the consent off, or erased",
+            "description": "not_found: no card of theirs is live: none made, taken down, the consent off, or erased; or the code is not theirs",
             "content": {
               "application/json": {
                 "schema": {

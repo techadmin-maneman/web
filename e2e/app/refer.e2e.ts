@@ -236,7 +236,8 @@ test("shows a client’s stored card in the preview, and sends that card", async
         headers: { ...route.request().headers(), host: `app.localhost:${String(PORTS.app)}` },
       });
       const refer = (await response.json()) as Record<string, unknown>;
-      await route.fulfill({ response, json: { ...refer, card: { state: "personal", version: 7, consented: true } } });
+      const stored = { state: "personal", version: 7, consented: true };
+      await route.fulfill({ response, json: { ...refer, code: "SHARED01", card: stored } });
     },
   );
   const asked: string[] = [];
@@ -264,11 +265,11 @@ test("shows a client’s stored card in the preview, and sends that card", async
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   const image = preview.locator("img").first();
-  await expect(image).toHaveAttribute("src", "/api/refer/card?v=7");
+  await expect(image).toHaveAttribute("src", "/api/refer/card?code=SHARED01&v=7");
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1200);
   await preview.getByRole("link", { name: appCopy.refer.preview.whatsapp }).click();
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
-  expect([...new Set(asked)]).toEqual(["GET ?v=7"]);
+  expect([...new Set(asked)]).toEqual(["GET ?code=SHARED01&v=7"]);
 });
 
 // The preview's alert is for a share that failed, not one the client backed out of.
