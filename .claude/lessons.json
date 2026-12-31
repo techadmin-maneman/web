@@ -11353,6 +11353,19 @@
    "added": "2026-12-31",
    "ref": "test/dom/ops-receipts-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M929",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "A fake that holds a lost answer back makes its rejection as the answer is due, never before the wait: made early, nobody listens to it yet, and vitest ends red on an unhandled rejection with every test passed. A run is green by its exit code and by having no Errors line, never by its Tests line; a run in parts is read so too.",
+   "source": "CI FAIL on 8cc6a6abf (#1270)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-receipts-random.test.ts",
+   "automate": "test"
   }
  ]
 }
