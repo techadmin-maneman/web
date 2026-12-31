@@ -9,7 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { ANSWERS, JOB_ID, ROHITS_PROFILE, todayInIndia, type HairProfile } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { deviceRecordOnPhone, queuedOnPhone } from "./on-phone.ts";
-import { marksTheStepInNavy, startedThrough, writesTo } from "./steps-fixtures.ts";
+import { findsMissing, marksTheStepInNavy, startedThrough, writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
 import { FIRST_BIRTH_YEAR, lastBirthYear } from "../../src/policy/birth-year.ts";
@@ -133,7 +133,7 @@ test.describe("the client’s hair profile", () => {
   test("asks their birth year at a demo, holds an impossible one back, keeps it as typed and sends it", async ({
     page,
   }) => {
-    const { birthYear, birthYearRange, checkFigure } = techCopy.profile;
+    const { birthYear, birthYearRange } = techCopy.profile;
     const year = page.getByRole("textbox", { name: birthYear, exact: true });
     const wrong = page.getByText(birthYearRange(FIRST_BIRTH_YEAR, lastBirthYear(new Date().getFullYear())));
     const fake = await atTheProfile(page);
@@ -141,12 +141,11 @@ test.describe("the client’s hair profile", () => {
     // Half a year is not said to be wrong until the box is left.
     await year.pressSequentially("198");
     await expect(wrong).toBeHidden();
-    await expect(next(page)).toBeDisabled();
+    await findsMissing(page);
     await year.blur();
     await expect(wrong).toBeVisible();
     await year.fill("1939");
     await expect(wrong).toBeVisible();
-    await expect(page.getByText(checkFigure(birthYear))).toBeVisible();
     await expectBoxRooms(page, 3);
     expect(await axeViolations(page)).toEqual([]);
     await year.fill("1984");
@@ -293,15 +292,12 @@ test.describe("the client’s hair profile", () => {
     });
     await page.reload();
     await headed(page, 1, techCopy.steps.titles.profile);
-    const named = techCopy.profile.checkFigure(techCopy.profile.history.year);
-    await expect(page.getByText(named, { exact: true })).toBeVisible();
-    await expect(next(page)).toBeDisabled();
+    await findsMissing(page);
   });
 
   test("keeps Next dim until the Norwood stage is chosen", async ({ page }) => {
     await atTheProfile(page);
-    await expect(page.getByText(techCopy.profile.chooseStage, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     await stageOf(page, "IV").click();
     await expect(next(page)).toBeEnabled();
   });
@@ -312,9 +308,7 @@ test.describe("the client’s hair profile", () => {
     await page.getByRole("button", { name: techCopy.profile.remedies.transplant }).click();
     const year = page.getByRole("textbox", { name: techCopy.profile.history.year });
     await year.fill("1890");
-    const named = techCopy.profile.checkFigure(techCopy.profile.history.year);
-    await expect(page.getByText(named, { exact: true })).toBeVisible();
-    await expect(next(page)).toBeDisabled();
+    await findsMissing(page);
     await year.fill("2019");
     await expect(next(page)).toBeEnabled();
   });
@@ -352,9 +346,7 @@ test.describe("the client’s hair profile", () => {
     await expect(page.getByText(range)).toHaveCount(0);
     await width.fill("90");
     await expect(width).toHaveAccessibleDescription(new RegExp(range));
-    const named = techCopy.profile.checkFigure(techCopy.profile.measurements.base_width_in);
-    await expect(page.getByText(named, { exact: true })).toBeVisible();
-    await expect(stepAction(page)).toBeDisabled();
+    await findsMissing(page);
     await width.fill("8");
     await expect(next(page)).toBeEnabled();
   });

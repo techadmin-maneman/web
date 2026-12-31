@@ -1,6 +1,7 @@
 // At a service visit's close, the client's own days to their next service, with that day beneath
 // (docs/decisions/0429-a-clients-own-service-interval.md): the same count as a consumable's (./Consumables.tsx).
 import { ICONS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
 import { Button } from "@maneman/ui/Button";
 import { Field, NumberInput } from "@maneman/ui/Field";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -15,7 +16,6 @@ import { daysAfter, todayInIndia } from "../lib/when.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import consumables from "./consumables.module.css";
-import styles from "./outcome.module.css";
 
 type ServiceEvery = NonNullable<Job["service_every"]>;
 
@@ -94,9 +94,11 @@ function NextServiceIn({
   job,
   every,
   days,
+  isMissed,
   onChange,
 }: {
   job: Job;
+  isMissed: boolean;
   every: ServiceEvery;
   days: number;
   onChange: (days: number) => void;
@@ -108,9 +110,9 @@ function NextServiceIn({
     onChange(Math.min(mostOf(every), Math.max(SERVICE_EVERY_DAYS.min, days + by)));
   };
   return (
-    <section aria-labelledby={head}>
-      <SectionHead id={head} title={copy.outcome.nextService} className={styles.summaryHead} />
-      <ul className={shared.list}>
+    <Card as="section" labelledBy={head}>
+      <SectionHead id={head} title={copy.outcome.nextService} stands="plain" />
+      <ul className={shared.list} data-missing={isMissed ? "" : undefined}>
         <li className={shared.count}>
           <span className={shared.countLabel}>
             {copy.outcome.daysFromNow}
@@ -150,7 +152,7 @@ function NextServiceIn({
           </span>
         </li>
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -161,8 +163,8 @@ function daysSent(refused: Queued | null): number | null {
 }
 
 /**
- * The days at a service visit's close: the section to draw, the close's body with them added where changed, and the
- * close held while they are outside 7 to the most. At any other visit, nothing drawn and nothing added.
+ * The days at a service visit's close: the section to draw, the close's body with them added where changed, and whether
+ * they are outside 7 to the most, which the close waits for. At any other visit, nothing drawn and nothing added.
  */
 export function useNextService(job: Job, refused: Queued | null) {
   const every = job.service_every;
@@ -172,9 +174,9 @@ export function useNextService(job: Job, refused: Queued | null) {
     const given = every === null ? undefined : daysToSend(every, days);
     return given === undefined ? body : { ...body, service_every_days: given };
   };
-  const section = every === null ? null : <NextServiceIn job={job} every={every} days={days} onChange={setDays} />;
-  // Days outside 7 to the most hold the close until they are put right, and say so above it.
-  const held = (ready: boolean, unfinished: string) =>
-    daysWrong ? { ready: false, unfinished: copy.outcome.fixDays } : { ready, unfinished };
-  return { add, held, section };
+  const section = (isMissed: boolean) =>
+    every === null ? null : (
+      <NextServiceIn job={job} every={every} days={days} isMissed={isMissed} onChange={setDays} />
+    );
+  return { add, daysWrong, section };
 }

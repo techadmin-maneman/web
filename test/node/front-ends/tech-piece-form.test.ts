@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Queued } from "../../../apps/tech/src/store/outbox.ts";
-import { steps as copy, oneVisit } from "../../../apps/tech/src/content.ts";
+import { steps as copy } from "../../../apps/tech/src/content.ts";
 import {
   cameOff,
   cameOffEarly,
@@ -35,9 +35,9 @@ const LABEL = "MM-STD-4417-B";
 
 describe("the piece step", () => {
   it("waits for a label in the API’s format, and for one that is not another client’s", () => {
-    expect(stillMissing(EMPTY, FIRST_FIT, "found")).toBe(copy.piece.checkFirst);
-    expect(stillMissing({ ...EMPTY, code: "MM-STD-44" }, FIRST_FIT, "found")).toBe(copy.piece.checkFirst);
-    expect(stillMissing({ ...EMPTY, code: LABEL }, FIRST_FIT, "another_client")).toBe(copy.piece.notThisClientAction);
+    expect(stillMissing(EMPTY, FIRST_FIT, "found")).toBe("label");
+    expect(stillMissing({ ...EMPTY, code: "MM-STD-44" }, FIRST_FIT, "found")).toBe("label");
+    expect(stillMissing({ ...EMPTY, code: LABEL }, FIRST_FIT, "another_client")).toBe("label");
     expect(stillMissing({ ...EMPTY, code: LABEL }, FIRST_FIT, "found")).toBeNull();
   });
 
@@ -47,13 +47,13 @@ describe("the piece step", () => {
       kit_hair_systems: [{ code: "hs_exact", units: [{ code: LABEL, lot_code: null, expires_on: null }] }],
     } as unknown as typeof FIRST_FIT;
     const typed = { ...EMPTY, code: "MM-STD-9999-Z" };
-    expect(stillMissing(typed, FIRST_FIT, "none")).toBe(copy.piece.uncheckedAction);
-    expect(stillMissing(typed, FIRST_FIT, "unknown")).toBe(copy.piece.notInKitAction);
+    expect(stillMissing(typed, FIRST_FIT, "none")).toBe("label");
+    expect(stillMissing(typed, FIRST_FIT, "unknown")).toBe("label");
     // With no signal to check it, the label goes as typed, and the API checks it once the phone is back.
     expect(stillMissing(typed, FIRST_FIT, "offline")).toBeNull();
     expect(stillMissing({ ...EMPTY, code: LABEL }, kit, "none")).toBeNull();
     // A row picked whose pieces carry labels takes only one of theirs; one whose pieces carry none takes the piece's.
-    expect(stillMissing({ ...typed, stock: "hs_exact" }, kit, "unknown")).toBe(copy.piece.notInKitAction);
+    expect(stillMissing({ ...typed, stock: "hs_exact" }, kit, "unknown")).toBe("label");
     const unlabelledKit = {
       ...FIRST_FIT,
       kit_hair_systems: [{ code: "hs_exact", units: [] }],
@@ -64,12 +64,12 @@ describe("the piece step", () => {
   it("takes the piece that came off, the one on the client's head, with no why: the step no longer asks it", () => {
     const off = { ...EMPTY, code: LABEL, oldCode: "MM-STD-1201-A" };
     expect(stillMissing(off, FIRST_FIT, "found")).toBeNull();
-    expect(stillMissing({ ...off, oldCode: "MM-STD-12" }, FIRST_FIT, "found")).toBe(copy.piece.checkFirst);
+    expect(stillMissing({ ...off, oldCode: "MM-STD-12" }, FIRST_FIT, "found")).toBe("label");
     expect(pieceBody(off, FIRST_FIT)).toEqual({ piece_code: LABEL, old_piece: { piece_code: "MM-STD-1201-A" } });
   });
 
   it("on a one visit, waits for the client’s choice, and asks for no label once they decline", () => {
-    expect(stillMissing(EMPTY, ONE_VISIT, "found")).toBe(oneVisit.chooseFirst);
+    expect(stillMissing(EMPTY, ONE_VISIT, "found")).toBe("choice");
     expect(stillMissing({ ...EMPTY, choice: DECLINED }, ONE_VISIT, "found")).toBeNull();
     expect(pieceBody({ ...EMPTY, choice: DECLINED }, ONE_VISIT)).toEqual({ declined: true });
   });
@@ -78,7 +78,7 @@ describe("the piece step", () => {
     const later = { ...EMPTY, choice: "natural", later: true };
     expect(stillMissing(later, ONE_VISIT, "none")).toBeNull();
     // Fit today needs the hair system in the kit, which ONE_VISIT's holds none of.
-    expect(stillMissing({ ...later, later: false }, ONE_VISIT, "found")).toBe(oneVisit.notInKitAction);
+    expect(stillMissing({ ...later, later: false }, ONE_VISIT, "found")).toBe("when");
     expect(pieceBody(later, ONE_VISIT)).toEqual({ product: "natural", fit_later: true });
     // An expired kit label left in the field holds back neither a fit booked for later nor one declined.
     const expired = {
@@ -94,7 +94,7 @@ describe("the piece step", () => {
     } as unknown as typeof ONE_VISIT;
     expect(stillMissing({ ...later, code: LABEL }, expired, "none")).toBeNull();
     expect(stillMissing({ ...later, code: LABEL, choice: DECLINED }, expired, "none")).toBeNull();
-    expect(stillMissing({ ...later, code: LABEL, later: false }, expired, "none")).toBe(copy.piece.expiredAction);
+    expect(stillMissing({ ...later, code: LABEL, later: false }, expired, "none")).toBe("label");
     // Booked for later means nothing on any other visit, nor once the fit is declined.
     expect(pieceBody({ ...later, choice: DECLINED }, ONE_VISIT)).toEqual({ declined: true });
   });
@@ -139,7 +139,7 @@ describe("the piece step", () => {
       ],
     } as unknown as typeof FIRST_FIT;
     const none = { ...EMPTY, noLabel: true };
-    expect(stillMissing(none, kit, "none")).toBe(copy.piece.pickFromKit);
+    expect(stillMissing(none, kit, "none")).toBe("pick");
     expect(stillMissing({ ...none, stock: "hs_exact" }, kit, "none")).toBeNull();
     expect(pieceBody({ ...none, stock: "hs_exact" }, kit)).toEqual({
       no_label: true,
@@ -162,9 +162,9 @@ describe("the piece step", () => {
         ],
       }) as unknown as typeof FIRST_FIT;
     const picked = { ...EMPTY, noLabel: true, stock: "hs_exact" };
-    expect(stillMissing(picked, held("2026-09-20", 1), "none")).toBe(copy.piece.expiredAction);
+    expect(stillMissing(picked, held("2026-09-20", 1), "none")).toBe("pick");
     // A pick the kit no longer has a piece of free, as a refused step's may be, is no pick.
-    expect(stillMissing(picked, held("2028-03-31", 0), "none")).toBe(copy.piece.pickFromKit);
+    expect(stillMissing(picked, held("2028-03-31", 0), "none")).toBe("pick");
     expect(stillMissing(picked, held("2026-09-21", 1), "none")).toBeNull();
     // A piece never labelled, its expiry not on the card, is the API's to judge.
     expect(stillMissing(picked, held("2026-09-20", 2), "none")).toBeNull();

@@ -93,7 +93,7 @@ test("opens the next step all the same, its head whole, and says the phone is no
   await expect(page.getByRole("heading", { level: 1, name: steps.titles.profile })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(visit.step(3, 4))).toBeVisible();
   // The bar opens the plan, and a screen reader hears the step in its name too.
-  await expect(page.getByRole("link", { name: `${visit.step(3, 4)} ${visit.allSteps}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: visit.allSteps })).toBeVisible();
   const said = unsavedLine(page);
   await expect(said).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
@@ -109,8 +109,8 @@ test("opens the next step all the same, its head whole, and says the phone is no
 
   await reloadBeside(page).click();
   await expect(said).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: steps.titles.profile })).toBeVisible();
-  await stepAction(page).click();
+  // Read again on its second page, which it opens on.
+  await expect(page.getByRole("heading", { level: 1, name: profile.match.title })).toBeVisible();
   await stepAction(page).click();
   await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
 });

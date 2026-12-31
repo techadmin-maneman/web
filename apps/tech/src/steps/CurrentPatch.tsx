@@ -2,17 +2,16 @@
 // consultation they are not going ahead after: whether they wear one, and if so whose it is, its type, the month it was
 // fitted and its last service, where they know. It starts from what was recorded before, and goes with the close.
 
+import { Card } from "@maneman/ui/Card";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { ChoiceGroup, Field, Radio, TextInput } from "@maneman/ui/Field";
-import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { BRAND_MAX_CHARS, MONTH } from "@rules/policy/current-patch.ts";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { PillField } from "./ProfileFields.tsx";
 import { sayNow } from "../lang/index.ts";
 import shared from "./steps.module.css";
 
@@ -69,8 +68,15 @@ export function usePatchPicked(job: Job, sent: PatchPicked) {
 }
 
 /** Of the one they wear: whose it is, its type, and the dates they know. */
-function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm) => void }) {
-  const typeId = useId();
+function Worn({
+  form,
+  isTypeMissed,
+  onChange,
+}: {
+  form: PatchForm;
+  isTypeMissed: boolean;
+  onChange: (form: PatchForm) => void;
+}) {
   const today = todayInIndia();
   return (
     <>
@@ -87,23 +93,15 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
           />
         )}
       </Field>
-      <p className={typeLook("secondary", classes(strong, shared.reasonHead))} id={typeId}>
-        {copy.type}
-      </p>
-      <ul className={shared.chips} aria-labelledby={typeId}>
-        {patchTypes().map(({ id, label }) => (
-          <li key={id}>
-            <ToggleButton
-              pressed={form.kind === id}
-              onClick={() => {
-                onChange({ ...form, kind: id });
-              }}
-            >
-              {label}
-            </ToggleButton>
-          </li>
-        ))}
-      </ul>
+      <PillField
+        title={copy.type}
+        options={patchTypes()}
+        isChosen={(id) => form.kind === id}
+        onChoose={(kind) => {
+          onChange({ ...form, kind });
+        }}
+        isMissed={isTypeMissed}
+      />
       <Field label={copy.fitted}>
         {(control) => (
           <DatePicker
@@ -139,17 +137,24 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
   );
 }
 
-export function CurrentPatch({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm) => void }) {
+export function CurrentPatch(props: {
+  form: PatchForm;
+  missing: { readonly at: (need: string) => string | null };
+  onChange: (form: PatchForm) => void;
+}) {
+  const { form, missing, onChange } = props;
   const wears = (said: boolean) => () => {
     onChange({ ...form, wears: said });
   };
   return (
-    <div className={shared.reasons}>
-      <ChoiceGroup legend={copy.title} legendLook="title" ruled>
-        <Radio name="wears" label={copy.yes} checked={form.wears === true} onChange={wears(true)} />
-        <Radio name="wears" label={copy.no} checked={form.wears === false} onChange={wears(false)} />
-      </ChoiceGroup>
-      {form.wears === true && <Worn form={form} onChange={onChange} />}
-    </div>
+    <Card>
+      <div className={shared.stack}>
+        <ChoiceGroup legend={copy.title} legendLook="title" ruled error={missing.at("wears")}>
+          <Radio name="wears" label={copy.yes} checked={form.wears === true} onChange={wears(true)} />
+          <Radio name="wears" label={copy.no} checked={form.wears === false} onChange={wears(false)} />
+        </ChoiceGroup>
+        {form.wears === true && <Worn form={form} isTypeMissed={missing.at("type") !== null} onChange={onChange} />}
+      </div>
+    </Card>
   );
 }

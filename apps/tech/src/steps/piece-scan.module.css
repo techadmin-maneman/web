@@ -1,15 +1,8 @@
 /* The hair system step scan-first (./PieceScan.tsx), at the prototype's sizes: its head, the rows of what is expected,
    the scanner's band with its buttons beneath, and the piece once read. */
 
-.scan {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--screen-gutter);
-}
-
 .title {
   margin: 0;
-  padding-top: var(--sp-20);
   color: var(--ui-strong);
 }
 

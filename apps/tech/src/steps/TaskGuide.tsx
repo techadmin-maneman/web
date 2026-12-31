@@ -3,25 +3,27 @@
 // until the training lead gives one (docs/decisions/0296-no-empty-reference-photograph.md).
 
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
+import { Card } from "@maneman/ui/Card";
 import { visit } from "../content.ts";
 import type { TaskWords } from "../visit/index.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./steps.module.css";
 
-export function TaskGuide({ words }: { readonly words: TaskWords }) {
+export function TaskGuide({ words, inCards = false }: { readonly words: TaskWords; readonly inCards?: boolean }) {
+  const Part = inCards ? Card : "div";
   return (
     <>
       {words.how.length > 0 && (
-        <div className={styles.how}>
+        <Part>
           <NumberedSteps ruled steps={words.how} />
-        </div>
+        </Part>
       )}
       {words.watch !== null && (
-        <div className={styles.watch}>
+        <Part {...(inCards ? {} : { className: styles.watch })}>
           <p className={typeLook("secondary", classes(strong, styles.watchTitle))}>{visit.watchFor}</p>
           <p className={typeLook("secondary", styles.watchLine)}>{words.watch}</p>
-        </div>
+        </Part>
       )}
     </>
   );

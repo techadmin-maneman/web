@@ -13,6 +13,8 @@
 
 import { IconButton } from "@maneman/ui/IconButton";
 import { ICONS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
+import { useMissing } from "@maneman/ui/useMissing";
 import { Button } from "@maneman/ui/Button";
 import { Field, NumberInput } from "@maneman/ui/Field";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -219,7 +221,7 @@ function useWhyShort(job: Job, used: readonly { readonly code: string; readonly 
 }
 
 /** Why less was used than expected, or nothing: one tap, for ops' check of the kit. */
-function WhyShort({ why }: { why: ReturnType<typeof useWhyShort> }) {
+function WhyShort({ why, isMissed }: { why: ReturnType<typeof useWhyShort>; isMissed: boolean }) {
   if (!why.owed) return null;
   return (
     <Chips
@@ -227,7 +229,38 @@ function WhyShort({ why }: { why: ReturnType<typeof useWhyShort> }) {
       options={SHORT_REASONS.map((id) => ({ id, label: copy.consumables.shortReasons[id] }))}
       isChosen={(id) => id === why.reason}
       onChoose={why.pick}
+      isMissed={isMissed}
     />
+  );
+}
+
+/** "Add item", and what it opens: an item picked shuts it. */
+function AddItem({ others, onPick }: Parameters<typeof Picks>[0]) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <Card>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        icon={ICONS.plus}
+        aria-expanded={adding}
+        onClick={() => {
+          setAdding(!adding);
+        }}
+      >
+        {copy.consumables.add}
+      </Button>
+      {adding && (
+        <Picks
+          others={others}
+          onPick={(code) => {
+            onPick(code);
+            setAdding(false);
+          }}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -251,64 +284,53 @@ function Counting({
   const [shown, setShown] = useState<readonly string[]>(() =>
     offered.filter((each) => each.expected > 0 || (before?.get(each.code) ?? 0) > 0).map((each) => each.code),
   );
-  const [adding, setAdding] = useState(false);
 
   const listed = shown.flatMap((code) => offered.find((each) => each.code === code) ?? []);
   const others = offered.filter((each) => !shown.includes(each.code));
   const used = usedOf(shown, counts);
   const why = useWhyShort(job, used);
+  const missing = useMissing({ why: why.waiting ? "" : null });
 
   return (
     <StepFrame
       job={job}
       title={copy.titles.consumables}
-      ready={!why.waiting}
-      unfinished={copy.consumables.pickWhy}
+      missing={missing}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
       onAction={() => onFinish(why.reason === null ? { items: used } : { items: used, short_reason: why.reason })}
     >
-      <ul className={shared.list}>
-        {listed.map((consumable) => (
-          <Stepper
-            key={consumable.code}
-            consumable={consumable}
-            count={counts.get(consumable.code) ?? 0}
-            onChange={(count) => {
-              setCounts(new Map(counts).set(consumable.code, count));
-            }}
-          />
-        ))}
-      </ul>
-      {offered.length === 0 && <p className={typeLook("body", shared.note)}>{copy.consumables.nothingOffered}</p>}
-      {others.length > 0 && (
-        <div className={shared.field}>
-          <Button
-            variant="secondary"
-            size="small"
-            inRow
-            icon={ICONS.plus}
-            className={styles.addItem}
-            aria-expanded={adding}
-            onClick={() => {
-              setAdding(!adding);
-            }}
-          >
-            {copy.consumables.add}
-          </Button>
-          {adding && (
-            <Picks
-              others={others}
-              onPick={(code) => {
-                setShown([...shown, code]);
-                setCounts(new Map(counts).set(code, Math.max(1, counts.get(code) ?? 0)));
-                setAdding(false);
-              }}
-            />
-          )}
-        </div>
+      {listed.length > 0 && (
+        <Card>
+          <ul className={shared.list}>
+            {listed.map((consumable) => (
+              <Stepper
+                key={consumable.code}
+                consumable={consumable}
+                count={counts.get(consumable.code) ?? 0}
+                onChange={(count) => {
+                  setCounts(new Map(counts).set(consumable.code, count));
+                }}
+              />
+            ))}
+          </ul>
+        </Card>
       )}
-      <WhyShort why={why} />
+      {offered.length === 0 && (
+        <Card>
+          <p className={typeLook("body", shared.note)}>{copy.consumables.nothingOffered}</p>
+        </Card>
+      )}
+      {others.length > 0 && (
+        <AddItem
+          others={others}
+          onPick={(code) => {
+            setShown([...shown, code]);
+            setCounts(new Map(counts).set(code, Math.max(1, counts.get(code) ?? 0)));
+          }}
+        />
+      )}
+      <WhyShort why={why} isMissed={missing.at("why") !== null} />
     </StepFrame>
   );
 }

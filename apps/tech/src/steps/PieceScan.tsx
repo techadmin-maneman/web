@@ -212,6 +212,8 @@ export function Scanner(props: {
   warning: string | null;
   /** Whether what is said of the code is brought into view: once one is read, typed or checked again on this step. */
   isFollowed: boolean;
+  /** A press found no label that may be fitted. */
+  isMissed: boolean;
   cannotFit: ReactNode;
   onCode: (code: string) => void;
   onLook: () => void;
@@ -228,7 +230,7 @@ export function Scanner(props: {
   const box = useRef<HTMLDivElement>(null);
   const end = useEndInView(props.isFollowed, props);
   return (
-    <div className={styles.scanner} ref={box}>
+    <div className={styles.scanner} ref={box} data-missing={props.isMissed ? "" : undefined}>
       <QrCamera
         key={round}
         words={copy.camera}

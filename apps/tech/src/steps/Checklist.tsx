@@ -11,10 +11,11 @@
 // in the tasks' place, until its client has accepted (./OwnPatchAsk.tsx).
 
 import { focusIfLost } from "@maneman/ui/arrival";
+import { useMissing } from "@maneman/ui/useMissing";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { useEffect, useState } from "react";
 import type { EventBody, Job } from "../api.ts";
-import { clientRecord, oneVisit, ownPatch, steps as copy, visit } from "../content.ts";
+import { clientRecord, oneVisit, steps as copy, visit } from "../content.ts";
 import { fitsNothingToday } from "../lib/progress.ts";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
@@ -33,7 +34,6 @@ import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
 import { typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import frame from "../frame/frame.module.css";
 import styles from "./steps.module.css";
 
@@ -52,6 +52,16 @@ function opensAt(items: Job["checklist"], refused: Queued | null, draft: Draft<"
       ? draft.done.filter((id) => listed.includes(id)).length
       : checklistSent(refused, listed).length;
   return Math.min(passed, Math.max(0, items.length - 1));
+}
+
+const letGo = async (close: Queued | null) => {
+  if (close !== null) await dropClose(close);
+};
+
+/** A list done after all lets go of a refused "Can't be serviced", and of the photo kept with it. */
+async function letUnservicedGo(jobId: string, close: Queued | null): Promise<void> {
+  await letGo(close);
+  await dropPatchPhoto(jobId);
 }
 
 /**
@@ -86,9 +96,7 @@ function Tasks({
   const unsentAsk = useUnsentAsk(job, queued);
   const mayClose = mayCloseUnserviced(job, queued);
   const close = refusedClose(job, queued);
-  const letCloseGo = async () => {
-    if (close !== null) await dropClose(close);
-  };
+  const letCloseGo = () => letGo(close);
   // The list it opened with, while it is open, but for the client's no heard since, which only shortens it: the choice
   // is made at the piece step, before it, so the moment between that step leaving the phone and the card being read
   // again never draws the other list for long (docs/decisions/0273-why-a-hair-system-failed.md).
@@ -116,13 +124,13 @@ function Tasks({
 
   const item = items[Math.min(at, items.length - 1)];
   const last = at >= items.length - 1;
+  const missing = useMissing({ yes: waits ? "" : null });
   return (
     <StepFrame
       job={job}
       title={titleOf(job, shownDeclined)}
       action={last && !waits ? undefined : visit.nextTask}
-      ready={!waits}
-      unfinished={unsentAsk ?? ownPatch.waiting}
+      missing={missing}
       notice={waits ? null : stoppedOf(refused, copy.corrected.other)}
       onBack={() => {
         if (at > 0) before();
@@ -133,20 +141,40 @@ function Tasks({
           next();
           return;
         }
-        if (mayClose) {
-          await letCloseGo();
-          await dropPatchPhoto(job.id);
-        }
+        if (mayClose) await letUnservicedGo(job.id, close);
         await onFinish({ done: items.map((each) => each.id) });
       }}
     >
-      {waits && <OwnPatchAsk job={job} unsent={unsentAsk} readAgain={readAgain} onAskAgain={letCloseGo} />}
+      {waits && (
+        <OwnPatchAsk
+          job={job}
+          unsent={unsentAsk}
+          isMissed={missing.at("yes") !== null}
+          readAgain={readAgain}
+          onAskAgain={letCloseGo}
+        />
+      )}
       {!waits && item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
-      <div className={classes(frame.boxes, styles.ends)}>
-        {job.may_be_service && at === 0 && <ServiceInstead job={job} readAgain={readAgain} />}
-        {mayClose && <CannotService job={job} offered={at === 0} refused={close} onClose={onClose} />}
-      </div>
+      <Ends {...{ job, readAgain, mayClose, close, onClose }} isFirst={at === 0} />
     </StepFrame>
+  );
+}
+
+/** The ways to end the visit, beneath the first task. */
+function Ends(props: {
+  job: Job;
+  isFirst: boolean;
+  readAgain: () => void;
+  mayClose: boolean;
+  close: Queued | null;
+  onClose: (outcome: EventBody<"outcome">) => Promise<void>;
+}) {
+  const { job, isFirst } = props;
+  return (
+    <div className={frame.boxes}>
+      {job.may_be_service && isFirst && <ServiceInstead job={job} readAgain={props.readAgain} />}
+      {props.mayClose && <CannotService job={job} offered={isFirst} refused={props.close} onClose={props.onClose} />}
+    </div>
   );
 }
 
@@ -154,7 +182,7 @@ function Tasks({
 function Alerts({ job }: { job: Job }) {
   if (job.client_alerts.length === 0) return null;
   return (
-    <ProblemCard className={styles.alerts} title={clientRecord.alertLabel} runIn>
+    <ProblemCard title={clientRecord.alertLabel} runIn>
       {job.client_alerts.map((alert) => alert.body).join(" ")}
     </ProblemCard>
   );
@@ -171,7 +199,7 @@ function Task(props: { job: Job; item: { readonly id: string; readonly label: st
         {words.title}
       </h2>
       <Alerts job={props.job} />
-      <TaskGuide words={words} />
+      <TaskGuide words={words} inCards />
     </section>
   );
 }

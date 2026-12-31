@@ -15,7 +15,6 @@ import { api, type Job, type Options } from "../api.ts";
 import { options as copy } from "../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
-import shared from "./steps.module.css";
 import styles from "./options-list.module.css";
 
 type Package = Options["packages"][number];
@@ -82,7 +81,7 @@ function Product(props: {
 
 function Looks({ looks }: { looks: Options["looks"] }) {
   return (
-    <section className={shared.field} aria-labelledby="looks-title">
+    <section aria-labelledby="looks-title">
       <h2 className={typeLook("secondary", classes(strong, styles.head))} id="looks-title">
         {copy.looksTitle}
       </h2>
@@ -111,7 +110,7 @@ export function OptionsList({
   const choosing = onPick !== undefined && job.products.length > 0;
   return (
     <>
-      <section className={styles.products} aria-labelledby="prices-title">
+      <section aria-labelledby="prices-title">
         <SectionHead id="prices-title" size="section" stands="first" title={copy.prices} end={copy.inclGst} />
         {job.products.length === 0 && <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>}
         {/* A list of products, which is one choice where the client picks. */}

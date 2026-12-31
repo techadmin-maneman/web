@@ -63,6 +63,7 @@ function Step({ held = "", isFollowed = true }: { readonly held?: string; readon
     looking: false,
     warning: null,
     isFollowed,
+    isMissed: false,
     cannotFit: null,
     onCode: (next: string) => {
       codes.push(next);

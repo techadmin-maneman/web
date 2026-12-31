@@ -2,11 +2,13 @@
 // the range it must be in.
 
 import { sayKnown } from "../lang/index.ts";
+import { Card } from "@maneman/ui/Card";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import type { Choices, FitForm, greyBox } from "@maneman/web-kit/hair-profile";
 import { useId } from "react";
+import { Reasons } from "../frame/Needed.tsx";
+import frame from "../frame/frame.module.css";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
@@ -37,23 +39,28 @@ export function choosing(form: FitForm, onChange: (form: FitForm) => void) {
   };
 }
 
+interface Pills<T> {
+  readonly title: string;
+  readonly options: readonly Option<T>[];
+  readonly isChosen: (id: T) => boolean;
+  readonly onChoose: (id: T) => void;
+  readonly many?: boolean;
+  /** A press found none chosen where one is needed. */
+  readonly isMissed?: boolean;
+}
+
 /**
  * A field's choices under its title, one tap each. One of them, as a radio group, where a tap on the one chosen keeps
  * it, so a stray tap never clears what the last profile said; or `many`, as buttons each pressed or not. Either way the group is named by its title, so a screen reader says which "Straight".
  */
-export function Chips<T extends string | number>({
+export function PillField<T extends string | number>({
   title,
   options,
   isChosen,
   onChoose,
   many = false,
-}: {
-  title: string;
-  options: readonly Option<T>[];
-  isChosen: (id: T) => boolean;
-  onChoose: (id: T) => void;
-  many?: boolean;
-}) {
+  isMissed = false,
+}: Pills<T>) {
   const titleId = useId();
   const pills = options.map((option) => (
     <ToggleButton
@@ -67,20 +74,29 @@ export function Chips<T extends string | number>({
     </ToggleButton>
   ));
   return (
-    <section className={shared.field} aria-labelledby={titleId}>
+    <section aria-labelledby={titleId}>
       <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={titleId}>
         {title}
       </h2>
       {many ? (
-        <div className={styles.chips} role="group" aria-labelledby={titleId}>
+        <div className={frame.reasons} role="group" aria-labelledby={titleId}>
           {pills}
         </div>
       ) : (
-        <ToggleGroup className={styles.chips} labelledBy={titleId}>
+        <Reasons why={title} isMissed={isMissed}>
           {pills}
-        </ToggleGroup>
+        </Reasons>
       )}
     </section>
+  );
+}
+
+/** A field of choices in a card of its own. */
+export function Chips<T extends string | number>(props: Pills<T>) {
+  return (
+    <Card>
+      <PillField {...props} />
+    </Card>
   );
 }
 

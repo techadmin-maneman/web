@@ -2,6 +2,7 @@
 // (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md): whose it is, its type and the month it was fitted, each
 // needed, Not known being an answer. It starts from what is on record, to check.
 
+import { Card } from "@maneman/ui/Card";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
@@ -12,7 +13,6 @@ import { profile as copy } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
 import { Chips } from "./ProfileFields.tsx";
-import shared from "./steps.module.css";
 import { sayNow } from "../lang/index.ts";
 import styles from "./profile-fields.module.css";
 
@@ -50,35 +50,53 @@ export function servicedFormOf(sent: Serviced | undefined, recorded: Job["curren
 
 const monthNow = (): string => todayInIndia().slice(0, 7);
 
-/** The answers as they are sent; null while one is still to give, or its month is not one yet or is to come. */
+/** What of it is still to give, each marked where it is asked; a month not one yet, or to come, is not given. */
+export function servicedNeeds(form: ServicedForm | null) {
+  const waits = (isWaiting: boolean) => (isWaiting ? "" : null);
+  return {
+    brand: waits(form !== null && !form.brandUnknown && form.brand.trim() === ""),
+    type: waits(form !== null && form.kind === null),
+    month: waits(form !== null && !form.monthUnknown && (!MONTH.test(form.month) || form.month > monthNow())),
+  };
+}
+
+/** The answers as they are sent; null while one is still to give. */
 export function servicedOf(form: ServicedForm): Serviced | null {
-  const brand = form.brandUnknown ? null : form.brand.trim();
-  const month = form.monthUnknown ? null : form.month;
-  if (brand === "" || form.kind === null) return null;
-  if (month !== null && (!MONTH.test(month) || month > monthNow())) return null;
-  return { brand, kind: form.kind, fitted_month: month };
+  if (form.kind === null || Object.values(servicedNeeds(form)).some((each) => each !== null)) return null;
+  return {
+    brand: form.brandUnknown ? null : form.brand.trim(),
+    kind: form.kind,
+    fitted_month: form.monthUnknown ? null : form.month,
+  };
 }
 
 /** A box and, beneath it, Not known, which stands in for it. */
 function OrNotKnown(props: { label: string; unknown: boolean; onUnknown: (unknown: boolean) => void; box: ReactNode }) {
   return (
-    <div className={shared.field} role="group" aria-label={props.label}>
-      {props.box}
-      <div className={styles.orNotKnown}>
-        <ToggleButton
-          pressed={props.unknown}
-          onClick={() => {
-            props.onUnknown(!props.unknown);
-          }}
-        >
-          {copy.patch.notKnown}
-        </ToggleButton>
+    <Card>
+      <div role="group" aria-label={props.label}>
+        {props.box}
+        <div className={styles.orNotKnown}>
+          <ToggleButton
+            pressed={props.unknown}
+            onClick={() => {
+              props.onUnknown(!props.unknown);
+            }}
+          >
+            {copy.patch.notKnown}
+          </ToggleButton>
+        </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
-export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange: (form: ServicedForm) => void }) {
+export function ServicedPatch(props: {
+  form: ServicedForm;
+  missing: { readonly at: (need: string) => string | null };
+  onChange: (form: ServicedForm) => void;
+}) {
+  const { form, missing, onChange } = props;
   const { brand, type, fitted } = copy.patch;
   return (
     <>
@@ -89,7 +107,7 @@ export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange
           onChange({ ...form, brandUnknown });
         }}
         box={
-          <Field label={brand}>
+          <Field label={brand} error={missing.at("brand")}>
             {(control) => (
               <TextInput
                 {...control}
@@ -112,6 +130,7 @@ export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange
         onChoose={(kind) => {
           onChange({ ...form, kind });
         }}
+        isMissed={missing.at("type") !== null}
       />
       <OrNotKnown
         label={fitted}
@@ -120,7 +139,7 @@ export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange
           onChange({ ...form, monthUnknown });
         }}
         box={
-          <Field label={fitted}>
+          <Field label={fitted} error={missing.at("month")}>
             {(control) => (
               <DatePicker
                 sheet

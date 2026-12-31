@@ -3,12 +3,13 @@
 // A consultation asks at once whether the client goes ahead (docs/decisions/0268-the-visits-design-check.md), and
 // closes done.
 
-import { sayKnown, theirs } from "../lang/index.ts";
-import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { theirs } from "../lang/index.ts";
+import { Card } from "@maneman/ui/Card";
+import { useMissing } from "@maneman/ui/useMissing";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { ALERT_MAX_CHARS, HANDOFF_MAX_CHARS } from "@rules/policy/client-record.ts";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { EventBody, Job, OutcomeRequest, PartialReason } from "../api.ts";
 import { oneVisit, options, signOff, steps as copy, visit } from "../content.ts";
 import { GoingAheadRows, Result, Summary } from "./OutcomeParts.tsx";
@@ -21,6 +22,7 @@ import { CurrentPatch, usePatchPicked, type PatchPicked } from "./CurrentPatch.t
 import { DiscountCode } from "./DiscountCode.tsx";
 import { useNextService } from "./NextServiceIn.tsx";
 import { forgetDraft, useDraft, type Draft } from "./drafts.ts";
+import { Chips } from "./ProfileFields.tsx";
 import { OptionsList } from "./OptionsList.tsx";
 import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
@@ -28,34 +30,11 @@ import { usePages } from "./usePages.ts";
 import { useStep } from "./useStep.ts";
 import { linkNote, useAskedFirst } from "./sends-link.tsx";
 import { stoppedOf } from "./stopped.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./steps.module.css";
 import styles from "./outcome.module.css";
 
 type Choice = "done" | "partial" | null;
-
-/**
- * What the dim Next says: what is still to choose. A fit the client has not signed off, nor declined to,
- * waits for that before it closes done (docs/decisions/0254-client-signs-off-the-fit.md).
- */
-function stillToChoose(
-  choice: Choice,
-  waits: {
-    readonly unanswered: boolean;
-    readonly signOffWaits: boolean;
-    readonly whyWaits: boolean;
-    /** They have not said whether they wear a patch. */
-    readonly wearsUnsaid: boolean;
-  },
-): string {
-  if (choice === null) return copy.outcome.choose;
-  if (choice === "done" && waits.signOffWaits) return signOff.unfinished;
-  if (choice === "partial") return copy.outcome.pickReason;
-  if (waits.unanswered) return copy.outcome.answerFirst;
-  if (waits.whyWaits) return copy.outcome.pickWhy;
-  return waits.wearsUnsaid ? copy.outcome.sayPatch : copy.outcome.pickPatch;
-}
 
 /** The code already on the one visit, in place of the box to type one in. */
 function codeSaid(code: NonNullable<Job["discount_code"]>): string {
@@ -80,55 +59,53 @@ function OneVisitClose({
   onChecking: (checking: boolean) => void;
 }) {
   if (clientChoice !== null && "declined" in clientChoice) {
-    return <p className={typeLook("body", shared.note)}>{oneVisit.endsAsConsultation}</p>;
+    return (
+      <Card>
+        <p className={typeLook("body", shared.note)}>{oneVisit.endsAsConsultation}</p>
+      </Card>
+    );
   }
   if (bookedLater(clientChoice)) {
     return (
-      <p className={typeLook("body", shared.note)}>
-        {job.pay_before_fit
-          ? oneVisit.endsBookLater
-          : oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
-      </p>
+      <Card>
+        <p className={typeLook("body", shared.note)}>
+          {job.pay_before_fit
+            ? oneVisit.endsBookLater
+            : oneVisit.endsGoingAhead(theirs(chosenName(job, clientChoice) ?? oneVisit.chosenProduct))}
+        </p>
+      </Card>
     );
   }
   // Paid for in the client's app before the fit (ADR 0358): no link, and their code was theirs to enter.
   if (job.pay_before_fit) return null;
   const standingCode = job.discount_code;
   return (
-    <>
+    <Card>
       <p className={typeLook("body", shared.note)}>{linkNote(job, clientChoice)}</p>
       {standingCode === null ? (
         <DiscountCode jobId={job.id} onChecking={onChecking} />
       ) : (
         <p className={typeLook("body", shared.note)}>{codeSaid(standingCode)}</p>
       )}
-    </>
+    </Card>
   );
 }
 
-/** Ops' reasons under a small head, as chips that wrap, one of which may be picked: filled once it is. */
-function ReasonList(props: { reasons: Job["partial_reasons"]; picked: string | null; onPick: (id: string) => void }) {
-  const headId = useId();
+/** Ops' reasons in a card, one of which may be picked. */
+function ReasonList(props: {
+  options: Job["partial_reasons"];
+  picked: string | null;
+  isMissed: boolean;
+  onPick: (id: string) => void;
+}) {
   return (
-    <div className={shared.reasons}>
-      <p className={typeLook("secondary", classes(strong, shared.reasonHead))} id={headId}>
-        {copy.outcome.reason}
-      </p>
-      <ul className={shared.chips} aria-labelledby={headId}>
-        {props.reasons.map((one) => (
-          <li key={one.id}>
-            <ToggleButton
-              pressed={props.picked === one.id}
-              onClick={() => {
-                props.onPick(one.id);
-              }}
-            >
-              {sayKnown(one.label)}
-            </ToggleButton>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Chips
+      title={copy.outcome.reason}
+      options={props.options}
+      isChosen={(id) => id === props.picked}
+      onChoose={props.onPick}
+      isMissed={props.isMissed}
+    />
   );
 }
 
@@ -182,49 +159,56 @@ function useCloseNotes(
     ...(patch === null ? {} : { current_patch: patch }),
   });
   const fields = (
-    <div className={styles.notes}>
-      {/* Under a section's head, as the prototype draws it, the box named for a screen reader. */}
-      <div>
-        <SectionHead title={copy.outcome.nextNote} />
-        <Field label={copy.outcome.nextNote} labelHidden className={styles.noteBox}>
+    <Card>
+      <div className={shared.stack}>
+        {/* Under a section's head, as the prototype draws it, the box named for a screen reader. */}
+        <div>
+          <SectionHead title={copy.outcome.nextNote} stands="plain" />
+          <Field label={copy.outcome.nextNote} labelHidden className={styles.noteBox}>
+            {(control) => (
+              <TextArea
+                {...control}
+                maxLength={HANDOFF_MAX_CHARS}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.currentTarget.value);
+                }}
+              />
+            )}
+          </Field>
+        </div>
+        <Field label={copy.outcome.alert}>
           {(control) => (
             <TextArea
               {...control}
-              maxLength={HANDOFF_MAX_CHARS}
-              value={note}
+              maxLength={ALERT_MAX_CHARS}
+              value={alert}
               onChange={(event) => {
-                setNote(event.currentTarget.value);
+                setAlert(event.currentTarget.value);
               }}
             />
           )}
         </Field>
       </div>
-      <Field label={copy.outcome.alert}>
-        {(control) => (
-          <TextArea
-            {...control}
-            maxLength={ALERT_MAX_CHARS}
-            value={alert}
-            onChange={(event) => {
-              setAlert(event.currentTarget.value);
-            }}
-          />
-        )}
-      </Field>
-    </div>
+    </Card>
   );
-  return { add, fields, held: next.held, nextService: next.section };
+  return { add, fields, daysWrong: next.daysWrong, nextService: next.section };
 }
 
 /** A consultation's question, asked at once, and with a yes, what the client picked on Options. */
-function GoingAhead(props: { answer: boolean | null; pickedName: string | null; onAnswer: (value: boolean) => void }) {
+function GoingAhead(props: {
+  answer: boolean | null;
+  pickedName: string | null;
+  missed: string | null;
+  onAnswer: (value: boolean) => void;
+}) {
   return (
-    <>
-      <GoingAheadRows answer={props.answer} onAnswer={props.onAnswer} />
+    <Card>
+      <GoingAheadRows answer={props.answer} missed={props.missed} onAnswer={props.onAnswer} />
       {props.answer === true && props.pickedName !== null && (
         <p className={typeLook("body", shared.note)}>{copy.outcome.picked(theirs(props.pickedName))}</p>
       )}
-    </>
+    </Card>
   );
 }
 
@@ -240,25 +224,83 @@ function closeShape(job: Job, choice: Choice, clientChoice: ClientChoice | null)
   return { closesOneVisit, declined, asksWhy, sendsLink };
 }
 
-/**
- * Whether the close may be sent: a code being checked would change the link closing the visit sends, and a fit not yet
- * signed off waits for that, so Next waits for both.
- */
-function readyToClose(state: {
+/** What the close still needs, in the order the screen asks it: "" marks a question, words say what Done waits for. */
+function closeNeeds(state: {
   readonly choice: Choice;
   readonly reason: string | null;
-  readonly codeChecking: boolean;
+  /** The client has neither signed off the fit nor declined to (docs/decisions/0254-client-signs-off-the-fit.md). */
   readonly signOffWaits: boolean;
   readonly unanswered: boolean;
-  readonly mustSayWhy: boolean;
-  readonly lost: string | null;
-  /** The patch they wear is asked, and not picked yet. */
-  readonly patchWaits: boolean;
-}): boolean {
-  if (state.codeChecking) return false;
-  if (state.choice === "partial") return state.reason !== null;
-  if (state.choice !== "done" || state.patchWaits) return false;
-  return !state.signOffWaits && !state.unanswered && (!state.mustSayWhy || state.lost !== null);
+  readonly whyWaits: boolean;
+  /** Whether they wear a patch is asked, and not said; and of one they wear, its type. */
+  readonly wearsWaits: boolean;
+  readonly typeWaits: boolean;
+  readonly daysWrong: boolean;
+}) {
+  const mark = (isWaiting: boolean) => (isWaiting ? "" : null);
+  return {
+    result: mark(state.choice === null),
+    signOff: state.choice === "done" && state.signOffWaits ? signOff.waiting : null,
+    reason: mark(state.choice === "partial" && state.reason === null),
+    goingAhead: mark(state.unanswered),
+    why: mark(state.whyWaits),
+    wears: mark(state.wearsWaits),
+    type: mark(state.typeWaits),
+    days: mark(state.daysWrong),
+  };
+}
+
+/** What is chosen on the close, a refused one's as it was chosen, with what is still missing and what it sends. */
+function useChoosing(job: Job, clientChoice: ClientChoice | null, signOffWaits: boolean, refused: Queued | null) {
+  const sent = outcomeSent(
+    refused,
+    job.partial_reasons.map((one) => one.id),
+  );
+  // A consultation closes done: what it asks is whether the client goes ahead.
+  const consultation = job.type === "consultation" && !job.one_visit;
+  const [choice, setChoice] = useState<Choice>(consultation ? "done" : (sent?.choice ?? null));
+  const [reason, setReason] = useState<PartialReason["id"] | null>(consultation ? null : (sent?.reason ?? null));
+  const [codeChecking, setCodeChecking] = useState(false);
+  const [goingAhead, setGoingAhead] = useState<boolean | null>(null);
+  const [lost, setLost] = useState<string | null>(null);
+  const [patch, setPatch, patchToSend] = usePatchPicked(job, sent?.patch ?? null);
+
+  const { closesOneVisit, declined, asksWhy, sendsLink } = closeShape(job, choice, clientChoice);
+  const notGoingAhead = asksWhy && (declined || goingAhead === false);
+  // Whoever leaves without one of ours is asked what they wear.
+  const notes = useCloseNotes(job, refused, sent, notGoingAhead ? patchToSend : null);
+  // Not now asks why; a fit the client declined offers the reasons, to pick or leave.
+  const mustSayWhy = notGoingAhead && !declined;
+  // After a consultation the question must be answered: an unanswered one is never recorded as a yes.
+  const unanswered = asksWhy && !job.one_visit && goingAhead === null;
+  const missing = useMissing(
+    closeNeeds({
+      choice,
+      reason,
+      signOffWaits,
+      unanswered,
+      whyWaits: mustSayWhy && lost === null,
+      wearsWaits: notGoingAhead && patch.wears === null,
+      typeWaits: notGoingAhead && patch.wears !== null && patchToSend === null,
+      daysWrong: notes.daysWrong,
+    }),
+  );
+  const partial = reason === null ? null : ({ outcome: "partial", reason } as const);
+  const body = partial ?? doneOf(asksWhy, notGoingAhead, lost, clientChoice);
+  const choose = (value: Choice) => {
+    setChoice(value);
+    setReason(null);
+    setGoingAhead(null);
+    setLost(null);
+  };
+  const answer = (value: boolean) => {
+    setGoingAhead(value);
+    setLost(null);
+  };
+  return {
+    ...{ consultation, choice, choose, reason, setReason, goingAhead, answer, lost, setLost, patch, setPatch },
+    ...{ closesOneVisit, asksWhy, sendsLink, notGoingAhead, codeChecking, setCodeChecking, notes, missing, body },
+  };
 }
 
 /**
@@ -280,69 +322,50 @@ function Choosing({
   onFinish: (body: EventBody<"outcome">) => Promise<void>;
   onBack: () => void;
 }) {
-  const sent = outcomeSent(
-    refused,
-    job.partial_reasons.map((one) => one.id),
-  );
-  // A consultation closes done: what it asks is whether the client goes ahead.
-  const consultation = job.type === "consultation" && !job.one_visit;
-  const [choice, setChoice] = useState<Choice>(consultation ? "done" : (sent?.choice ?? null));
-  const [reason, setReason] = useState<PartialReason["id"] | null>(consultation ? null : (sent?.reason ?? null));
-  const [codeChecking, setCodeChecking] = useState(false);
-  const [goingAhead, setGoingAhead] = useState<boolean | null>(null);
-  const [lost, setLost] = useState<string | null>(null);
-  const [patch, setPatch, patchToSend] = usePatchPicked(job, sent?.patch ?? null);
-
-  const { closesOneVisit, declined, asksWhy, sendsLink } = closeShape(job, choice, clientChoice);
-  const notGoingAhead = asksWhy && (declined || goingAhead === false);
-  // Whoever leaves without one of ours is asked what they wear.
-  const notes = useCloseNotes(job, refused, sent, notGoingAhead ? patchToSend : null);
-  const patchWaits = notGoingAhead && patchToSend === null;
-  // Not now asks why; a fit the client declined offers the reasons, to pick or leave.
-  const mustSayWhy = notGoingAhead && !declined;
-  // After a consultation the question must be answered: an unanswered one is never recorded as a yes.
-  const unanswered = asksWhy && !job.one_visit && goingAhead === null;
-  const ready = readyToClose({ choice, reason, codeChecking, signOffWaits, unanswered, mustSayWhy, lost, patchWaits });
-  const waits = { unanswered, signOffWaits, whyWaits: mustSayWhy && lost === null, wearsUnsaid: patch.wears === null };
-  const partial = reason === null ? null : ({ outcome: "partial", reason } as const);
-  const body = partial ?? doneOf(asksWhy, notGoingAhead, lost, clientChoice);
+  const is = useChoosing(job, clientChoice, signOffWaits, refused);
+  const { consultation, choice, asksWhy, sendsLink, notGoingAhead, notes, missing } = is;
   const [finish, question] = useAskedFirst({ job, clientChoice, sendsLink, onFinish });
   return (
     <StepFrame
       job={job}
       title={copy.titles.outcome}
       action={sendsLink ? copy.outcome.sendLinkAndClose : undefined}
-      {...notes.held(ready, stillToChoose(choice, waits))}
+      missing={missing}
+      checking={is.codeChecking}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
-      onAction={() => finish(notes.add(body))}
+      onAction={() => finish(notes.add(is.body))}
     >
       {!consultation && (
-        <Result
-          chosen={choice}
-          onChoose={(value) => {
-            setChoice(value);
-            setReason(null);
-            setGoingAhead(null);
-            setLost(null);
-          }}
-        />
+        <Result chosen={choice} missed={missing.at("result") ?? missing.at("signOff")} onChoose={is.choose} />
       )}
-      {closesOneVisit && <OneVisitClose job={job} clientChoice={clientChoice} onChecking={setCodeChecking} />}
+      {is.closesOneVisit && <OneVisitClose job={job} clientChoice={clientChoice} onChecking={is.setCodeChecking} />}
       {asksWhy && !job.one_visit && (
         <GoingAhead
-          answer={goingAhead}
+          answer={is.goingAhead}
           pickedName={chosenName(job, clientChoice)}
-          onAnswer={(value) => {
-            setGoingAhead(value);
-            setLost(null);
-          }}
+          missed={missing.at("goingAhead")}
+          onAnswer={is.answer}
         />
       )}
-      {notGoingAhead && <ReasonList reasons={job.lost_reasons} picked={lost} onPick={setLost} />}
-      {notGoingAhead && <CurrentPatch form={patch} onChange={setPatch} />}
-      {choice === "partial" && <ReasonList reasons={job.partial_reasons} picked={reason} onPick={setReason} />}
-      {notes.nextService}
+      {notGoingAhead && (
+        <ReasonList
+          options={job.lost_reasons}
+          picked={is.lost}
+          onPick={is.setLost}
+          isMissed={missing.at("why") !== null}
+        />
+      )}
+      {notGoingAhead && <CurrentPatch form={is.patch} missing={missing} onChange={is.setPatch} />}
+      {choice === "partial" && (
+        <ReasonList
+          options={job.partial_reasons}
+          picked={is.reason}
+          onPick={is.setReason}
+          isMissed={missing.at("reason") !== null}
+        />
+      )}
+      {notes.nextService(missing.at("days") !== null)}
       {!consultation && <Summary job={job} />}
       {notes.fields}
       {question}
@@ -392,11 +415,14 @@ function ConsultationOutcome({
         job={job}
         title={options.title}
         action={visit.next(copy.titles.outcome)}
-        ready
         onBack={onBack}
         onAction={next}
       >
-        <OptionsList job={job} picked={picked} onPick={setPicked} />
+        <Card>
+          <div className={shared.stack}>
+            <OptionsList job={job} picked={picked} onPick={setPicked} />
+          </div>
+        </Card>
       </StepFrame>
     );
   }

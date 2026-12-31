@@ -1,9 +1,9 @@
 // The piece step's rules (./Piece.tsx), apart from the screen so they can be read and tested on their own
 // (test/node/front-ends/tech-piece-form.test.ts): which of the client's pieces each list offers, which of the kit's hair
-// systems match the client's profile, what still keeps Next dim, and the body the step sends.
+// systems match the client's profile, what the step still needs, and the body it sends.
 
 import type { EventBody, Job } from "../api.ts";
-import { oneVisit, steps as copy } from "../content.ts";
+import { steps as copy } from "../content.ts";
 import type { Queued } from "../store/outbox.ts";
 import { asLabel, isLabel } from "./label.ts";
 import type { PieceSent } from "./sent-before.ts";
@@ -188,10 +188,10 @@ function expiredInKit(job: Pick<Job, "kit_hair_systems" | "date">, label: string
  * With no label to read, the hair system picked from the kit is the piece: one with a piece free is all it asks, in
  * date. A pick the kit no longer has free, as a refused step's may be, is no pick.
  */
-function noLabelMissing(form: PieceForm, job: Pick<Job, "kit_hair_systems" | "date">): string | null {
+function noLabelMissing(form: PieceForm, job: Pick<Job, "kit_hair_systems" | "date">): PieceNeed | null {
   const held = job.kit_hair_systems.find((each) => each.code === form.stock)?.held ?? 0;
-  if (form.stock === null || held <= 0) return copy.piece.pickFromKit;
-  return allExpiredInKit(job, form.stock) ? copy.piece.expiredAction : oldLabelMissing(form);
+  if (form.stock === null || held <= 0 || allExpiredInKit(job, form.stock)) return "pick";
+  return oldLabelMissing(form);
 }
 
 /**
@@ -267,8 +267,11 @@ export const fitsNothingToday = (form: PieceForm, job: Pick<Job, "one_visit">): 
 /** What a label's check found: not checked yet, unknown to us, no signal to check, this client's, or another's. */
 export type LabelChecked = "none" | "unknown" | "offline" | "found" | "another_client";
 
+/** What the step asks, each by where a press marks it: the choice, when it is fitted, the label, or the kit's pick. */
+export type PieceNeed = "choice" | "when" | "label" | "pick";
+
 /**
- * What still keeps Next dim, in the words it says instead; null once the step can go. A fit goes on with a label of the
+ * The first thing the step still needs; null once it can go. What is wrong with a label is said beside it. A fit goes on with a label of the
  * kit's, a row picked whose pieces carry none in our records, or a label checked as this client's piece; with no signal
  * to check it, as typed.
  */
@@ -276,28 +279,25 @@ export function stillMissing(
   form: PieceForm,
   job: Pick<Job, "one_visit" | "kit_hair_systems" | "date">,
   checked: LabelChecked,
-): string | null {
-  if (job.one_visit && form.choice === null) return oneVisit.chooseFirst;
+): PieceNeed | null {
+  if (job.one_visit && form.choice === null) return "choice";
   // Fitting nothing today asks for no label, so a label left typed holds nothing back.
   if (fitsNothingToday(form, job)) return null;
   // A one visit fits today only a hair system the kit holds; one it does not is booked for later.
-  if (job.one_visit && form.choice !== null && !inKit(job, form.choice)) return oneVisit.notInKitAction;
+  if (job.one_visit && form.choice !== null && !inKit(job, form.choice)) return "when";
   if (form.noLabel) return noLabelMissing(form, job);
-  if (expiredInKit(job, form.code)) return copy.piece.expiredAction;
-  if (!isLabel(form.code)) return copy.piece.checkFirst;
-  if (checked === "another_client") return copy.piece.notThisClientAction;
+  if (expiredInKit(job, form.code) || !isLabel(form.code) || checked === "another_client") return "label";
   // A row picked whose pieces carry no labels in our records takes the label on the piece; one whose pieces do, only one
   // of theirs.
   const unlabelled = job.kit_hair_systems.some((each) => each.code === form.stock && each.units.length === 0);
   const fromKit = unlabelled || kitPieceOf(job, form.code) !== null;
-  if (!fromKit && checked === "none") return copy.piece.uncheckedAction;
-  if (!fromKit && checked === "unknown") return copy.piece.notInKitAction;
+  if (!fromKit && (checked === "none" || checked === "unknown")) return "label";
   return oldLabelMissing(form);
 }
 
-/** On a replacement, the label of the piece that came off where one is given and is no label: what keeps Next dim. */
-const oldLabelMissing = (form: PieceForm): string | null =>
-  given(form.oldCode) && !isLabel(form.oldCode) ? copy.piece.checkFirst : null;
+/** On a replacement, the label of the piece that came off where one is given and is no label: the step waits. */
+const oldLabelMissing = (form: PieceForm): PieceNeed | null =>
+  given(form.oldCode) && !isLabel(form.oldCode) ? "label" : null;
 
 /** The step's body: against the fit, or the piece with what was said of it, and on a replacement the one off. */
 export function pieceBody(form: PieceForm, job: Pick<Job, "one_visit" | "kit_hair_systems">): EventBody<"piece"> {

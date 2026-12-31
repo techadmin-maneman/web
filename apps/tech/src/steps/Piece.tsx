@@ -6,6 +6,8 @@
 // the fit, goes to them to approve and pay, and the label is read once they have (ADR 0358). "Can't fit today" closes
 // the fit from here.
 
+import { Card } from "@maneman/ui/Card";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, unreachable, type EventBody, type Job } from "../api.ts";
@@ -36,15 +38,15 @@ import {
   type Choice,
   type LabelChecked,
   type PieceForm,
+  type PieceNeed,
 } from "./piece-form.ts";
-import { ChoiceList, KitPieces, NOT_LOOKED, type Looked } from "./PieceFields.tsx";
+import { ChoiceList, KitPieces, NOT_LOOKED, type Looked, type Marks } from "./PieceFields.tsx";
 import { Confirmed, Expected, lineOf, NoLabel, Scanner } from "./PieceScan.tsx";
 import { isLabel } from "./label.ts";
 import { pieceSent, type PieceSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
-import styles from "./piece-scan.module.css";
 
 /** How the step ends: the piece step sent, or the fit closed with "Can't fit today", with why where it was asked. */
 type Finish = { readonly piece: EventBody<"piece"> } | { readonly cannotFit: string | null };
@@ -110,12 +112,14 @@ function useDecision(sent: PieceSent | null) {
 type Decision = ReturnType<typeof useDecision>;
 
 /** A one visit's client's choice and when it is fitted, asked first. */
-function Asked({ job, decided, decide }: { job: Job; decided: Decision[0]; decide: Decision[1] }) {
+function Asked(props: { job: Job; decided: Decision[0]; decide: Decision[1]; missing: Marks }) {
+  const { job, decided, decide } = props;
   return (
     <ChoiceList
       products={job.products}
       choice={decided.choice}
       later={decided.later}
+      missing={props.missing}
       canFitToday={decided.choice !== null && inKit(job, decided.choice)}
       onChoose={(choice) => {
         decide.choice(choice);
@@ -138,16 +142,18 @@ function OneVisitAsk(props: {
   /** The ask for the hair system to be paid for first; no standing where the client pays once fitted, or none is. */
   readonly ask: Pick<ReturnType<typeof useFitAsk>, "standing" | "unsent">;
   readonly listen: Listen;
+  readonly missing: Marks;
 }) {
   const { job, decide, ask } = props;
   return (
     <>
-      <Asked job={job} decided={props.decided} decide={decide} />
+      <Asked job={job} decided={props.decided} decide={decide} missing={props.missing} />
       {ask.standing !== null && (
         <FitApproval
           job={job}
           standing={ask.standing}
           unsent={ask.unsent}
+          isMissed={props.missing.at("pay") !== null}
           readAgain={props.listen.readAgain}
           onChange={() => {
             decide.choice(null);
@@ -181,16 +187,21 @@ function payFirstOf(job: Job, decided: { readonly choice: Choice; readonly later
   return { paysFor, paid: paysFor === null || fitPaidFor(job, paysFor) };
 }
 
-/** The step's action, as the ask for the client's payment leaves it: send the ask, or wait for it, else the fit's own. */
-function actionOf(
-  ask: ReturnType<typeof useFitAsk>,
-  fit: { readonly paid: boolean; readonly missing: string | null; readonly nothingToday: boolean },
-) {
+/** What the step still needs, marked where it is asked; nothing while its action sends the ask for payment. */
+function needsOf(sends: boolean, paid: boolean, missing: PieceNeed | null) {
+  const mark = (need: PieceNeed) => (!sends && paid && missing === need ? "" : null);
   return {
-    action: ask.action ?? (fit.nothingToday ? visit.next(copy.checklistTitles.consultation) : undefined),
-    ready: ask.sends || (fit.missing === null && fit.paid),
-    unfinished: fit.paid ? (fit.missing ?? undefined) : ask.unfinished,
+    choice: mark("choice"),
+    when: mark("when"),
+    pay: sends || paid ? null : "",
+    label: mark("label"),
+    pick: mark("pick"),
   };
+}
+
+/** The step's action, as the ask for the client's payment leaves it: send the ask, or wait for it, else the fit's own. */
+function actionOf(ask: ReturnType<typeof useFitAsk>, nothingToday: boolean) {
+  return ask.action ?? (nothingToday ? visit.next(copy.checklistTitles.consultation) : undefined);
 }
 
 /** What the label's check found, as the step asks it: a piece of another client's is never this one's. */
@@ -214,7 +225,8 @@ function LabelRead(props: {
   readonly matched: Parameters<typeof kitMatch>[0] & Parameters<typeof labelWarning>[0];
   readonly form: PieceForm;
   readonly read: {
-    readonly missing: string | null;
+    readonly missing: PieceNeed | null;
+    readonly isMissed: boolean;
     readonly looked: Looked;
     readonly looking: boolean;
     readonly isFollowed: boolean;
@@ -255,6 +267,7 @@ function LabelRead(props: {
       looking={read.looking}
       warning={labelWarning(matched, form)}
       isFollowed={read.isFollowed}
+      isMissed={read.isMissed}
       cannotFit={props.cannotFit}
       onCode={props.onCode}
       onLook={props.onLook}
@@ -346,27 +359,31 @@ function Fitting({
   const cannotFit = <CannotFit reasons={job.not_fitted_reasons} onClose={(why) => onFinish({ cannotFit: why })} />;
   const { paysFor, paid } = payFirstOf(job, { choice, later });
   const ask = useFitAsk(job, paysFor, listen);
+  const needs = useMissing(needsOf(ask.sends, paid, missing));
   const fitsToday = !fitsNothingToday(form, job) && (!job.one_visit || choice !== null) && paid;
 
   return (
     <StepFrame
       job={job}
       title={copy.titles.piece}
-      {...actionOf(ask, { paid, missing, nothingToday: fitsNothingToday(form, job) })}
+      action={actionOf(ask, fitsNothingToday(form, job))}
+      missing={needs}
       notice={refused === null ? null : stoppedOf(refused, noticeFor(refused.fields, refused.body, freeToPick(choice)))}
       onBack={onBack}
       onAction={() => (ask.sends ? ask.send() : onFinish({ piece: pieceBody(form, job) }))}
     >
-      {job.one_visit && <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} ask={ask} listen={listen} />}
+      {job.one_visit && (
+        <OneVisitAsk job={job} decided={{ choice, later }} decide={decide} ask={ask} listen={listen} missing={needs} />
+      )}
       {fitsToday && (
-        <div className={styles.scan}>
+        <Card>
           <Expected job={job} form={form} fit={matchTo?.fit ?? null} onFailure={setFailure} />
           {/* With no label to read, the hair system is picked from the kit below; either way, no pick is kept over. */}
           <LabelRead
             job={job}
             matched={matched}
             form={form}
-            read={{ missing, looked, looking, isFollowed }}
+            read={{ missing, isMissed: needs.at("label") !== null, looked, looking, isFollowed }}
             cannotFit={cannotFit}
             onCode={takeLabel}
             onLook={lookAgain}
@@ -375,7 +392,7 @@ function Fitting({
               setNoLabel(none);
             }}
           />
-        </div>
+        </Card>
       )}
       {/* Every hair system the kit has free where the piece has no label; else only those whose pieces carry none. */}
       {fitsToday && (
@@ -384,6 +401,7 @@ function Fitting({
           stock={stock}
           pick={noLabel}
           warning={noLabel ? labelWarning(matched, form) : null}
+          missed={needs.at("pick")}
           onStock={setStock}
         />
       )}

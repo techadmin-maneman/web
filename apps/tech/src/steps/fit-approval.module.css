@@ -1,11 +1,10 @@
 /* A one visit's hair system sent to the client to approve and pay for (./FitApproval.tsx): where it stands, the way to
-   send it, and the ways on, a column at the step's gutter, as the sign-off's (./sign-off.module.css). */
+   send it, and the ways on, a column, as the sign-off's (./sign-off.module.css). */
 
 .content {
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
-  padding: var(--sp-20) var(--screen-gutter) 0;
 }
 
 /* Where it stands, said as it changes; with nothing to say, it takes no room in the column. */

@@ -3,6 +3,7 @@
 // straight, with signal; what it came to is said beneath it.
 
 import { GLYPHS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { messageLook } from "@maneman/ui/InlineMessage";
@@ -124,9 +125,9 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
 export function ChangedLink({ job }: { job: Job }) {
   if (changedAt(job) === null || job.payment_link === null) return null;
   return (
-    <div className={styles.inStep}>
+    <Card>
       <PaymentLink job={job} link={job.payment_link} />
-    </div>
+    </Card>
   );
 }
 

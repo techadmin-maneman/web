@@ -1,7 +1,7 @@
 .rows {
   --row-words-least: calc(var(--fs-16) * 6.5); /* "sent · not paid" on its one line, or its buttons drop beneath */
 
-  margin: var(--sp-16) var(--screen-gutter) var(--sp-24);
+  margin-block: calc(-1 * var(--sp-8));
 }
 
 .ends {

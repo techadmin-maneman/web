@@ -148,7 +148,8 @@
   color: var(--ui-text-soft);
 }
 
-[data-missing] > .reasons > button {
+[data-missing] > .reasons > button,
+[data-missing] > .boxes > button:first-child {
   border-color: var(--ui-error);
 }
 
