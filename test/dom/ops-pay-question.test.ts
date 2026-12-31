@@ -241,7 +241,7 @@ describe("the question before a month's pay is sent", () => {
     await press(copy.payroll.send);
     await press(copy.payroll.sendMonth(AUGUST));
     expect(asking()).toContain(copy.payroll.refused(1));
-    expect(asking()).toContain(copy.payroll.unread(2));
+    expect(asking().split(copy.payroll.unread(2)), "said once").toHaveLength(2);
 
     // Everyone read since: nothing of the send before stands over the new figures.
     ask = (month) => Response.json(toSend(month, 300_000));
@@ -249,13 +249,29 @@ describe("the question before a month's pay is sent", () => {
     expect(asking()).toContain(covers("Rs. 3,000"));
     expect(asking()).not.toContain(copy.payroll.unread(2));
     expect(asking()).not.toContain(copy.payroll.refused(1));
+
+    // Read again by itself after a send, with everyone in it: only who was refused is still said.
+    await press(copy.payroll.sendMonth(AUGUST));
+    expect(asking()).toContain(copy.payroll.refused(1));
+    expect(asking()).not.toContain(copy.payroll.unread(2));
   });
 
   it("reads the figures again where they have moved, and stays open over the new ones", async () => {
     await show();
     await press(copy.payroll.send);
     answerSend = () => refusal(409, "pay_changed");
+    ask = unavailable;
+    await press(copy.payroll.sendMonth(AUGUST));
+    expect(asking()).toContain(technicianPay.errors.pay_changed);
+    // The old figures never stand under it, where the new ones cannot be read either.
+    expect(asking()).not.toContain(covers("Rs. 1,000"));
+    expect(sendButton()?.disabled).toBe(true);
+    // Pressed, Try again takes the words away though the read fails once more.
+    await press(states.retry);
+    expect(asking()).toContain(states.failed);
+    expect(asking()).not.toContain(technicianPay.errors.pay_changed);
     ask = (month) => Response.json(toSend(month, 150_000));
+    await press(states.retry);
     await press(copy.payroll.sendMonth(AUGUST));
     expect(asking()).toContain(technicianPay.errors.pay_changed);
     expect(asking()).toContain(covers("Rs. 1,500"));
