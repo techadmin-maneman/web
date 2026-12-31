@@ -1,5 +1,5 @@
-// The two clocks a hold runs on in the booking sheet: its countdown, which ends in a lapse, and the minute the sheet
-// waits for a paid one to be booked.
+// The clocks a hold runs on in the booking sheet: its countdown, which ends in a lapse; how often it is looked at again
+// after that, where a press may have booked it; and the minute the sheet waits for a paid one to be booked.
 
 import { useEffect, useEffectEvent } from "react";
 import { api, type Hold } from "../api.ts";
@@ -13,6 +13,9 @@ const POLL_FOR_MS = 60_000;
 
 /** How often the hold's deadline is read again, so a phone that slept, whose timers fall behind, lapses on waking. */
 const LAPSE_CHECK_MS = 1_000;
+
+/** How long after an answer, or none, a hold whose time ran out is looked at again. */
+const LOOK_AGAIN_MS = 3_000;
 
 /**
  * Calls `lapse` once the hold's deadline has passed, by the API's clock (packages/web-kit/clock.ts); nothing while there
@@ -38,6 +41,35 @@ export function useHoldLapse(hold: Hold | null, lapse: (hold: Hold) => void): vo
       window.clearTimeout(timer);
       window.clearInterval(every);
       document.removeEventListener("visibilitychange", check);
+    };
+  }, [hold]);
+}
+
+/** Calls `look` for the hold every three seconds, and as the signal or the app comes back; nothing while there is none. */
+export function useLookAgain(hold: Hold | null, look: (hold: Hold) => Promise<void>): void {
+  const onLook = useEffectEvent(look);
+  useEffect(() => {
+    if (hold === null) return;
+    let current = true;
+    let timer = 0;
+    const later = () => {
+      timer = window.setTimeout(() => {
+        void onLook(hold).finally(() => {
+          if (current) later();
+        });
+      }, LOOK_AGAIN_MS);
+    };
+    const now = () => {
+      if (document.visibilityState === "visible") void onLook(hold);
+    };
+    later();
+    window.addEventListener("online", now);
+    document.addEventListener("visibilitychange", now);
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("online", now);
+      document.removeEventListener("visibilitychange", now);
     };
   }, [hold]);
 }

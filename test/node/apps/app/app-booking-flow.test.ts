@@ -70,6 +70,7 @@ describe("the booking sheet’s way through", () => {
     expect(nextStep(failed, { kind: "paid", hold: HOLD }).kind).toBe("confirming");
     expect(nextStep(failed, { kind: "lapsed" })).toEqual({ kind: "expired" });
     expect(nextStep({ kind: "expired" }, { kind: "asking" })).toEqual({ kind: "loading" });
+    expect(nextStep(failed, { kind: "unbookable" })).toEqual({ kind: "broken" });
   });
 
   it("finds a payment that came in as the countdown ended, and says so", () => {
@@ -120,6 +121,7 @@ describe("an answer that comes too late", () => {
     const confirmed: Step = { kind: "confirmed", hold: PAID };
     for (const event of [
       { kind: "lapsed" },
+      { kind: "unbookable" },
       { kind: "payFailed", hold: HOLD },
       { kind: "slow", told: true },
       { kind: "refunded" },

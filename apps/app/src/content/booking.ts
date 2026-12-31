@@ -329,6 +329,10 @@ export const booking = {
     line: "You’re getting a full refund.",
   },
   failedToStart: "That didn’t go through. Try again.",
+  /** Whether a press booked the visit could not be read: pressing again asks anew. */
+  notChecked: "We couldn’t check that. Try again.",
+  /** The same with its time over, where the app goes on asking by itself. */
+  checkingAgain: "We couldn’t check that. Trying again.",
   /** The times a client may hold in an hour are spent. */
   heldTooOften: "Too many tries this hour. Try again later.",
   /** Pay would charge another amount than it said, so nothing was opened: the price now stands on it. */

@@ -363,10 +363,10 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
     setProblem,
   });
 
-  const { payFor, letGo, hasOrder, dismissedOn } = pays;
+  const { payFor, hasOrder, dismissedOn } = pays;
   const asks = { askForAddress, showNotServed, homeOld: pays.changed };
   const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, ...asks });
-  const { leaveReview, stepBack } = stepsBack({ letGo, setProblem, dispatch });
+  const { leaveReview, stepBack } = stepsBack({ pays, once, setProblem, dispatch });
   const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, pays, onClose });
 
   // The steps before the day and time, each of which puts them, and the review, one step later.

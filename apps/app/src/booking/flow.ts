@@ -56,6 +56,8 @@ export type BookingEvent =
   | { readonly kind: "payFailed"; readonly hold: Hold }
   /** The hold's time ran out with nothing paid, or the API says it already had. */
   | { readonly kind: "lapsed" }
+  /** The API will never book the hold, and cannot let it go yet: there is nothing to do here but close. */
+  | { readonly kind: "unbookable" }
   | { readonly kind: "booked"; readonly hold: Hold }
   | { readonly kind: "refunded" }
   /** A minute of asking, and the visit is still not booked. */
@@ -98,6 +100,8 @@ export function nextStep(step: Step, event: BookingEvent): Step {
       return HOLDING.has(step.kind) ? { kind: "failed", hold: event.hold } : step;
     case "lapsed":
       return HOLDING.has(step.kind) ? { kind: "expired" } : step;
+    case "unbookable":
+      return HOLDING.has(step.kind) ? { kind: "broken" } : step;
     case "booked":
       return step.kind === "confirming" ? { kind: "confirmed", hold: event.hold } : step;
     case "refunded":

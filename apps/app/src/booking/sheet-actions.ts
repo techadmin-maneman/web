@@ -44,20 +44,38 @@ export function useHoldStart(sheet: {
     });
 }
 
+/** Leaving a hold, which waits for the API's word where a press may still book it (./usePay.ts). */
+interface Leaves {
+  readonly letGo: (hold: Hold) => void;
+  readonly mayLand: (hold: Hold) => boolean;
+  readonly leave: (hold: Hold, go: () => void) => Promise<string | null>;
+}
+
 /**
  * Stepping back, from the day and time to the service, or from the review, back or to change the address, which lets
  * the time held go for someone else; either way what went wrong on the step left is no longer said.
  */
 export function stepsBack(sheet: {
-  letGo: (hold: Hold) => void;
+  pays: Leaves;
+  once: (work: () => Promise<void>) => Promise<void>;
   setProblem: (problem: string | null) => void;
   dispatch: (event: BookingEvent) => void;
 }) {
   return {
     leaveReview: (hold: Hold, event: BookingEvent) => {
-      sheet.letGo(hold);
-      sheet.setProblem(null);
-      sheet.dispatch(event);
+      const go = () => {
+        sheet.pays.letGo(hold);
+        sheet.setProblem(null);
+        sheet.dispatch(event);
+      };
+      if (!sheet.pays.mayLand(hold)) {
+        go();
+        return;
+      }
+      void sheet.once(async () => {
+        sheet.setProblem(null);
+        sheet.setProblem(await sheet.pays.leave(hold, go));
+      });
     },
     stepBack: () => {
       sheet.setProblem(null);
@@ -76,8 +94,7 @@ export function useLeaving(context: {
   readonly unpaid: Hold | null;
   readonly busy: boolean;
   /** The sheet's paying (./usePay.ts). */
-  readonly pays: {
-    readonly letGo: (hold: Hold) => void;
+  readonly pays: Leaves & {
     readonly losesTime: (hold: Hold) => boolean;
     readonly paying: { readonly current: boolean };
     readonly changed: { readonly current: boolean };
@@ -106,7 +123,8 @@ export function useLeaving(context: {
     },
     asks: unpaid !== null && asked === unpaid.id,
     answers: {
-      onYes: shut,
+      // The question waits for the API's word, and says why they stay where they do.
+      onYes: unpaid !== null && pays.mayLand(unpaid) ? () => pays.leave(unpaid, shut) : shut,
       onNo: () => {
         setAsked(null);
       },
