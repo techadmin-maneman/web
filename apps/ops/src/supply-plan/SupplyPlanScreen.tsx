@@ -69,7 +69,7 @@ function PlanView({
   readonly plan: Plan;
   readonly onPlan: (plan: Plan, said: string | null) => void;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Line | null>(null);
   const transfers = useRef<HTMLHeadingElement>(null);
   const orders = useRef<HTMLHeadingElement>(null);
   // A line decided leaves its list, and the list goes with its last: the keyboard goes on to the title still there.
@@ -81,15 +81,19 @@ function PlanView({
   const view = useTableView(toDecide, NARROWED_BY, {
     search: (line) => [line.name, line.from, whereOf(line), line.city].join(" "),
   });
+  const openLine = (id: string) => {
+    setOpen(plan.lines.find((line) => line.id === id) ?? null);
+  };
   // Every line that matches, not a page of them: a group cut short would approve fewer than it names.
   const linesOf = (kind: Line["kind"]) => ({
     kind,
     lines: view.matched.filter((line) => line.kind === kind),
     total: toDecide.filter((line) => line.kind === kind).length,
-    onOpen: setOpen,
+    onOpen: openLine,
     onPlan: decided(kind),
   });
-  const opened = plan.lines.find((line) => line.id === open);
+  // As it was opened where the plan has been drafted again since: the drawer stays under what is typed in it.
+  const opened = plan.lines.find((line) => line.id === open?.id) ?? open;
   return (
     <>
       {plan.past_horizon.length > 0 && (
@@ -109,8 +113,8 @@ function PlanView({
       )}
       <Lines {...linesOf("transfer")} headingRef={transfers} />
       <Lines {...linesOf("order")} headingRef={orders} />
-      <Decided lines={plan.lines.filter((line) => !waiting(line))} />
-      {opened !== undefined && (
+      <Decided lines={plan.lines.filter((line) => !waiting(line))} onOpen={setOpen} />
+      {opened !== null && (
         <LineDrawer
           key={opened.id}
           line={opened}

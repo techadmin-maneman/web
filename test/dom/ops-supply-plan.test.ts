@@ -166,6 +166,25 @@ describe("the supply plan", () => {
     expect(page.textContent).toContain(copy.draftedAs(copy.order(7)));
   });
 
+  it.each([
+    [{ ...LOAN, state: "approved", quantity: 4 }, "4 bottles", copy.states.approved],
+    [{ ...ORDER, state: "rejected", reject_reason: "Bought last week" }, "24 bottles", "Bought last week"],
+  ])(
+    "opens a decided line to what it rested on and what became of it, with nothing to press",
+    async (line, ...said) => {
+      stands = { ...FORECAST_REACH, lines: [line] };
+      await show();
+      await press(
+        document.querySelector<HTMLButtonElement>(`[aria-label="${copy.decided.open("Solvent")}"]`) ?? undefined,
+      );
+      const drawer = document.querySelector("dialog");
+      for (const words of [copy.line.proposed, ...said])
+        expect(drawer?.textContent.replaceAll("\u00a0", " ")).toContain(words);
+      expect(drawer?.querySelector("input")).toBeNull();
+      expect([...buttons(copy.approve), ...buttons(copy.reject)]).toEqual([]);
+    },
+  );
+
   it("rejects a line with why, and drafts the plan again", async () => {
     await show();
     next = { ...FORECAST_REACH, lines: [LOAN, { ...ORDER, state: "rejected", reject_reason: "Bought last week" }] };
