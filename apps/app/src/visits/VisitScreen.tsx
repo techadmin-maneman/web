@@ -203,7 +203,7 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
   return (
     <div className={styles.detail}>
       <p className={typeLook("secondary", styles.kind)}>{visitTitle(visit)}</p>
-      {visit.status === "cancelled" && <p className={typeLook("body", styles.line)}>{copy.cancelled}</p>}
+      {visit.status === "cancelled" && <p className={typeLook("body", styles.kind)}>{copy.cancelled}</p>}
       {visit.no_show !== null && (
         <Notice tone="bad" title={copy.noShow.label}>
           {copy.noShow.line(visit.no_show.waited_minutes)}

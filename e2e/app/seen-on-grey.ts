@@ -36,7 +36,10 @@ export const lostOnGrey = (page: Page): Promise<string[]> =>
       const { width, height, bottom } = part.getBoundingClientRect();
       // What is itself the ground, or a bar of it that stays as the page moves under it.
       const isGround = part.dataset.ground === "page" || ["sticky", "fixed"].includes(getComputedStyle(part).position);
-      const isWords = part.textContent.trim() !== "" && !part.matches("button, a, label, select, textarea");
+      const isShape =
+        part.matches("button, a, label, select, textarea, [data-lost]") ||
+        part.querySelector("img, input, [data-lost]") !== null;
+      const isWords = part.textContent.trim() !== "" && !isShape;
       // The link past the menu waits above the window.
       if (width < 8 || height < 8 || bottom <= 0 || isGround || isWords || !part.checkVisibility()) continue;
       for (const at of [null, "::before", "::after"] as const) {
@@ -46,7 +49,10 @@ export const lostOnGrey = (page: Page): Promise<string[]> =>
         if (fill === null || isEdged) continue;
         let behind: readonly number[] | null = null;
         for (let on = at === null ? part.parentElement : part; on && !behind; on = on.parentElement) {
-          behind = solid(getComputedStyle(on).backgroundColor);
+          // One it covers whole is not seen.
+          const under = on.getBoundingClientRect();
+          const isCovered = on !== part && under.width < width + 3 && under.height < height + 3;
+          behind = isCovered ? null : solid(getComputedStyle(on).backgroundColor);
         }
         if (behind === null || String(behind) !== grey) continue;
         const [one, other] = [light(fill), light(behind)];
