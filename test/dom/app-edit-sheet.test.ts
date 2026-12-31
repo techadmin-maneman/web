@@ -264,6 +264,9 @@ async function onReview(mayLand = false) {
         done.push(`asked for ${by}`);
         then();
       },
+      dispatch: ({ kind }) => {
+        done.push(kind);
+      },
       readTimes: () => {
         done.push("times read");
         return Promise.resolve();
@@ -294,7 +297,7 @@ it("over the review, a new address lets the time go before the times are read ag
   const done = await onReview();
   types("House 12");
   await press(booking.address.save);
-  expect(done).toEqual(["let go", "times read"]);
+  expect(done).toEqual(["asking", "let go", "times read"]);
   expect(say).not.toHaveBeenCalled();
 });
 
@@ -305,7 +308,7 @@ it("over the review, a save never answered lets the time go however the sheet is
   await press(booking.address.save);
   expect(done).toEqual([]);
   await press(profile.form.cancel);
-  expect(done).toEqual(["let go", "times read"]);
+  expect(done).toEqual(["asking", "let go", "times read"]);
 });
 
 it("over the review, a time that a press may still book is left first", async () => {
@@ -339,7 +342,7 @@ it.each(SEEDS)(
       }
     }
     const mayStand = sent.some((each) => each !== "refused");
-    expect(done, sent.join(", ")).toEqual(mayStand ? ["let go", "times read"] : []);
+    expect(done, sent.join(", ")).toEqual(mayStand ? ["asking", "let go", "times read"] : []);
   },
 );
 
