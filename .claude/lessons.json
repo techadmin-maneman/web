@@ -11295,6 +11295,32 @@
    "merged": [
     "M921"
    ]
+  },
+  {
+   "id": "M925",
+   "class": "state",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a try again that holds what it first sent: it sends what stands and is drawn now",
+   "source": "PR 1269, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-share-again.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M926",
+   "class": "style",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a page's ground changed: loading, failed and missing parts must not have the new ground's own colour",
+   "source": "PR 1269, round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/sheet-grounds.test.ts",
+   "automate": "test"
   }
  ]
 }
