@@ -6,7 +6,7 @@
 
 /* A small phone whose text is drawn larger: the mark gives up room, so a state keeps its line in wider letters. */
 .rows > ul > li > * {
-  gap: clamp(var(--sp-4), 100% - 12rem, var(--sp-12));
+  gap: clamp(var(--sp-4), 100% - 3 * var(--sp-64), var(--sp-12));
 }
 
 /* With no Resend beside it a row says a longer state, "waiting for the client". */
