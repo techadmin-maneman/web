@@ -16,6 +16,7 @@ import { closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
 import { afterFailure, linkNotSent, NONE_FAILED } from "../lib/link-outcome.ts";
 import { wayTo } from "../lib/navigate.ts";
+import { useSession } from "../session.ts";
 import { sameHands } from "../store/db.ts";
 import { dropFinishAsk, keepFinishAsk } from "../store/finish-asks.ts";
 import { clock } from "../lib/when.ts";
@@ -34,6 +35,7 @@ const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops
  * the job says or as sending it again found, says so and offers neither.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
+  const { noNetwork } = useSession();
   const came = useCame();
   /** What the presses came to, and whether the last one had a link to send, or asked for one not made yet. */
   const [tried, setTried] = useState({ sends: NONE_FAILED, made: false });
@@ -103,6 +105,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
             size="control"
             busy={busy}
             busyLabel={copy.payment.sending}
+            disabled={noNetwork}
             onClick={() => void resend()}
           >
             {again}

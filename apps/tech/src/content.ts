@@ -1477,7 +1477,6 @@ export const fitApproval = localised({
   check: "Check payment",
   checking: "Checking…",
   notPaid: "Not paid yet",
-  needsSignal: "Needs signal",
   /** Razorpay could not be asked: no signal, asked too often this hour, or anything else. */
   failed: {
     offline: "No signal. Try again.",

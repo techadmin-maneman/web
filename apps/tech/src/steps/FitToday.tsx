@@ -16,6 +16,7 @@ import { closeOut, steps } from "../content.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { clock } from "../lib/when.ts";
 import { go } from "../route.ts";
+import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./close-out.module.css";
 
@@ -120,6 +121,7 @@ function Ended({ ending, focus }: { readonly ending: Ending; readonly focus: boo
 }
 
 export function FitToday({ job }: { readonly job: Job }) {
+  const { noNetwork } = useSession();
   const { offer, ending } = useFitToday(job, true);
   const [ended, setEnded] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -163,6 +165,7 @@ export function FitToday({ job }: { readonly job: Job }) {
       <Button
         variant="secondary"
         size="action"
+        disabled={noNetwork}
         onClick={() => {
           setAsking(true);
         }}
@@ -177,6 +180,7 @@ export function FitToday({ job }: { readonly job: Job }) {
           yes={copy.action}
           sending={copy.booking}
           no={steps.cancel}
+          ready={!noNetwork}
           onYes={book}
           onNo={() => {
             setAsking(false);

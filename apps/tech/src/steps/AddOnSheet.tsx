@@ -11,6 +11,7 @@ import type { AddOnOffer, Job } from "../api.ts";
 import { steps } from "../content.ts";
 import { apiDate, clock } from "../lib/when.ts";
 import type { Problem } from "../frame/NotDone.tsx";
+import { useSession } from "../session.ts";
 import { Refused } from "./Refused.tsx";
 import styles from "./cannot-service.module.css";
 import own from "./add-ons.module.css";
@@ -65,6 +66,7 @@ export function AddSheet(props: {
   readonly onClose: () => void;
 }) {
   const { offered, picked, busy, onPick, onAdd, onClose } = props;
+  const { noNetwork } = useSession();
   // The last one offered was refused and is offered no more: Back has no list to go to.
   const back = () => {
     if (offered.length === 0) onClose();
@@ -84,6 +86,7 @@ export function AddSheet(props: {
             size="action"
             busy={busy}
             busyLabel={copy.adding}
+            disabled={noNetwork}
             onClick={() => {
               onAdd(picked);
             }}

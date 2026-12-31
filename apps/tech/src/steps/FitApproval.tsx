@@ -100,11 +100,10 @@ export function useFitAsk(
 
 /** Asks Razorpay whether the client has paid, and says what came of it where they have not: not before they are asked. */
 function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; readAgain: () => void }) {
-  const { offline } = useSession();
+  const { noNetwork } = useSession();
   const [busy, once] = useOneAtATime();
   const [said, setSaid] = useState<string | null>(null);
   const came = useCame();
-  const words = busy ? copy.checking : copy.check;
   const check = () =>
     once(async () => {
       setSaid(null);
@@ -125,10 +124,11 @@ function CheckPayment({ job, asked, readAgain }: { job: Job; asked: boolean; rea
         size="small"
         inRow
         busy={busy}
-        disabled={offline || !asked}
+        busyLabel={copy.checking}
+        disabled={noNetwork || !asked}
         onClick={() => void check()}
       >
-        {offline ? copy.needsSignal : words}
+        {copy.check}
       </Button>
       {said !== null && (
         <p className={typeLook("body", styles.line)} role="status">

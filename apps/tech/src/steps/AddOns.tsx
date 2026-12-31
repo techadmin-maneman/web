@@ -21,6 +21,7 @@ import { api, unreachable, type AddedAddOn, type AddOnOffer, type Job } from "..
 import { closeOut, steps } from "../content.ts";
 import { linkNotSent } from "../lib/link-outcome.ts";
 import type { Problem } from "../frame/NotDone.tsx";
+import { useSession } from "../session.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import { AddSheet, priceOf } from "./AddOnSheet.tsx";
 import own from "./add-ons.module.css";
@@ -108,6 +109,7 @@ function AddedRow(props: {
   readonly onRemove: () => void;
 }) {
   const { addOn, busy } = props;
+  const { noNetwork } = useSession();
   const pressed = usePressed(busy);
   return (
     <ListRow
@@ -124,7 +126,7 @@ function AddedRow(props: {
               inPair
               className={own.resend}
               aria-label={copy.resendOne(addOn.name)}
-              {...pressed("resend", props.onResend)}
+              {...pressed("resend", props.onResend, noNetwork)}
             >
               {copy.resend}
             </Button>
@@ -135,6 +137,7 @@ function AddedRow(props: {
             className={own.bin}
             aria-label={copy.removeOne(addOn.name)}
             settling={busy}
+            disabled={noNetwork}
             onClick={props.onRemove}
           >
             <Icon d={ACTION_ICONS.trash} size="md" />
@@ -238,6 +241,7 @@ function TakeOff(props: {
   readonly onTake: () => Promise<string | null>;
   readonly onClose: () => void;
 }) {
+  const { noNetwork } = useSession();
   const take = async () => {
     const refused = await props.onTake();
     if (refused === null) props.onClose();
@@ -252,6 +256,7 @@ function TakeOff(props: {
       yes={copy.sure.yes}
       sending={copy.removing}
       no={copy.sure.no}
+      ready={!noNetwork}
       onYes={take}
       onNo={props.onClose}
     />

@@ -17,6 +17,7 @@ import { api, type Job } from "../api.ts";
 import { closeOut } from "../content.ts";
 import { afterFailure, NONE_FAILED } from "../lib/link-outcome.ts";
 import { strong, typeLook } from "@maneman/ui/type";
+import { useSession } from "../session.ts";
 import { Refused, useCame } from "./Refused.tsx";
 import sheetLook from "./cannot-service.module.css";
 import styles from "./close-out.module.css";
@@ -54,12 +55,13 @@ const offerOf = (advance: Advance): Offer | null =>
 /** The advance's light sheet, as Change to a service's: the figures, one line, and the one action. */
 function AdvanceSheet(props: { offer: Offer; onSend: () => void; onClose: () => void }) {
   const { offer } = props;
+  const { noNetwork } = useSession();
   return (
     <Sheet
       title={copy.sheet.title}
       closeLabel={copy.sheet.close}
       foot={
-        <Button variant="primary" size="action" onClick={props.onSend}>
+        <Button variant="primary" size="action" disabled={noNetwork} onClick={props.onSend}>
           {copy.sheet.send}
         </Button>
       }
@@ -97,6 +99,7 @@ function AdvanceAsk(props: {
   onSend: () => Promise<null>;
 }) {
   const { offer, onStep } = props;
+  const { noNetwork } = useSession();
   return props.step === "offer" ? (
     <AdvanceSheet
       offer={offer}
@@ -114,6 +117,7 @@ function AdvanceAsk(props: {
       yes={copy.sheet.send}
       sending={closeOut.payment.sending}
       no={copy.sure.no}
+      ready={!noNetwork}
       onYes={props.onSend}
       onNo={() => {
         onStep(null);
@@ -200,6 +204,7 @@ function useAdvance(job: Job, advance: Advance) {
 
 export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance; who: string }) {
   const { offer, standing, step, setStep, problem, heard, sends, busy, send, resend } = useAdvance(job, advance);
+  const { noNetwork } = useSession();
   // Texting an open link again needs none of the figures; sending one does.
   const button = standing === "sent" || offer !== null ? buttonOf[standing] : undefined;
   const paid = standing === "paid";
@@ -218,6 +223,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
             size="control"
             busy={busy && step === null}
             busyLabel={closeOut.payment.sending}
+            disabled={noNetwork}
             onClick={() => {
               if (standing === "sent") void resend();
               else setStep("offer");

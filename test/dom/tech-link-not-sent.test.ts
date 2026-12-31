@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { closeOut } from "../../apps/tech/src/content.ts";
+import { SessionContext, type Session } from "../../apps/tech/src/session.ts";
 import { AdvanceLink } from "../../apps/tech/src/steps/Advance.tsx";
 import { PaymentLink } from "../../apps/tech/src/steps/ClosedParts.tsx";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
@@ -18,6 +19,8 @@ const { payment, advance } = closeOut;
 
 const JOB = { id: "22222222-2222-4222-8222-222222222221", own_patch: null } as unknown as Job;
 const CHANGED = { ...JOB, own_patch: {} } as unknown as Job;
+/** On a network, whose answers these are. */
+const SESSION = { offline: false, noNetwork: false } as unknown as Session;
 const LINK = { url: "https://rzp.io/i/made", paid: false, closed: false };
 const ADVANCE: NonNullable<Job["advance"]> = {
   state: "sent",
@@ -72,7 +75,7 @@ const went = () => Promise.resolve(Response.json({ outcome: "resent" }));
 
 const show = (what: ReactElement) => {
   act(() => {
-    root.render(what);
+    root.render(createElement(SessionContext, { value: SESSION }, what));
   });
 };
 /** Presses the last button reading `name`: a sheet's question stands after the page's own. */
