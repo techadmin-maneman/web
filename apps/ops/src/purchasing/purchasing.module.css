@@ -1,7 +1,17 @@
-/*
- * The Purchasing page's own pieces: an order's lines beneath the list, and the order as it prints, alone, on A4. The
- * sheet never shows on screen.
- */
+/* The Purchasing page's own pieces: an order's foot and what arrived of it, the letterhead, and a claim's row. */
+
+/* The foot of an order's drawer: its icons at the left, its one next step at the right. */
+.foot {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+}
+
+.main {
+  margin-left: auto;
+}
 
 .lines {
   display: grid;

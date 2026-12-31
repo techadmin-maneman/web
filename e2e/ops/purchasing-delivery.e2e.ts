@@ -114,7 +114,7 @@ async function newOrder(page: Page) {
 
 async function openedOrder(page: Page) {
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  return page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  return page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
 }
 
 test("delivers a new order where it is picked, its address beneath, and names a place with none", async ({ page }) => {

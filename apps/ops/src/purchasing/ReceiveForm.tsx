@@ -4,17 +4,19 @@
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
+import { DrawerChanged } from "@maneman/ui/hold-open";
+import { useAsksFirst } from "@maneman/ui/leave-first";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { notWhole } from "../lib/whole.ts";
 import form from "@maneman/ui/forms.module.css";
+import { hasMovedOn } from "./OrderActs.tsx";
 import { lineName } from "./order-words.ts";
 import type { Order, Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
@@ -306,9 +308,10 @@ interface ReceiveProps {
   readonly orders: Orders;
   readonly order: Order;
   readonly onReceived: (orders: Orders, said: string) => void;
-  /** The orders read again, as the checks ops make have changed; what is typed stays. */
-  readonly onRead: (orders: Orders) => Promise<void>;
-  readonly onCancel: () => void;
+  /** The order can no longer be received, and why: the step is over. */
+  readonly onMovedOn: (why: string) => Promise<void>;
+  /** Reads the order again, which the drawer then shows; null where no answer came. What is typed stays. */
+  readonly readAgain: () => Promise<{ readonly orders: Orders } | null>;
 }
 
 /**
@@ -328,17 +331,20 @@ function useReceipt(props: ReceiveProps) {
         return;
       }
       const refused = { code: answer.code, fields: answer.fields };
+      if (hasMovedOn(answer.code)) {
+        await props.onMovedOn(errorText(ERRORS, refused));
+        return;
+      }
       if (boxError(ERRORS, refused, LINE_BOXES.points) === null) {
         setFailure(refused);
         return;
       }
-      const latest = await purchasingApi.orders();
-      if (!latest.ok) {
-        setFailure({ code: latest.code });
+      const latest = await props.readAgain();
+      if (latest === null) {
+        setFailure(refused);
         return;
       }
-      await props.onRead(latest.body);
-      const checks = latest.body.receipt_checks;
+      const checks = latest.orders.receipt_checks;
       setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
     });
   /** What a box was refused for is given: its words go, and any other box's stay. */
@@ -365,43 +371,46 @@ export function ReceiveForm(props: ReceiveProps) {
   );
   const [extras, setExtras] = useState<Extras>({ invoice: "", rate: "", freight: "0", duty: "0", clearing: "0" });
   const { failure, busy, send, given } = useReceipt(props);
+  const first = useAsksFirst("changing", busy, false);
   const sendsAs = (made: readonly Check[]) => canSend(order, lines, extras, made);
   const missing = useMissing({ receipt: sendsAs(checks) ? null : "" });
   const pressed = missing.at("receipt") !== null;
   return (
-    <div className={form.group} role="group" aria-label={copy.receive.title}>
-      <div className={styles.lines}>
-        {order.lines.map((line, index) => (
-          <div key={line.id} className={styles.line}>
-            <LineFields
-              name={lineName(orders, line)}
-              sku={orders.consumables.find((each) => each.code === line.consumable_code)?.sku ?? ""}
-              draft={lines[index] ?? EMPTY_LINE}
-              hairSystem={line.hair_system}
-              checks={checks}
-              onDraft={(draft) => {
-                if (draft.points !== lines[index]?.points) given(`lines.${String(index)}.${LINE_BOXES.points}`);
-                setLines(lines.map((each, at) => (at === index ? draft : each)));
-              }}
-              refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
+    <div className={form.group} role="group" aria-label={copy.receive.title} {...first.listens}>
+      <DrawerChanged value={first.changed}>
+        <div className={styles.lines}>
+          {order.lines.map((line, index) => (
+            <div key={line.id} className={styles.line}>
+              <LineFields
+                name={lineName(orders, line)}
+                sku={orders.consumables.find((each) => each.code === line.consumable_code)?.sku ?? ""}
+                draft={lines[index] ?? EMPTY_LINE}
+                hairSystem={line.hair_system}
+                checks={checks}
+                onDraft={(draft) => {
+                  if (draft.points !== lines[index]?.points) given(`lines.${String(index)}.${LINE_BOXES.points}`);
+                  setLines(lines.map((each, at) => (at === index ? draft : each)));
+                }}
+                refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
+                pressed={pressed}
+                busy={busy}
+              />
+            </div>
+          ))}
+          <div className={styles.line}>
+            <ExtrasFields
+              order={order}
+              extras={extras}
+              onExtras={setExtras}
+              refused={(box) => boxError(ERRORS, failure, box)}
               pressed={pressed}
               busy={busy}
             />
           </div>
-        ))}
-        <div className={styles.line}>
-          <ExtrasFields
-            order={order}
-            extras={extras}
-            onExtras={setExtras}
-            refused={(box) => boxError(ERRORS, failure, box)}
-            pressed={pressed}
-            busy={busy}
-          />
         </div>
-      </div>
+      </DrawerChanged>
       <Refused errors={ERRORS} failed={failure} boxes={boxesOf(order, checks)} />
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
+      <ActionBar>
         <Button
           variant="primary"
           busy={busy}
@@ -411,6 +420,7 @@ export function ReceiveForm(props: ReceiveProps) {
           {copy.receive.send}
         </Button>
       </ActionBar>
+      {first.question}
     </div>
   );
 }
