@@ -10,11 +10,11 @@ import { payStatement } from "../field/pay-statement.ts";
 import { addDays, indiaDateSql, indiaInstant, weekdayOf } from "../../lib/india-time.ts";
 import { nationalHolidaysIn } from "../../policy/national-holidays.ts";
 import type { ExpenseProvider } from "../../providers/expense/index.ts";
-import { HrRefused } from "../../providers/hr/index.ts";
 import { claimed } from "./claims.ts";
 import type { HrContext } from "./employees.ts";
 import { lastDayOf, nextMonth, writeWorkedOut, type WorkedOut } from "./pay-lines.ts";
-import { collectReimbursements } from "./reimbursements.ts";
+import { isStagingsGuard, tallying } from "./pay-tally.ts";
+import { collectReimbursements, expensesOwed } from "./reimbursements.ts";
 
 /** A month's last send to payroll, as the Technician pay page shows it. */
 export interface PayrollSendRecord {
@@ -59,7 +59,7 @@ export interface PayrollSent {
 const rupees = (paise: number): number => Math.round(paise) / 100;
 
 /** Each technician's pay at their rates, and the technicians with visits at no rate. */
-export async function visitPayOf(db: D1Database, month: string) {
+async function visitPayOf(db: D1Database, month: string) {
   const totals = new Map<string, { name: string; paise: number }>();
   const withoutRate = new Set<string>();
   for (const line of await payStatement(db, month)) {
@@ -123,7 +123,7 @@ export async function visitPayLine(
 }
 
 /** The national holidays in the month the technician checked in at a door. */
-export async function technicianWorked(db: D1Database, technicianId: string, holidays: readonly string[]) {
+async function technicianWorked(db: D1Database, technicianId: string, holidays: readonly string[]) {
   const { results } = await db
     .prepare(
       `SELECT DISTINCT ${indiaDateSql("c.at")} AS day FROM appointments a JOIN checkins c ON c.appointment_id = a.id
@@ -139,7 +139,7 @@ export async function technicianWorked(db: D1Database, technicianId: string, hol
 }
 
 /** The national holidays in the month the Care member worked: not their day off, and not on leave. */
-export async function careWorked(db: D1Database, email: string, holidays: readonly string[]) {
+async function careWorked(db: D1Database, email: string, holidays: readonly string[]) {
   const { results: off } = await db
     .prepare("SELECT weekday FROM care_weekly_off WHERE email = ?1")
     .bind(email)
@@ -160,12 +160,12 @@ export async function holidayPayLine(
   { hr }: HrContext,
   person: Person,
   month: string,
-  worked: number,
+  { worked, base: baseOf }: { readonly worked: number; readonly base: () => Promise<number | null> },
 ): Promise<WorkedOut> {
   if (await hr.slipSubmitted(person.employeeId, month)) return { line: null, tell: [] };
   const marker = `holiday-pay:${person.key}:${month}`;
   if (worked === 0) return { line: { component: "Holiday pay", rupees: 0, month, marker }, tell: [] };
-  const base = await hr.baseSalary(person.employeeId, lastDayOf(month));
+  const base = await baseOf();
   if (base === null) {
     const what = `${person.name} has no base salary in Frappe, so ${month}'s holiday pay was not sent.`;
     return { line: null, tell: [{ what }] };
@@ -175,11 +175,8 @@ export async function holidayPayLine(
   return { line: { component: "Holiday pay", rupees: amount, month, marker }, tell: [] };
 }
 
-/** Whether a refusal is staging's guard, which keeps real people out of its sends and refuses nobody's pay. */
-export const isStagingsGuard = (error: unknown): boolean => error instanceof HrRefused && error.reason === "not_test";
-
 /** The technicians with a Frappe employee, by name, each as payroll knows them. */
-export async function linkedTechnicians(db: D1Database): Promise<Person[]> {
+async function linkedTechnicians(db: D1Database): Promise<Person[]> {
   const { results } = await db
     .prepare("SELECT id, name, hr_employee FROM technicians WHERE hr_employee IS NOT NULL ORDER BY name")
     .all<{ id: string; name: string; hr_employee: string }>();
@@ -191,44 +188,46 @@ export async function linkedTechnicians(db: D1Database): Promise<Person[]> {
 }
 
 /** A Care member as payroll knows them: by their Frappe employee, never their e-mail, which a Test one may share. */
-export async function carePerson({ hr }: HrContext, email: string): Promise<Person | null> {
+async function carePerson({ hr }: HrContext, email: string): Promise<Person | null> {
   const employee = await hr.employeeByEmail(email);
   return employee === null ? null : { key: employee.id, name: employee.name, employeeId: employee.id };
 }
 
-/** Counts a send as it goes. A failure is counted and the rest go on. */
-function tallying() {
-  const unread = new Set<string>();
-  let sent = 0;
-  let notRead = 0;
-  let refused = 0;
+/**
+ * What a month's pay is worked out from, each figure read once and held, a failed read with it: a send pays what its
+ * check added up, whatever has moved since. Whether a slip is approved is not held, and is read before each line.
+ */
+export function monthOwed(context: HrContext, month: string, expense: ExpenseProvider | null) {
+  const { db, hr } = context;
+  const held = new Map<string, Promise<unknown>>();
+  const once = <T>(what: string, read: () => Promise<T>): Promise<T> => {
+    const figure = (held.get(what) as Promise<T> | undefined) ?? read();
+    held.set(what, figure);
+    return figure;
+  };
+  const holidays = nationalHolidaysIn(month);
+  /** Their holidays worked, and a day's base for them. */
+  const holidayPay = async (person: Person, worked: () => Promise<readonly string[]>) => ({
+    worked: (await once(`worked ${person.key}`, worked)).length,
+    base: () => once(`base ${person.employeeId}`, () => hr.baseSalary(person.employeeId, lastDayOf(month))),
+  });
   return {
-    /** What `work` reads for one person; "skipped" where Frappe would not answer, so nothing of it is written. */
-    async read<T>(who: string, work: () => Promise<T>): Promise<T | "skipped"> {
-      try {
-        return await work();
-      } catch (error) {
-        if (!isStagingsGuard(error)) {
-          unread.add(who);
-          notRead += 1;
-        }
-        return "skipped";
-      }
-    },
-    async write(work: () => Promise<number>): Promise<void> {
-      try {
-        sent += await work();
-      } catch (error) {
-        if (!isStagingsGuard(error)) refused += 1;
-      }
-    },
-    add(lines: number, failed: number) {
-      sent += lines;
-      refused += failed;
-    },
-    counted: () => ({ sent, refused: refused + notRead, refusedOnly: refused, unread: unread.size }),
+    /** The parts its check could not read (./pay-tally.ts), which the send leaves out. */
+    notRead: new Set<string>(),
+    hasHolidays: holidays.length > 0,
+    visitPay: () => once("visit pay", () => visitPayOf(db, month)),
+    technicians: () => once("technicians", () => linkedTechnicians(db)),
+    /** Whoever answers clients, in a month with a national holiday, which is all payroll takes for them. */
+    care: () => once("care", async () => (holidays.length === 0 ? [] : careTeam(db))),
+    carePerson: (email: string) => once(`care ${email}`, () => carePerson(context, email)),
+    technicianHolidays: (person: Person) => holidayPay(person, () => technicianWorked(db, person.key, holidays)),
+    careHolidays: (person: Person, email: string) => holidayPay(person, () => careWorked(db, email, holidays)),
+    /** Null where Zoho Expense is not connected. */
+    expenses: () => once("expenses", async () => (expense === null ? null : expensesOwed(context, expense, month))),
   };
 }
+
+export type MonthOwed = ReturnType<typeof monthOwed>;
 
 interface Sender {
   readonly by: string;
@@ -238,64 +237,63 @@ interface Sender {
 /**
  * Sends the month's visit pay, holiday pay and, where Zoho Expense is connected, its approved expense reports to Frappe,
  * and records the send for the Technician pay page; "busy" while another send of the month is under way. `stop`, asked
- * once the month is this send's alone, gives why nothing is to go, as where it is no longer what was agreed to.
+ * once the month is this send's alone, gives why nothing is to go, as where it is no longer what was agreed to; what it
+ * read of the month is what is sent.
  */
 export async function sendPayrollInputs<Why extends string = never>(
   context: HrContext,
   month: string,
   sender: Sender,
-  stop?: () => Promise<Why | null>,
+  stop?: (owed: MonthOwed) => Promise<Why | null>,
 ): Promise<PayrollSent | Why | "busy"> {
   return claimed(context.db, `send:${month}`, context.now, async () => {
-    const why = (await stop?.()) ?? null;
-    return why ?? sendMonth(context, month, sender);
+    const owed = monthOwed(context, month, sender.expense);
+    const why = (await stop?.(owed)) ?? null;
+    return why ?? sendMonth(context, month, sender.by, owed);
   });
 }
 
-async function sendMonth(context: HrContext, month: string, { by, expense }: Sender): Promise<PayrollSent> {
+async function sendMonth(context: HrContext, month: string, by: string, owed: MonthOwed): Promise<PayrollSent> {
   const { db, hr, now } = context;
-  const { totals, withoutRate } = await visitPayOf(db, month);
-  const technicians = await linkedTechnicians(db);
+  const { totals, withoutRate } = await owed.visitPay();
+  const technicians = await owed.technicians();
   const linked = new Set(technicians.map((technician) => technician.key));
   const unlinked = [...totals].filter(([id]) => !linked.has(id)).map(([, total]) => total.name);
-  const holidays = nationalHolidaysIn(month);
-  const tally = tallying();
+  const tally = tallying(owed.notRead);
   // Worked out just before it is written: a slip approved since the month was asked about is seen.
-  const pay = async (person: Person, work: () => Promise<WorkedOut>) => {
-    const worked = await tally.read(person.employeeId, work);
+  const pay = async (person: Person, part: "visit pay" | "holiday pay", work: () => Promise<WorkedOut>) => {
+    const worked = await tally.read(person.employeeId, part, work);
     if (worked !== "skipped") await tally.write(() => writeWorkedOut(context, person, worked));
   };
   // A technician whose Frappe employee is gone is no one payroll knows: named with those not in Frappe.
   const gone: string[] = [];
   for (const person of technicians) {
-    const known = await tally.read(person.employeeId, () => hr.employee(person.employeeId));
+    const known = await tally.read(person.employeeId, "person", () => hr.employee(person.employeeId));
     if (known === "skipped") continue;
     if (known === null) {
       gone.push(person.name);
       continue;
     }
     // Every linked technician, so a figure come to nothing takes back the line sent before it.
-    await pay(person, () => visitPayLine(context, person, month, totals.get(person.key)?.paise ?? 0));
-    if (holidays.length === 0) continue;
-    await pay(person, async () =>
-      holidayPayLine(context, person, month, (await technicianWorked(db, person.key, holidays)).length),
+    await pay(person, "visit pay", () => visitPayLine(context, person, month, totals.get(person.key)?.paise ?? 0));
+    if (!owed.hasHolidays) continue;
+    await pay(person, "holiday pay", async () =>
+      holidayPayLine(context, person, month, await owed.technicianHolidays(person)),
     );
   }
-  for (const { email } of holidays.length === 0 ? [] : await careTeam(db)) {
-    const person = await tally.read(email, () => carePerson(context, email));
+  for (const { email } of await owed.care()) {
+    const person = await tally.read(email, "person", () => owed.carePerson(email));
     if (person === "skipped" || person === null) continue;
-    await pay(person, async () =>
-      holidayPayLine(context, person, month, (await careWorked(db, email, holidays)).length),
+    await pay(person, "holiday pay", async () =>
+      holidayPayLine(context, person, month, await owed.careHolidays(person, email)),
     );
   }
   let expensesUnread = false;
-  if (expense !== null) {
-    try {
-      const reimbursed = await collectReimbursements(context, expense, month);
-      tally.add(reimbursed.sent, reimbursed.refused);
-    } catch (error) {
-      expensesUnread = !isStagingsGuard(error);
-    }
+  try {
+    const expenses = await owed.expenses();
+    if (expenses !== null) await collectReimbursements(context, month, expenses, tally);
+  } catch (error) {
+    expensesUnread = !isStagingsGuard(error);
   }
   const tallied = tally.counted();
   // Expenses not read are one refusal in the record, as a person's lines are.

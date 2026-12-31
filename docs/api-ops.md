@@ -40737,6 +40737,9 @@ Request body:
     "agreed": {
       "type": "object",
       "properties": {
+        "people": {
+          "type": "integer"
+        },
         "total": {
           "type": "integer"
         },
@@ -40748,6 +40751,7 @@ Request body:
         }
       },
       "required": [
+        "people",
         "total",
         "unread",
         "expenses_unread"
@@ -40843,7 +40847,7 @@ Request body:
 }
 ```
 
-**409**: in_progress: another send of the month is under way; pay_changed: the sum is not the one agreed to; pay_unread: more could not be read than was agreed to
+**409**: in_progress: another send of the month is under way; pay_changed: the people or the sum are not those agreed to; pay_unread: more could not be read than was agreed to
 
 ```json
 {
@@ -106669,6 +106673,10 @@ Request body:
       "type": "integer",
       "description": "People whose lines Frappe refused, sent again with the next send."
     },
+    "refused_only": {
+      "type": "integer",
+      "description": "Of `refused`, those Frappe refused as they were sent."
+    },
     "unread": {
       "type": "integer",
       "description": "How many people Frappe would not read."
@@ -106685,6 +106693,7 @@ Request body:
     "without_rate",
     "not_in_frappe",
     "refused",
+    "refused_only",
     "unread",
     "expenses_unread"
   ],

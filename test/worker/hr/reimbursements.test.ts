@@ -5,7 +5,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { collectReimbursements, markReimbursed } from "../../../src/domain/hr/reimbursements.ts";
+import { collectReimbursements, expensesOwed, markReimbursed } from "../../../src/domain/hr/reimbursements.ts";
+import { tallying } from "../../../src/domain/hr/pay-tally.ts";
 import type { ExpenseProvider, ExpenseReport } from "../../../src/providers/expense/index.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { markDatabase, NOW } from "../basics.ts";
@@ -27,6 +28,12 @@ const expense: ExpenseProvider = {
 };
 const EVERYONE = ["HR-EMP-00002", "HR-EMP-00007"];
 const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW });
+/** The month's reports as a send finds and sends them, and what it counted. */
+async function collect(month: string) {
+  const tally = tallying(new Set());
+  await collectReimbursements(context(), month, await expensesOwed(context(), expense, month), tally);
+  return tally.counted();
+}
 
 const report = (overrides: Partial<ExpenseReport>): ExpenseReport => ({
   id: "r1",
@@ -78,11 +85,7 @@ beforeEach(async () => {
 
 describe("approved expense reports", () => {
   it("go as one line a person, matched by Zoho Expense user or company e-mail, and name who matched no one", async () => {
-    expect(await collectReimbursements(context(), expense, "2026-11")).toEqual({
-      sent: 2,
-      refused: 0,
-      unmatched: ["Ravi Menon"],
-    });
+    expect(await collect("2026-11")).toMatchObject({ sent: 2, refused: 0 });
     expect([...hr.payLines.values()]).toEqual([
       {
         employeeId: "HR-EMP-00002",
@@ -105,23 +108,23 @@ describe("approved expense reports", () => {
   });
 
   it("collected again in the same month change nothing, and are never sent in a later month", async () => {
-    await collectReimbursements(context(), expense, "2026-11");
-    expect((await collectReimbursements(context(), expense, "2026-11")).sent).toBe(0);
+    await collect("2026-11");
+    expect((await collect("2026-11")).sent).toBe(0);
     reports.push(report({ id: "r5", number: "ER-00005", paise: 70_000, approvedDate: "2026-12-03" }));
-    await collectReimbursements(context(), expense, "2026-12");
+    await collect("2026-12");
     expect(hr.payLines.get("reimbursement:HR-EMP-00002:2026-12")?.amount).toBe(700);
   });
 
   it("of someone whose slip is submitted wait for the next month's payroll", async () => {
     hr.submitted.add("HR-EMP-00002:2026-11");
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     expect(hr.payLines.has("reimbursement:HR-EMP-00002:2026-11")).toBe(false);
-    await collectReimbursements(context(), expense, "2026-12");
+    await collect("2026-12");
     expect(hr.payLines.get("reimbursement:HR-EMP-00002:2026-12")?.amount).toBe(1500);
   });
 
   it("are each marked reimbursed once the month's salaries are paid, and only once", async () => {
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     const paid = { month: "2026-11", on: "2026-12-05", employees: EVERYONE };
     expect(await markReimbursed(context(), expense, paid)).toBe(3);
     expect(marked.map((each) => `${each.id} ${String(each.paise)} ${each.date} ${each.reference}`)).toEqual([
@@ -133,7 +136,7 @@ describe("approved expense reports", () => {
   });
 
   it("of an entry's people alone are marked, and one Zoho Expense refuses waits, with Finance told", async () => {
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     refusing.add("r2");
     const imranPaid = { month: "2026-11", on: "2026-12-05", employees: ["HR-EMP-00002"] };
     expect(await markReimbursed(context(), expense, imranPaid)).toBe(1);
@@ -148,34 +151,45 @@ describe("approved expense reports", () => {
 
   it("of one person Frappe refuses hold up no one else's", async () => {
     hr.failNext("sendPayLine", new HrRefused("validation", "No salary structure assigned"));
-    expect(await collectReimbursements(context(), expense, "2026-11")).toMatchObject({ sent: 1, refused: 1 });
+    expect(await collect("2026-11")).toMatchObject({ sent: 1, refused: 1 });
+    expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
+  });
+
+  it("of one Frappe would not read are unread, not refused, and hold up no one else's", async () => {
+    hr.failNext("slipSubmitted", new HrRefused("unavailable", "Frappe answered 502"));
+    expect(await collect("2026-11")).toEqual({ sent: 1, refused: 1, refusedOnly: 0, unread: 1 });
+    // Owed nothing since, and not read as their line is taken back: the line stands for the next send to take.
+    reports = reports.filter((each) => each.id !== "r3");
+    hr.failNext("employee", null);
+    hr.failNext("employee", new HrRefused("unavailable", "Frappe answered 502"));
+    expect(await collect("2026-11")).toMatchObject({ refusedOnly: 0, unread: 1 });
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
   });
 
   it("taken back while the person's draft slip exists tells Finance to make the draft again", async () => {
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     hr.drafted.add("HR-EMP-00007:2026-11");
     reports = reports.filter((each) => each.id !== "r3");
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     expect(await financeTasks()).toContain(
       "Asha Rao's draft payslip for 2026-11 no longer matches the console's pay lines: delete the draft and create it again from the Payroll Entry before approving it.",
     );
   });
 
   it("taken back but refused by Frappe are tried again with the next send", async () => {
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     reports = reports.filter((each) => each.id !== "r3");
     hr.failNext("withdrawPayLine", new HrRefused("unavailable", "Frappe answered 502"));
-    expect(await collectReimbursements(context(), expense, "2026-11")).toMatchObject({ refused: 1 });
+    expect(await collect("2026-11")).toMatchObject({ refused: 1 });
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
-    expect(await collectReimbursements(context(), expense, "2026-11")).toMatchObject({ sent: 1, refused: 0 });
+    expect(await collect("2026-11")).toMatchObject({ sent: 1, refused: 0 });
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(false);
   });
 
   it("no longer approved and unpaid are taken out of the month, and the line of one owed nothing taken back", async () => {
-    await collectReimbursements(context(), expense, "2026-11");
+    await collect("2026-11");
     reports = reports.filter((each) => each.id !== "r3");
-    expect(await collectReimbursements(context(), expense, "2026-11")).toMatchObject({ sent: 1, refused: 0 });
+    expect(await collect("2026-11")).toMatchObject({ sent: 1, refused: 0 });
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(false);
     const left = await env.DB.prepare("SELECT report_id FROM hr_reimbursements ORDER BY report_id").all<{
       report_id: string;

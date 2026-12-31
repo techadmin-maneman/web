@@ -6,9 +6,10 @@
 // one Frappe refuses holds up no other.
 
 import type { ExpenseProvider, ExpenseReport } from "../../providers/expense/index.ts";
-import { HrRefused, type HrEmployee } from "../../providers/hr/index.ts";
+import type { HrEmployee } from "../../providers/hr/index.ts";
 import type { HrContext } from "./employees.ts";
 import { lastDayOf, sendLine, type PayLine } from "./pay-lines.ts";
+import type { Tally } from "./pay-tally.ts";
 import { taskOnce } from "./tasks.ts";
 
 /** The Frappe employee a report is owed to: by the Zoho Expense user on their record, then by company e-mail. */
@@ -51,6 +52,8 @@ export async function expensesOwed(context: HrContext, expense: ExpenseProvider,
   return { reports, owed, unmatched: [...unmatched.values()] };
 }
 
+type ExpensesOwed = Awaited<ReturnType<typeof expensesOwed>>;
+
 /** The person's reports as one line, while their slip is a draft. */
 export async function reimbursementLine(
   { hr }: HrContext,
@@ -64,11 +67,9 @@ export async function reimbursementLine(
   return { component: "Expense reimbursement", rupees: paise / 100, month, marker };
 }
 
-/** Sends the person's reports as one line, and records each as gone in the month. */
-async function reimburse(context: HrContext, employee: HrEmployee, month: string, reports: readonly ExpenseReport[]) {
+/** Sends the person's reports as their line, and records each as gone in the line's month. */
+async function reimburse(context: HrContext, employee: HrEmployee, line: PayLine, reports: readonly ExpenseReport[]) {
   const { db, now } = context;
-  const line = await reimbursementLine(context, employee, month, reports);
-  if (line === null) return 0;
   const sent = await sendLine(context, { employeeId: employee.id, name: employee.name }, line);
   if (sent === "left") return 0;
   await db.batch(
@@ -79,7 +80,7 @@ async function reimburse(context: HrContext, employee: HrEmployee, month: string
            VALUES (?1, ?2, ?3, ?4, ?5, ?6)
            ON CONFLICT (report_id) DO UPDATE SET amount_paise = ?5, sent_at = ?6`,
         )
-        .bind(report.id, report.number, employee.id, month, report.paise, now.toISOString()),
+        .bind(report.id, report.number, employee.id, line.month, report.paise, now.toISOString()),
     ),
   );
   return sent === "sent" ? 1 : 0;
@@ -88,14 +89,9 @@ async function reimburse(context: HrContext, employee: HrEmployee, month: string
 /**
  * The month's reports sent before that are no longer approved and unpaid, taken out of it; the line of anyone now owed
  * nothing, taken back. A person's reports leave the month only once their line is settled, so one Frappe refuses is
- * tried again with the next send. How many lines were taken back, and how many people Frappe refused.
+ * tried again with the next send.
  */
-async function takeBackGone(
-  context: HrContext,
-  month: string,
-  reports: readonly ExpenseReport[],
-  owed: ReadonlySet<string>,
-): Promise<{ taken: number; refused: number }> {
+async function takeBackGone(context: HrContext, month: string, { reports, owed }: ExpensesOwed, tally: Tally) {
   const { db, hr } = context;
   const { results: gone } = await db
     .prepare(
@@ -104,24 +100,22 @@ async function takeBackGone(
     )
     .bind(month, JSON.stringify(reports.map((report) => report.id)))
     .all<{ report_id: string; employee_id: string }>();
-  const tally = { taken: 0, refused: 0 };
   for (const employeeId of new Set(gone.map((report) => report.employee_id))) {
-    try {
-      // One still owed has their line sent again at what they are owed now; one owed nothing has it taken back.
-      if (!owed.has(employeeId)) {
-        // Through sendLine at nothing, which tells Finance of a draft slip the line stood on.
-        const name = (await hr.employee(employeeId))?.name ?? employeeId;
-        const line = {
-          component: "Expense reimbursement" as const,
-          rupees: 0,
-          month,
-          marker: `reimbursement:${employeeId}:${month}`,
-        };
-        if ((await sendLine(context, { employeeId, name }, line)) === "withdrawn") tally.taken += 1;
-      }
-    } catch (error) {
-      if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
-      continue;
+    // One still owed has their line sent again at what they are owed now; one owed nothing has it taken back.
+    if (!owed.has(employeeId)) {
+      const employee = await tally.read(employeeId, "expenses", () => hr.employee(employeeId));
+      if (employee === "skipped") continue;
+      // Through sendLine at nothing, which tells Finance of a draft slip the line stood on.
+      const line = {
+        component: "Expense reimbursement" as const,
+        rupees: 0,
+        month,
+        marker: `reimbursement:${employeeId}:${month}`,
+      };
+      const isSettled = await tally.write(async () =>
+        (await sendLine(context, { employeeId, name: employee?.name ?? employeeId }, line)) === "withdrawn" ? 1 : 0,
+      );
+      if (!isSettled) continue;
     }
     const theirs = gone.filter((report) => report.employee_id === employeeId).map((report) => report.report_id);
     await db
@@ -129,41 +123,30 @@ async function takeBackGone(
       .bind(JSON.stringify(theirs))
       .run();
   }
-  return tally;
 }
 
 /**
  * Sends each person's approved reports to the month's payroll as one Expense reimbursement line, in place of what went
- * before, while their slip is a draft; a person whose slip is submitted has theirs go the next month. How many lines
- * went, how many people Frappe refused, and the submitters Frappe does not know.
+ * before, while their slip is a draft; a person whose slip is submitted has theirs go the next month. The lines that
+ * went, and whom Frappe refused or would not read, are counted in `tally`.
  */
 export async function collectReimbursements(
   context: HrContext,
-  expense: ExpenseProvider,
   month: string,
-): Promise<{ sent: number; refused: number; unmatched: string[] }> {
-  const { db, now } = context;
-  const { reports: approved, owed, unmatched } = await expensesOwed(context, expense, month);
-  for (const report of unmatched) {
+  expenses: ExpensesOwed,
+  tally: Tally,
+): Promise<void> {
+  for (const report of expenses.unmatched) {
     const about = `${report.submitterName}'s approved expense reports wait for a Frappe employee`;
     const what = `${about}: set their Zoho Expense user on their Frappe record (${report.number}).`;
-    await taskOnce(db, now, { what, city: null, about, department: "finance" });
+    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
   }
-  const tally = { sent: 0, refused: 0 };
-  const one = async (send: () => Promise<number>) => {
-    try {
-      tally.sent += await send();
-    } catch (error) {
-      if (!(error instanceof HrRefused && error.reason === "not_test")) tally.refused += 1;
-    }
-  };
-  for (const { employee, reports } of owed.values()) await one(() => reimburse(context, employee, month, reports));
-  const back = await takeBackGone(context, month, approved, new Set(owed.keys()));
-  return {
-    sent: tally.sent + back.taken,
-    refused: tally.refused + back.refused,
-    unmatched: unmatched.map((report) => report.submitterName).sort(),
-  };
+  for (const { employee, reports } of expenses.owed.values()) {
+    const line = await tally.read(employee.id, "expenses", () => reimbursementLine(context, employee, month, reports));
+    if (line === "skipped" || line === null) continue;
+    await tally.write(() => reimburse(context, employee, line, reports));
+  }
+  await takeBackGone(context, month, expenses, tally);
 }
 
 /**

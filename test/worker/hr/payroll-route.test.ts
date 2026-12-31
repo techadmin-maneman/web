@@ -28,6 +28,17 @@ const sendFor = (app: App, month: string, agreed?: object) =>
     body: JSON.stringify({ month, agreed }),
   });
 
+/** A service visit of Imran's, closed as done. */
+async function closeVisit(start: string): Promise<void> {
+  const visit = crypto.randomUUID();
+  await aVisit({ id: visit, technician_id: IMRAN, window_start: start });
+  await env.DB.prepare(
+    "INSERT INTO visit_outcomes (id, appointment_id, outcome, updated_at) VALUES (?1, ?2, 'done', ?3)",
+  )
+    .bind(crypto.randomUUID(), visit, NOW.toISOString())
+    .run();
+}
+
 beforeEach(async () => {
   await markDatabase();
   hr = fakeHr();
@@ -47,13 +58,7 @@ beforeEach(async () => {
        VALUES (?1, ?2, NULL, 'service', 50000, '2026-01-01', 'ops', ?3)`,
     ).bind(crypto.randomUUID(), GRADE, at),
   ]);
-  const visit = crypto.randomUUID();
-  await aVisit({ id: visit, technician_id: IMRAN, window_start: "2026-08-10T05:00:00.000Z" });
-  await env.DB.prepare(
-    "INSERT INTO visit_outcomes (id, appointment_id, outcome, updated_at) VALUES (?1, ?2, 'done', ?3)",
-  )
-    .bind(crypto.randomUUID(), visit, at)
-    .run();
+  await closeVisit("2026-08-10T05:00:00.000Z");
   await listStaff("finance@maneman.test", ["finance:manage:national"]);
   await listStaff("finance.delhi@maneman.test", ["finance:manage:city:Delhi"]);
   await enforce();
@@ -71,6 +76,7 @@ describe("send to payroll", () => {
       without_rate: [],
       not_in_frappe: [],
       refused: 0,
+      refused_only: 0,
       unread: 0,
       expenses_unread: false,
     });
@@ -115,14 +121,22 @@ describe("send to payroll", () => {
       unread: 0,
       expenses_unread: false,
     });
-    const agreed = { total: 50_000, unread: 0, expenses_unread: false };
+    const agreed = { people: 1, total: 50_000, unread: 0, expenses_unread: false };
     const codeOf = async (answer: Response) => (await answer.json<{ error: { code: string } }>()).error.code;
     expect(await codeOf(await sendFor(finance, "2026-08", { ...agreed, total: 40_000 }))).toBe("pay_changed");
+    expect(await codeOf(await sendFor(finance, "2026-08", { ...agreed, people: 2 }))).toBe("pay_changed");
     hr.failNext("employee", new HrRefused("unavailable", "Frappe answered 502"));
     expect(await codeOf(await sendFor(finance, "2026-08", agreed))).toBe("pay_unread");
     expect(hr.payLines.size).toBe(0);
     expect((await sendFor(finance, "2026-08", agreed)).status).toBe(200);
     expect(hr.payLines.size).toBe(1);
+  });
+
+  it("pays what was agreed to where a visit is closed while the month is checked", async () => {
+    hr.during("employee", () => closeVisit("2026-08-11T05:00:00.000Z"));
+    const agreed = { people: 1, total: 50_000, unread: 0, expenses_unread: false };
+    expect((await sendFor(consoleAs("finance@maneman.test"), "2026-08", agreed)).status).toBe(200);
+    expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-08`)?.amount).toBe(500);
   });
 
   it("is asked about by national Finance alone, and says where HR is off", async () => {

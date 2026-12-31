@@ -4,7 +4,7 @@
 import { z } from "@hono/zod-openapi";
 
 /** What a send could not read, so did not send. */
-export const NOT_READ = {
+const NOT_READ = {
   unread: z.number().int().openapi({ description: "How many people Frappe would not read." }),
   expenses_unread: z
     .boolean()
@@ -43,3 +43,9 @@ export const PayrollSendSchema = z
   })
   .strict()
   .openapi("PayrollSend");
+
+/** The record, and what became of this send: the record's own count puts those not read with the refused. */
+export const PayrollSentSchema = PayrollSendSchema.extend({
+  refused_only: z.number().int().openapi({ description: "Of `refused`, those Frappe refused as they were sent." }),
+  ...NOT_READ,
+}).openapi("PayrollSent");

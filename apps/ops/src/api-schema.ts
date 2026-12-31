@@ -29526,6 +29526,7 @@ export interface paths {
                     "application/json": {
                         month: string;
                         agreed?: {
+                            people: number;
                             total: number;
                             unread: number;
                             expenses_unread: boolean;
@@ -29579,7 +29580,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description in_progress: another send of the month is under way; pay_changed: the sum is not the one agreed to; pay_unread: more could not be read than was agreed to */
+                /** @description in_progress: another send of the month is under way; pay_changed: the people or the sum are not those agreed to; pay_unread: more could not be read than was agreed to */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -54092,6 +54093,8 @@ export interface components {
             not_in_frappe: string[];
             /** @description People whose lines Frappe refused, sent again with the next send. */
             refused: number;
+            /** @description Of `refused`, those Frappe refused as they were sent. */
+            refused_only: number;
             /** @description How many people Frappe would not read. */
             unread: number;
             /** @description The approved expense reports, or who they are owed to, could not be read. */

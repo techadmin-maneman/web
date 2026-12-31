@@ -2,23 +2,12 @@
 // send's own rules (./payroll-inputs.ts, ./reimbursements.ts) and written nowhere: whom it pays and how much, and who
 // is left out of it. The send asks for it again, so a month that has moved since it was agreed to does not go.
 
-import { careTeam } from "../care/care-people.ts";
-import { nationalHolidaysIn } from "../../policy/national-holidays.ts";
 import type { ExpenseProvider } from "../../providers/expense/index.ts";
 import type { HrContext } from "./employees.ts";
 import { wouldGo, type PaidPerson, type PayLine } from "./pay-lines.ts";
-import {
-  carePerson,
-  careWorked,
-  holidayPayLine,
-  isStagingsGuard,
-  linkedTechnicians,
-  technicianWorked,
-  visitPayLine,
-  visitPayOf,
-  type Person,
-} from "./payroll-inputs.ts";
-import { expensesOwed, reimbursementLine } from "./reimbursements.ts";
+import { isStagingsGuard, tallying } from "./pay-tally.ts";
+import { holidayPayLine, monthOwed, visitPayLine, type MonthOwed } from "./payroll-inputs.ts";
+import { reimbursementLine } from "./reimbursements.ts";
 
 export interface PayrollToSend {
   /** How many people the month pays, each once whatever they are paid for. */
@@ -46,43 +35,42 @@ async function fewAtOnce<T>(items: readonly T[], work: (item: T) => Promise<void
 }
 
 /** Adds up the lines payroll would take, and counts whom Frappe would not read. */
-function adding(context: HrContext) {
+function adding(context: HrContext, notRead: Set<string>) {
+  const { read, counted } = tallying(notRead);
   const paid = new Set<string>();
-  const unread = new Set<string>();
   const paise: Record<PayLine["component"], number> = {
     "Visit pay": 0,
     "Visit pay arrear": 0,
     "Holiday pay": 0,
     "Expense reimbursement": 0,
   };
-  /** One person's part, on its own: one Frappe would not read leaves the rest standing. */
-  const read = async (who: string, work: () => Promise<void>) => {
-    try {
-      await work();
-    } catch (error) {
-      if (!isStagingsGuard(error)) unread.add(who);
-    }
-  };
-  const add = (person: PaidPerson, work: () => Promise<PayLine | null>) =>
-    read(person.employeeId, async () => {
-      const line = await work();
-      if (line === null || !(await wouldGo(context, person, line))) return;
-      paid.add(person.employeeId);
-      paise[line.component] += Math.round(line.rupees * 100);
+  const add = async (
+    person: PaidPerson,
+    part: "visit pay" | "holiday pay" | "expenses",
+    work: () => Promise<PayLine | null>,
+  ) => {
+    const line = await read(person.employeeId, part, async () => {
+      const each = await work();
+      return each !== null && (await wouldGo(context, person, each)) ? each : null;
     });
-  return { paid, unread, paise, read, add };
+    if (line === "skipped" || line === null) return;
+    paid.add(person.employeeId);
+    paise[line.component] += Math.round(line.rupees * 100);
+  };
+  return { paid, paise, read, add, unread: () => counted().unread };
 }
 
 /** Each person's approved expenses; true where Zoho Expense, or whom a report is owed to, could not be read. */
 async function addExpenses(
   context: HrContext,
+  month: string,
+  { expenses }: MonthOwed,
   sum: ReturnType<typeof adding>,
-  { expense, month }: { readonly expense: ExpenseProvider; readonly month: string },
 ): Promise<boolean> {
   try {
-    const { owed } = await expensesOwed(context, expense, month);
-    await fewAtOnce([...owed.values()], ({ employee, reports }) =>
-      sum.add({ employeeId: employee.id, name: employee.name }, () =>
+    const owed = (await expenses())?.owed.values() ?? [];
+    await fewAtOnce([...owed], ({ employee, reports }) =>
+      sum.add({ employeeId: employee.id, name: employee.name }, "expenses", () =>
         reimbursementLine(context, employee, month, reports),
       ),
     );
@@ -92,38 +80,41 @@ async function addExpenses(
   }
 }
 
+/** `owed` holds what this reads of the month, for the send that asks (./payroll-inputs.ts) to pay the same. */
 export async function payrollToSend(
   context: HrContext,
   month: string,
   expense: ExpenseProvider | null,
+  owed: MonthOwed = monthOwed(context, month, expense),
 ): Promise<PayrollToSend> {
-  const { db, hr } = context;
-  const { totals, withoutRate } = await visitPayOf(db, month);
-  const technicians = await linkedTechnicians(db);
-  const holidays = nationalHolidaysIn(month);
-  const sum = adding(context);
+  const { totals, withoutRate } = await owed.visitPay();
+  const technicians = await owed.technicians();
+  const sum = adding(context, owed.notRead);
   const linked = new Set(technicians.map((person) => person.key));
   const notInFrappe = [...totals].filter(([id]) => !linked.has(id)).map(([, total]) => total.name);
-  const addHoliday = (person: Person, worked: () => Promise<readonly string[]>) =>
-    sum.add(person, async () => (await holidayPayLine(context, person, month, (await worked()).length)).line);
-  await fewAtOnce(technicians, (person) =>
-    sum.read(person.employeeId, async () => {
-      if ((await hr.employee(person.employeeId)) === null) {
-        notInFrappe.push(person.name);
-        return;
-      }
-      const owed = totals.get(person.key)?.paise ?? 0;
-      await sum.add(person, async () => (await visitPayLine(context, person, month, owed)).line);
-      if (holidays.length > 0) await addHoliday(person, () => technicianWorked(db, person.key, holidays));
-    }),
-  );
-  await fewAtOnce(holidays.length === 0 ? [] : await careTeam(db), ({ email }) =>
-    sum.read(email, async () => {
-      const person = await carePerson(context, email);
-      if (person !== null) await addHoliday(person, () => careWorked(db, email, holidays));
-    }),
-  );
-  const expensesUnread = expense !== null && (await addExpenses(context, sum, { expense, month }));
+  await fewAtOnce(technicians, async (person) => {
+    const known = await sum.read(person.employeeId, "person", () => context.hr.employee(person.employeeId));
+    if (known === null) notInFrappe.push(person.name);
+    if (known === "skipped" || known === null) return;
+    const paise = totals.get(person.key)?.paise ?? 0;
+    await sum.add(person, "visit pay", async () => (await visitPayLine(context, person, month, paise)).line);
+    if (!owed.hasHolidays) return;
+    await sum.add(
+      person,
+      "holiday pay",
+      async () => (await holidayPayLine(context, person, month, await owed.technicianHolidays(person))).line,
+    );
+  });
+  await fewAtOnce(await owed.care(), async ({ email }) => {
+    const person = await sum.read(email, "person", () => owed.carePerson(email));
+    if (person === "skipped" || person === null) return;
+    await sum.add(
+      person,
+      "holiday pay",
+      async () => (await holidayPayLine(context, person, month, await owed.careHolidays(person, email))).line,
+    );
+  });
+  const expensesUnread = await addExpenses(context, month, owed, sum);
   const { paise } = sum;
   return {
     people: sum.paid.size,
@@ -132,7 +123,7 @@ export async function payrollToSend(
     expenses: paise["Expense reimbursement"],
     withoutRate,
     notInFrappe: notInFrappe.sort(),
-    unread: sum.unread.size,
+    unread: sum.unread(),
     expensesUnread,
   };
 }

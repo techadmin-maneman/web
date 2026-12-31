@@ -486,6 +486,57 @@ describe("a send stopped, or met by a change", () => {
     expect(hr.payLines.get(`visit-pay-arrear:${SAMEER}:2026-11`)?.amount).toBe(500);
   });
 
+  it("pays the holiday pay and expenses its check added up, whatever they come to since", async () => {
+    let paise = 12_000;
+    const expense: ExpenseProvider = {
+      approvedUnpaid: () =>
+        Promise.resolve([
+          {
+            ...{ id: "r1", number: "ER-00001", submitterId: "zx-asha", submitterName: "Asha Rao" },
+            ...{ submitterEmail: ASHA, paise, approvedDate: "2027-01-20" },
+          },
+        ]),
+      markReimbursed: () => Promise.resolve(),
+    };
+    hr.bases.set("HR-EMP-00007", 24_800);
+    const sent = await sendPayrollInputs(
+      context(),
+      "2027-01",
+      { by: "finance@maneman.test", expense },
+      async (owed) => {
+        expect(await payrollToSend(context(), "2027-01", expense, owed)).toMatchObject({ people: 1, total: 92_000 });
+        hr.bases.set("HR-EMP-00007", 49_600);
+        paise = 104_000;
+        return null;
+      },
+    );
+    expect(sent).toMatchObject({ sent: 2, refused: 0 });
+    expect(hr.payLines.get("holiday-pay:HR-EMP-00007:2027-01")?.amount).toBe(800);
+    expect(hr.payLines.get("reimbursement:HR-EMP-00007:2027-01")?.amount).toBe(120);
+    expect(await env.DB.prepare("SELECT amount_paise FROM hr_reimbursements").first()).toEqual({
+      amount_paise: 12_000,
+    });
+  });
+
+  it("leaves out whom its check could not read, though Frappe answers by then", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await closed(SAMEER, "2026-11-11T05:00:00.000Z");
+    hr.failNext("slipSubmitted", new HrRefused("unavailable", "Frappe answered 502"));
+    const sent = await sendPayrollInputs(
+      context(),
+      "2026-11",
+      { by: "finance@maneman.test", expense: null },
+      async (owed) => {
+        expect(await payrollToSend(context(), "2026-11", null, owed)).toMatchObject({ total: 50_000, unread: 1 });
+        return null;
+      },
+    );
+    expect(sent).toMatchObject({ sent: 1, refusedOnly: 0, unread: 1 });
+    expect([...hr.payLines.values()].map((line) => line.amount)).toEqual([500]);
+    // The next send, whose check reads everyone, has them.
+    expect(await send("2026-11")).toMatchObject({ sent: 1, unread: 0 });
+  });
+
   it("tells those not read from those refused, and records them together", async () => {
     await closed(IMRAN, "2026-11-10T05:00:00.000Z");
     await closed(SAMEER, "2026-11-11T05:00:00.000Z");

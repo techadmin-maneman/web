@@ -12,9 +12,9 @@ export const technicianPayApi = {
   /** Whom a send of the month would pay, and how much. */
   payrollToSend: (month: string) => client.get("/api/technician-pay/payroll", { query: { month } }),
   /** The month's pay to Frappe HR's payroll, in place of what went before, where it still comes to what was agreed to. */
-  sendToPayroll: (month: string, { total, unread, expenses_unread }: PayrollToSend) =>
+  sendToPayroll: (month: string, { people, total, unread, expenses_unread }: PayrollToSend) =>
     client.post("/api/technician-pay/send-to-payroll", {
-      body: { month, agreed: { total, unread, expenses_unread } },
+      body: { month, agreed: { people, total, unread, expenses_unread } },
     }),
   addPayGrade: (name: string) => client.post("/api/technician-pay/grades", { body: { name } }),
   renamePayGrade: (id: string, name: string) =>
