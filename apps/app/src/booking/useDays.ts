@@ -30,6 +30,7 @@ export function useDays(asked: DaysAsked) {
   const [chosenStart, setChosenStart] = useState<string | null>(null);
   // The starts a hold was refused at in this sheet, shut on every read after.
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
+  const [askingAgain, setAskingAgain] = useState(false);
 
   /** The days of the visit wanted, and the step after them: the address if there is none yet, else the date. */
   const showDays = (days: Availability) => {
@@ -84,7 +85,9 @@ export function useDays(asked: DaysAsked) {
     setChosenStart(null);
     const shut = taken === null ? refused : new Set([...refused, taken]);
     setRefused(shut);
+    setAskingAgain(true);
     const fresh = await api.availability(wanted, movingId, from);
+    setAskingAgain(false);
     if (!fresh.ok) return;
     const days = withoutRefused(fresh.body.days, shut);
     addDaysFrom({ ...fresh.body, days });
@@ -103,6 +106,8 @@ export function useDays(asked: DaysAsked) {
     laterAsk,
     date,
     chosenStart,
+    /** The days are being read again, the time asked for having gone. */
+    askingAgain,
     setChosenStart,
     showDays,
     chooseDate,

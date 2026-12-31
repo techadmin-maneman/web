@@ -21,9 +21,12 @@ const LISTS: ReadonlySet<Route["page"]> = new Set(["alerts", "payments", "visits
 /** The pages whose first heading is in what is still to come: the greeting, and the client's name. */
 const NAMED_BELOW: ReadonlySet<Route["page"]> = new Set(["home", "profile"]);
 
+/** The pages whose blocks are cards on grey. */
+const ON_GREY: ReadonlySet<Route["page"]> = new Set(["alerts", "home"]);
+
 export function PageLoading({ route }: { route: Route }) {
   return (
-    <Shell header={headerOf(route)} tab={tabOf(route)} ground={route.page === "alerts" ? "page" : "card"}>
+    <Shell header={headerOf(route)} tab={tabOf(route)} ground={ON_GREY.has(route.page) ? "page" : "card"}>
       {NAMED_BELOW.has(route.page) && <VisuallyHidden as="h1">{titles[route.page]}</VisuallyHidden>}
       <Loading shape={LISTS.has(route.page) ? "rows" : "page"} />
     </Shell>

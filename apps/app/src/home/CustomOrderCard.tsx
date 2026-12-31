@@ -4,6 +4,7 @@
 // place.
 
 import type { Ref } from "react";
+import { Card } from "@maneman/ui/Card";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type CustomOrder } from "../api.ts";
@@ -67,16 +68,16 @@ export function CustomOrderCard({
   const orders = loaded.state === "loaded" ? loaded.value.orders : [];
   if (orders.length === 0) {
     if (!toPay) return null;
-    if (failed === null) return <HoldsPlace className={styles.prompt} empty={loaded.state === "loaded"} />;
+    if (failed === null) return <HoldsPlace card empty={loaded.state === "loaded"} />;
     return <ReadFailed line={copy.failed} offline={offline} {...failed} />;
   }
   const firstToPay = orders.find((order) => order.pay_url !== null);
   return (
     <>
       {orders.map((order) => (
-        <div className={styles.prompt} key={order.number}>
+        <Card key={order.number}>
           <Line order={order} fitBooked={fitBooked} pay={order === firstToPay ? pay : undefined} />
-        </div>
+        </Card>
       ))}
     </>
   );

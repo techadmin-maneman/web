@@ -256,7 +256,9 @@ test("makes each tab the design's full 60 px target", async ({ page }) => {
   expect(tab?.height).toBeGreaterThanOrEqual(60);
 });
 
-test("fills a phone wider than the design, its header and tab bar white to the edges", async ({ page }) => {
+test("fills a phone wider than the design, Home's grey behind its header and the tab bar white to the edges", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 430, height: 932 });
   await home(page);
   expect((await page.locator("#root").boundingBox())?.width).toBe(430);
@@ -272,8 +274,8 @@ test("fills a phone wider than the design, its header and tab bar white to the e
   const ruleY = Math.floor((header?.y ?? 0) + (header?.height ?? 0) - 1);
   const tabsY = Math.floor((tabs?.y ?? 0) + (tabs?.height ?? 0) / 2);
   // Four pixels in from the screen's edge: the head's ground at its foot, which has no rule, and the tab bar's.
-  expect(at(4, ruleY)).toEqual(rgbOf("rgb(255, 255, 255)"));
-  expect(at(info.width - 4, ruleY)).toEqual(rgbOf("rgb(255, 255, 255)"));
+  expect(at(4, ruleY)).toEqual(rgbOf("rgb(241, 243, 246)"));
+  expect(at(info.width - 4, ruleY)).toEqual(rgbOf("rgb(241, 243, 246)"));
   expect(at(4, tabsY)).toEqual(rgbOf("rgb(255, 255, 255)"));
   expect(at(info.width - 4, tabsY)).toEqual(rgbOf("rgb(255, 255, 255)"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(430);

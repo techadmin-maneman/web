@@ -18,6 +18,8 @@ export interface PlacedQuestion {
   /** A step of the drawer already open, in place of what it shows, rather than the end of it. */
   readonly step: boolean;
   readonly onNo: () => void;
+  /** A phone's Back, in a sheet that is a further step; a drawer has its own (`step`). */
+  readonly onBack?: (() => void) | undefined;
 }
 
 /** What draws an app's questions; null for a sheet. */

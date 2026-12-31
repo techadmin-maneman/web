@@ -4,6 +4,7 @@
 //   <PriceRows label="Price"><PriceLine name="Hair patch">Rs. 28,000</PriceLine></PriceRows>
 
 import type { ReactNode } from "react";
+import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import styles from "./price-rows.module.css";
 
@@ -16,6 +17,7 @@ export const PriceRows = ({ label, children }: { readonly label: string; readonl
 export function PriceLine({
   name,
   look = "line",
+  quiet = false,
   beside,
   note = null,
   children,
@@ -23,6 +25,8 @@ export function PriceLine({
   readonly name: ReactNode;
   /** A line; the total with more beneath it; the last of them all, larger; or `sum`, the last over a button that says it again. */
   readonly look?: "line" | "total" | "last" | "sum";
+  /** Its name muted, as a fact's is: a line with nothing in it yet. */
+  readonly quiet?: boolean;
   /** The name's own button, at its end. */
   readonly beside?: ReactNode;
   /** Muted, beneath the amount. */
@@ -33,7 +37,10 @@ export function PriceLine({
   const type = look === "line" ? "body" : "card";
   return (
     <div role="row" className={styles[look]}>
-      <div role="rowheader" className={typeLook(type, styles.name)}>
+      <div
+        role="rowheader"
+        className={typeLook(quiet ? "secondary" : type, classes(styles.name, quiet && styles.quiet))}
+      >
         {beside === undefined ? (
           name
         ) : (

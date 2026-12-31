@@ -15,11 +15,15 @@ export const isTyping = (doing: Doing): boolean => doing === "typing" || doing =
 /** What the API judged of the code itself, so that the hold is as it was. */
 const JUDGED: readonly string[] = ["code_not_applicable", "rate_limited"];
 
-/** `once`: the sheet's own guard, so that nothing else in it, a way out included, goes while a code is on its way. */
+/**
+ * `once`: the sheet's own guard, so that nothing else in it, a way out included, goes while a code is on its way. `say`:
+ * the sheet's one line over Pay, which says why a code did not come off; why one did not go on is said where it is typed.
+ */
 export function useHoldCode(
   hold: Hold,
   onHold: (hold: Hold) => void,
   once: (work: () => Promise<void>) => Promise<void>,
+  say: (why: string) => void,
 ) {
   const [{ doing, refused }, setStanding] = useState<{ doing: Doing; refused: string | null }>({
     doing: "nothing",
@@ -60,12 +64,10 @@ export function useHoldCode(
     remove: () =>
       once(async () => {
         turnTo("removing");
-        turnTo("nothing", await change(null));
+        const why = await change(null);
+        turnTo("nothing");
+        if (why !== null) say(why);
       }),
-    /** Something else pressed: what was refused is said no more. */
-    hush: () => {
-      setStanding((now) => (now.refused === null ? now : { ...now, refused: null }));
-    },
     /** The code's sheet closed with nothing sent. */
     leave: () => {
       turnTo("nothing");

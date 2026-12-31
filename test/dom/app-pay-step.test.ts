@@ -73,7 +73,10 @@ const draw = (
         onChangeAddress: over.leavable === false ? undefined : () => tapped.push("address"),
         busy: over.busy ?? false,
         problem: over.problem ?? null,
+        asking: false,
+        leavingBy: null,
         onPress: () => undefined,
+        onSay: () => undefined,
         once: (work) => work(),
         onPay: () => (paid += 1),
         onHold: () => undefined,
@@ -150,6 +153,12 @@ describe("the review", () => {
     draw(holdOf());
     expect(page.textContent).toContain(copy.afterThat.trim());
     expect(page.textContent).not.toContain("hours away");
+  });
+
+  it("keeps a time on one line under the track, however narrow the phone", () => {
+    draw(holdOf());
+    const line = page.querySelector("#booking-changing + [aria-hidden]")?.textContent ?? "";
+    expect(line).toMatch(/\d:\d\d\u00a0[ap]m/);
   });
 
   it("says at once what a change keeps for a visit already inside its notice", () => {

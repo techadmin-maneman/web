@@ -13,6 +13,7 @@
   }
 
   .paper {
+    border-color: var(--card-edge, transparent);
     background: var(--ui-raised);
   }
 
@@ -24,9 +25,14 @@
     background: var(--ui-raised);
   }
 
-  /* White on white has no edge: one in a drawer, a question or another card keeps its line. */
-  :is(dialog, [data-ground="card"]) .paper {
-    border-color: var(--ui-line);
+  /* White on white has no edge: one in a drawer, a question or another card keeps its line, and one on grey has none,
+     whatever that grey stands in. Set on what stands in the ground, since a card is a ground itself. */
+  :where(dialog, [data-ground="card"]) > * {
+    --card-edge: var(--ui-line);
+  }
+
+  :where([data-ground="page"]) > * {
+    --card-edge: initial;
   }
 
   @media print {
@@ -37,7 +43,7 @@
 
   .roomed,
   .link {
-    padding: var(--sp-16);
+    padding: var(--sp-16) var(--card-room-x);
   }
 
   /* The whole card is the link, as tall as the row it stands in; its ring is drawn inside, so no scroller cuts it. */
@@ -67,7 +73,7 @@
 
   @media (hover: hover) {
     .opens:hover {
-      border-color: var(--ui-line-control);
+      border-color: var(--card-edge, var(--ui-line-control));
     }
   }
 }

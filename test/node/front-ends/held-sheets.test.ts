@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 /** Those that may be left while they work, each with why. */
 const MAY_BE_LEFT: Readonly<Record<string, string>> = {
   "apps/app/src/booking/ChangeSheet.tsx":
-    "it shows the terms and what came of them; the question between them sends, and holds itself open",
+    "it shows the terms alone; the question after them sends, and holds itself open",
   "apps/app/src/refer/ShareSheet.tsx": "it makes a picture to share, and tells its page what changed as it closes",
   "apps/tech/src/frame/Safety.tsx": "a person in danger may always put it away; an SOS that fails opens it again",
   "apps/tech/src/job/Reschedule.tsx": "the SOS is behind it, and the card says what came of the ask",

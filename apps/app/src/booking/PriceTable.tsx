@@ -52,7 +52,7 @@ export function advanceRows({
  * The code's row. Where its button gives way to the other, the keyboard that was on it, or comes back to it as the sheet
  * closes, goes to the one that came.
  */
-function Code({ row }: { row: CodeRow }) {
+function Code({ row, quiet }: { row: CodeRow; quiet: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const code = row.applied?.code ?? null;
   const { typing } = row;
@@ -65,7 +65,7 @@ function Code({ row }: { row: CodeRow }) {
   }, [code, typing]);
   if (row.applied === null) {
     return (
-      <PriceLine name={copy.code}>
+      <PriceLine name={copy.code} quiet={quiet}>
         <Button
           ref={button}
           variant="secondary"
@@ -128,7 +128,7 @@ export function PriceTable({
   return (
     <PriceRows label={copy.label}>
       {lines(rows)}
-      {code !== undefined && <Code row={code} />}
+      {code !== undefined && <Code row={code} quiet={size === "review"} />}
       <PriceLine name={copy.total} look={toPay === undefined ? last : "total"} note={toPay === undefined ? note : null}>
         {rupees(total)}
       </PriceLine>

@@ -217,6 +217,8 @@
     /* Its rules above the first row and below the last, where a look draws them apart from its box: unset here, so
        each list falls back to its own edge (./list-row.module.css). */
     --list-edge-block: initial;
+    /* A card's room at its sides (./Card.tsx). */
+    --card-room-x: var(--sp-16);
     /* How far a row's words sit from the list's sides: none where the list runs the column's width, as the client's;
        and from its rules above and below. */
     --row-pad-x: var(--sp-16);
@@ -254,6 +256,7 @@
     --row-lead-width: calc(var(--sp-64) + var(--sp-16));
     --row-title-weight: var(--weight-medium);
     --row-words-least: calc(var(--fs-16) * 5); /* with less, a phone's row puts its end beneath its words */
+    --row-said-wrap: wrap; /* or nowrap, and its end stays beside them */
     /* A choice in a ruled list (./choice-list.module.css): a row the tap's height, unless the app's look sets more;
        and the rule over its first row. */
     --choice-row-height: var(--tap);

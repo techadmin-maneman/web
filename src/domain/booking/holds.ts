@@ -351,7 +351,8 @@ interface CheckoutHold {
   readonly type: VisitType;
   /** The hold's service, by its name as it is now; null only where no service is the hold's kind and tier. */
   readonly service_name: string | null;
-  readonly amount: number;
+  /** The order it is to be paid on now; null once a code changed its price, until it is paid for again. */
+  readonly razorpay_order_id: string | null;
   readonly date: string;
   readonly move_kind: "move" | "replace" | null;
   readonly name: string;
@@ -361,7 +362,7 @@ interface CheckoutHold {
 export function checkoutHold(db: D1Database, holdId: string): Promise<CheckoutHold | null> {
   return db
     .prepare(
-      `SELECT h.type, s.name AS service_name, h.amount, h.date, h.move_kind, p.name, p.mobile_e164
+      `SELECT h.type, s.name AS service_name, h.razorpay_order_id, h.date, h.move_kind, p.name, p.mobile_e164
        FROM slot_holds h JOIN people p ON p.id = h.person_id
        LEFT JOIN services s ON s.kind = h.type AND s.tier = h.tier
        WHERE h.id = ?1`,

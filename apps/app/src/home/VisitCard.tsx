@@ -177,7 +177,8 @@ export function Actions(props: {
 }) {
   const { what, date, changing } = props;
   const { refresh } = useSession();
-  const [open, setOpen] = useState(false);
+  // The visit its sheet is open on: Home read again may draw another here, which the sheet is not of.
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <div className={styles.actions}>
       <Reschedule
@@ -186,16 +187,17 @@ export function Actions(props: {
         changing={changing}
         label={props.proposed === true ? home.proposal.pick : home.reschedule}
         onOpen={() => {
-          setOpen(true);
+          setOpen(changing?.id ?? null);
         }}
       />
       <AddNote what={what} date={date} noting={props.noting} onNoted={props.onNoted} />
-      {open && changing !== null && (
+      {changing !== null && open === changing.id && (
         <ChangeSheet
+          key={changing.id}
           visit={changing}
           start="move"
           onClose={(change) => {
-            setOpen(false);
+            setOpen((now) => (now === changing.id ? null : now));
             if (change === null) return;
             refresh();
             props.onChanged?.(change);

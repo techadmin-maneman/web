@@ -13,8 +13,8 @@ import { composeVisitMessage } from "../../../src/domain/messages/visit-message-
 import { listCodes } from "../../../src/domain/money/discount-codes.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { captureLogs, markDatabase, NOW } from "../basics.ts";
-import { technician } from "../clients.ts";
+import { captureLogs, fakeDependencies, markDatabase, NOW } from "../basics.ts";
+import { asClient, technician } from "../clients.ts";
 import { createLogger } from "../../../src/log.ts";
 import { PERSON, at, make, cookies, fittedClient, call, heldService, enter } from "./discount-code-entries-fixtures.ts";
 
@@ -127,7 +127,68 @@ describe("the client, at the app's pay step", () => {
       .bind(hold.id)
       .first<{ amount: number; razorpay_order_id: string }>();
     expect(kept?.amount).toBe(200_000);
-    expect(started).toEqual({ kind: "pay", orderId: kept?.razorpay_order_id });
+    expect(started).toEqual({ kind: "pay", orderId: kept?.razorpay_order_id, amount: 200_000 });
+  });
+
+  /** The client's Pay, with `changes` made from a second window once its order stands and before Checkout is answered. */
+  async function payWhile(holdId: string, changes: readonly (() => Promise<unknown>)[]) {
+    const left = [...changes];
+    const payments = createStubPayments();
+    const DB = new Proxy(env.DB, {
+      get(target, property) {
+        const value = Reflect.get(target, property, target) as unknown;
+        if (property !== "prepare") return typeof value === "function" ? (value.bind(target) as unknown) : value;
+        return (sql: string) => {
+          const statement = target.prepare(sql);
+          if (!sql.includes("p.name, p.mobile_e164") || !sql.includes("FROM slot_holds")) return statement;
+          const all = async () => {
+            await left.shift()?.();
+            return statement.bind(holdId).all();
+          };
+          return { bind: () => ({ all }) };
+        };
+      },
+    });
+    const answer = await asClient(
+      cookies.get(PERSON) ?? "",
+      "/api/bookings",
+      { method: "POST", body: { hold_id: holdId, terms: true } },
+      { deps: fakeDependencies({ now: () => NOW, payments }), bindings: { DB } },
+    );
+    expect(left).toEqual([]);
+    const kept = await env.DB.prepare("SELECT amount, razorpay_order_id FROM slot_holds WHERE id = ?1")
+      .bind(holdId)
+      .first<{ amount: number; razorpay_order_id: string | null }>();
+    return { answer, kept, orders: payments.made.orders };
+  }
+
+  it("opens Checkout on the order the hold has, for that order's amount, where a code goes on once an order stands", async () => {
+    await make();
+    const hold = await heldService(PERSON);
+    const { answer, kept, orders } = await payWhile(hold.id, [() => enter(PERSON, hold.id, "TENPC")]);
+    expect(orders.map((order) => order.amount)).toEqual([200_000, 180_000]);
+    expect(await answer.json()).toMatchObject({ checkout: { order_id: kept?.razorpay_order_id, amount: 180_000 } });
+  });
+
+  it("books the visit free where the code put on once an order stands takes everything off", async () => {
+    await make({ code: "ALLFREE", kind: "amount", value: 200_000 });
+    const hold = await heldService(PERSON);
+    const { answer, kept } = await payWhile(hold.id, [() => enter(PERSON, hold.id, "ALLFREE")]);
+    expect(await answer.json()).toEqual({ hold_id: hold.id, checkout: null });
+    expect(kept).toEqual({ amount: 0, razorpay_order_id: null });
+    const booked = await env.DB.prepare("SELECT state FROM slot_holds WHERE id = ?1").bind(hold.id).first();
+    expect(booked).toEqual({ state: "booked" });
+  });
+
+  it("opens no Checkout where the price changes again under the second order", async () => {
+    await make();
+    const hold = await heldService(PERSON);
+    const { answer, kept } = await payWhile(hold.id, [
+      () => enter(PERSON, hold.id, "TENPC"),
+      () => removeFromHold(env.DB, createStubPayments(), { holdId: hold.id, personId: PERSON }, NOW),
+    ]);
+    expect(answer.status).toBe(409);
+    expect(kept).toEqual({ amount: 200_000, razorpay_order_id: null });
   });
 
   it("is once per client while their booking stands", async () => {

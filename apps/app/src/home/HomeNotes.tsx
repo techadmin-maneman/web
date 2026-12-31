@@ -8,6 +8,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Me } from "../api.ts";
 import { home } from "../content.ts";
+import { Card } from "@maneman/ui/Card";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { PayLink } from "./PayLink.tsx";
@@ -17,7 +18,7 @@ import styles from "./home.module.css";
 export function Missed({ missed }: { missed: NonNullable<Me["missed_visit"]> }) {
   const copy = home.missed;
   return (
-    <section className={styles.prompt} aria-labelledby="missed">
+    <Card as="section" labelledBy="missed">
       <h2 className={typeLook("card", styles.label)} id="missed">
         {copy.label}
       </h2>
@@ -25,7 +26,7 @@ export function Missed({ missed }: { missed: NonNullable<Me["missed_visit"]> }) 
         {copy.line(plainDay(missed.date), missed.technician === null ? null : firstNameOf(missed.technician))}
       </p>
       <p className={typeLook("secondary", styles.owedWait)}>{copy.next}</p>
-    </section>
+    </Card>
   );
 }
 
@@ -33,7 +34,7 @@ export function Missed({ missed }: { missed: NonNullable<Me["missed_visit"]> }) 
 export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> }) {
   const copy = home.owed;
   return (
-    <section className={styles.prompt} aria-labelledby="owed">
+    <Card as="section" labelledBy="owed">
       <h2 className={typeLook("secondary", styles.label)} id="owed">
         {copy.label}
       </h2>
@@ -47,7 +48,7 @@ export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> })
           {copy.pay(rupees(owed.amount))}
         </PayLink>
       )}
-    </section>
+    </Card>
   );
 }
 

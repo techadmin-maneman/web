@@ -47,11 +47,13 @@ async function press(how: "apply" | "remove", answer: Answer, read: Answer) {
       return read();
     }),
   );
+  let overPay: string | null = null;
   const code = renderHook(() =>
     useHoldCode(
       holdOf(),
       (hold) => drawn.push(hold),
       (work) => work(),
+      (why) => (overPay = why),
     ),
   );
   await act(async () => {
@@ -61,7 +63,8 @@ async function press(how: "apply" | "remove", answer: Answer, read: Answer) {
     } else await code.current().remove();
   });
   await answered();
-  const { doing, refused: said } = code.current();
+  const { doing, refused } = code.current();
+  const said = how === "apply" ? refused : overPay;
   code.unmount();
   return { doing, said, reads, onIt: drawn.map((hold) => hold.discount?.code ?? null) };
 }

@@ -65,12 +65,12 @@
   flex: 1;
 }
 
-/* What a change means, on the wash beneath the choices. */
+/* What a change means, on white beneath the choices. */
 .tierChange {
   margin: var(--sp-4) 0 var(--sp-12);
   padding: var(--sp-12) var(--sp-16);
   border-radius: var(--radius-card);
-  background: var(--ui-tint);
+  background: var(--ui-raised);
   color: inherit;
 }
 

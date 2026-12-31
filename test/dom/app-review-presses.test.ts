@@ -22,12 +22,34 @@ const ADDRESS = {
   access_notes: null,
 };
 
+/** One day, with one time to choose, for the step that a time released goes back to. */
+const DAYS = {
+  availability: {
+    ...{ type: "service", service: { tier: "standard", name: "Service visit", minutes: 90 }, add_ons: [] },
+    ...{ price: { amount_ex_gst: 200000, amount: 200000, gst_percent: 0 }, change_notice_hours: 24 },
+    ...{ opens: "2026-10-20", last: "2026-10-20" },
+    days: [
+      {
+        ...{ date: "2026-10-20", price: { amount_ex_gst: 200000, amount: 200000, gst_percent: 0 } },
+        windows: [{ window: "morning", start: "09:00", end: "12:00", open: true, change_charged: false }],
+        starts: [
+          {
+            ...{ time: "09:00", starts_at: "2026-10-20T03:30:00.000Z", arrives_by: "2026-10-20T04:00:00.000Z" },
+            ...{ open: true, change_charged: false, recommended: false },
+          },
+        ],
+      },
+    ],
+  },
+  ...{ laterAsk: "idle", askingAgain: false, date: "2026-10-20", chosenStart: "2026-10-20T03:30:00.000Z" },
+};
+
 const booker = vi.hoisted((): { dispatch: Dispatch<never> } => ({ dispatch: () => undefined }));
 vi.mock("../../apps/app/src/booking/useSheetData.ts", () => ({
   useSheetData: ({ dispatch }: { dispatch: Dispatch<never> }) => {
     booker.dispatch = dispatch;
     return {
-      ...{ days: { availability: null }, address: ADDRESS, addressFirst: false },
+      ...{ days: DAYS, address: ADDRESS, addressFirst: false },
       ...{ load: () => Promise.resolve(), pick: () => Promise.resolve() },
       addOns: { ticked: [], onTick: () => undefined },
     };
@@ -363,8 +385,14 @@ describe("while a press is on its way", () => {
     expect(sheet().open).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
     expect(sent.slice(before)).toEqual([]);
-    expect([named(booking.back), named(pay.changeAddress)]).toEqual([undefined, undefined]);
+    // Both keep their place, so no row moves, and wait.
+    expect(named(booking.back)?.disabled).toBe(true);
+    expect(named(pay.changeAddress)?.getAttribute("aria-disabled")).toBe("true");
     expect(named(booking.close)?.disabled).toBe(true);
+    const agreed = () => sheet().querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked;
+    const was = agreed();
+    tick();
+    expect(agreed()).toBe(was);
   }
   const waits = (answer: Answer) => {
     let lets: () => void = () => undefined;
@@ -419,6 +447,210 @@ describe("while a press is on its way", () => {
     await answered();
     expect(named(booking.priceTable.addCode)).toBeDefined();
     expect(named(booking.back)).toBeDefined();
+  });
+
+  it("Change, after a Confirm with no answer: it shows the wait itself, and has the keyboard again where they stay", async () => {
+    await review(FREE);
+    tick();
+    await press(pay.confirm, lost, as(FREE));
+    const { later, lets } = waits(gone);
+    named(pay.changeAddress)?.focus();
+    await press(pay.changeAddress, later, as(FREE));
+    expect(named(pay.changeAddress)?.getAttribute("aria-busy")).toBe("true");
+    expect(named(pay.confirm)?.getAttribute("aria-busy")).toBeNull();
+    act(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    await lets();
+    await answered();
+    expect(said()).toEqual([booking.failedToStart]);
+    expect(document.activeElement).toBe(named(pay.changeAddress));
+  });
+
+  it("a code that would not come off is said no more behind the question of leaving, nor after No", async () => {
+    await review(CODED);
+    await press(booking.priceTable.removeCode, lost, as(CODED));
+    expect(said()).toEqual([errors.unknown]);
+    act(() => {
+      sheet().dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+    await answered();
+    expect(document.body.textContent).toContain(booking.letGo.title);
+    expect(said()).toEqual([]);
+  });
+
+  it.each(["before", "after"])(
+    "a code that would not come off, answered %s its time was released: said no more on the next time picked",
+    async (when) => {
+      await review(CODED);
+      const { later, lets } = waits(() =>
+        Response.json({ error: { code: "price_settled", request_id: "r" } }, { status: 409 }),
+      );
+      await press(
+        booking.priceTable.removeCode,
+        later,
+        as({ ...CODED, state: when === "before" ? "held" : "expired" }),
+      );
+      if (when === "before") {
+        await lets();
+        await answered();
+        expect(said()).toHaveLength(1);
+      }
+      tell({ kind: "lapsed" });
+      await answered();
+      expect(sheet().textContent).toContain(booking.expired.title);
+      if (when === "after") await lets();
+      await answered();
+      tell({ kind: "asking" });
+      tell({ kind: "answered", picking: false, addressMissing: false });
+      tell({ kind: "held", hold: holdOf({ id: "a1b2c3d4-0000-4000-8000-000000000002" }) });
+      await answered();
+      expect(sheet().textContent).toContain(pay.holding);
+      expect(said()).toEqual([]);
+    },
+  );
+
+  const NEXT = holdOf({ id: "a1b2c3d4-0000-4000-8000-000000000002" });
+  /** What is pressed, on which time, and what the API then answers: to the press, once let through, and after it. */
+  const LATE: readonly (readonly [string, Hold, (first: Answer) => Promise<void>, Answer, Answer])[] = [
+    ...(
+      [
+        ["its price settled", refused("price_settled", 409), as(CODED)],
+        ["its time over", refused("hold_expired", 409), as({ ...CODED, state: "expired" })],
+        ["no answer", lost, lost],
+      ] as const
+    ).map(
+      ([how, first, then]) =>
+        [
+          `a code coming off, ${how}`,
+          CODED,
+          (later: Answer) => press(booking.priceTable.removeCode, later, then),
+          ...([first, then] as const),
+        ] as const,
+    ),
+    ...(
+      [
+        ["no answer", lost, lost],
+        ["not started", lost, as(PLAIN)],
+        ["another price", order(PLAIN, 190000), as(PLAIN)],
+      ] as const
+    ).map(
+      ([how, first, then]) =>
+        [
+          `Pay, ${how}`,
+          PLAIN,
+          (later: Answer) => press(payIt(PLAIN), later, then),
+          ...([first, then] as const),
+        ] as const,
+    ),
+    ...(["Back", "Change", "Yes, let it go"] as const).flatMap((way) =>
+      (
+        [
+          ["still held", as(FREE)],
+          ["not to be read", lost],
+          ["gone", as({ ...FREE, state: "released" })],
+        ] as const
+      ).map(
+        ([how, then]) =>
+          [
+            `${way}, ${how}`,
+            FREE,
+            async (later: Answer) => {
+              await press(pay.confirm, lost, as(FREE));
+              if (way === "Yes, let it go") {
+                await press(booking.close);
+                await press(booking.letGo.yes, later, then);
+              } else await press(way === "Back" ? booking.back : pay.changeAddress, later, then);
+            },
+            ...([gone, then] as const),
+          ] as const,
+      ),
+    ),
+  ];
+  /** Where they have gone on to as it is heard, each after the last. */
+  const ON: readonly (readonly [string, readonly BookingEvent[]])[] = [
+    ["the time released", []],
+    ["the day and time", [{ kind: "asking" }, { kind: "answered", picking: false, addressMissing: false }]],
+    ["the next time held", [{ kind: "held", hold: NEXT }]],
+  ];
+
+  it.each(LATE.flatMap(([what, ...rest]) => ON.map(([where], at) => [what, where, at, ...rest] as const)))(
+    "%s: heard on %s, it is said nowhere, and does nothing there",
+    async (_, __, at, hold, begins, first) => {
+      await review(hold);
+      tick();
+      const { later, lets } = waits(first);
+      await begins(later);
+      tell({ kind: "lapsed" });
+      for (const [, events] of ON.slice(0, at + 1)) events.forEach(tell);
+      await answered();
+      const drawn = () => [sheet().open, sheet().querySelector("h2")?.textContent, ...said()];
+      const was = drawn();
+      expect(was).not.toContain(undefined);
+      await lets();
+      await answered();
+      await answered();
+      expect(drawn()).toEqual(was);
+      expect(onClose).not.toHaveBeenCalled();
+      for (const [, events] of ON.slice(at + 1)) events.forEach(tell);
+      await answered();
+      expect(sheet().textContent).toContain(pay.holding);
+      expect(said()).toEqual([]);
+      expect(sent.filter((each) => each.includes(NEXT.id))).toEqual([]);
+    },
+  );
+
+  it.each(befores.flatMap((before) => [CODED, PLAIN].map((next) => [before, next] as const)))(
+    "%s: said no more once its time is over, nor on the next one held",
+    async (before, { discount }) => {
+      await stands(before, CODED);
+      tell({ kind: "lapsed" });
+      expect(said()).toEqual([`${booking.expired.title}${booking.expired.line}`]);
+      for (const [, events] of ON.slice(0, 2)) events.forEach(tell);
+      expect(said()).toEqual([]);
+      tell({ kind: "held", hold: { ...NEXT, discount } });
+      expect(said()).toEqual([]);
+    },
+  );
+
+  it("a time let go, heard once the next has its order: that one still cannot be left for another", async () => {
+    await review(FREE);
+    tick();
+    await press(pay.confirm, lost, as(FREE));
+    await press(booking.close);
+    const { later, lets } = waits(gone);
+    await press(booking.letGo.yes, later);
+    tell({ kind: "lapsed" });
+    for (const [, events] of ON) events.forEach(tell);
+    await answered();
+    tick();
+    await press(payIt(NEXT), order(NEXT));
+    act(checkout.closes);
+    await answered();
+    expect([named(booking.back), named(pay.changeAddress)]).toEqual([undefined, undefined]);
+    answers = [as({ ...FREE, state: "released" })];
+    await lets();
+    await answered();
+    tick();
+    expect([named(booking.back), named(pay.changeAddress)]).toEqual([undefined, undefined]);
+  });
+
+  it("a code coming off as the count itself ends, refused for it: said nowhere", async () => {
+    const soon = { ...CODED, expires_at: new Date(Date.now() + 400).toISOString() };
+    const over = as({ ...soon, state: "expired" });
+    await review(soon);
+    const { later, lets } = waits(refused("hold_expired", 409));
+    await press(booking.priceTable.removeCode, later, over, gone, over);
+    await vi.waitFor(async () => {
+      await answered();
+      expect(sheet().textContent).toContain(booking.expired.title);
+    });
+    await lets();
+    await answered();
+    for (const [, events] of ON) events.forEach(tell);
+    await answered();
+    expect(sheet().textContent).toContain(pay.holding);
+    expect(said()).toEqual([]);
   });
 
   it("a code coming off as its time runs out: its price brings no review back", async () => {
