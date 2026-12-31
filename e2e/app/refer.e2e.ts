@@ -140,7 +140,11 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
   expect(copied).toMatch(/\/r\/[A-Z0-9]{8}$/);
   await scan(page);
 
+  // Rewards reads the invite again as the sheet closes, and stays as it is meanwhile: the keyboard is back where it was.
+  const readAgain = page.waitForResponse("**/api/refer");
   await preview.getByRole("button", { name: appCopy.refer.close }).click();
+  await readAgain;
+  await expect(page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp })).toBeFocused();
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.refer.fitted.title })).toBeVisible();
   await expect(page.getByText(appCopy.refer.fitted.none)).toBeVisible();

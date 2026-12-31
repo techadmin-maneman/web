@@ -44,8 +44,7 @@ function Choice({ flow, which, shown }: StepProps & { readonly which: Which; rea
 
 /** The card choice: which card the friend sees. */
 export function ChoiceStep({ flow }: StepProps) {
-  const isUnread = flow.invite === null && !flow.busy;
-  const said = isUnread ? booking.notChecked : flow.said;
+  const said = flow.isUnread ? booking.notChecked : flow.said;
   return (
     <div className={styles.step} data-step-body="">
       <div className={styles.step} role="radiogroup" aria-label={refer.card.title}>
@@ -70,15 +69,14 @@ export function ChoiceStep({ flow }: StepProps) {
 
 /** On to the preview; or, where the invite could not be read, the read again. */
 export function ContinueButton({ flow }: StepProps) {
-  const isUnread = flow.invite === null && !flow.busy;
   return (
     <Button
       variant="primary"
       size="action"
       busy={flow.busy && flow.step === "choice"}
-      onClick={() => void (isUnread ? flow.look() : flow.continueToShare())}
+      onClick={() => void (flow.isUnread ? flow.look() : flow.continueToShare())}
     >
-      {isUnread ? refer.preview.failed.retry : refer.card.next}
+      {flow.isUnread ? refer.preview.failed.retry : refer.card.next}
     </Button>
   );
 }

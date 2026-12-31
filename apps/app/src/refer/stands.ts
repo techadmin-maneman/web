@@ -49,8 +49,8 @@ export function useStands(
   once: (work: () => Promise<void>) => Promise<void>,
   onTheirs: () => void,
 ) {
-  // What the last read that was answered found, and whether the last one was.
-  const [read, setRead] = useState<{ stands: Stands | null; isKnown: boolean }>({ stands: null, isKnown: false });
+  // What the last read that was answered found, and whether the last one was: none has gone unanswered as it opens.
+  const [read, setRead] = useState<{ stands: Stands | null; isKnown: boolean }>({ stands: null, isKnown: true });
   const { stands, isKnown } = read;
   const own = stands?.own ?? null;
   useEffect(

@@ -364,3 +364,25 @@ it.each([
   page.remove();
   await historySettled();
 });
+
+it("nothing is said to have failed as the sheet opens, not even for a moment, before its first read is answered", async () => {
+  const page = document.body.appendChild(document.createElement("div"));
+  openDialogsAsJsdomCan();
+  const drawn: string[] = [];
+  const watcher = new MutationObserver((changes) => {
+    // What is taken out again too: a line drawn and gone before anything can look.
+    for (const { addedNodes, removedNodes } of changes)
+      for (const node of [...addedNodes, ...removedNodes]) drawn.push(node.textContent ?? "");
+  });
+  watcher.observe(page, { childList: true, subtree: true });
+  root = createRoot(page);
+  await does(() => {
+    root.render(signedIn(createElement(ShareSheet, { onClose: vi.fn() })));
+  });
+  expect(drawn.join()).toContain(refer.card.next);
+  expect(drawn.join()).not.toContain(booking.notChecked);
+  await answer("lost before");
+  expect(page.querySelector("[role=alert]")?.textContent).toContain(booking.notChecked);
+  watcher.disconnect();
+  page.remove();
+});

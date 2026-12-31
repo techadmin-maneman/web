@@ -187,10 +187,10 @@ function Invite({ state, onChanged }: { state: Refer; onChanged: () => void }) {
 }
 
 function OpenInvite() {
-  const [loaded, retry] = useLoad(useCallback(() => api.refer(), []));
+  const [loaded, retry, , reread] = useLoad(useCallback(() => api.refer(), []));
   if (loaded.state === "loading") return <Loading />;
   if (loaded.state === "failed") return <PageFailed onRetry={retry} />;
-  return <Invite state={loaded.value} onChanged={retry} />;
+  return <Invite state={loaded.value} onChanged={() => void reread()} />;
 }
 
 export function ReferScreen() {

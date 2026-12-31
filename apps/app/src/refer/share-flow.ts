@@ -177,6 +177,8 @@ export function useShareFlow() {
     canSend,
     /** Whether the last read was answered. */
     isKnown,
+    /** The invite could not be read as the sheet opened: there is nothing to pick from until it is. */
+    isUnread: invite === null && !isKnown && !busy,
     /** The card the invite's link shows, drawn from the file that would be sent. */
     card: own === null ? HOUSE : ({ kind: "made", url: own.url } satisfies Shown),
     /** What is drawn now, by name: a press begun on another counts for nothing. */

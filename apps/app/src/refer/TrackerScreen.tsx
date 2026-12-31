@@ -134,13 +134,13 @@ function Nobody({ onChanged }: { onChanged: () => void }) {
 }
 
 function Tracker() {
-  const [loaded, retry] = useLoad(useCallback(() => api.refer(), []));
+  const [loaded, retry, , reread] = useLoad(useCallback(() => api.refer(), []));
   if (loaded.state === "loading") return <Loading />;
   if (loaded.state === "failed") return <PageFailed onRetry={retry} />;
   const state = loaded.value;
   return (
     <div className={styles.tracker}>
-      {state.fitted.length === 0 ? <Nobody onChanged={retry} /> : <Friends state={state} />}
+      {state.fitted.length === 0 ? <Nobody onChanged={() => void reread()} /> : <Friends state={state} />}
       {state.card.state === "personal" && <RevokeCard onRevoked={retry} />}
     </div>
   );
