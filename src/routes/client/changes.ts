@@ -16,6 +16,7 @@ import {
   changeTerms,
   kindOfClientVisit,
   termsInForce,
+  type ChangeableVisit,
   type ChangeTerms,
 } from "../../domain/visits/visit-changes.ts";
 import { cancelVisit } from "../../domain/visits/visit-cancel.ts";
@@ -25,6 +26,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { queueMessage } from "../../http/queue-message.ts";
 import { BookingSchema, PriceSchema } from "../schemas/booking.ts";
 import { moveTermsFor, startCheckout } from "../../http/client-booking.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 
 const NoticeSchema = z.enum(["free", "late"]).openapi({
   description:
@@ -144,6 +146,10 @@ const cancelRoute = selfServeRoute({
               notice: NoticeSchema.optional().openapi({
                 description: "With confirm: the notice the client was shown.",
               }),
+              date: z.iso.date().optional().openapi({
+                description:
+                  "With confirm: the visit's day in India, as the client was shown it. Left out, the day is not checked.",
+              }),
             })
             .strict(),
         },
@@ -161,7 +167,9 @@ const cancelRoute = selfServeRoute({
     },
     401: errorResponse("session_required"),
     409: errorResponse(
-      "not_changeable; terms_changed: the notice is not the one shown, so show the terms again; or ops_assisted",
+      "not_changeable; visit_moved: the visit stands on another day than the one shown, and nothing is cancelled; " +
+        "terms_changed: the notice is not the one shown, or the visit's hour has just been moved, so show the terms " +
+        "again; or ops_assisted",
     ),
     503: errorResponse("unavailable: the visit could not be cancelled just now; nothing changed"),
   },
@@ -171,6 +179,13 @@ const cancelRoute = selfServeRoute({
 async function changesItself(c: Context<AppEnv>, visitId: string): Promise<boolean> {
   const kind = await kindOfClientVisit(c.env.DB, visitId, clientOf(c).subjectId);
   return kind === null || servesItself(c, kind);
+}
+
+/** Why a cancel was not written: its visit was moved as it was being, off the day shown or within it, or is over. */
+async function whyNotCancelled(c: Context<AppEnv>, was: ChangeableVisit, dayShown: string) {
+  const stands = await changeableVisit(c.env.DB, was.personId, { id: was.id }, c.var.deps.now());
+  if (stands === null || stands.start.getTime() === was.start.getTime()) return "not_changeable";
+  return indiaDate(stands.start) === dayShown ? "terms_changed" : "visit_moved";
 }
 
 export function registerClientChanges(app: App): void {
@@ -225,6 +240,8 @@ export function registerClientChanges(app: App): void {
       destination: terms.payment?.method ?? null,
     };
     if (!body.confirm) return c.json({ ...shown, cancelled: false, refund_pending: false }, 200);
+    const day = indiaDate(visit.start);
+    if (body.date !== undefined && body.date !== day) return refuse(c, "visit_moved");
     if (body.notice !== terms.notice) return refuse(c, "terms_changed");
 
     let outcome;
@@ -235,7 +252,7 @@ export function registerClientChanges(app: App): void {
       log.error("cancel_failed", { appointment_id: visit.id, error });
       return refuse(c, "unavailable");
     }
-    if (outcome.kind === "not_changeable") return refuse(c, "not_changeable");
+    if (outcome.kind === "not_changeable") return refuse(c, await whyNotCancelled(c, visit, day));
     log.info("visit_cancelled", { appointment_id: visit.id, notice: terms.notice, refund: outcome.refund });
     if (outcome.refundPending) return c.json({ ...shown, cancelled: true, refund_pending: true }, 202);
     return c.json({ ...shown, cancelled: true, refund_pending: false }, 200);

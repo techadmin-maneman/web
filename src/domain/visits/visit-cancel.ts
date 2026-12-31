@@ -119,7 +119,8 @@ function auditedCancel(db: D1Database, change: CancelOf, now: Date): D1PreparedS
 
 /**
  * The cancel claimed as the visit's one change that ends it, only while it is still to come and has not begun. Its
- * refund is settled at once when it gives nothing back.
+ * refund is settled at once when it gives nothing back. The client's own is claimed only while the visit starts when its
+ * terms were read: one moved since is not the one they cancel.
  */
 function claimCancel(db: D1Database, terms: ChangeTerms, change: CancelOf, now: Date): D1PreparedStatement {
   const { visit, notice, payment, cancel } = terms;
@@ -130,7 +131,7 @@ function claimCancel(db: D1Database, terms: ChangeTerms, change: CancelOf, now: 
          payment_id, created_at, refund_settled_at, cancelled_by, cancel_reason, ops_terms)
        SELECT ?1, ?2, ?3, 'cancelled', ?4, ?5, ?6, ?7, ?8, ?9, ?11, ?12, ?13, ?14 FROM appointments a
        WHERE a.id = ?2 AND a.deleted_at IS NULL AND a.status IN (SELECT value FROM json_each(?10))
-         AND NOT ${visitBegun("a")}
+         AND NOT ${visitBegun("a")} AND (?12 IS NOT NULL OR unixepoch(a.window_start) = unixepoch(?5))
        ON CONFLICT DO NOTHING`,
     )
     .bind(

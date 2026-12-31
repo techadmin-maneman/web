@@ -137,7 +137,7 @@ const stepOfRefusal = (code: string, what: "move" | "cancel"): Step =>
 
 /** Cancels the visit, as the terms shown gave notice; one cancelled is counted, and said in a message that outlives the page. */
 async function cancelVisit(visit: ChangingVisit, notice: CancelTerms["notice"], credits: Me["credits"]) {
-  const answer = await api.cancel(visit.id, notice);
+  const answer = await api.cancel(visit.id, notice, visit.date);
   if (!answer.ok) return answer;
   usage({ name: "visit_cancelled" });
   say({ words: cancelledWords(visit.date, answer.body, credits) });
@@ -161,7 +161,15 @@ async function cancelled(
   if (answer.code === "not_changeable") {
     return { did: "unsure", then: before === "unsure" ? "close" : { kind: "unchangeable" } };
   }
+  if (answer.code === "visit_moved") {
+    say({ words: change.cancel.moved });
+    return { did: "unsure", then: "close" };
+  }
   const still = await api.cancelTerms(visit.id);
+  // Its hour moved, and it costs what the question says: asked again as not done.
+  if (answer.code === "terms_changed" && still.ok && still.body.notice === terms.notice) {
+    return { did: before, then: "failed" };
+  }
   if (answer.code === "terms_changed") {
     return {
       did: before,

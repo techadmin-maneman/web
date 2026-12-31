@@ -316,6 +316,25 @@ describe("a visit cancelled", () => {
     expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
   });
 
+  it("closes on a visit moved to another day, says so, and has the page read again", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [refusal("visit_moved", 409)];
+    await press(change.cancel.confirm);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
+    expect(message()).toBe(change.cancel.moved);
+  });
+
+  it("asks again, saying no more than that it is not done, where only its hour moved", async () => {
+    answers = [Response.json(terms())];
+    await draw(sheet());
+    answers = [refusal("terms_changed", 409), Response.json(terms())];
+    await press(change.cancel.confirm);
+    expect(question()?.textContent).toContain(change.failed);
+    expect(question()?.textContent).not.toContain(change.termsChanged);
+  });
+
   it("reads its terms again on Try again, where they did not load", async () => {
     const onClose = vi.fn();
     answers = [FAILED()];

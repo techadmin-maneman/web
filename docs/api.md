@@ -6433,6 +6433,7 @@ The calling provider asks for their visit to be moved, during a call
             "already_booked",
             "not_changeable",
             "terms_changed",
+            "visit_moved",
             "consent_required",
             "not_consulted",
             "not_fitted",
