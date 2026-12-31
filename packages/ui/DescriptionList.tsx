@@ -89,7 +89,7 @@ export function Fact({ term, details, action, over = false, lines = false, class
       <Value className={classes(styles.details, lines && styles.lines, isBelowNothing(details) && styles.below)}>
         {details}
       </Value>
-      {action !== undefined && <span className={styles.action}>{action}</span>}
+      {action !== undefined && <Value className={styles.action}>{action}</Value>}
     </div>
   );
 }

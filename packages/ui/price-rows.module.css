@@ -31,6 +31,10 @@
     overflow-wrap: break-word;
   }
 
+  .quiet {
+    color: var(--ui-text-muted);
+  }
+
   .amount {
     margin-left: auto;
     text-align: end;

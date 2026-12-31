@@ -1,9 +1,10 @@
 // What the review asks the client to tick before Pay: the agreement to the terms.
 
+import { Card } from "@maneman/ui/Card";
 import { Checkbox } from "@maneman/ui/Field";
 import { TextLink } from "@maneman/ui/TextLink";
 import { booking, LEGAL_URLS } from "../../content.ts";
-import styles from "../booking.module.css";
+import { Marked } from "../../frame/Marked.tsx";
 
 /** "I agree to the Terms and Conditions and the Privacy Policy.", each a link to the site's page, in a new tab. */
 function AgreeLine() {
@@ -24,18 +25,24 @@ function AgreeLine() {
   );
 }
 
-/** A new booking's agreement. Its box is named by its line alone: only the links in it open a new tab, and they say so themselves. */
-export function Agreement(props: { agreed: boolean; missed: boolean; onAgree: (agreed: boolean) => void }) {
+/**
+ * A new booking's agreement, on a card. Its box is named by its line alone: only the links in it open a new tab, and they
+ * say so themselves. `missing`: what a press on Pay found it still wants.
+ */
+export function Agreement(props: { agreed: boolean; missing: string | null; onAgree: (agreed: boolean) => void }) {
   return (
-    <Checkbox
-      className={styles.agree}
-      label={<AgreeLine />}
-      aria-label={Object.values(booking.pay.agree).join("")}
-      checked={props.agreed}
-      aria-invalid={props.missed || undefined}
-      onChange={(event) => {
-        props.onAgree(event.target.checked);
-      }}
-    />
+    <Card>
+      <Marked words={props.missing}>
+        <Checkbox
+          label={<AgreeLine />}
+          aria-label={Object.values(booking.pay.agree).join("")}
+          checked={props.agreed}
+          aria-invalid={props.missing !== null || undefined}
+          onChange={(event) => {
+            props.onAgree(event.target.checked);
+          }}
+        />
+      </Marked>
+    </Card>
   );
 }

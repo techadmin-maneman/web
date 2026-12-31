@@ -24,12 +24,12 @@ import { booking } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useSession } from "../session.ts";
-import { holdOf, nextStep, type Step } from "./flow.ts";
+import { holdOf, nextStep, type BookingEvent, type Step } from "./flow.ts";
 import { confirmingTitle } from "./pay.ts";
 import { hasLaterDays } from "./days.ts";
 import type { Days } from "./useDays.ts";
 import { useSheetData } from "./useSheetData.ts";
-import { stepsBack, useHoldStart, useLeaving } from "./sheet-actions.ts";
+import { useHoldStart, useLeaving, useProblem, useStepsBack } from "./sheet-actions.ts";
 import { usePay } from "./usePay.ts";
 import { AddressStep, NotServedStep } from "./steps/AddressStep.tsx";
 import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
@@ -141,6 +141,7 @@ function DayAndTime(props: {
       chosenStart={days.chosenStart}
       later={later}
       busy={props.busy}
+      holding={props.busy && !days.askingAgain}
       problem={props.problem}
       onChooseDate={days.chooseDate}
       onChooseStart={days.setChosenStart}
@@ -152,12 +153,13 @@ function DayAndTime(props: {
 
 /**
  * What the steps once a start is held do: pay, step back or change the address, pick again, or close. Stepping back
- * or changing the address are offered only while the hold may be left (`leavable`): not while a press is on its way, nor
- * once the hold has a Razorpay order, which the API would hand back unchanged for the next time picked.
+ * or changing the address are offered only while the hold may be left (`leavable`): not once the hold has a Razorpay order, which the API would hand back unchanged for the next time picked.
  */
 interface HeldActions {
   readonly onPress: () => void;
   readonly once: (work: () => Promise<void>) => Promise<void>;
+  /** Why a code did not come off, said over Pay. */
+  readonly onSay: (why: string) => void;
   readonly onPay: (hold: Hold) => void;
   readonly onHeld: (hold: Hold) => void;
   readonly leavable: (hold: Hold) => boolean;
@@ -175,6 +177,9 @@ function HeldSteps(
     moving: MoveTerms | undefined;
     address: Address | null;
     busy: boolean;
+    /** What became of the hold is being asked, its time over. */
+    looksAgain: (hold: Hold) => boolean;
+    leavingBy: BookingEvent["kind"] | null;
     problem: string | null;
     /** The hold whose Checkout was closed unpaid, said on the review. */
     dismissedOn: string | null;
@@ -194,8 +199,11 @@ function HeldSteps(
           unfinished={step.kind === "pay" && props.dismissedOn === step.hold.id}
           step={stepOf(2, props.before)}
           busy={props.busy}
+          asking={props.looksAgain(step.hold)}
+          leavingBy={props.leavingBy}
           problem={props.problem}
           onPress={props.onPress}
+          onSay={props.onSay}
           once={props.once}
           onPay={() => {
             props.onPay(step.hold);
@@ -345,7 +353,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [wanted, setWanted] = useState<Wanted | null>(() => (picking ? null : onlyOne(type, services, moving)));
   const [picked, setPicked] = useState(() => services.find((service) => service.tier === tier) ?? null);
   const [busy, once] = useOneAtATime();
-  const [problem, setProblem] = useState<string | null>(null);
+  const { problem, setProblem, say } = useProblem(step);
   const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
   const { days, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 
@@ -360,7 +368,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const { payFor, hasOrder, dismissedOn } = pays;
   const asks = { askForAddress, showNotServed, homeOld: pays.changed };
   const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, ...asks });
-  const { leaveReview, stepBack } = stepsBack({ pays, once, setProblem, dispatch });
+  const { leaveReview, stepBack, leavingBy } = useStepsBack({ pays, once, setProblem, dispatch });
   const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, setProblem, pays, onClose });
 
   // The steps before the day and time, each of which puts them, and the review, one step later.
@@ -374,7 +382,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
       says={JSON.stringify(step)} // a second tap on Continue does not confirm the move that comes in its place
       {...leaving.ways}
     >
-      <SheetPanel whole className={classes(styles.sheet, styles.screen)}>
+      <SheetPanel whole ground="page" className={classes(styles.sheet, styles.screen)}>
         <BeforeTheDays
           step={step}
           before={before}
@@ -385,7 +393,6 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           addOns={sheet.addOns}
           onPick={setPicked}
           onPicked={() => {
-            setProblem(null);
             if (picked !== null) void pick(picked);
           }}
           onAddressSaved={() => void load(wanted)}
@@ -413,14 +420,14 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           address={address}
           busy={busy}
           problem={problem}
-          dismissedOn={dismissedOn}
-          onPress={leaving.onPress}
+          {...{ dismissedOn, leavingBy, looksAgain: pays.looksAgain, onPress: leaving.onPress }}
+          onSay={say}
           once={once}
           onPay={(hold) => void payFor(hold)}
           onHeld={(hold) => {
             dispatch({ kind: "repriced", hold });
           }}
-          leavable={(hold) => !busy && !hasOrder(hold)}
+          leavable={(hold) => !hasOrder(hold)}
           onBack={(hold) => {
             leaveReview(hold, { kind: "back" });
           }}

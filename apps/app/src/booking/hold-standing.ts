@@ -20,12 +20,13 @@ type Left = "order" | "unread" | "unanswered" | "released";
 export function useHoldStanding() {
   // Home is read again as the sheet closes: money moved, a visit was booked, or one may have been.
   const changed = useRef(false);
-  const left = useRef<{ readonly id: string; readonly by: Left } | null>(null);
-  const leftOn = (hold: Hold): Left | null => (left.current?.id === hold.id ? left.current.by : null);
+  // By hold: one let go may be read after the next has its order.
+  const left = useRef<ReadonlyMap<string, Left>>(new Map());
+  const leftOn = (hold: Hold): Left | null => left.current.get(hold.id) ?? null;
 
   /** An order stays on its hold, whatever a later press comes to, until the hold is let go. */
   const mark = (hold: Hold, by: Left) => {
-    if (by === "released" || leftOn(hold) !== "order") left.current = { id: hold.id, by };
+    if (by === "released" || leftOn(hold) !== "order") left.current = new Map([...left.current, [hold.id, by]]);
   };
 
   const look = async (hold: Hold): Promise<Stands> => {
@@ -50,7 +51,11 @@ export function useHoldStanding() {
 export type HoldStanding = ReturnType<typeof useHoldStanding>;
 
 /** The ways out of a hold not paid for: at once, or, where a press on it went unanswered, once the API says it is let go. */
-export function holdLeaving({ leftOn, look, mark }: HoldStanding, dispatch: (event: BookingEvent) => void) {
+export function holdLeaving(
+  { leftOn, look, mark }: HoldStanding,
+  dispatch: (event: BookingEvent) => void,
+  shown: { readonly current: string | null },
+) {
   return {
     /** Lets it go for someone else, unless it has an order, which the API lets go once its grace ends. */
     letGo: (hold: Hold) => {
@@ -61,11 +66,13 @@ export function holdLeaving({ leftOn, look, mark }: HoldStanding, dispatch: (eve
     mayLand: (hold: Hold): boolean => leftOn(hold) === "unanswered" || leftOn(hold) === "unread",
     /**
      * Lets it go, and does `go` once the API says that it is. Null as they go, or where it proves booked, which the
-     * sheet then says; else why they stay.
+     * sheet then says; else why they stay. Once its time has run out meanwhile, nothing: the way out was of that hold,
+     * and the client may be on the next.
      */
     leave: async (hold: Hold, go: () => void): Promise<string | null> => {
       await api.releaseHold(hold.id);
       const stands = await look(hold);
+      if (shown.current !== hold.id) return null;
       if (stands.how === "held" || stands.how === "unread") {
         mark(hold, stands.how === "held" ? "unanswered" : "unread");
         return stands.how === "held" ? booking.failedToStart : booking.notChecked;

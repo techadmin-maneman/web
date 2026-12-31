@@ -24,10 +24,19 @@ export function AddressStep(props: {
 }) {
   const copy = booking.address;
   return (
-    <Frame title={profile.where} step={props.step} onClose={props.onClose}>
-      {props.address === null && props.refused && <Refusal said={copy.refused} className={styles.refused} />}
-      <AddressForm address={props.address} saveLabel={copy.save} onSaved={props.onSaved} />
-    </Frame>
+    <AddressForm address={props.address} saveLabel={copy.save} onSaved={props.onSaved}>
+      {({ fields, save }) => (
+        <Frame
+          title={profile.where}
+          step={props.step}
+          onClose={props.onClose}
+          footer={<div className={styles.foot}>{save}</div>}
+        >
+          {props.address === null && props.refused && <Refusal said={copy.refused} className={styles.refused} />}
+          {fields}
+        </Frame>
+      )}
+    </AddressForm>
   );
 }
 
@@ -39,17 +48,24 @@ export function NotServedStep(props: { address: Address; onSaved: () => void; on
   const { address, onSaved } = props;
   const copy = booking.notServed;
   return (
-    <Frame title={profile.where} onClose={props.onClose}>
-      <Refusal said={copy.line(address.pincode)} className={styles.refused} />
-      <AddressForm address={address} saveLabel={booking.address.save} onSaved={onSaved} />
-      <ButtonLink
-        variant="secondary"
-        size="control"
-        className={styles.secondary}
-        href={BOOKING_URL[import.meta.env.MM_ENV]}
-      >
-        {copy.waitlist}
-      </ButtonLink>
-    </Frame>
+    <AddressForm address={address} saveLabel={booking.address.save} onSaved={onSaved}>
+      {({ fields, save }) => (
+        <Frame
+          title={profile.where}
+          onClose={props.onClose}
+          footer={
+            <div className={styles.foot}>
+              {save}
+              <ButtonLink variant="secondary" size="action" href={BOOKING_URL[import.meta.env.MM_ENV]}>
+                {copy.waitlist}
+              </ButtonLink>
+            </div>
+          }
+        >
+          <Refusal said={copy.line(address.pincode)} className={styles.refused} />
+          {fields}
+        </Frame>
+      )}
+    </AddressForm>
   );
 }

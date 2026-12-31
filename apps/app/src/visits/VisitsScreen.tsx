@@ -212,7 +212,7 @@ function Held() {
         <NoneUpcoming />
       ) : (
         <div className={styles.held}>
-          <HeldLines held={held} />
+          <HeldLines ruled held={held} />
         </div>
       ),
   });

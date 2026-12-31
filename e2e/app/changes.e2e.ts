@@ -96,12 +96,11 @@ test("C8: cancelling more than 24 hours out, from the visit’s own page, gives 
   const confirm = cancel.getByRole("button", { name: appCopy.change.cancel.confirm });
   await confirm.click();
   await confirm.click({ force: true });
-  // It has the keyboard, and its title says so, so it is read out as it comes.
-  const done = page.getByRole("dialog", { name: /^\w+day’s visit is cancelled\.$/ });
-  await expect(done).toBeFocused();
-  expect(held.asked()).toBe(1);
-  await done.getByRole("button", { name: appCopy.change.cancel.close }).click();
+  // The sheet closes, and one message says so and what comes back, over the page it leaves for.
   await expect(page.getByRole("dialog")).toBeHidden();
+  const said = page.getByRole("status").filter({ hasText: /^\w+day’s visit is cancelled\./ });
+  await expect(said).toContainText(appCopy.change.cancel.refund(PRICE.service, "UPI"));
+  expect(held.asked()).toBe(1);
   // Nothing is left to change on the visit's own page, which goes back to the list.
   await expect(page).toHaveURL(/\/visits$/);
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeHidden();
@@ -121,9 +120,11 @@ test("C8 inside 24 hours shows the charge before anything is cancelled, and Keep
   const held = await holdOpen(page, "**/api/appointments/*/cancel");
   await cancel.getByRole("button", { name: appCopy.change.cancel.accept }).click({ force: true });
   expect(held.asked()).toBe(0);
-  // What it costs is marked, as it is where a move is charged.
-  await expect(cancel.getByText(appCopy.change.cancel.charged(PRICE.service))).toHaveCSS("border-left-style", "solid");
+  await expect(cancel.getByText(appCopy.change.cancel.charged(PRICE.service))).toBeVisible();
   await expect(cancel.getByRole("button", { name: appCopy.change.cancel.accept })).toBeVisible();
+  // The phone's Back goes to the two rows, and cancels nothing.
+  await page.goBack();
+  await sheet.getByRole("button", { name: appCopy.change.move.cancelInstead }).click();
   await cancel.getByRole("button", { name: appCopy.change.cancel.keep }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeVisible();

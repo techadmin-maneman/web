@@ -3,6 +3,7 @@
 // waits on it. Where it cannot be read and a visit is held, one line and Try again stand in its place.
 
 import type { Ref } from "react";
+import { Card } from "@maneman/ui/Card";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -41,31 +42,37 @@ export function HeldBookingCard({ fitHeld, held, offline }: { fitHeld: boolean; 
   const isEmpty = loaded.state === "loaded" && loaded.value.held.length === 0;
   if (loaded.state === "loaded" && !isEmpty) return <HeldLines held={loaded.value.held} firstPay={pay} />;
   if (!isComing) return null;
-  if (failed === null) return <HoldsPlace className={styles.prompt} empty={isEmpty} />;
+  if (failed === null) return <HoldsPlace card empty={isEmpty} />;
   return <ReadFailed line={fitHeld ? copy.failed : copy.failedVisit} offline={offline} {...failed} />;
 }
 
-/** Each held booking's line and the link to pay it, which Visits shows too while a first fit is held. */
+/** Each held booking's line and the link to pay it: a card on Home, and ruled on Visits while a first fit is held. */
 export function HeldLines({
   held: bookings,
   firstPay,
+  ruled = false,
 }: {
   held: readonly HeldBooking[];
   /** The first line's link. */
   firstPay?: Ref<HTMLAnchorElement>;
+  ruled?: boolean;
 }) {
-  return (
-    <>
-      {bookings.map((held, at) => (
-        <div className={styles.prompt} key={held.pay_url}>
-          <p className={typeLook("body")}>
-            {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
-          </p>
-          <PayLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url}>
-            {(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}
-          </PayLink>
-        </div>
-      ))}
-    </>
-  );
+  return bookings.map((held, at) => {
+    const line = (
+      <>
+        <p className={typeLook("body")}>
+          {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
+        </p>
+        <PayLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url}>
+          {(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}
+        </PayLink>
+      </>
+    );
+    if (!ruled) return <Card key={held.pay_url}>{line}</Card>;
+    return (
+      <div className={styles.ruled} key={held.pay_url}>
+        {line}
+      </div>
+    );
+  });
 }

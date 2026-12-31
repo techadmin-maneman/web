@@ -3,7 +3,7 @@
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
-import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { ListRow } from "@maneman/ui/ListRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { alerts } from "../content.ts";
@@ -21,26 +21,24 @@ export function NotificationsRow() {
   if (!asking || key === null) return null;
   const copy = alerts.phone;
   return (
-    <ListRows>
-      <ListRow
-        icon={GLYPHS.bell}
-        title={copy.title}
-        meta={copy[here]}
-        action={
-          <Button
-            variant="secondary"
-            size="small"
-            busy={busy}
-            onClick={() =>
-              void once(async () => {
-                setHere(await turnOnNotifications(key));
-              })
-            }
-          >
-            {copy.turnOn}
-          </Button>
-        }
-      />
-    </ListRows>
+    <ListRow
+      icon={GLYPHS.bell}
+      title={copy.title}
+      meta={copy[here]}
+      action={
+        <Button
+          variant="secondary"
+          size="small"
+          busy={busy}
+          onClick={() =>
+            void once(async () => {
+              setHere(await turnOnNotifications(key));
+            })
+          }
+        >
+          {copy.turnOn}
+        </Button>
+      }
+    />
   );
 }

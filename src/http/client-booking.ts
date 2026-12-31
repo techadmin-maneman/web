@@ -66,20 +66,36 @@ export async function moveTermsFor({
   };
 }
 
+/** How often paying is started while a discount code goes on or comes off beside it. */
+const CHECKOUT_TRIES = 2;
+
+/**
+ * The hold's booking started, with what Checkout names it by. An order a code took off the hold as this was asked is
+ * never answered with, since a payment on it books nothing: it is started again, for the price the hold has now.
+ */
+async function startedOnItsOrder(c: Context<AppEnv>, holdId: string, personId: string) {
+  // Confirmed as of when they pressed it: of two moves of one visit the last asked for stands (../domain/booking/move-in-place.ts).
+  const basis = { db: c.env.DB, payments: c.var.deps.payments, now: c.var.cameAt };
+  for (let tries = 0; tries < CHECKOUT_TRIES; tries += 1) {
+    const started = await startBooking(basis, holdId, personId);
+    if (started === null || started.kind === "free") return started;
+    const row = await checkoutHold(c.env.DB, holdId);
+    if (row?.razorpay_order_id === started.orderId) return { ...started, row };
+  }
+  return null;
+}
+
 /** Starts paying for a live hold: what Checkout opens with, or null for one that is free and sent to be booked. */
 export async function startCheckout(c: Context<AppEnv>, holdId: string, personId: string) {
-  const { deps } = c.var;
   const recordExits = await tasksBefore(c, { person: personId, how: "visit_booked", by: "client" });
-  // Confirmed as of when they pressed it: of two moves of one visit the last asked for stands (../domain/booking/move-in-place.ts).
-  const started = await startBooking({ db: c.env.DB, payments: deps.payments, now: c.var.cameAt }, holdId, personId);
+  const started = await startedOnItsOrder(c, holdId, personId);
   if (started === null) return null;
   if (started.kind === "free") {
     await bookHold(c, holdId);
     await recordExits();
     return { hold_id: holdId, checkout: null };
   }
-  const row = await checkoutHold(c.env.DB, holdId);
-  if (row === null) return null;
+  const { row } = started;
   // "Mane Man Natural · Sat 3 Oct", or "Moving your visit to Sat 3 Oct".
   const day = shortDate(row.date);
   const name = row.service_name ?? VISIT_TYPE_NAMES[row.type];
@@ -89,7 +105,7 @@ export async function startCheckout(c: Context<AppEnv>, holdId: string, personId
     checkout: {
       key_id: c.var.config.settings.razorpay?.keyId ?? "",
       order_id: started.orderId,
-      amount: row.amount,
+      amount: started.amount,
       currency: "INR" as const,
       name: "Mane Man",
       description,

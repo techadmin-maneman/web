@@ -9,7 +9,7 @@ import { putBack } from "../../apps/app/src/api.ts";
 import { BookingSheet } from "../../apps/app/src/booking/BookingSheet.tsx";
 import { ChangeSheet } from "../../apps/app/src/booking/ChangeSheet.tsx";
 import type { BookingEvent } from "../../apps/app/src/booking/flow.ts";
-import { booking, change, live, profile } from "../../apps/app/src/content.ts";
+import { booking, change, errors, live, profile } from "../../apps/app/src/content.ts";
 import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
 import { DeletionCard } from "../../apps/app/src/profile/DeletionCard.tsx";
 import { NumberChangeCard } from "../../apps/app/src/profile/NumberChangeCard.tsx";
@@ -214,12 +214,15 @@ describe("a visit cancelled", () => {
     ...{ refund_pending: false, ...over },
   });
   const LATE = { notice: "late", refund: 0, kept: 200_000 };
-  const sheet = (onClose = vi.fn()) =>
+  const sheet = (onClose = vi.fn(), start: "move" | "cancel" = "cancel") =>
     createElement(ChangeSheet, {
       visit: { id: VISIT, type: "service", name: "Service visit", date: "2027-03-05", message: "" },
-      start: "cancel",
+      start,
       onClose,
     });
+  /** What the app says at the foot of the window. */
+  const message = () => document.querySelector("[role=status]")?.textContent;
+  const DONE = change.cancel.doneLine(change.visit("Friday"));
   const cancels = () => writes().filter((each) => each.endsWith("/cancel")).length;
 
   it("is kept by No, and by Escape", async () => {
@@ -259,11 +262,116 @@ describe("a visit cancelled", () => {
     answers = [Response.json(terms({ ...LATE, cancelled: true }), { status: 202 })];
     expect(homes).toBe(0);
     await press(change.cancel.accept);
-    expect(document.querySelector("[role=status]")?.textContent).toContain("isn’t refunded");
-    // The phone keeps Home as it is now, though the sheet is still open over the old one.
+    // The phone keeps Home as it is now.
     expect(homes).toBe(1);
-    await press(change.cancel.close);
     expect(onClose).toHaveBeenCalledExactlyOnceWith("cancelled");
+    expect(message()).toBe(`${DONE} ${change.cancel.charged("Rs. 2,000")}`);
+  });
+
+  it.each([
+    ["what comes back", {}, change.cancel.refund("Rs. 2,000", "UPI")],
+    ["a refund on its way", { refund_pending: true }, change.cancel.refundPending("Rs. 2,000")],
+    ["a free service visit back", { paid: 0, refund: 0, credit: "restored" }, change.cancel.creditBack],
+  ])("says %s after it, in one message", async (_what, over, line) => {
+    answers = [Response.json(terms(over))];
+    await draw(sheet());
+    answers = [Response.json(terms({ ...over, cancelled: true }))];
+    await press(change.cancel.confirm);
+    expect(message()).toBe(`${DONE} ${line}`);
+  });
+
+  it("says that alone where nothing was paid", async () => {
+    const nothing = { paid: 0, refund: 0, destination: null };
+    answers = [Response.json(terms(nothing))];
+    await draw(sheet());
+    answers = [Response.json(terms({ ...nothing, cancelled: true }))];
+    await press(change.cancel.confirm);
+    expect(message()).toBe(DONE);
+  });
+
+  it("has what it costs in a notice, and what is free in plain words", async () => {
+    const notice = () => question()?.querySelector("[class*=notice]")?.textContent;
+    answers = [Response.json(terms())];
+    await draw(sheet());
+    expect(notice()).toBeUndefined();
+    act(() => {
+      root.render(null);
+    });
+    answers = [Response.json(terms(LATE))];
+    await draw(sheet());
+    expect(notice()).toBe(change.cancel.charged("Rs. 2,000"));
+  });
+
+  it("refused as no longer to be changed, says so, and has the page read again as it closes", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [refusal("not_changeable", 409)];
+    await press(change.cancel.confirm);
+    expect(question()?.textContent).toContain(change.notChangeable);
+    act(() => {
+      document.querySelector<HTMLElement>(`[aria-label="${booking.close}"]`)?.click();
+    });
+    await answered();
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
+  });
+
+  it("reads its terms again on Try again, where they did not load", async () => {
+    const onClose = vi.fn();
+    answers = [FAILED()];
+    await draw(sheet(onClose));
+    expect(question()?.textContent).toContain(change.failed);
+    answers = [Response.json(terms())];
+    await press(errors.retry);
+    expect(button(change.cancel.confirm)).toBeDefined();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe("asked from the two rows", () => {
+    const MOVE = {
+      ...{ visit_id: VISIT, type: "service", notice: "free", notice_hours: 24, free_until: minutesFromNow(60) },
+      ...{ paid: 200_000, credit: null, cost: "free", price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 } },
+    };
+    const fromRows = async (onClose = vi.fn()) => {
+      answers = [Response.json(MOVE)];
+      await draw(sheet(onClose, "move"));
+      answers = [Response.json(terms())];
+      await press(change.move.cancelInstead);
+      return onClose;
+    };
+    const back = async () => {
+      window.history.back();
+      await vi.waitFor(() => {
+        expect(button(change.move.pick)).toBeDefined();
+      });
+    };
+
+    it("goes back to them, their terms read again, and closes on Keep it", async () => {
+      const onClose = await fromRows();
+      answers = [Response.json({ ...MOVE, paid: 300_000 })];
+      await back();
+      expect(question()?.textContent).toContain(change.move.free("Rs. 3,000"));
+      expect(onClose).not.toHaveBeenCalled();
+      answers = [Response.json(terms())];
+      await press(change.move.cancelInstead);
+      await press(change.cancel.keep);
+      expect(onClose).toHaveBeenCalledExactlyOnceWith(null);
+    });
+
+    it("still has the page read again after a cancel with no answer, Back, and a time not picked", async () => {
+      const onClose = await fromRows();
+      answers = [FAILED(), Response.json(terms())];
+      await press(change.cancel.confirm);
+      expect(question()?.textContent).toContain(change.failed);
+      answers = [Response.json(MOVE)];
+      await back();
+      await press(change.move.pick);
+      act(() => {
+        document.querySelector<HTMLElement>(`[aria-label="${booking.close}"]`)?.click();
+      });
+      await answered();
+      expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
+    });
   });
 
   it("whose answer was lost, closes for the page to be read again where it went", async () => {

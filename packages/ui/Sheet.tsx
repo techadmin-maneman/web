@@ -39,15 +39,21 @@ const Dragging = createContext<DragHandlers | null>(null);
 export function SheetPanel({
   className,
   whole = false,
+  ground = "card",
   children,
 }: {
   readonly className?: string | undefined;
   readonly whole?: boolean;
+  /** White, or the page's grey, for a screen of its own whose parts are in cards. */
+  readonly ground?: "card" | "page";
   readonly children: ReactNode;
 }) {
   const drag = useContext(Dragging);
   return (
-    <div className={classes(styles.panel, styles.own, className)} data-ground="card">
+    <div
+      className={classes(styles.panel, styles.own, ground === "page" && styles.grey, className)}
+      data-ground={ground}
+    >
       {!whole && drag !== null && <PanelHandle drag={drag} />}
       {children}
     </div>

@@ -15,8 +15,8 @@
 
 import { TextLink } from "@maneman/ui/TextLink";
 import { BookButton, BookNext, type ChangingVisit } from "../booking/index.ts";
-import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ButtonLink } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { dayMonth, hourInIndia, monthInIndia, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
@@ -55,6 +55,7 @@ import { HairSystemBlock } from "./HairSystemBlock.tsx";
 import { HomeRows } from "./HomeRows.tsx";
 import { QuestionsRow } from "./QuestionsRow.tsx";
 import { ServiceOwnPatch } from "./ServiceOwnPatch.tsx";
+import { oneVisitExpected, WhatToExpect } from "./WhatToExpect.tsx";
 import { isLive, leadsWithOwnPatch, LiveCard } from "./LiveCard.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
@@ -67,17 +68,15 @@ const labelOf = (visit: VisitSummary): string =>
 
 export function HomeScreen() {
   const { me, offline } = useSession();
-  const invoice = me.invoice;
-  const owed = me.payment_owed;
+  const { invoice, payment_owed: owed, next_visit: next } = me;
   // A recall leads Home above whatever else is booked, until its replacement is; with nothing booked it is Home.
   const booked = me.next_visit !== null || me.consultation !== null || me.being_booked !== null;
-  const next = me.next_visit;
   const fitBooked = next !== null && (next.type === "first_fit" || next.type === "replacement");
   const recallFirst = me.remake?.why === "recall" && booked ? me.remake : null;
   const ownPatch = useOwnPatchAsk();
   const addOns = useAddOnAsks();
   return (
-    <Shell header={{ kind: "home" }} tab="/" kept>
+    <Shell header={{ kind: "home" }} tab="/" ground="page" kept>
       <div className={styles.home}>
         <h1 className={typeLook("page", styles.greeting)}>{home.greeting(hourInIndia(apiNow()), me.first_name)}</h1>
         {recallFirst !== null && <RemakeCard remake={recallFirst} />}
@@ -259,10 +258,6 @@ function Consultation(props: {
   );
 }
 
-/** What to expect at a one visit: paid by a link once fitted, or in the app before the fit (ADR 0358). */
-const oneVisitExpected = (me: Me): readonly string[] =>
-  me.booking.pay_before_fit ? home.oneVisit.expectInApp : home.oneVisit.expect;
-
 /** A consultation and fit in one visit on record: its card, with how it is paid, and what to expect. */
 function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
   const { me } = useSession();
@@ -274,17 +269,6 @@ function OneVisit({ visit }: { visit: NonNullable<Me["next_visit"]> }) {
       <QuestionsRow />
       {!hasBegun(visit) && <WhatToExpect label={home.expect.labelOneVisit} steps={oneVisitExpected(me)} />}
     </>
-  );
-}
-
-function WhatToExpect({ label, steps }: { label: string; steps: readonly string[] }) {
-  return (
-    <section className={styles.expect} aria-labelledby="expect">
-      <h2 className={typeLook("card", styles.label)} id="expect">
-        {label}
-      </h2>
-      <NumberedSteps className={styles.steps} steps={steps} />
-    </section>
   );
 }
 
@@ -342,12 +326,12 @@ function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
   // A replacement offered first still leaves the free service visits they hold to use.
   const freeService = prompt.type === "replacement" && me.credits !== null && me.booking.types.includes("service");
   return (
-    <div className={styles.prompt}>
+    <Card>
       <p className={typeLook("body")}>{words.line}</p>
       <div className={styles.promptActions}>
         <BookButton
-          quiet
-          className={styles.promptLink}
+          unpriced
+          className={styles.book}
           type={prompt.type}
           tier={prompt.tier}
           offer={{ date: prompt.date, window: prompt.window }}
@@ -357,8 +341,9 @@ function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
         {prompt.type === "replacement" && <Involves />}
         {freeService && (
           <BookButton
-            quiet
-            className={styles.promptLink}
+            second
+            unpriced
+            className={styles.book}
             type="service"
             label={home.next.useCredit}
             message={messages.book}
@@ -366,15 +351,16 @@ function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
         )}
         {prompt.replacement_bookable && (
           <BookButton
-            quiet
-            className={styles.promptLink}
+            second
+            unpriced
+            className={styles.book}
             type="replacement"
             label={home.next.orReplacement}
             message={messages.bookReplacement}
           />
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -382,12 +368,12 @@ function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
 function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) {
   const thisMonth = monthInIndia(apiNow());
   return (
-    <div className={styles.prompt}>
+    <Card>
       <p className={typeLook("body")}>{replacementLine(prompt.month, thisMonth)}</p>
       <div className={styles.promptActions}>
         <BookButton
-          quiet
-          className={styles.promptLink}
+          unpriced
+          className={styles.book}
           type="replacement"
           tier={prompt.tier}
           // The strip starts with the month the piece falls due, never on a day of it.
@@ -397,14 +383,14 @@ function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) 
         />
         <Involves />
       </div>
-    </div>
+    </Card>
   );
 }
 
 /** "See what that involves": the app's own page on a replacement, in place of a WhatsApp message to us. */
 function Involves() {
   return (
-    <TextLink tight className={styles.promptLink} to="/hair-patch">
+    <TextLink tight className={styles.involves} to="/hair-patch">
       <span>{home.prompt.involves}</span>
     </TextLink>
   );
@@ -417,14 +403,16 @@ function Involves() {
  */
 function NothingNext({ booksBelow }: { booksBelow: boolean }) {
   return (
-    <section className={typeLook("secondary", styles.nothing)} aria-labelledby="next">
-      <h2 className={typeLook("caption", styles.eyebrow)} id="next">
-        {home.next.label}
-      </h2>
-      <p>{home.next.none}</p>
-      {!booksBelow && <BookNext className={styles.book} offerOther={false} />}
-      <ServiceOwnPatch />
-    </section>
+    <Card as="section" labelledBy="next">
+      <div className={typeLook("secondary", styles.nothing)}>
+        <h2 className={typeLook("caption", styles.eyebrow)} id="next">
+          {home.next.label}
+        </h2>
+        <p>{home.next.none}</p>
+        {!booksBelow && <BookNext className={styles.book} offerOther={false} />}
+        <ServiceOwnPatch />
+      </div>
+    </Card>
   );
 }
 
@@ -445,15 +433,17 @@ function Consulted({
   const technician = consulted.technician === null ? null : firstNameOf(consulted.technician.name);
   const product = services.find((service) => service.type === "first_fit" && service.tier === consulted.recommended);
   return (
-    <section className={typeLook("secondary", styles.nothing)} aria-labelledby="consulted">
-      <h2 className={typeLook("caption", styles.eyebrow)} id="consulted">
-        {copy.label}
-      </h2>
-      <p className={styles.consultedWhen}>{copy.when(plainDay(consulted.date), technician)}</p>
-      {product !== undefined && <p>{copy.recommends(technician, product.name)}</p>}
-      {!held && <BookNext className={styles.book} offerOther={false} />}
-      <ServiceOwnPatch />
-    </section>
+    <Card as="section" labelledBy="consulted">
+      <div className={typeLook("secondary", styles.nothing)}>
+        <h2 className={typeLook("caption", styles.eyebrow)} id="consulted">
+          {copy.label}
+        </h2>
+        <p className={styles.consultedWhen}>{copy.when(plainDay(consulted.date), technician)}</p>
+        {product !== undefined && <p>{copy.recommends(technician, product.name)}</p>}
+        {!held && <BookNext className={styles.book} offerOther={false} />}
+        <ServiceOwnPatch />
+      </div>
+    </Card>
   );
 }
 
@@ -463,16 +453,23 @@ function Consulted({
  */
 function NothingBooked({ me, offline }: { me: Me; offline: boolean }) {
   return (
-    <section className={typeLook("secondary", styles.nothing)}>
-      <h2 className={typeLook("card", styles.label)}>{home.nothing.title}</h2>
-      {me.booking.self_serve_kinds.includes("consultation") || offline ? (
-        <BookButton type="consultation" className={styles.book} label={home.nothing.book} message={messages.book} />
-      ) : (
-        <ButtonLink variant="primary" size="action" className={styles.book} href={BOOKING_URL[import.meta.env.MM_ENV]}>
-          {home.nothing.book}
-        </ButtonLink>
-      )}
-      <ServiceOwnPatch />
-    </section>
+    <Card as="section">
+      <div className={typeLook("secondary", styles.nothing)}>
+        <h2 className={typeLook("card", styles.label)}>{home.nothing.title}</h2>
+        {me.booking.self_serve_kinds.includes("consultation") || offline ? (
+          <BookButton type="consultation" className={styles.book} label={home.nothing.book} message={messages.book} />
+        ) : (
+          <ButtonLink
+            variant="primary"
+            size="action"
+            className={styles.book}
+            href={BOOKING_URL[import.meta.env.MM_ENV]}
+          >
+            {home.nothing.book}
+          </ButtonLink>
+        )}
+        <ServiceOwnPatch />
+      </div>
+    </Card>
   );
 }

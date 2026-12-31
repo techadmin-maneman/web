@@ -52,6 +52,8 @@ export function Frame(props: {
   title?: string | undefined;
   step?: StepAt | undefined;
   onBack?: (() => void) | undefined;
+  /** Back stays in its place and does nothing yet. */
+  backHeld?: boolean;
   onClose?: (() => void) | undefined;
   footer?: ReactNode;
   children: ReactNode;
@@ -66,7 +68,7 @@ export function Frame(props: {
             className={styles.topButton}
             d={ICONS.back}
             label={booking.back}
-            disabled={held}
+            disabled={held || props.backHeld === true}
             onClick={props.onBack}
           />
         )}

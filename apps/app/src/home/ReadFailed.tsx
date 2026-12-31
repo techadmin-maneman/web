@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { errors, home } from "../content.ts";
 import { useBackOnline } from "../frame/PageFailed.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -31,20 +32,22 @@ export function ReadFailed({
     };
   }, [heldFocus]);
   return (
-    <div className={styles.prompt} role="alert">
-      <p className={typeLook("body")}>{line}</p>
-      <Button
-        variant="secondary"
-        size="small"
-        inRow
-        ref={button}
-        className={styles.promptLink}
-        busy={busy}
-        busyLabel={home.heldBooking.retrying}
-        onClick={onRetry}
-      >
-        {errors.retry}
-      </Button>
+    <div role="alert">
+      <Card>
+        <p className={typeLook("body")}>{line}</p>
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
+          ref={button}
+          className={styles.promptLink}
+          busy={busy}
+          busyLabel={home.heldBooking.retrying}
+          onClick={onRetry}
+        >
+          {errors.retry}
+        </Button>
+      </Card>
     </div>
   );
 }

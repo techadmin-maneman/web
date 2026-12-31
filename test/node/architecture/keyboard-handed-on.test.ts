@@ -24,6 +24,7 @@ const ASKS_AGAIN = [
  */
 const READS = [
   // As it is pressed, or whether one control of its own has it.
+  "apps/app/src/booking/sheet-actions.ts",
   "apps/app/src/home/ReadFailed.tsx",
   "apps/ops/src/dispatch/PhoneVisits.tsx",
   "apps/ops/src/flows/FlowScreen.tsx",

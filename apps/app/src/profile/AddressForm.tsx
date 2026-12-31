@@ -10,7 +10,7 @@ import { TextLink } from "@maneman/ui/TextLink";
 import { AddressFields } from "@maneman/ui/AddressFields";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { given, missingParts, type AddressPart } from "@maneman/web-kit/address";
 import { api, type Address } from "../api.ts";
 import { BOOKING_URL, messages, profile } from "../content.ts";
@@ -54,6 +54,7 @@ const EMPTY: Address = {
 type Refused = "not_served" | "visit_booked";
 
 const ERROR_ID = "address-error";
+const FORM_ID = "address-form";
 
 const ADDRESS_WORDS = {
   labels: { ...profile.form, access_notes: profile.form.accessNotes },
@@ -86,11 +87,35 @@ function WhyNot({ problem, refused }: { problem: string; refused: Refused | null
   );
 }
 
+/** Save, beside Cancel beneath the fields, or, `apart` from them, a step's one button at its foot. */
+function Save(props: { label: string; busy: boolean; apart: boolean; onCancel: (() => void) | undefined }) {
+  const { label, busy, onCancel } = props;
+  if (props.apart)
+    return (
+      <Button variant="primary" size="action" type="submit" form={FORM_ID} busy={busy}>
+        {label}
+      </Button>
+    );
+  return (
+    <div className={styles.row}>
+      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
+        {label}
+      </Button>
+      {onCancel !== undefined && (
+        <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
+          {profile.form.cancel}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function AddressForm({
   address,
   saveLabel,
   onSaved,
   onCancel,
+  children,
 }: {
   /** The address to change; null for a client who has given none. */
   address: Address | null;
@@ -98,6 +123,8 @@ export function AddressForm({
   onSaved: () => void;
   /** Profile's way back to the address as it was; the booking sheet has its own Close. */
   onCancel?: () => void;
+  /** Where the fields, and Save with why it was refused, stand apart, as a step's body and its foot. */
+  children?: (parts: { readonly fields: ReactNode; readonly save: ReactNode }) => ReactNode;
 }) {
   const copy = profile;
   const [editing, setEditing] = useState<Address>(address ?? EMPTY);
@@ -112,7 +139,7 @@ export function AddressForm({
   // Place Details resolution against a session that was meant to close once.
   const [busy, once] = useOneAtATime();
 
-  const save = (chosenDraft: Address) =>
+  const send = (chosenDraft: Address) =>
     once(async () => {
       // A building chosen from the search is the address's first line, so the
       // "Building, society or street" field is not shown and not asked for twice.
@@ -153,14 +180,21 @@ export function AddressForm({
       setProblem(copy.change.failed);
     });
 
-  return (
+  const save = (
+    <>
+      {problem !== null && <WhyNot problem={problem} refused={refused} />}
+      <Save label={saveLabel} busy={busy} apart={children !== undefined} onCancel={onCancel} />
+    </>
+  );
+  const fields = (
     <form
+      id={FORM_ID}
       className={styles.form}
       noValidate
       aria-busy={busy}
       onSubmit={(event) => {
         event.preventDefault();
-        void save(editing);
+        void send(editing);
       }}
     >
       <BuildingSearch
@@ -187,17 +221,8 @@ export function AddressForm({
         words={ADDRESS_WORDS}
         fieldClassName={styles.formField}
       />
-      {problem !== null && <WhyNot problem={problem} refused={refused} />}
-      <div className={styles.row}>
-        <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
-          {saveLabel}
-        </Button>
-        {onCancel !== undefined && (
-          <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
-            {copy.form.cancel}
-          </Button>
-        )}
-      </div>
+      {children === undefined && save}
     </form>
   );
+  return children === undefined ? fields : children({ fields, save });
 }
