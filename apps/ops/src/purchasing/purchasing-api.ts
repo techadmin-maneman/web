@@ -24,12 +24,12 @@ export const purchasingApi = {
     ),
   setLetterhead: (body: Sent<paths["/api/purchase-orders/letterhead"]["post"]>) =>
     client.post("/api/purchase-orders/letterhead", { body }),
-  /** `pressId`, a UUID, names the press: it is the receipt's ID once it is in, and the same press is never two. */
-  receive: (id: string, body: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>, pressId: string) =>
+  /** `key`, a UUID, names the press: the receipt's ID is made of it (lib/receipt-id.ts), so one press is never two. */
+  receive: (id: string, body: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>, key: string) =>
     client.post("/api/purchase-orders/{id}/receipts", {
       path: { id },
       body,
-      headers: { "Idempotency-Key": pressId },
+      headers: { "Idempotency-Key": key },
     }),
   scorecard: () => client.get("/api/supplier-scorecard"),
   approveOrder: (id: string) => client.post("/api/purchase-orders/{id}/approve", { path: { id } }),

@@ -7,11 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { inTime, mayBeIn } from "../lib/may-be-in.ts";
 import {
-  forgetReceipt,
-  foundReceipts,
   isReceiptLost,
   pressOf,
+  receiptIsIn,
   rememberReceipt,
+  takeFound,
   type Press,
   type ReceiptSent,
 } from "./lost-receipt.ts";
@@ -36,8 +36,8 @@ export interface ReceiveProps {
   readonly order: Order;
   /** It is in, with the orders after it; null where they could not be read. */
   readonly onReceived: (orders: Orders | null, said: string) => void;
-  /** The order, read again since, can no longer be received, and why: the step is over. */
-  readonly onMovedOn: (why: string) => void;
+  /** The step is over, and why: the order can no longer be received, or is to be checked first; `orders` as answered. */
+  readonly onMovedOn: (why: string, orders?: Orders | null) => void;
   /** Reads the order again, which the drawer then shows; null where no answer came. What is typed stays. */
   readonly readAgain: () => Promise<{ readonly orders: Orders; readonly order: Order } | null>;
 }
@@ -47,9 +47,9 @@ type Look = "reading" | "unread" | "not_in" | null;
 
 /**
  * Looks for a receipt never answered, at once where one was left so before this step opened. `look` reads the order
- * again: a receipt found there ends the step, said to be in only where it is the one pressed, or the only one there was.
- * Any other found is an earlier one, for a person to check before they record what may be the same box. It answers
- * whether none was found, so that a press may go.
+ * again: a receipt found there ends the step, said to be in only where it is the one pressed, or the only one there was,
+ * none recorded here since. Any other found is an earlier one, for a person to check before they record what may be the
+ * same box. It answers whether none was found, so that a press may go.
  */
 function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
   const [at, setAt] = useState<Look>(() => (isReceiptLost(order.id) ? "reading" : null));
@@ -62,14 +62,12 @@ function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
       setAt("unread");
       return false;
     }
-    const found = foundReceipts(now.order);
-    for (const each of found) forgetReceipt(order.id, each);
-    const [first, ...others] = found;
+    const [first, ...others] = takeFound(now.order);
     if (first === undefined) {
       setAt("not_in");
       return true;
     }
-    const isIt = press === null ? !isReceiptLost(order.id) : first.id === press.id;
+    const isIt = press === null ? !isReceiptLost(order.id) && first.isPassed !== true : first.id === press.id;
     if (isIt && others.length === 0) onReceived(now.orders, copy.receive.done);
     else onMovedOn(copy.receive.earlierIn);
     return false;
@@ -81,6 +79,22 @@ function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
     if (isReceiptLost(order.id)) void look();
   });
   return { at, look };
+}
+
+/**
+ * What is said of a press answered as in. One lost before it may have landed since the order was read for this press, so
+ * it is looked for in the order as answered, read again where the answer does not have it.
+ */
+async function heardIn({ order, onReceived, onMovedOn, readAgain }: ReceiveProps, press: Press, orders: Orders | null) {
+  receiptIsIn(order.id, press);
+  if (isReceiptLost(order.id)) {
+    const now = orders?.orders.find(({ id }) => id === order.id) ?? (await inTime(readAgain()))?.order;
+    if (now !== undefined && takeFound(now).length > 0) {
+      onMovedOn(copy.receive.earlierIn, orders);
+      return;
+    }
+  }
+  onReceived(orders, copy.receive.done);
 }
 
 /**
@@ -98,14 +112,13 @@ export function useReceipt(props: ReceiveProps) {
   const [busy, once] = useOneAtATime();
   const send = (body: ReceiptSent, sendsAs: (checks: readonly Check[]) => boolean) =>
     once(async () => {
-      const press = pressOf(order.id, body);
+      const press = await pressOf(order.id, body);
       if (isReceiptLost(order.id, press) && !(await look(press))) return;
       setFailure(null);
       setMoved(null);
-      const answer = await purchasingApi.receive(order.id, body, press.id);
+      const answer = await purchasingApi.receive(order.id, body, press.key);
       if (answer.ok) {
-        forgetReceipt(order.id, press);
-        props.onReceived(answer.body ?? null, copy.receive.done);
+        await heardIn(props, press, answer.body ?? null);
         return;
       }
       if (mayBeIn(answer.code)) {
