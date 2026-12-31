@@ -22,7 +22,6 @@ export function KitScreen() {
   const heading = useScreen(copy.title);
   const [newest, retry, setAfter] = useLoad(readKit);
   const read = newest.state === "loaded" ? newest.value : null;
-  // When the kit was last read, so a phone without signal shows how old its figures are.
   const [at, setAt] = useState<string | null>(null);
   useEffect(() => {
     if (read !== null) setAt(apiDate().toISOString());

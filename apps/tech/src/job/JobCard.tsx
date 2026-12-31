@@ -124,7 +124,6 @@ function useDrive(job: Job): Drive {
   return valueOr(useAsync(read)[0], { minutes: null, km: null });
 }
 
-/** Under the address: the drive there, or that it has no pin; nothing where the phone does not know the drive. */
 function DriveLine({ job }: { job: Job }) {
   const line = driveLine(job.address?.lat !== null, useDrive(job));
   return line === null ? null : <p className={typeLook("secondary", styles.landmark)}>{line}</p>;

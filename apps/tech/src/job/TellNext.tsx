@@ -55,7 +55,6 @@ function whyNot(jobId: string, events: readonly Queued[], isOffline: boolean): s
 /** How long what became of a word is waited for: the line names no client, so it is not said later. */
 const SAID_WITHIN_MS = 15_000;
 
-/** What became of the word in the queue's next round; null for one still to go, or stopped, which other lines say. */
 async function roundOf(word: Queued, isOffline: boolean): Promise<"sent" | "not-sent" | "no-signal" | null> {
   const { stopped, notUp } = await replay();
   const left = await queuedNow();

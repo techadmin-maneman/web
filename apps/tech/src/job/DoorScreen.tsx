@@ -333,7 +333,6 @@ function useAway(job: Job, queued: readonly Queued[], isCovered: boolean): boole
   return away;
 }
 
-/** `job` and `queued` are as drawn, `newest` as last read. */
 function AtTheDoor(props: {
   job: Job;
   queued: readonly Queued[];

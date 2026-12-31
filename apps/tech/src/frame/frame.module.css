@@ -113,7 +113,6 @@
   margin: var(--sp-28) var(--sp-20) 0;
 }
 
-/* What an ending still needs (./Needed.tsx): pills that wrap, and rows on a line each. */
 .reasons {
   display: flex;
   flex-wrap: wrap;
