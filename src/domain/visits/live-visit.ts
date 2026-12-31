@@ -8,7 +8,7 @@ import { cardStepsFor } from "../../policy/in-job-steps.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { waitEndsAt, waitStartsAt, type Waits } from "../../policy/no-show.ts";
 import { clientStepsOf, currentStep, planOf, type ClientStep } from "../../policy/visit-plan.ts";
-import { stillHelps, type Preset } from "../messages/technician-updates.ts";
+import { startChangedSinceSql, stillHelps, type Preset } from "../messages/technician-updates.ts";
 import { signOffsOf, type SignOff } from "../field/sign-offs.ts";
 import { closesFit } from "../../policy/sign-off.ts";
 import { profiledVisitsStatement } from "../clients/hair-profiles.ts";
@@ -63,7 +63,7 @@ interface Landed {
   readonly signOffs: Map<string, SignOff>;
 }
 
-/** The words, the steps landed, the check-ins and the sign-offs of these visits. */
+/** The words said of the visits at the start they have now, the steps landed, the check-ins and the sign-offs of these visits. */
 async function landedFor(db: D1Database, ids: readonly string[]): Promise<Landed> {
   const marks = ids.map((_, at) => `?${String(at + 1)}`).join(", ");
   // One trip: the words, the steps and the profiles in a batch, beside the sign-offs.
@@ -71,8 +71,8 @@ async function landedFor(db: D1Database, ids: readonly string[]): Promise<Landed
     db.batch<Record<string, unknown>>([
       db
         .prepare(
-          `SELECT appointment_id, technician_id, preset, minutes, written_at FROM technician_updates
-           WHERE appointment_id IN (${marks}) ORDER BY written_at DESC`,
+          `SELECT u.appointment_id, u.technician_id, u.preset, u.minutes, u.written_at FROM technician_updates u
+           WHERE u.appointment_id IN (${marks}) AND NOT ${startChangedSinceSql("u")} ORDER BY u.written_at DESC`,
         )
         .bind(...ids),
       db

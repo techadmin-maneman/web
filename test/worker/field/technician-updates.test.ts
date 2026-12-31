@@ -9,7 +9,17 @@ import { composeTechnicianUpdate } from "../../../src/domain/messages/technician
 import { NO_VISITS_CONSENT } from "../../../src/domain/messages/visit-message-text.ts";
 import { aConsent } from "../fixtures/index.ts";
 import { NOW } from "../basics.ts";
-import { messageQueue, PERSON, post, TODAY_JOB, useFieldDay } from "./field-fixtures.ts";
+import {
+  IMRAN,
+  messageQueue,
+  PERSON,
+  post,
+  postAt,
+  SAMEER,
+  TODAY_JOB,
+  TODAY_START,
+  useFieldDay,
+} from "./field-fixtures.ts";
 
 useFieldDay();
 
@@ -55,13 +65,13 @@ describe("a word from the job card", () => {
     ]);
   });
 
-  it("goes once where the same word is tapped again a moment after, and says so of the same minutes alone", async () => {
+  it("goes once where the same word is tapped again a moment after, and again with other minutes", async () => {
     expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(4, "6"))).json()).toEqual({ sent: true });
     expect(await (await say({ preset: "on_the_way", minutes: 20 }, eventAt(3, "7"))).json()).toEqual({ sent: true });
-    expect(await (await say({ preset: "on_the_way", minutes: 45 }, eventAt(2, "11"))).json()).toEqual({ sent: false });
+    expect(await (await say({ preset: "on_the_way", minutes: 45 }, eventAt(2, "11"))).json()).toEqual({ sent: true });
     expect(await (await say({ preset: "running_late", minutes: 20 }, eventAt(1, "8"))).json()).toEqual({ sent: true });
-    expect((await messages()).map(({ state }) => state)).toEqual(["queued", "skipped", "skipped", "queued"]);
-    expect(messageQueue.sent).toHaveLength(2);
+    expect((await messages()).map(({ state }) => state)).toEqual(["queued", "skipped", "queued", "queued"]);
+    expect(messageQueue.sent).toHaveLength(3);
   });
 
   it.each(["skipped", "failed"])("is not said to have gone, sent again, where its message was %s", async (state) => {
@@ -106,4 +116,130 @@ describe("a word from the job card", () => {
     await say({ preset: "on_the_way", minutes: 20 }, event);
     expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({ skip: NO_VISITS_CONSENT });
   });
+});
+
+const PATH = `/api/tech/jobs/${TODAY_JOB}/updates`;
+const twenty = { preset: "on_the_way", minutes: 20 };
+
+/** What the API answers a word that names the visit's start, or none. */
+const answered = async (body: unknown, eventId: string, startsAt?: string) => {
+  const headers: Record<string, string> = startsAt === undefined ? {} : { "X-Job-Starts-At": startsAt };
+  return (await postAt(NOW, PATH, body, eventId, headers, { MESSAGE_QUEUE: messageQueue })).json();
+};
+
+const setVisit = (column: "technician_id" | "status" | "window_start", value: string) =>
+  env.DB.prepare(`UPDATE appointments SET ${column} = ?2 WHERE id = ?1`).bind(TODAY_JOB, value).run();
+
+const LATER = "2026-09-22T07:30:00.000Z";
+const after = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISOString();
+
+/** Ops' move of the visit, or the client's own, recorded a minute after NOW. */
+async function moved(by: "ops" | "client"): Promise<void> {
+  await setVisit("window_start", LATER);
+  const was = TODAY_START.toISOString();
+  await (
+    by === "ops"
+      ? env.DB.prepare(
+          `INSERT INTO dispatch_moves (id, appointment_id, was_technician_id, now_technician_id, was_start, now_start,
+           reason, actor, fsm_write_state, write_state, created_at, updated_at)
+         VALUES ('move-1', ?1, ?2, ?2, ?3, ?4, 'client_asked', 'ops', 'written', 'written', ?5, ?5)`,
+        ).bind(TODAY_JOB, IMRAN, was, LATER, after(1))
+      : env.DB.prepare(
+          `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, kept_amount,
+           created_at) VALUES ('change-1', ?1, ?2, 'moved', 'free', ?3, ?4, 0, ?5)`,
+        ).bind(TODAY_JOB, PERSON, was, LATER, after(1))
+  ).run();
+}
+
+const kept = async () => (await env.DB.prepare("SELECT id FROM technician_updates").all()).results.length;
+
+describe("a word of a visit that is not as the technician had it", () => {
+  it.each([
+    ["is with another technician", () => setVisit("technician_id", SAMEER)],
+    ["was cancelled", () => setVisit("status", "cancelled")],
+    ["was closed as not done", () => setVisit("status", "terminated")],
+    ["is done", () => setVisit("status", "completed")],
+  ])("is answered as not sent, and kept nowhere, where the visit %s", async (_how, change) => {
+    // A step of theirs on record, so the visit was theirs.
+    await env.DB.prepare(
+      `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+         superseded, updated_at) VALUES ('e1', ?1, 'e1', ?2, 'check_in', '{}', ?3, ?3, 0, ?3)`,
+    )
+      .bind(TODAY_JOB, IMRAN, NOW.toISOString())
+      .run();
+    await change();
+    expect(await answered(twenty, eventAt(1, "21"))).toEqual({ sent: false });
+    expect([await kept(), await messages()]).toEqual([0, []]);
+  });
+
+  it("goes only at the start the phone sent with it, where it sent one", async () => {
+    expect(await answered(twenty, eventAt(3, "22"), LATER)).toEqual({ sent: false });
+    expect(await kept()).toBe(0);
+    expect(await answered(twenty, eventAt(2, "23"), TODAY_START.toISOString())).toEqual({ sent: true });
+  });
+
+  it("is still said to have gone, its answer lost, once the visit has gone to another", async () => {
+    const event = eventAt(1, "24");
+    expect(await answered(twenty, event)).toEqual({ sent: true });
+    await setVisit("technician_id", SAMEER);
+    expect(await answered(twenty, event)).toEqual({ sent: true });
+    expect(messageQueue.sent).toHaveLength(1);
+  });
+
+  it.each(["ops", "client"] as const)("goes again with the same minutes once the %s moved the visit", async (by) => {
+    expect(await answered(twenty, eventAt(4, "25"))).toEqual({ sent: true });
+    await moved(by);
+    expect(await answered(twenty, eventAt(1, "26"), LATER)).toEqual({ sent: true });
+    expect(messageQueue.sent).toHaveLength(2);
+  });
+
+  it("goes again with the same minutes where another technician's word reached the client between", async () => {
+    await answered(twenty, eventAt(4, "27"));
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO technician_updates (id, appointment_id, technician_id, preset, minutes, written_at, created_at)
+         VALUES ('theirs', ?1, ?2, 'on_the_way', 45, ?3, ?3)`,
+      ).bind(TODAY_JOB, SAMEER, after(1)),
+      env.DB.prepare(
+        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+         VALUES ('m-theirs', ?1, ?2, 'technician_update', 'technician_update', 'theirs', 'sent', ?1)`,
+      ).bind(after(1), PERSON),
+    ]);
+    expect(await answered(twenty, eventAt(1, "28"))).toEqual({ sent: true });
+    expect(messageQueue.sent).toHaveLength(2);
+  });
+
+  it("says each change of minutes, the first again after the second", async () => {
+    const minutes = [20, 45, 20];
+    for (const [at, each] of minutes.entries())
+      expect(await answered({ ...twenty, minutes: each }, eventAt(5 - at, String(30 + at)))).toEqual({ sent: true });
+    expect((await messages()).map(({ state }) => state)).toEqual(["queued", "queued", "queued"]);
+  });
+});
+
+describe("a word waiting to go", () => {
+  it.each([
+    ["the visit is another technician's now", () => setVisit("technician_id", SAMEER)],
+    ["the visit has moved to another time", () => moved("ops")],
+    ["the visit has moved to another time", () => moved("client")],
+    ["a later word went to the client first", () => answered({ ...twenty, minutes: 45 }, eventAt(1, "41"))],
+  ])("is let go of as it is written out: %s", async (skip, change) => {
+    const event = eventAt(3, "40");
+    await aConsent(PERSON);
+    await answered(twenty, event);
+    expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toHaveProperty("template");
+    await change();
+    expect(await composeTechnicianUpdate(env.DB, event, PERSON, NOW)).toEqual({ skip });
+  });
+});
+
+it("tells a client who said no in their app alone, and the technician that it was not sent", async () => {
+  await aConsent(PERSON, { granted: 0 });
+  const event = eventAt(1, "50");
+  expect(await answered(twenty, event)).toEqual({ sent: false });
+  expect(await answered(twenty, event)).toEqual({ sent: false });
+  expect(await clientInboxOf(env.DB, PERSON, NOW)).toHaveLength(1);
+  // One that had gone before they said no is with them.
+  await env.DB.prepare("UPDATE outbound_messages SET state = 'sent' WHERE subject_id = ?1").bind(event).run();
+  expect(await answered(twenty, event)).toEqual({ sent: true });
 });
