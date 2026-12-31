@@ -58,6 +58,15 @@ const output = {
   },
 };
 
+/**
+ * Vite's stand-in for a browser that cannot preload a script, as Safari before 17, is not among what the phone keeps:
+ * without it the same files come, those a script imports after it.
+ */
+const noPreloadStandIn = {
+  name: "mm-no-preload-stand-in",
+  config: () => ({ build: { modulePreload: { polyfill: false } } }),
+};
+
 export default defineConfig(
   appViteConfig({
     react: react(),
@@ -66,7 +75,7 @@ export default defineConfig(
     port: 5175,
     serviceWorker: true,
     sheets: true,
-    plugins: [hindiColumns, pwa(TECH_APP, { online: ONLINE })],
+    plugins: [noPreloadStandIn, hindiColumns, pwa(TECH_APP, { online: ONLINE })],
     output,
   }),
 );
