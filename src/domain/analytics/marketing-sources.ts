@@ -88,9 +88,9 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
   // Before GA4's first day kept, there is no count to give, not a count of none.
   const first = ga4First?.day ?? null;
   const counted = (day: string) => ga4Read && first !== null && day >= first;
-  // Nor of the pages on screen, before the first day a landing said whether its page was.
+  // Nor of the pages on screen, until the day after a landing first said whether its page was: that day is told in part.
   const firstTold = toldFirst?.day ?? null;
-  const told = (day: string) => firstTold !== null && day >= firstTold;
+  const told = (day: string) => firstTold !== null && day > firstTold;
   const none = { clicks: 0, sessions: 0, visitors: 0, seen: 0 };
   const found = new Map<string, typeof none>();
   const add = (day: string, channel: MarketingChannel, field: keyof typeof none, n: number) => {

@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { colourOf } from "../../../packages/brand/colours.ts";
+import { ATTRIBUTION_PARTS } from "../../../src/config/my-data-attribution.ts";
 import { NOTICE_SECTIONS } from "../../../src/config/notice-sections.ts";
 import { myDataPage, PAGE_COLOURS } from "../../../src/domain/privacy/my-data-page.ts";
 
@@ -21,6 +22,12 @@ const read = (page: string) =>
 it("is drawn in the brand's colours", () => {
   const tokens = readFileSync("packages/brand/tokens.css", "utf8");
   for (const [name, value] of Object.entries(PAGE_COLOURS)) expect(value, name).toBe(colourOf(name, tokens));
+});
+
+// Which page was shown on their screen is said beside the page it is about.
+it("says whether a page was on screen straight after the page", () => {
+  const fields = Object.keys(ATTRIBUTION_PARTS.touches.fields);
+  expect(fields[fields.indexOf("landing_path") + 1]).toBe("on_screen");
 });
 
 describe("the readable copy of a client's data", () => {
