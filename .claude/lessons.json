@@ -11237,18 +11237,21 @@
    "automate": "test"
   },
   {
-   "id": "M921",
+   "id": "M922",
    "class": "layout",
    "triggers": [
     "shared",
     "ui"
    ],
    "check": "automated",
-   "text": "A part given a card or a gutter of its own for one feature's screens: every screen of another feature that takes it, through the feature's index.ts, stands on its own ground and is opened too; where it is white and unboxed, the part is offered there without its card, and a test measures its edge against the field beside it.",
-   "source": "UI FAIL on 0dcabeb11 (#1266)",
+   "text": "A part given a card, a gutter or no last rule for one feature's screens leaks into the others: every screen outside that feature that takes the part through its index.ts, or stands in the shared wrapper a style variable was set on, is compared with main's build, picture beside picture, not with the branch's own earlier one. What moved and was not asked for is put back, and a test measures its edge, its room and its rule.",
+   "source": "UI FAIL on 0dcabeb11 (#1266), and the sweep after it",
    "added": "2026-12-31",
-   "ref": "e2e/tech/kit-items.e2e.ts",
-   "automate": "test"
+   "ref": "e2e/tech/borrowed-parts.e2e.ts",
+   "automate": "test",
+   "merged": [
+    "M921"
+   ]
   }
  ]
 }
