@@ -163,7 +163,8 @@ it("a type changed after a refusal is the one Try again sends", async () => {
   const sent = refuseAll();
   await show(FACTS.leave);
   await press(tasks.leave.approve);
-  const type = part()?.querySelector("select") as HTMLSelectElement;
+  const type = part()?.querySelector("select");
+  if (!type) throw new Error("no type to choose");
   act(() => {
     type.value = "unpaid";
     type.dispatchEvent(new Event("change", { bubbles: true }));
