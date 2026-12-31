@@ -253,8 +253,8 @@ test("settles what they did not receive, back where it was sent from or lost", a
   expect(settled).toBe(0);
   await back.click();
   await asked.getByRole("button", { name: tools.found.open }).click();
-  await expect(page.getByText(copy.settleErrors.not_found)).toBeVisible();
   await expect(asked).toHaveCount(0);
+  await expect(page.getByText(copy.settleErrors.not_found)).toBeVisible();
   const found = posted(page, "/kit/not-received/tr-dryer");
   await back.click();
   await asked.getByRole("button", { name: tools.found.open }).click();
