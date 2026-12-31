@@ -7,9 +7,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { addDays, indiaDate } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
-import { passedThrough } from "./booking-fixtures.ts";
+import { passedThrough, profileAs } from "./booking-fixtures.ts";
 import { holds, named, signedIn, SIZES } from "./text-sizes.ts";
-import { home, live, note, refer, visits } from "../../apps/app/src/content.ts";
+import { home, live, note, profile, refer, visits } from "../../apps/app/src/content.ts";
+import { EDITING } from "../../packages/ui/words.ts";
 
 type Visit = Record<string, unknown>;
 
@@ -183,6 +184,27 @@ for (const size of SIZES) {
     await preview.getByRole("button", { name: refer.preview.copy }).click();
     await expect(preview.getByRole("alert")).toContainText(refer.preview.failed.line);
     await holds(page, size, "invite's share failed");
+  });
+
+  test(`the address's sheet and Privacy's rows hold at ${named(size)}`, async ({ page }) => {
+    await profileAs(page, {});
+    await signedIn(page);
+    await page.goto("/profile/address");
+    await page.getByRole("button", { name: profile.editAddress }).click();
+    const sheet = page.getByRole("dialog", { name: profile.where });
+    await sheet.getByRole("textbox", { name: profile.form.pincode }).fill("1220");
+    await sheet.getByRole("button", { name: profile.form.save }).click();
+    await expect(sheet.getByText(profile.form.invalid).first()).toBeVisible();
+    await expect(sheet.getByRole("button", { name: EDITING.cancel })).toBeInViewport({ ratio: 1 });
+    await expect(sheet.getByRole("button", { name: profile.form.save })).toBeInViewport({ ratio: 1 });
+    await holds(page, size, "address");
+
+    // A switch that was not kept, with what being off means above it, its row's words and its switch side by side.
+    await page.route("**/api/consents/*", (route) => route.fulfill({ status: 503, json: {} }));
+    await page.goto("/profile/privacy");
+    await page.getByRole("switch", { name: profile.purposes.whatsapp_visits }).click();
+    await expect(page.getByRole("alert")).toHaveText(profile.switchFailed);
+    await holds(page, size, "privacy");
   });
 
   test(`the visit's day on Home holds at ${named(size)}, at every stage`, async ({ page }) => {

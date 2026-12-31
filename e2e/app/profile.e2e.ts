@@ -4,6 +4,7 @@ import { axeViolations } from "../a11y.ts";
 import { signIn } from "./signed-in.ts";
 import { loggedIn } from "./profile-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { EDITING, SAID } from "../../packages/ui/words.ts";
 
 test("opens from Home’s button, with the client’s name and a way back", async ({ page }) => {
   await loggedIn(page);
@@ -40,23 +41,39 @@ test("shows the loading shape while the profile comes", async ({ page }) => {
   await page.getByRole("link", { name: appCopy.profileMenu.address }).click();
   await expect(page.getByRole("status").filter({ hasText: appCopy.states.loading })).toBeAttached();
   release();
-  await expect(page.getByRole("heading", { name: appCopy.profile.where })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: appCopy.profile.where })).toBeVisible();
 });
 
 test("takes an address and its access notes, and shows them", async ({ page }) => {
   await loggedIn(page, "address");
-  // With none yet, the page is the form, with nothing to cancel back to.
-  await expect(page.getByLabel(appCopy.profile.form.flat)).toBeVisible();
-  await expect(page.getByRole("button", { name: appCopy.profile.form.cancel })).toHaveCount(0);
+  // With none yet, the sheet opens as the page does; left, the page says so and has the way back to it.
+  const sheet = page.getByRole("dialog", { name: appCopy.profile.where });
+  await sheet.getByRole("button", { name: EDITING.cancel }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText(appCopy.profile.noAddress)).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.getByRole("button", { name: appCopy.profile.addAddress }).click();
   await page.getByLabel(appCopy.profile.form.flat).fill("House 4417");
   await page.getByLabel(appCopy.profile.form.line1).fill("Tower C");
   await page.getByLabel(appCopy.profile.form.locality).fill("Sector 65");
   await page.getByLabel(appCopy.profile.form.city).fill("Gurgaon");
   await page.getByLabel(appCopy.profile.form.pincode).fill("122018");
   await page.getByLabel(appCopy.profile.form.accessNotes).fill("Gate code 4417 · park in visitor bay B");
+  // The profile read after the save is held: the page draws what was saved without it, and never that there is none.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/profile", async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.getByRole("button", { name: appCopy.profile.form.save }).click();
 
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByText("House 4417, Tower C, Sector 65, Gurgaon 122018")).toBeVisible();
+  await expect(page.getByText(appCopy.profile.noAddress)).toHaveCount(0);
+  release();
   await expect(page.getByText("Gate code 4417 · park in visitor bay B")).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.profile.editAddress })).toBeVisible();
 
@@ -121,6 +138,7 @@ test("the suggestion list works by keyboard alone", async ({ page }) => {
   await search.press("Escape");
   await expect(page.getByRole("option")).toHaveCount(0);
   await expect(search).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("dialog", { name: appCopy.profile.where })).toBeVisible();
 });
 
 test("an address can still be typed when the search gives nothing", async ({ page }) => {
@@ -284,4 +302,27 @@ test("lands on where we come once the address is saved", async ({ page }) => {
   const heading = page.getByRole("heading", { name: appCopy.profile.where });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
+});
+
+test("an address changed is shown at once, and put back by Undo", async ({ page }) => {
+  await loggedIn(page, "address");
+  const sheet = page.getByRole("dialog", { name: appCopy.profile.where });
+  await sheet.getByLabel(appCopy.profile.form.flat).fill("House 4417");
+  await sheet.getByLabel(appCopy.profile.form.line1).fill("Palm Grove Society");
+  await sheet.getByLabel(appCopy.profile.form.locality).fill("Sector 65");
+  await sheet.getByLabel(appCopy.profile.form.city).fill("Gurgaon");
+  await sheet.getByLabel(appCopy.profile.form.pincode).fill("122018");
+  await sheet.getByRole("button", { name: appCopy.profile.form.save }).click();
+  await expect(page.getByText("House 4417, Palm Grove Society, Sector 65, Gurgaon 122018")).toBeVisible();
+  // A first address has nothing to go back to.
+  await expect(page.getByRole("button", { name: SAID.undo })).toHaveCount(0);
+
+  const edit = page.getByRole("button", { name: appCopy.profile.editAddress });
+  await edit.click();
+  await sheet.getByLabel(appCopy.profile.form.flat).fill("House 9");
+  await sheet.getByRole("button", { name: appCopy.profile.form.save }).click();
+  await expect(page.getByText("House 9, Palm Grove Society, Sector 65, Gurgaon 122018")).toBeVisible();
+  await expect(edit).toBeFocused();
+  await page.getByRole("button", { name: SAID.undo }).click();
+  await expect(page.getByText("House 4417, Palm Grove Society, Sector 65, Gurgaon 122018")).toBeVisible();
 });
