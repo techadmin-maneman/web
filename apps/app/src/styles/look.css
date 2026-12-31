@@ -56,6 +56,8 @@
 /* A page still white, and a card or a sheet opened from a navy card. */
 :root [data-ground="card"] {
   --ui-ground: var(--white);
+  --segmented-track: var(--ui-tint);
+  --segmented-lit: var(--ui-pressed);
   --document-hover: var(--ui-tint);
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
@@ -66,6 +68,9 @@
 :root [data-ground="page"] {
   --ui-ground: var(--cool-100);
   --ui-quiet: var(--ui-raised);
+  /* A view's track, seen on the grey, and its chosen one white. */
+  --segmented-track: var(--ui-pressed);
+  --segmented-lit: var(--ui-raised);
   --list-corner: var(--radius-card);
   --list-edge-block: 0;
   --row-pad-x: var(--card-room-x);
