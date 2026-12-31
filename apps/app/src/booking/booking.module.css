@@ -238,7 +238,7 @@
 }
 
 /* A quiet line between the cards: the guarantee, and what every visit's photographs are. */
-.aside {
+.sheet .aside {
   margin-inline: var(--sp-4);
 }
 

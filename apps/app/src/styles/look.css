@@ -71,6 +71,11 @@
   --row-pad-x: var(--card-room-x);
 }
 
+/* A quiet button in one of its rows is on white, as in a card. */
+:root [data-ground="page"] ul {
+  --ui-quiet: var(--ui-tint);
+}
+
 body {
   background: var(--ui-ground);
   color: var(--ui-text);

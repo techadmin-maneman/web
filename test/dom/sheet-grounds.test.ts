@@ -59,3 +59,17 @@ it.each([
   }).toEqual(look);
   expect(drawn("--ui-text")).toBe("var(--ink-900)");
 });
+
+it("a quiet button is white on the client app's grey, and tinted in a row there, which is white itself", () => {
+  const style = document.createElement("style");
+  style.textContent = ["packages/brand/tokens.css", "apps/app/src/styles/look.css"]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  document.head.append(style);
+  document.body.innerHTML = `<div data-ground="page"><b></b><ul><li><i></i></li></ul></div>`;
+  const fill = (at: string) => {
+    const button = document.querySelector(at);
+    return button && getComputedStyle(button).getPropertyValue("--ui-quiet").trim();
+  };
+  expect([fill("b"), fill("i")]).toEqual(["var(--ui-raised)", "var(--ui-tint)"]);
+});

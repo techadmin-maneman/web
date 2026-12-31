@@ -132,7 +132,7 @@ export const booking = {
     titleMove: "Move your visit",
     /** Over the earliest open time, "Tue 18 Nov, 9:30 am". */
     earliest: "Earliest",
-    at: (day: string, time: string) => keptWhole(`${day}, ${time}`),
+    at: (day: string, time: string) => `${day}, ${keptWhole(time)}`,
     choose: "Choose",
     /** Choose, read out with the time it picks. */
     chooseAt: (time: string) => `Choose ${time}`,

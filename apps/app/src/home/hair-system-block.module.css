@@ -6,6 +6,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-12);
+  margin-block: calc(-1 * var(--sp-8)); /* its link is a finger high, and its words are not */
 }
 
 .title {
