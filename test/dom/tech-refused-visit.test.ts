@@ -10,6 +10,7 @@ import { api as technicianApi, type Angle } from "../../apps/tech/src/api.ts";
 import { removeFrame } from "../../apps/tech/src/camera/remove-frame.ts";
 import { capture, clientRecord, job as jobCopy, reschedule, today as todayCopy } from "../../apps/tech/src/content.ts";
 import { Stopped } from "../../apps/tech/src/frame/Banners.tsx";
+import { Interrupted } from "../../apps/tech/src/frame/Interrupted.tsx";
 import { SharePosition } from "../../apps/tech/src/frame/SharePosition.tsx";
 import { ClientHistoryScreen } from "../../apps/tech/src/job/ClientHistoryScreen.tsx";
 import { JobScreen } from "../../apps/tech/src/job/JobScreen.tsx";
@@ -33,12 +34,14 @@ import {
   keptDay,
   keptJob,
   keptJobs,
+  keptLetGo,
   keptNames,
   keptToFix,
 } from "../../apps/tech/src/store/jobs.ts";
 import { events, frames, keepFrame, queue, replay } from "../../apps/tech/src/store/outbox.ts";
 import { notRefused } from "../../apps/tech/src/store/refused.ts";
 import { TodayScreen } from "../../apps/tech/src/today/TodayScreen.tsx";
+import { WaitingScreen } from "../../apps/tech/src/waiting/WaitingScreen.tsx";
 import * as message from "@maneman/ui/say";
 import {
   card,
@@ -195,6 +198,10 @@ async function refused(): Promise<void> {
   api.signal = false;
 }
 
+/** Each visit the phone can say anything of, let go of or not, as `useHeldJobs` has them. */
+const held = async (store = { keptJobs, keptLetGo }) =>
+  new Map([...(await store.keptLetGo()), ...(await store.keptJobs())]);
+
 /** Everything the phone's store gives of the visit, by what gives it. */
 async function copies() {
   const listed = async () => (await keptDay(TODAY))?.some(({ id }) => id === JOB_ID) ?? false;
@@ -202,7 +209,7 @@ async function copies() {
     card: (await keptJob(JOB_ID)) !== null,
     day: await listed(),
     name: (await keptNames()).has(JOB_ID),
-    job: (await keptJobs()).has(JOB_ID),
+    job: (await held()).has(JOB_ID),
     toFix: (await keptToFix()).length > 0,
   };
 }
@@ -324,16 +331,16 @@ describe("the phone's copies of a visit the API has refused", () => {
     expect(await events()).toMatchObject([{ job_id: JOB_ID, note: "superseded", moved: { technician: "Sameer" } }]);
     const { sector, starts_at, type } = THEIRS;
     const said = { sector, starts_at, type, one_visit: false, client: null };
-    expect((await keptJobs()).get(JOB_ID)).toEqual(said);
+    expect((await held()).get(JOB_ID)).toEqual(said);
 
     // The app closed and opened, and until nothing of it waits.
     vi.resetModules();
     const store = await import("../../apps/tech/src/store/jobs.ts");
-    expect((await store.keptJobs()).get(JOB_ID)).toEqual(said);
+    expect((await held(store)).get(JOB_ID)).toEqual(said);
     await forgetOld(TODAY, new Set([JOB_ID]));
-    expect((await keptJobs()).has(JOB_ID)).toBe(true);
+    expect((await held()).has(JOB_ID)).toBe(true);
     await forgetOld(TODAY, new Set());
-    expect((await keptJobs()).has(JOB_ID)).toBe(false);
+    expect((await held()).has(JOB_ID)).toBe(false);
   });
 
   it("leave nothing of the visit to the next technician, though its work is set aside", async () => {
@@ -342,9 +349,9 @@ describe("the phone's copies of a visit the API has refused", () => {
     await queue("checklist", JOB_ID, { done: [] });
     await replay();
     await turns();
-    expect((await keptJobs()).has(JOB_ID)).toBe(true);
+    expect((await held()).has(JOB_ID)).toBe(true);
     await dropCards();
-    expect((await keptJobs()).has(JOB_ID)).toBe(false);
+    expect((await held()).has(JOB_ID)).toBe(false);
     expect(await events()).toHaveLength(1);
   });
 
@@ -570,6 +577,46 @@ describe("a page open as the visit is refused", () => {
     act(() => {
       closes[0]?.();
     });
+  });
+});
+
+describe("what was let go of", () => {
+  /** Each ask of its record from here on, answered as none once told to be. */
+  function asksHeld(): (() => void)[] {
+    const asks: (() => void)[] = [];
+    const { get } = IDBObjectStore.prototype as { get: (this: IDBObjectStore, key: IDBValidKey) => IDBRequest };
+    vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (this: IDBObjectStore, key) {
+      if (key !== "let_go") return get.call(this, key as IDBValidKey);
+      const request = Object.assign(new EventTarget(), { result: undefined });
+      asks.push(() => request.dispatchEvent(new Event("success")));
+      return request as unknown as IDBRequest;
+    });
+    return asks;
+  }
+
+  it("is asked for by no page while all that waits is of visits the phone can name", async () => {
+    await loaded();
+    api.signal = false;
+    await queue("checklist", JOB_ID, { done: [] });
+    const asks = asksHeld();
+    for (const Screen of [Stopped, Interrupted, TodayScreen, WaitingScreen]) await open(Screen, {});
+    expect(asks).toHaveLength(0);
+  });
+
+  it("holds back no other visit's name while the phone is asked for it", async () => {
+    await loaded();
+    api.isTheirs = false;
+    await queue("checklist", JOB_ID, { done: [] });
+    await replay();
+    api.signal = false;
+    await queue("checklist", SECOND_JOB_ID, { done: [] });
+    await turns();
+    const asks = asksHeld();
+    const pending = await open(WaitingScreen, {});
+    expect(asks.length).toBeGreaterThan(0);
+    expect(pending.says()).toMatch(/Vikram/);
+    for (const answer of asks.splice(0)) answer();
+    await turns();
   });
 });
 

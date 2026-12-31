@@ -134,7 +134,7 @@ export function heedRefusal(id: string, mark: Mark): boolean {
 
 /** The refused visits whose work still waits to be sent. */
 async function letGo(): Promise<readonly LetGo[]> {
-  const kept = await get("device", "let_go");
+  const kept = await oneOfTheirs("device", "let_go");
   return kept?.key === "let_go" ? kept.visits : [];
 }
 
@@ -265,15 +265,19 @@ const heldOf = (job: Listed, client: string | null): HeldJob => ({
 });
 
 /**
- * Each job the phone holds, from its card, else from the day's list it is on, else as it was let go of. A card read again after ops moved the
+ * Each job the phone holds, from its card, else from the day's list it is on. A card read again after ops moved the
  * job carries its new start (apps/tech/src/store/outbox.ts).
  */
 export async function keptJobs(): Promise<Map<string, HeldJob>> {
   const jobs = new Map<string, HeldJob>();
-  for (const visit of await letGo().catch(() => [])) jobs.set(visit.id, heldOf(visit, null));
   for (const day of await keptDays()) for (const job of day.jobs) jobs.set(job.id, heldOf(job, null));
   for (const card of await keptCards()) jobs.set(card.id, heldOf(card, card.client?.name ?? null));
   return jobs;
+}
+
+/** Each refused visit whose work still waits to be sent, as it was let go of. */
+export async function keptLetGo(): Promise<Map<string, HeldJob>> {
+  return new Map((await letGo()).map((visit) => [visit.id, heldOf(visit, null)]));
 }
 
 /** The days and the clients' cards, gone; each job's arrival and close-out stay with the work not yet sent. */

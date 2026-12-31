@@ -21,6 +21,7 @@ import {
   keptDaySettled,
   keptJob,
   keptJobs,
+  keptLetGo,
   keptNames,
   keptToFix,
   landedSince,
@@ -31,6 +32,7 @@ import { sameHands } from "../store/db.ts";
 import { unsentJobs } from "../store/outbox.ts";
 import { givenBackCount, isRefused, notRefused, onRefused, refusedNow } from "../store/refused.ts";
 import { useStill } from "./still.ts";
+import type { useOutbox } from "./useOutbox.ts";
 import { todayInIndia } from "./when.ts";
 
 interface Failed {
@@ -287,17 +289,22 @@ export function useToFix(watch: unknown): readonly VisitToFix[] {
   return notRefused(useStored(keptToFix, NONE_TO_FIX, watch), refused);
 }
 
-/** Each job the phone holds, locked or not, for the screens that must name a job whose card has gone; a refused one's client never. */
-export function useHeldJobs(watch: unknown = null): ReadonlyMap<string, HeldJob> {
+const noneLetGo = () => Promise.resolve(NO_JOBS);
+
+/**
+ * Each job the phone holds, locked or not, for the screens that must name a job whose card has gone; a refused one's
+ * client never. What was let go of is read only where something waits of a visit the days and cards do not name, and
+ * apart from them, so no name waits for it.
+ */
+export function useHeldJobs(waiting: ReturnType<typeof useOutbox>): ReadonlyMap<string, HeldJob> {
   // Read again beneath a Safety sheet too: what a refused visit is called by is kept a moment after its refusal is heard.
   const refused = useSyncExternalStore(onRefused, refusedNow);
-  const held = useStored(
-    keptJobs,
-    NO_JOBS,
-    useMemo(() => [watch, refused], [watch, refused]),
-  );
-  return useMemo(
-    () => new Map([...held].map(([id, job]) => [id, refused.has(id) ? { ...job, client: null } : job])),
-    [held, refused],
-  );
+  const watch = useMemo(() => [waiting, refused], [waiting, refused]);
+  const held = useStored(keptJobs, NO_JOBS, watch);
+  const hasUnnamed = held !== NO_JOBS && [...waiting.events, ...waiting.frames].some((each) => !held.has(each.job_id));
+  const letGo = useStored(hasUnnamed ? keptLetGo : noneLetGo, NO_JOBS, watch);
+  return useMemo(() => {
+    const named = [...held].map(([id, job]) => [id, refused.has(id) ? { ...job, client: null } : job] as const);
+    return new Map([...letGo, ...named]);
+  }, [held, letGo, refused]);
 }
