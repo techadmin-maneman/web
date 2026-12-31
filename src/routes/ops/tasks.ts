@@ -22,7 +22,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import { closeRefundLeft, closeTask, reasonKept } from "../../domain/ops/task-closures.ts";
 import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
-import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
+import { assignTask, givenTo, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
 import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
 import { lowStockPlaces } from "../../domain/inventory/low-stock.ts";
 import { toSendAndOrder, waitingCount } from "../../domain/purchasing/stock-to-send.ts";
@@ -96,6 +96,9 @@ const ownerRoute = opsRoute({
                 "Access e-mail: one's own to take " +
                 "the task, another's to give it to them; null to hand it back.",
             }),
+            was: OwnerSchema.optional().openapi({
+              description: "Whose it was on the page, null for nobody's: the change is made only while it still is.",
+            }),
           })
           .strict()
           .openapi("TaskOwnerChange"),
@@ -115,6 +118,7 @@ const ownerRoute = opsRoute({
     404: errorResponse(
       "not_found: no such task on the board now in the caller's cities; its thing may be done already",
     ),
+    409: errorResponse("superseded: it is no longer whose `was` says; nothing is changed"),
   },
 });
 
@@ -242,6 +246,12 @@ async function stockFigures(c: Context<AppEnv>, reached: PlacesReached, asked: {
 }
 
 export function registerOpsTasks(app: App): void {
+  registerBoard(app);
+  registerOwner(app);
+  registerClose(app);
+}
+
+function registerBoard(app: App): void {
   app.openapi(tasksRoute, async (c) => {
     const now = c.var.deps.now();
     const { person, city, lapsed: asked } = c.req.valid("query");
@@ -292,10 +302,12 @@ export function registerOpsTasks(app: App): void {
     const answer = { overdue, truncated: board.truncated, staff, ...stock, lapsed: lapsed.length };
     return c.json({ ...answer, snoozed, groups }, 200);
   });
+}
 
+function registerOwner(app: App): void {
   app.openapi(ownerRoute, async (c) => {
     const key = c.req.valid("param");
-    const asked = c.req.valid("json").owner;
+    const { owner: asked, was } = c.req.valid("json");
     // Access gives every e-mail in lower case, and the log keeps it so.
     const owner = asked === null ? null : asked.toLowerCase();
     const { requestId } = c.var;
@@ -308,26 +320,41 @@ export function registerOpsTasks(app: App): void {
     if (task === null) return refuse(c, "not_found");
     if (task.owner === owner) return c.json({ owner }, 200);
 
+    if (was !== undefined && task.owner !== (was?.toLowerCase() ?? null)) return refuse(c, "superseded");
+    const found = was === undefined ? undefined : await givenTo(db, task);
+    // Given to someone else since the board was read, just above.
+    if (typeof found === "string" && found !== task.owner) return refuse(c, "superseded");
+    /** What came of a change: the board's owner now, or that someone else changed it first. */
+    const answer = async (isMade: boolean) => {
+      if (isMade && owner !== null) return c.json({ owner }, 200);
+      const now = await taskOnTheBoard(c, key);
+      if (now === null) return refuse(c, "not_found");
+      return isMade || now.owner === owner ? c.json({ owner: now.owner }, 200) : refuse(c, "superseded");
+    };
     const now = c.var.deps.now();
     const entry = { surface: "ops" as const, actor: staff, subject: { kind: "task", id: key.id }, requestId };
     if (owner === null) {
-      await handBackTask(db, key, { now, audit: { ...entry, action: "task.hand_back", detail: { group: key.group } } });
-      return c.json({ owner: null }, 200);
+      // A lead's task nobody was given is its Growth owner's: there is nothing to take away.
+      if (found === null) return c.json({ owner: task.owner }, 200);
+      const audit = { ...entry, action: "task.hand_back", detail: { group: key.group } } as const;
+      return answer((await handBackTask(db, task, { now, audit, ...held(found) })) || was === undefined);
     }
     if (!mayOwnTasks(owner, await staffNow(c))) {
       return refuse(c, "invalid_request", ["owner"]);
     }
-    await assignTask(db, task, {
+    const isMade = await assignTask(db, task, {
+      ...held(found),
       owner,
       by: staff.id,
       now,
       audit: { ...entry, action: "task.assign", detail: { group: key.group, owner } },
     });
-    return c.json({ owner }, 200);
+    return answer(isMade);
   });
-
-  registerClose(app);
 }
+
+/** The row a change of owner holds to; none for a page that did not say whose the task was. */
+const held = (found: string | null | undefined) => (found === undefined ? {} : { found });
 
 /** Why a hair system failed, said on a task other than a guarantee claim, which has none to fail. */
 const faultMisplaced = (key: TaskKey, failure: string | undefined): boolean =>

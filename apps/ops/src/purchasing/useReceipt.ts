@@ -41,6 +41,40 @@ export interface ReceiveProps {
 /** Whether a receipt never answered is looked for in the order: read now, not read, or read and not there. */
 type Look = "reading" | "unread" | "not_in" | null;
 
+type Held = ReturnType<typeof holdAgainst>;
+const isAnyIn = ({ found, isUnnamedIn }: Held): boolean => found.length > 0 || isUnnamedIn;
+
+/** Whether what is in is the press's own; with none pressed since, the only one there was, none recorded here after it. */
+function isTheOne({ found, isUnnamedIn, isAnyLeft }: Held, press: Press | null): boolean {
+  const [first, ...others] = found;
+  if (first === undefined || others.length > 0 || isUnnamedIn) return false;
+  return press === null ? !isAnyLeft && first.isPassed !== true : first.id === press.id;
+}
+
+/**
+ * Looks for a receipt never answered wherever its order is read outside the step that sends one, which looks by itself:
+ * the order may be full, with no such step left to open. Where the order as opened does not show it, it is read once
+ * more. `onIn` is told that it is in, or that an earlier one is to be checked.
+ */
+export function useFoundReceipt(
+  { order, readAgain }: Pick<ReceiveProps, "order" | "readAgain">,
+  isReceiving: boolean,
+  onIn: (isTheOne: boolean) => void,
+): void {
+  const isReadAgain = useRef(false);
+  useEffect(() => {
+    if (isReceiving || !isReceiptLost(order.id)) return;
+    const held = holdAgainst(order);
+    if (isAnyIn(held)) {
+      held.settle();
+      onIn(isTheOne(held, null));
+    } else if (!isReadAgain.current) {
+      isReadAgain.current = true;
+      void inTime(readAgain());
+    }
+  });
+}
+
 /**
  * Looks for a receipt never answered, at once where one was left so before this step opened. `look` reads the order
  * again: a receipt found there ends the step, said to be in only where it is the one pressed, or the only one there was,
@@ -60,17 +94,14 @@ function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
       setAt("unread");
       return false;
     }
-    const { found, isUnnamedIn, isAnyLeft, settle } = holdAgainst(now.order);
-    const [first, ...others] = found;
-    if (first === undefined && !isUnnamedIn) {
-      settle();
+    const held = holdAgainst(now.order);
+    if (!isAnyIn(held)) {
+      held.settle();
       setAt("not_in");
       return true;
     }
-    const isAlone = first !== undefined && others.length === 0 && !isUnnamedIn;
-    const isIt = press === null ? !isAnyLeft && first?.isPassed !== true : first?.id === press.id;
-    if (isAlone && isIt) await onReceived(now.orders, copy.receive.done, settle);
-    else await onMovedOn(copy.receive.earlierIn, null, settle);
+    if (isTheOne(held, press)) await onReceived(now.orders, copy.receive.done, held.settle);
+    else await onMovedOn(copy.receive.earlierIn, null, held.settle);
     return false;
   };
   const heard = async (press: Press, orders: Orders | null): Promise<boolean> => {
@@ -86,7 +117,7 @@ function useLookFor({ order, onReceived, onMovedOn, readAgain }: ReceiveProps) {
       setAt("unread");
       return false;
     }
-    if (held.found.length > 0 || held.isUnnamedIn) await onMovedOn(copy.receive.earlierIn, orders, held.settle);
+    if (isAnyIn(held)) await onMovedOn(copy.receive.earlierIn, orders, held.settle);
     else await onReceived(orders, copy.receive.done, held.settle);
     return true;
   };

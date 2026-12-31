@@ -326,7 +326,7 @@ describe("a photograph sent with a reply", () => {
     const { messaging, sent } = provider(undefined, refused);
     const reply = { text: "Like this", photo_id: await uploaded() };
     await env.DB.prepare(`CREATE TRIGGER failing BEFORE ${write} BEGIN SELECT RAISE(ABORT, 'failing'); END`).run();
-    expect((await replies(messaging, reply, "reply-0000002")).status).toBe(503);
+    expect((await replies(messaging, reply, "reply-0000002")).status).toBe(500);
     expect(sent).toHaveLength(asked);
     await env.DB.prepare("DROP TRIGGER failing").run();
     expect(await rows()).toEqual([expect.objectContaining({ message_id: null })]);

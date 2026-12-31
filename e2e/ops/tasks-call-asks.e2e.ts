@@ -180,6 +180,36 @@ for (const { reply, words } of OVER) {
   });
 }
 
+// The answers stand at the drawer's foot; from the end of the script, or on a small phone, why it was too late is out of
+// sight above or beneath.
+for (const { width, height, from } of [
+  { width: 320, height: 568, from: "the top" },
+  { width: 390, height: 664, from: "the end of the script" },
+  { width: 1440, height: 600, from: "the end of the script" },
+])
+  test(`brings why it was too late into sight at ${String(width)}, pressed from ${from}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const says = { ...ROHITS.says, en: Array.from({ length: 6 }, () => ROHITS.says.en).join("\n") };
+    const api = asking({ ask: { ...ROHITS, says } });
+    await open(page, ASKS, NO_ALERTS, {
+      ...api.answers,
+      [DECIDE]: api.stands({ outcome: "dont_call", decided_by: KARAN }),
+    });
+    const onPhone = list(page).getByRole("listitem").filter({ hasText: ROHIT.name }).getByRole("button").first();
+    if (width < 1440) await onPhone.click();
+    const drawer = width < 1440 ? page.getByRole("dialog") : await detail(page, ROHIT.name);
+    const call = drawer.getByRole("button", { name: copy.call, exact: true });
+    await expect(call).toBeVisible();
+    const script = drawer.getByRole("heading", { name: copy.says }).locator("xpath=..");
+    if (from !== "the top")
+      await script.evaluate((node) => {
+        node.scrollIntoView({ block: "end" });
+      });
+    await call.click();
+    await expect(drawer.getByRole("status")).toHaveText(copy.first("Karan Bedi", "dont_call"));
+    await expect(drawer.getByRole("status")).toBeInViewport({ ratio: 1 });
+  });
+
 test("keeps both answers after one that did not get through, and says so", async ({ page }) => {
   const api = asking();
   let cut = true;

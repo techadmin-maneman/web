@@ -4,7 +4,7 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
-import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
@@ -144,7 +144,7 @@ export function CloseTask({
       setFailed(await send());
     });
   return (
-    <Drawer title={copy.confirm} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
+    <DrawerStep title={copy.confirm} sub={formSubOf(task, subject)} busy={busy} onBack={onClose}>
       <form onSubmit={missing.press(isRefund ? question.ask : close)}>
         <div className={form.fields}>
           {isRefund && <WhyNotSent error={missing.at("reason")} onChange={setReason} />}
@@ -179,6 +179,6 @@ export function CloseTask({
           <ConfirmSheet act="refund.leave" yes={copy.refundLeft.yes} onYes={send} onNo={question.close} />
         )}
       </form>
-    </Drawer>
+    </DrawerStep>
   );
 }

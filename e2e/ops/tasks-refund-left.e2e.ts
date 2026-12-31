@@ -65,7 +65,7 @@ async function openTask(page: Page, line: string) {
   return drawer;
 }
 
-/** The drawer it closes in, opened over its own. */
+/** The step of its drawer it closes in. */
 async function openClose(page: Page) {
   const drawer = await openTask(page, LINE);
   await drawer.getByRole("button", { name: `${copy.open} · ${SUBJECT}` }).click();

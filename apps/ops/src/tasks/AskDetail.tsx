@@ -1,6 +1,7 @@
 // What Growth decide a call by, in its task's drawer (./TaskDetail.tsx): whose number it is and how it reached us, then
-// the two answers (./AskDecision.tsx), and what the call would say to them.
+// what the call would say to them; the two answers (./AskDecision.tsx) are at its foot.
 
+import { VERBS } from "@maneman/brand/action-icons";
 import { classes } from "@maneman/ui/classes";
 import { NoValue } from "@maneman/ui/NoValue";
 import { ReadLines } from "@maneman/ui/RecordRows";
@@ -21,10 +22,12 @@ import { timeline } from "../content/timeline.ts";
 import { stageNamed } from "../content/try-ons.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { flowPath, mayFollow } from "../route.ts";
-import { LateNotice } from "./AskDecision.tsx";
-import { AskStep, type AskStands, type AskStepProps } from "./AskStep.tsx";
+import { answerAsk, LateNotice } from "./AskDecision.tsx";
+import { useMayDecide, type AskStands, type AskStepProps } from "./AskStep.tsx";
+import { TaskBar } from "./TaskBar.tsx";
 import { tasksApi, type CallAsk } from "./tasks-api.ts";
 import shared from "./tasks.module.css";
 
@@ -89,12 +92,36 @@ function Says({ says }: Pick<CallAsk, "says">) {
   );
 }
 
+const AskWaits = () => (
+  <>
+    <PanelLoading />
+    <TaskBar />
+  </>
+);
+
 const LET_GO: AskStands = { outcome: "let_go", decided_by: null };
 
-interface Props extends Omit<AskStepProps, "inDrawer" | "lateBeneath"> {
+interface Props extends Omit<AskStepProps, "lateBeneath"> {
   readonly facts: Facts;
   /** The facts any task has, with these between its client and whose it is. */
   readonly draw: (between: readonly Fact[]) => ReactNode;
+}
+
+/** The two answers in the drawer's bar, or why neither is left. */
+function Answers(step: AskStepProps) {
+  const mayDecide = useMayDecide(step.task);
+  const { stands } = step.asked;
+  // The buttons pressed are at the drawer's foot, and what came of them is said among its facts.
+  const [opened] = useState(stands);
+  const line = useInSight(stands === opened ? null : stands);
+  if (stands !== null) return <LateNotice stands={stands} me={step.me} line={line} />;
+  if (!mayDecide) return <TaskBar />;
+  return (
+    <TaskBar
+      no={{ id: "dont_call", label: copy.dontCall, icon: VERBS.decline, work: answerAsk(step, "dont_call") }}
+      acts={[{ id: "call", label: copy.call, icon: VERBS.approve, work: answerAsk(step, "call") }]}
+    />
+  );
 }
 
 export function AskDetail({ facts, draw, ...step }: Props) {
@@ -108,9 +135,14 @@ export function AskDetail({ facts, draw, ...step }: Props) {
     if (isLetGo) onStands(LET_GO);
   }, [isLetGo, onStands]);
   const flow = { term: copy.rows.flow, details: <FlowLink {...facts} /> };
-  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "loading") return <AskWaits />;
   if (loaded.state === "failed" && !loaded.notFound)
-    return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+    return (
+      <>
+        <PanelFailed onRetry={retry} requestId={loaded.requestId} />
+        <TaskBar />
+      </>
+    );
   if (loaded.state === "failed")
     return (
       <>
@@ -121,7 +153,7 @@ export function AskDetail({ facts, draw, ...step }: Props) {
   return (
     <>
       {draw([...factsOf(loaded.value), flow])}
-      <AskStep {...step} inDrawer />
+      <Answers {...step} />
       <Says says={loaded.value.says} />
     </>
   );

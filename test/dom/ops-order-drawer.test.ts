@@ -445,6 +445,59 @@ describe("receiving", () => {
     expect(said).toEqual([copy.receive.done]);
   });
 
+  it("never answered and the order full, is said to be in once the order is opened again, over any step", async () => {
+    await show({ state: "sent" });
+    answers = async (key) => {
+      areReadsLost = true;
+      held = { ...ORDER, state: "received", receipts: [receiptOf(await receiptIdOf(key), 48)] };
+      return lost();
+    };
+    await press(copy.receive.open);
+    await press(copy.receive.send);
+    act(() => {
+      root.render(null);
+    });
+    areReadsLost = false;
+    await show({ ...held, state: "received" });
+    expect(said).toEqual([copy.receive.done]);
+    expect(named(copy.receive.open)).toHaveLength(0);
+    expect(sent).toEqual(["receipts"]);
+    // Said once.
+    act(() => {
+      root.render(null);
+    });
+    await show({ ...held });
+    expect(said).toEqual([copy.receive.done]);
+  });
+
+  it("never answered, is found by the order's next read, and a step open by then stays", async () => {
+    const receipts = [receiptOf("rc-0", 12, "asha@maneman.in")];
+    const before: Partial<Order> = { state: "part_received", receipts };
+    await show(before);
+    let landed = held;
+    answers = async (key) => {
+      areReadsLost = true;
+      landed = { ...ORDER, ...before, receipts: [...receipts, receiptOf(await receiptIdOf(key), 24)] };
+      return lost();
+    };
+    await press24();
+    act(() => {
+      root.render(null);
+    });
+    areReadsLost = false;
+    const read = Promise.withResolvers<undefined>();
+    readsWait = read.promise;
+    await show(before);
+    await press(copy.receive.close);
+    held = landed;
+    await act(async () => {
+      read.resolve(undefined);
+      await answered();
+    });
+    expect(said).toEqual([copy.receive.done]);
+    expect(drawer()?.textContent).toContain(copy.receive.askClose(PO));
+  });
+
   it("refused as the order is delivered elsewhere since, keeps what is typed, and says why", async () => {
     await show({ state: "sent" });
     answers = () => refusal("order_state", 409);

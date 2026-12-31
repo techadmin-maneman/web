@@ -54,6 +54,12 @@ let asRecorded: () => void;
 /** What was sent while another press from here was in and not heard of. */
 let unread: string[];
 let said: string[];
+/** Receipts of others that name no press, and are not said yet: each may be one lost here. */
+let unnamed: Set<string>;
+/** The presses a person was told to check for; those sent before the step they are in; and what was said wrongly. */
+let warned: Set<string>;
+let inDoubt: readonly string[];
+let wrong: string[];
 /** How many times an earlier receipt was said to be in. */
 let timesEarlier: number;
 /** How many the last receipt pressed brings; null where none was since it was last asked. */
@@ -84,6 +90,30 @@ const mine = () => inFromHere().length;
 /** How many are in stock, whoever recorded them. */
 const inStock = () => order.receipts.reduce((sum, { lines }) => sum + (lines[0]?.received ?? 0), 0);
 const book = (): Orders => ({ ...BOOK, orders: [order] });
+const isNewIn = () => inFromHere().filter((id) => !heard.has(id));
+/** Held against what the API has as it is said: one press alone is in, the very one where one was pressed. */
+function heardOne(): void {
+  const isNew = isNewIn();
+  const [one = ""] = isNew;
+  const brought = order.receipts.find(({ id }) => id === one)?.lines[0]?.received;
+  if (isNew.length !== 1) wrong.push(`${String(isNew.length)} in, said to be one`);
+  if (pressed !== null && brought !== pressed) wrong.push("not the one pressed");
+  if (isNonePressed() && passed.has(one)) wrong.push("another recorded since");
+  heard.add(one);
+  // Its order not read since, the page cannot tell it by an ID that names no press, and may say it once more.
+  if (areReadsLost && !isOfPress(one)) unnamed.add(one);
+  for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
+}
+function heardEarlier(): void {
+  const isNew = isNewIn();
+  if (isNew.length + unnamed.size === 0) wrong.push("no earlier one is in");
+  unnamed.clear();
+  for (const id of isNew) {
+    heard.add(id);
+    warned.add(pressOf.get(id) ?? "");
+  }
+  for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
+}
 const lost = () => Promise.reject(new TypeError("Failed to fetch"));
 
 async function api(url: string, init: RequestInit): Promise<Response> {
@@ -127,7 +157,10 @@ function answerTo(init: RequestInit, sent: string): Response | null {
 function Host() {
   const [orders, setOrders] = useState(book);
   const [isOpen, setIsOpen] = useState(true);
-  const onSaid = (words: string) => void said.push(words);
+  const onSaid = (words: string) => {
+    said.push(words);
+    heardOne();
+  };
   const onClose = () => {
     setIsOpen(false);
   };
@@ -143,7 +176,10 @@ const isEarlierSaid = () => drawer()?.textContent.includes(copy.receive.earlierI
 /** Counts an earlier receipt as said once each time its words come on screen. */
 let isShown = false;
 const look = () => {
-  if (!isShown && isEarlierSaid()) timesEarlier += 1;
+  if (!isShown && isEarlierSaid()) {
+    timesEarlier += 1;
+    heardEarlier();
+  }
   isShown = isEarlierSaid();
 };
 const press = async (words: string) => {
@@ -195,6 +231,7 @@ beforeEach(() => {
   [areReadsLost, fate, said, timesEarlier, pressed] = [false, "done", [], 0, null];
   [sentHere, heard, passed, onTheirWay, unread] = [new Set(), new Set(), new Set(), [], []];
   [namesPresses, kept] = [true, new Set()];
+  [unnamed, warned, inDoubt, wrong] = [new Set(), new Set(), [], []];
   pressOf = new Map();
   asRecorded = () => undefined;
   asAnswered = () => undefined;
@@ -242,6 +279,7 @@ async function openPage() {
     root.render(createElement(QuestionPlace, { value: QuestionDrawer }, createElement(Host, { key: visits })));
     await answered();
   });
+  look();
 }
 
 /** Does something, and `leaves` before any answer to it is back; once they are, the order is opened again. */
@@ -394,7 +432,7 @@ describe("left while a receipt lost before is looked for", () => {
   );
 
   it.each(["two by Back, then the cross", "one by Back, then the cross", "two for elsewhere", "one for elsewhere"])(
-    "%s, says so as Receive is next opened, and records nothing before",
+    "%s, says so as the order is next opened, and records nothing before",
     async (which) => {
       await lose(which);
       await leavingAs(
@@ -410,7 +448,6 @@ describe("left while a receipt lost before is looked for", () => {
       );
       const [before, wasSaid] = [inStock(), isEarlierSaid()];
       await openPage();
-      if (!wasSaid) await press(copy.receive.open);
       expect([isEarlierSaid() || wasSaid, isOffered(copy.receive.send), inStock()]).toEqual([true, false, before]);
     },
   );
@@ -486,7 +523,6 @@ describe("written by an API whose receipts name no press", () => {
     await send("3");
     receive("asha@maneman.in", bringing(2), crypto.randomUUID());
     await back();
-    await press(copy.receive.open);
     expect([isEarlierSaid(), isOffered(copy.receive.send)]).toEqual([true, false]);
     await press(copy.receive.open);
     expect([timesEarlier, isOffered(copy.receive.send)]).toEqual([1, true]);
@@ -529,8 +565,6 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
     await openOrder(`po-${String(seed)}`);
     const pick = <T>(from: readonly T[]) => from[Math.floor(next() * from.length)] as T;
     const steps: string[] = [];
-    /** Receipts of others that name no press, and are not said yet: each may be one lost here. */
-    const unnamed = new Set<string>();
     const idOfAnother = () => {
       if (namesPresses) return anothers();
       const id = crypto.randomUUID();
@@ -579,34 +613,13 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         namesPresses = !namesPresses;
       },
     };
-    /** The presses a person was told to check for. */
-    const warned = new Set<string>();
     const trail = () => `seed ${String(seed)}: ${steps.join(", ")}`;
-    /** One step, and what it said held against what the API has. */
+    /** One step, and what was said in it. */
     const step = async (name: string) => {
-      const [before, earlierBefore, inDoubt] = [said.length, timesEarlier, [...sentHere]];
+      inDoubt = [...sentHere];
       pressed = null;
       await events[name]?.();
-      const isNew = inFromHere().filter((id) => !heard.has(id));
-      if (said.length > before) {
-        // Of one press alone, the very one where one was pressed.
-        expect(isNew, `${trail()}: said to be in`).toHaveLength(1);
-        const [one] = order.receipts.filter(({ id }) => id === isNew[0]);
-        expect([null, one?.lines[0]?.received], `${trail()}: the one pressed`).toContain(pressed);
-        expect(isNonePressed() && passed.has(isNew[0] ?? ""), `${trail()}: another recorded since`).toBe(false);
-        heard.add(isNew[0] ?? "");
-        // Its order not read since, the page cannot tell it by an ID that names no press, and may say it once more.
-        if (areReadsLost && !isOfPress(isNew[0] ?? "")) unnamed.add(isNew[0] ?? "");
-        for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
-      } else if (timesEarlier > earlierBefore) {
-        expect(isNew.length + unnamed.size, `${trail()}: said of an earlier one`).toBeGreaterThan(0);
-        unnamed.clear();
-        for (const id of isNew) {
-          heard.add(id);
-          warned.add(pressOf.get(id) ?? "");
-        }
-        for (const id of inDoubt) if (!heard.has(id)) passed.add(id);
-      }
+      expect(wrong, trail()).toEqual([]);
       expect(unread, `${trail()}: sent with another in, and not said`).toEqual([]);
     };
     const names = [

@@ -1,9 +1,7 @@
 // A technician's request for items, decided from its task's drawer (../tasks/TaskDetail.tsx): what they asked for, with
-// what their kit has left and the warehouse holds, sent or declined in its place.
+// what their kit has left and the warehouse holds, each sent or declined in a step of the drawer.
 
-import { VERBS } from "@maneman/brand/action-icons";
-import { Button } from "@maneman/ui/Button";
-import form from "@maneman/ui/forms.module.css";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -11,7 +9,7 @@ import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { inSkus } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Task } from "../api.ts";
 import { kits } from "../content/kits.ts";
 import { useAccess } from "../lib/access.ts";
@@ -83,70 +81,61 @@ function Asked({ items }: { readonly items: readonly Item[] }) {
 
 type Deciding = "send" | "decline";
 
+/** What the drawer's bar has of it, each only for one who may. */
+export interface RequestActs {
+  readonly send?: () => void;
+  readonly decline?: () => void;
+}
+
 export function RequestDecision(props: {
   readonly requestId: string;
   readonly request: Facts;
+  /** Whose it is, as the step that sends to them is headed. */
+  readonly subject: string;
+  /** The drawer's bar, with what opens each step. */
+  readonly bar: (acts: RequestActs) => ReactNode;
   readonly onDecided: () => void;
 }) {
   const { request } = props;
   const access = useAccess();
   const [deciding, setDeciding] = useState<Deciding | null>(null);
-  /** What was opened and put away, whose button takes the keyboard back. */
-  const [putAway, setPutAway] = useState<Deciding | null>(null);
   const cancel = () => {
-    setPutAway(deciding);
     setDeciding(null);
   };
   // Sending nothing they asked for leaves their request open.
   const decided = (kit: TechnicianItems) => {
-    if (kit.request?.id === props.requestId) {
-      cancel();
-      return;
-    }
+    cancel();
+    if (kit.request?.id === props.requestId) return;
     props.onDecided();
     say({ words: SAID.saved });
   };
-  if (deciding === "send") {
-    return <SendItems technicianId={request.technician_id} autoFocus onSent={decided} onCancel={cancel} />;
-  }
-  if (deciding === "decline") {
-    return (
-      <DeclineRequest
-        technicianId={request.technician_id}
-        requestId={props.requestId}
-        onDeclined={decided}
-        onCancel={cancel}
-      />
-    );
-  }
+  const opens = (step: Deciding) => () => {
+    setDeciding(step);
+  };
   return (
     <>
       <Asked items={request.items} />
-      <div className={form.actions} data-panel-foot="">
-        {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
-          <Button
-            icon={VERBS.decline}
-            variant="secondary"
-            autoFocus={putAway === "decline"}
-            onClick={() => {
-              setDeciding("decline");
-            }}
-          >
-            {kits.decline.open}
-          </Button>
-        )}
-        {access.mayCall("POST /api/technicians/{id}/kit/deliveries") && (
-          <Button
-            variant="primary"
-            autoFocus={putAway === "send"}
-            onClick={() => {
-              setDeciding("send");
-            }}
-          >
-            {copy.send}
-          </Button>
-        )}
-      </div>
+      {props.bar({
+        ...(access.mayCall("POST /api/technicians/{id}/kit/deliveries") && { send: opens("send") }),
+        ...(access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && {
+          decline: opens("decline"),
+        }),
+      })}
+      {deciding === "send" && (
+        <DrawerStep title={kits.send.title(props.subject)} onBack={cancel}>
+          <SendItems technicianId={request.technician_id} autoFocus onSent={decided} onCancel={cancel} />
+        </DrawerStep>
+      )}
+      {deciding === "decline" && (
+        <DrawerStep title={kits.decline.title} onBack={cancel}>
+          <DeclineRequest
+            technicianId={request.technician_id}
+            requestId={props.requestId}
+            onDeclined={decided}
+            onCancel={cancel}
+          />
+        </DrawerStep>
+      )}
     </>
   );
 }

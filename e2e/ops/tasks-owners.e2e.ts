@@ -69,7 +69,10 @@ test("takes a task, and hands it back, from its drawer", async ({ page }) => {
   await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
   await deepak.getByRole("button", { name: "Hand back · Deepak Rao" }).click();
   await expect(deepak.getByRole("button", { name: "Take · Deepak Rao" })).toBeVisible();
-  expect(sent).toEqual([{ owner: "ops@localhost" }, { owner: null }]);
+  expect(sent).toEqual([
+    { owner: "ops@localhost", was: null },
+    { owner: null, was: "ops@localhost" },
+  ]);
 });
 
 test("gives a task to another member of staff who has signed in, and says so when it cannot", async ({ page }) => {

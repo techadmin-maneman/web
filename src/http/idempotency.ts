@@ -5,6 +5,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { actorOf } from "./audit.ts";
 import type { AppEnv } from "./context.ts";
 import { ERROR_STATUS, refuse, type ErrorCode } from "./errors.ts";
 import type { Logger } from "../log.ts";
@@ -27,8 +28,10 @@ type IdempotencyStart =
   | { readonly kind: "replay"; readonly body: unknown; readonly status: number }
   /** The first request with this key has not finished yet. */
   | { readonly kind: "in_progress" }
-  /** The key was used before with a different request body. */
-  | { readonly kind: "key_reused" };
+  /** The key was used before with a different request body, or by someone else. */
+  | { readonly kind: "key_reused" }
+  /** Done before, by nobody its answer names: it is played back to no one, and may be this caller's. */
+  | { readonly kind: "unnamed" };
 
 interface IdempotencyRecord {
   readonly key: string;
@@ -36,6 +39,8 @@ interface IdempotencyRecord {
   readonly requestHash: string;
   /** When this request reserved the key: finishing or abandoning touches only its own reservation. */
   readonly reservedAt: string;
+  /** Who made it, as a digest, where its answer is for them alone; none on the public forms, which know nobody. */
+  readonly by?: string;
 }
 
 /**
@@ -81,18 +86,30 @@ async function startIdempotent(db: D1Database, record: IdempotencyRecord, now: D
   if (existing.response_json === null) return { kind: "in_progress" };
 
   const stored = storedJson(KEPT_ANSWER, existing.response_json, "idempotency.response_json");
+  if (record.by !== undefined && stored.by !== record.by) {
+    return { kind: stored.by === undefined ? "unnamed" : "key_reused" };
+  }
   return { kind: "replay", body: stored.body, status: stored.status };
 }
 
-/** A success's answer as finishIdempotent keeps it. */
-const KEPT_ANSWER = z.object({ status: z.number().int(), body: z.unknown() });
+/** A success's answer as finishIdempotent keeps it, and who made it. */
+const KEPT_ANSWER = z.object({ status: z.number().int(), body: z.unknown(), by: z.string().optional() });
 
-/** A success's answer, kept beside its status: every public keyed route answers a 201, a console write its own. */
-async function finishIdempotent(db: D1Database, record: IdempotencyRecord, body: unknown, status = 201): Promise<void> {
-  await db
+/**
+ * A success's answer, kept beside its status: every public keyed route answers a 201, a console write its own. False
+ * where the key is no longer this request's, as another took it once its lease was over.
+ */
+async function finishIdempotent(
+  db: D1Database,
+  record: IdempotencyRecord,
+  body: unknown,
+  status = 201,
+): Promise<boolean> {
+  const { meta } = await db
     .prepare("UPDATE idempotency SET response_json = ?4 WHERE key = ?1 AND route = ?2 AND created_at = ?3")
-    .bind(record.key, record.route, record.reservedAt, JSON.stringify({ status, body }))
+    .bind(record.key, record.route, record.reservedAt, JSON.stringify({ status, body, by: record.by }))
     .run();
+  return meta.changes === 1;
 }
 
 /** Releases the key after a failure, so the client's retry can do the work. */
@@ -107,7 +124,7 @@ async function abandonIdempotent(db: D1Database, record: IdempotencyRecord): Pro
  * Writes the key once the work is done. A failure here is logged, not thrown: the work happened and is answered, and
  * a key left reserved is freed by its lease.
  */
-async function settleKey(log: Logger, record: IdempotencyRecord, write: () => Promise<void>): Promise<void> {
+async function settleKey(log: Logger, record: IdempotencyRecord, write: () => Promise<unknown>): Promise<void> {
   try {
     await write();
   } catch (error) {
@@ -155,7 +172,7 @@ export async function onceForKey<O extends Outcome>(
   };
   const start = await startIdempotent(db, record, now);
   if (start.kind === "replay") return { kind: "replay", body: start.body as Success<O>["body"] };
-  if (start.kind !== "new") return { kind: start.kind };
+  if (start.kind !== "new") return { kind: start.kind === "in_progress" ? "in_progress" : "key_reused" };
 
   let outcome: O;
   try {
@@ -203,7 +220,9 @@ export function writtenUnread(c: Context<AppEnv>) {
  * A console write named by an Idempotency-Key, made once: the console sends a write again under its key only when the
  * first one's answer never came, so a key seen before is answered as it was, its success kept for a day. A refusal,
  * or a throw, frees the key, as for the public forms, and so does a success with nothing in it, unless its route says
- * what it wrote could not be read (writtenUnread). A write without a key just runs.
+ * what it wrote could not be read (writtenUnread). A write without a key just runs. An answer holds what its caller may
+ * see, so it is played back to them alone: to anyone else the key is used. One that names nobody is unconfirmed, so the
+ * console keeps its key and the write is not made twice.
  */
 export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   const key = c.req.header("Idempotency-Key");
@@ -214,11 +233,13 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (key.length < 8 || key.length > 200) return refuse(c, "invalid_request", ["Idempotency-Key"]);
   const db = c.env.DB;
   const now = c.var.deps.now();
+  const { kind, id } = actorOf(c);
   const record: IdempotencyRecord = {
     key,
     route: `${c.req.method} ${new URL(c.req.url).pathname}`,
     requestHash: await sha256Hex(await c.req.raw.clone().text()),
     reservedAt: now.toISOString(),
+    by: await sha256Hex(JSON.stringify([kind, id])),
   };
   const start = await startIdempotent(db, record, now);
   if (start.kind === "replay") {
@@ -226,11 +247,12 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
   if (start.kind === "in_progress") return refuse(c, "idempotency_in_progress");
   if (start.kind === "key_reused") return refuse(c, "idempotency_key_reused");
+  if (start.kind === "unnamed") return refuse(c, "unconfirmed");
   const held = { asUnconfirmed: false };
   c.set("keepUnconfirmed", async () => {
     const refusal = refuse(c, "unconfirmed");
-    await finishIdempotent(db, record, await refusal.json(), refusal.status);
-    held.asUnconfirmed = true;
+    held.asUnconfirmed = await finishIdempotent(db, record, await refusal.json(), refusal.status);
+    if (!held.asUnconfirmed) throw new Error("the key was taken by another request");
   });
   try {
     await next();

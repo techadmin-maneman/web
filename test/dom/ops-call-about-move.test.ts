@@ -2,17 +2,17 @@
 // the number to call, and "Mark told by phone", which closes the task. Ops had to open the dispatch board
 // and hunt for the block to record the call.
 
-import { act, createElement } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Task, TaskGroup } from "../../apps/ops/src/api.ts";
+import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content/tasks.ts";
-import { CallAboutMove } from "../../apps/ops/src/tasks/CallAboutMove.tsx";
+import { taskSteps } from "./in-task-bar.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
-import { states, withoutRetry } from "../../packages/ui/words.ts";
+import { SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 
 const MOVE = "55555555-5555-4555-8555-555555555555";
 
@@ -30,7 +30,7 @@ const UNTOLD: Task = {
 let page: HTMLElement;
 let root: Root;
 let told: string[];
-let toldAnswer: () => Response;
+let toldAnswer: () => Response | Promise<Response>;
 let closed: number;
 
 beforeEach(() => {
@@ -67,24 +67,20 @@ async function settle() {
   await answered();
 }
 
-async function show(task: Task, group: TaskGroup["group"] = "untold_move") {
+async function show(task: Task) {
   act(() => {
     root.render(
-      createElement(CallAboutMove, {
-        group,
-        task,
-        subject: "Rohit Malhotra",
-        onTold: () => {
-          closed += 1;
-        },
+      taskSteps(task, "Rohit Malhotra", () => {
+        closed += 1;
       }),
     );
   });
   await settle();
 }
 
+const call = () => page.querySelector("a[href^=tel]");
 const toldButton = () => {
-  const found = [...page.querySelectorAll("button")].find((each) => (each.ariaLabel ?? "").startsWith(tasks.call.told));
+  const found = [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith(tasks.call.told));
   if (found === undefined) throw new Error(`No "${tasks.call.told}" in: ${page.textContent}`);
   return found;
 };
@@ -101,15 +97,14 @@ describe("a move the client has not heard of, on its task", () => {
 
   it("gives the number to call, as a link a phone dials", async () => {
     await show(UNTOLD);
-    const call = page.querySelector("a");
-    expect(call?.getAttribute("href")).toBe("tel:+919810000001");
-    expect(plain(call?.textContent)).toBe("Call +91 98100 00001 · Rohit Malhotra");
+    expect(call()?.getAttribute("href")).toBe("tel:+919810000001");
+    expect(plain(call()?.textContent)).toBe("Call +91 98100 00001 · Rohit Malhotra");
   });
 
   it("offers no call to a number that is somebody else's, and still closes once they are told", async () => {
     const facts = { group: "untold_move", starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" } as const;
     await show({ ...UNTOLD, facts: { ...facts, said_no: false, number_wrong: true } });
-    expect(page.querySelector("a")).toBeNull();
+    expect(call()).toBeNull();
     await pressTold();
     expect(closed).toBe(1);
   });
@@ -135,16 +130,25 @@ describe("a move the client has not heard of, on its task", () => {
     await pressTold();
     expect(closed).toBe(0);
     expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
-      withoutRetry(`Rohit Malhotra: ${tasks.call.failed}`, states.retry),
+      withoutRetry(`Rohit Malhotra: ${tasks.call.errors.unknown}`, states.retry),
     );
   });
 
-  it("shows nothing on a task with no number to call, or of another group", async () => {
+  it("says it is not confirmed where no answer came, and offers a look, not a second go", async () => {
+    toldAnswer = () => Promise.reject(new TypeError("Failed to fetch"));
+    await show(UNTOLD);
+    await pressTold();
+    expect(closed).toBe(0);
+    const said = document.querySelector("[data-messages] [role=alert]")?.textContent;
+    expect(said).toContain(tasks.call.errors.unconfirmed);
+    expect(said).not.toContain(SAID.again);
+  });
+
+  it("offers neither on a task with no number to call", async () => {
     const { person } = UNTOLD;
     if (person === null) throw new Error("the fixture names its client");
     await show({ ...UNTOLD, person: { id: person.id, name: person.name } });
-    expect(page.textContent).toBe("");
-    await show(UNTOLD, "leave_conflict");
-    expect(page.textContent).toBe("");
+    expect(call()).toBeNull();
+    expect(page.textContent).not.toContain(tasks.call.told);
   });
 });
