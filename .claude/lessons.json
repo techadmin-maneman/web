@@ -11539,6 +11539,35 @@
    "added": "2026-12-31",
    "ref": "e2e/tech/offline.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M943",
+   "class": "concurrency",
+   "triggers": [
+    "money",
+    "vendor",
+    "write"
+   ],
+   "check": "automated",
+   "text": "A check that lets a write go hands the write the figures it added up, a failed read with them: a write that reads them again can pay a sum nobody agreed to. The test changes the figures while the check runs.",
+   "source": "logic FAIL on f9ead0be5 (#1276)",
+   "added": "2026-12-31",
+   "ref": "test/worker/hr/payroll-route.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M944",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "Where a question or form has its own Try again, that press takes the last act's refusal away, and figures said to have changed are read again from loading, never left standing under the words. Random runs press Try again too.",
+   "source": "UI FAIL on f9ead0be5 (#1276)",
+   "added": "2026-12-31",
+   "ref": "test/dom/ops-pay-question-random.test.ts",
+   "automate": "test"
   }
  ]
 }
