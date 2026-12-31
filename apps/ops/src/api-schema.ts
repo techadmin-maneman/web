@@ -54131,7 +54131,7 @@ export interface components {
             not_in_frappe: string[];
             /** @description People whose lines Frappe refused, sent again with the next send. */
             refused: number;
-            /** @description Of `refused`, those Frappe refused as they were sent. */
+            /** @description How many people Frappe refused a line of. */
             refused_only: number;
             /** @description How many people Frappe would not read. */
             unread: number;

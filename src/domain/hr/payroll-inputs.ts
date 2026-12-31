@@ -46,7 +46,7 @@ export interface PayrollSent {
   readonly sent: number;
   /** Lines and reads Frappe refused, as the month's record counts them; tried again with the next send. */
   readonly refused: number;
-  /** Of those, the lines Frappe refused as they were written. */
+  /** How many people Frappe refused a line of, as it was written. */
   readonly refusedOnly: number;
   /** How many people Frappe would not read, whose lines were never tried. */
   readonly unread: number;
@@ -263,7 +263,7 @@ async function sendMonth(context: HrContext, month: string, by: string, owed: Mo
   // Worked out just before it is written: a slip approved since the month was asked about is seen.
   const pay = async (person: Person, part: "visit pay" | "holiday pay", work: () => Promise<WorkedOut>) => {
     const worked = await tally.read(person.employeeId, part, work);
-    if (worked !== "skipped") await tally.write(() => writeWorkedOut(context, person, worked));
+    if (worked !== "skipped") await tally.write(person.employeeId, () => writeWorkedOut(context, person, worked));
   };
   // A technician whose Frappe employee is gone is no one payroll knows: named with those not in Frappe.
   const gone: string[] = [];

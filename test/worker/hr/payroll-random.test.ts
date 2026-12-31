@@ -212,7 +212,8 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))(
       const agreed = await ask(month);
       if (next() < 0.1) await change();
       const failing = next();
-      if (failing < 0.2) hr.failNext(oneOf(["employee", "slipSubmitted", "payLine", "employeeByEmail"]), down());
+      if (failing < 0.2)
+        hr.failNext(oneOf(["employee", "slipSubmitted", "payLine", "employeeByEmail", "slipDrafted"]), down());
       else if (failing < 0.3) hr.failNext("sendPayLine", new HrRefused("validation", "Frappe would not take it"));
       // Something met on the way: in the check, as a line is written, or between two of them.
       if (next() < 0.7) {

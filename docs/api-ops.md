@@ -106760,7 +106760,7 @@ Request body:
     },
     "refused_only": {
       "type": "integer",
-      "description": "Of `refused`, those Frappe refused as they were sent."
+      "description": "How many people Frappe refused a line of."
     },
     "unread": {
       "type": "integer",

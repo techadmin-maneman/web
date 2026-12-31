@@ -557,6 +557,23 @@ describe("a send stopped, or met by a change", () => {
     expect(await send("2026-11")).toMatchObject({ sent: 1, unread: 0 });
   });
 
+  it("counts a person refused twice as one, and names the visits with no rate of one whose others go", async () => {
+    await closed(IMRAN, "2027-01-12T05:00:00.000Z", "first_fit");
+    const visit = await closed(IMRAN, "2027-01-26T05:00:00.000Z");
+    await aCheckin({ id: visit, technicianId: IMRAN }, { at: "2027-01-26T04:55:00.000Z" });
+    hr.bases.set("HR-EMP-00002", 31_000);
+    expect(await payrollToSend(context(), "2027-01", null)).toMatchObject({
+      withoutRate: ["Imran Qureshi"],
+      people: 1,
+    });
+    const no = new HrRefused("validation", "Frappe would not take it");
+    hr.failNext("sendPayLine", no);
+    hr.failNext("sendPayLine", no);
+    expect(await send("2027-01")).toMatchObject({ sent: 0, refused: 2, refusedOnly: 1 });
+    expect(await send("2027-01")).toMatchObject({ sent: 2, refused: 0 });
+    expect(hr.payLines.get(`visit-pay:${IMRAN}:2027-01`)?.amount).toBe(500);
+  });
+
   it("tells those not read from those refused, and records them together", async () => {
     await closed(IMRAN, "2026-11-10T05:00:00.000Z");
     await closed(SAMEER, "2026-11-11T05:00:00.000Z");

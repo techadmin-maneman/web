@@ -88,14 +88,21 @@ async function sendFigure(context: HrContext, person: PaidPerson, line: PayLine)
 
 /**
  * Sends the line, or takes it back where its figure is nothing. A draft slip keeps the lines it was made with, so a
- * change after HR made the month's draft is told to Finance: the draft is made again before it is approved.
+ * change after HR made the month's draft is told to Finance: the draft is made again before it is approved. `settled`
+ * records what became of the line, before anything else is asked of Frappe, which may fail.
  */
-export async function sendLine(context: HrContext, person: PaidPerson, line: PayLine): Promise<LineSent> {
+export async function sendLine(
+  context: HrContext,
+  person: PaidPerson,
+  line: PayLine,
+  settled?: (sent: LineSent) => Promise<void>,
+): Promise<LineSent> {
   const { hr } = context;
   const sent =
     line.rupees <= 0
       ? await hr.withdrawPayLine(person.employeeId, line.marker)
       : await sendFigure(context, person, line);
+  await settled?.(sent);
   if (counted(sent) === 1 && (await hr.slipDrafted(person.employeeId, line.month))) {
     const about = `${person.name}'s draft payslip for ${line.month} no longer matches the console's pay lines`;
     const what = `${about}: delete the draft and create it again from the Payroll Entry before approving it.`;

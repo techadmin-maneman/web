@@ -68,11 +68,13 @@ export async function reimbursementLine(
   return { component: "Expense reimbursement", rupees: paise / 100, month, marker };
 }
 
-/** Sends the person's reports as their line, and records each as gone in the line's month. */
-async function reimburse(context: HrContext, employee: HrEmployee, line: PayLine, reports: readonly ExpenseReport[]) {
-  const { db, now } = context;
-  const sent = await sendLine(context, { employeeId: employee.id, name: employee.name }, line);
-  if (sent === "left") return 0;
+/** Records the person's reports as gone in the line's month. */
+async function recordGone(
+  { db, now }: HrContext,
+  employee: HrEmployee,
+  line: PayLine,
+  reports: readonly ExpenseReport[],
+): Promise<void> {
   await db.batch(
     reports.map((report) =>
       db
@@ -84,15 +86,19 @@ async function reimburse(context: HrContext, employee: HrEmployee, line: PayLine
         .bind(report.id, report.number, employee.id, line.month, report.paise, now.toISOString()),
     ),
   );
-  return sent === "sent" ? 1 : 0;
 }
 
 /**
  * The month's reports sent before that are no longer approved and unpaid, taken out of it; the line of anyone now owed
- * nothing, taken back. A person's reports leave the month only once their line is settled, so one Frappe refuses is
- * tried again with the next send.
+ * nothing, taken back. A person's reports leave the month only once their line is settled, for one still owed in
+ * `written`, so one Frappe refuses is tried again with the next send.
  */
-async function takeBackGone(context: HrContext, month: string, { reports, owed }: ExpensesOwed, tally: Tally) {
+async function takeBackGone(
+  context: HrContext,
+  month: string,
+  { reports, owed, written }: ExpensesOwed & { readonly written: ReadonlySet<string> },
+  tally: Tally,
+) {
   const { db, hr } = context;
   const { results: gone } = await db
     .prepare(
@@ -103,7 +109,9 @@ async function takeBackGone(context: HrContext, month: string, { reports, owed }
     .all<{ report_id: string; employee_id: string }>();
   for (const employeeId of new Set(gone.map((report) => report.employee_id))) {
     // One still owed has their line sent again at what they are owed now; one owed nothing has it taken back.
-    if (!owed.has(employeeId)) {
+    if (owed.has(employeeId)) {
+      if (!written.has(employeeId)) continue;
+    } else {
       const employee = await tally.read(employeeId, "expenses", () => hr.employee(employeeId));
       if (employee === "skipped") continue;
       // Through sendLine at nothing, which tells Finance of a draft slip the line stood on.
@@ -113,7 +121,7 @@ async function takeBackGone(context: HrContext, month: string, { reports, owed }
         month,
         marker: `reimbursement:${employeeId}:${month}`,
       };
-      const isSettled = await tally.write(async () =>
+      const isSettled = await tally.write(employeeId, async () =>
         (await sendLine(context, { employeeId, name: employee?.name ?? employeeId }, line)) === "withdrawn" ? 1 : 0,
       );
       if (!isSettled) continue;
@@ -154,15 +162,23 @@ async function sendExpenses(context: HrContext, month: string, expenses: Expense
   // Read again: `expenses` may be older than another month's send. Someone with a report gone in it is left out whole,
   // as not read, never sent a sum that was not agreed to.
   const sent = await sentBefore(context.db, expenses.reports);
+  const written = new Set<string>();
   for (const { employee, reports } of expenses.owed.values()) {
     const line = await tally.read(employee.id, "expenses", async () => {
       if (reports.some((report) => (sent.get(report.id) ?? month) !== month)) throw new Error("gone_in_another_month");
       return reimbursementLine(context, employee, month, reports);
     });
     if (line === "skipped" || line === null) continue;
-    await tally.write(() => reimburse(context, employee, line, reports));
+    await tally.write(employee.id, async () => {
+      const gone = await sendLine(context, { employeeId: employee.id, name: employee.name }, line, async (what) => {
+        if (what === "left") return;
+        await recordGone(context, employee, line, reports);
+        written.add(employee.id);
+      });
+      return gone === "sent" ? 1 : 0;
+    });
   }
-  await takeBackGone(context, month, expenses, tally);
+  await takeBackGone(context, month, { ...expenses, written }, tally);
 }
 
 /**

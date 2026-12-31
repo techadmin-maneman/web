@@ -166,6 +166,27 @@ describe("approved expense reports", () => {
     expect(hr.payLines.has("reimbursement:HR-EMP-00007:2026-11")).toBe(true);
   });
 
+  it("are recorded as gone once Frappe has the line, though what is asked of it next fails", async () => {
+    reports = [report({})];
+    hr.failNext("slipDrafted", new HrRefused("unavailable", "Frappe answered 502"));
+    await collect("2026-11");
+    // Another month sent before this one again never pays them a second time.
+    await collect("2026-12");
+    expect([...hr.payLines.keys()]).toEqual(["reimbursement:HR-EMP-00002:2026-11"]);
+  });
+
+  it("no longer approved stay in the month while the line that holds them has not been written again", async () => {
+    await collect("2026-11");
+    reports = reports.filter((each) => each.id !== "r2");
+    hr.failNext("sendPayLine", new HrRefused("validation", "Frappe would not take it"));
+    await collect("2026-11");
+    const months = await env.DB.prepare("SELECT month FROM hr_reimbursements WHERE report_id = 'r2'").all();
+    expect(months.results).toEqual([{ month: "2026-11" }]);
+    await collect("2026-11");
+    expect(hr.payLines.get("reimbursement:HR-EMP-00002:2026-11")?.amount).toBe(1200.5);
+    expect(await env.DB.prepare("SELECT month FROM hr_reimbursements WHERE report_id = 'r2'").first()).toBeNull();
+  });
+
   it("taken back while the person's draft slip exists tells Finance to make the draft again", async () => {
     await collect("2026-11");
     hr.drafted.add("HR-EMP-00007:2026-11");

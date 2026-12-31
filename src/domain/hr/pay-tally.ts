@@ -19,6 +19,7 @@ export function tallying(notRead: Set<string>) {
   let sent = 0;
   let missed = 0;
   let refused = 0;
+  const refusedPeople = new Set<string>();
   return {
     /** What `work` reads for one person; "skipped" where it could not be read, so nothing of it is written. */
     read: async <T>(who: string, part: Part, work: () => Promise<T>): Promise<T | "skipped"> => {
@@ -33,18 +34,20 @@ export function tallying(notRead: Set<string>) {
       missed += 1;
       return "skipped";
     },
-    /** Counts the lines `work` changed; false where Frappe refused it. */
-    write: async (work: () => Promise<number>): Promise<boolean> => {
+    /** Counts the lines `work` changed for the person; false where Frappe refused it. */
+    write: async (who: string, work: () => Promise<number>): Promise<boolean> => {
       try {
         sent += await work();
         return true;
       } catch (error) {
-        if (!isStagingsGuard(error)) refused += 1;
+        if (isStagingsGuard(error)) return false;
+        refused += 1;
+        refusedPeople.add(who);
         return false;
       }
     },
-    /** `refused` as the month's record has it, with what was not read; `refusedOnly` without. */
-    counted: () => ({ sent, refused: refused + missed, refusedOnly: refused, unread: unread.size }),
+    /** `refused`: the lines, as the month's record has them, with what was not read. `refusedOnly`: the people refused. */
+    counted: () => ({ sent, refused: refused + missed, refusedOnly: refusedPeople.size, unread: unread.size }),
   };
 }
 

@@ -46,6 +46,6 @@ export const PayrollSendSchema = z
 
 /** The record, and what became of this send: the record's own count puts those not read with the refused. */
 export const PayrollSentSchema = PayrollSendSchema.extend({
-  refused_only: z.number().int().openapi({ description: "Of `refused`, those Frappe refused as they were sent." }),
+  refused_only: z.number().int().openapi({ description: "How many people Frappe refused a line of." }),
   ...NOT_READ,
 }).openapi("PayrollSent");
