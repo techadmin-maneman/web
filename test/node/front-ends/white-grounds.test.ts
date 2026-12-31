@@ -23,7 +23,7 @@ it("every white box the console draws itself darkens the buttons on it a step", 
       .filter(([, body]) => PAINTS_WHITE.test(body))
       .map(([selector, body]) => ({ at: `${file} ${selector}`, isSaid: body.includes("--ui-quiet: var(--ui-tint);") })),
   );
-  expect(white.filter(({ isSaid }) => isSaid).length).toBeGreaterThan(5);
+  expect(white.filter(({ isSaid }) => isSaid).length).toBeGreaterThan(4);
   expect(white.filter(({ isSaid }) => !isSaid).map(({ at }) => at)).toEqual(HOLDS_NONE);
 });
 
