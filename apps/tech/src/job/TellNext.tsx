@@ -88,7 +88,7 @@ function wordsOf(word: Queued): string | null {
 }
 
 export function TellNext(props: {
-  readonly telling: Pick<Telling, "job" | "who">;
+  readonly telling: Pick<Telling, "job" | "who" | "startsAt">;
   readonly isChanged: boolean;
   readonly events: readonly Queued[];
   readonly offline: boolean;
@@ -122,6 +122,7 @@ export function TellNext(props: {
     <MessageSheet
       job={telling.job}
       who={telling.who}
+      startsAt={telling.startsAt}
       sent={props.sent}
       isChanged={props.isChanged}
       whyNot={whyNot(telling.job.id, props.events, offline)}

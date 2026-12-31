@@ -78,7 +78,7 @@ export function TellClient({ job, sheets }: { job: Job; sheets: SheetNews }) {
       )}
       {open && who !== null && (
         <TellNext
-          telling={{ job, who }}
+          telling={{ job, who, startsAt: job.starts_at }}
           isChanged={sheets.change !== null}
           events={sheets.events}
           offline={sheets.offline}

@@ -31,6 +31,7 @@ export const takesUpdates = (job: Job): boolean =>
 export function MessageSheet({
   job,
   who,
+  startsAt,
   sent,
   isChanged,
   whyNot,
@@ -39,6 +40,8 @@ export function MessageSheet({
 }: {
   readonly job: Job;
   readonly who: string;
+  /** The visit's start as Message was pressed: a word goes only while it is still that. */
+  readonly startsAt: string;
   readonly sent: Sent;
   readonly isChanged: boolean;
   readonly whyNot: string | null;
@@ -50,7 +53,7 @@ export function MessageSheet({
   const tell = (preset: Preset, words: string) =>
     keep(async () => {
       const pressed = Date.now();
-      const kept = await queue("update", job.id, { preset, minutes });
+      const kept = await queue("update", job.id, { preset, minutes }, startsAt);
       void replay();
       onSent(preset, words, kept, pressed);
     });
