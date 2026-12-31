@@ -41220,6 +41220,13 @@ export interface paths {
                         "application/json": components["schemas"]["PurchaseOrders"];
                     };
                 };
+                /** @description Received, but the orders could not be read again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description invalid_request: fields names lines.N for a line not of the order or more than 500 pieces of a hair system, lines for nothing received, or rate_micro_rupees for none on an order in another currency */
                 400: {
                     headers: {

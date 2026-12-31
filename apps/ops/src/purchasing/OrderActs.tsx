@@ -38,6 +38,9 @@ interface Can {
   readonly firstWasMine: boolean;
 }
 
+/** Whether any of it may still come. */
+export const mayArrive = ({ state }: Order): boolean => state === "sent" || state === "part_received";
+
 /** What the person signed in may do with the order as it stands; `reached`, whether they act where it is delivered. */
 export function useCan(order: Order, reached: boolean): Can {
   const access = useAccess();
@@ -45,11 +48,10 @@ export function useCan(order: Order, reached: boolean): Can {
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as.toLowerCase() : null;
   const approvedByMe = order.approved_by !== null && order.approved_by.toLowerCase() === me;
   const mayApprove = order.state === "drafted" && access.mayCall("POST /api/purchase-orders/{id}/approve");
-  const isAwaited = order.state === "sent" || order.state === "part_received";
   const may: Readonly<Record<Step, boolean>> = {
     approve: mayApprove && !approvedByMe,
     send: order.state === "approved" && access.mayCall("POST /api/purchase-orders/{id}/send"),
-    receive: isAwaited && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts"),
+    receive: mayArrive(order) && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts"),
     close: order.state === "part_received" && access.mayCall("POST /api/purchase-orders/{id}/close"),
     cancel:
       ["drafted", "approved", "sent"].includes(order.state) && access.mayCall("POST /api/purchase-orders/{id}/cancel"),

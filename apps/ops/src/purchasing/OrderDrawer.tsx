@@ -229,15 +229,15 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
   const toTitle = useToTitle(titleId);
   // Gone once the order can no longer take it; what is typed of a receipt stays, for the API to say.
   if (step !== null && step !== "receive" && !can.steps.includes(step)) setStep(null);
-  const done = async (next: Orders, said: string) => {
-    await take(next);
+  const done = async (next: Orders | null, said: string) => {
+    // Written, and the orders not read after it: the drawer reads its own again.
+    await (next === null ? inTime(readAgain()) : take(next));
     setStep(null);
     onSaid(said);
     toTitle();
   };
-  /** What was asked is over, and the order is shown as it now is, with why. */
-  const movedOn = async (why: string) => {
-    await inTime(readAgain());
+  /** What was asked is over, the order read again since, with why. */
+  const movedOn = (why: string) => {
     setStep(null);
     setRefused(why);
     toTitle();
@@ -250,7 +250,8 @@ function useStepOf({ orders, order, titleId, readAgain, take, onSaid }: OpenProp
     }
     const why = errorText(copy.errors, answer);
     if (hasMovedOn(answer.code)) {
-      await movedOn(why);
+      await inTime(readAgain());
+      movedOn(why);
       return null;
     }
     if (mayBeIn(answer.code)) void readAgain();

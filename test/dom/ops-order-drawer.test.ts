@@ -26,6 +26,24 @@ const bookOf = (...orders: Partial<Order>[]): Orders => ({
   orders: orders.map((each) => ({ ...ORDER, ...each })),
 });
 
+const ME = "ops@maneman.in";
+const SIGNED_IN = {
+  ...{ signed_in_as: ME, sign_out: null, cities: [], every_city: true },
+  staff: { enforced: false, listed: true, roles: [], may_call: [] },
+};
+
+/** What came of the order's line in a receipt, by whom. */
+const receiptOf = (id: string, received: number, by = ME): Order["receipts"][number] => ({
+  ...{ id, received_by: by, received_at: "2026-09-21T06:30:00.000Z", supplier_invoice: null },
+  ...{ books: "next_sync", books_refused: null },
+  lines: [
+    {
+      ...{ po_line_id: "pl-1", received, damaged: 0, qc_failed: 0 },
+      ...{ lot_code: null, expires_on: null, landed_unit_paise: 4500 },
+    },
+  ],
+});
+
 let page: HTMLDivElement;
 let root: Root;
 /** The order as the API holds it, null where there is none; and whether its list leaves it out. */
@@ -59,6 +77,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
     if (!searchParams.has("id")) return Response.json(listed());
     return Response.json(bookOf(...(held === null ? [] : [held])));
   }
+  if (pathname === "/api/whoami") return Response.json(SIGNED_IN);
   if (init.method !== "POST") return refusal("unavailable", 503);
   const did = pathname.split("/").at(-1) ?? "";
   sent.push(did);
@@ -287,7 +306,6 @@ describe("receiving", () => {
     await show({ state: "sent" });
     await press(copy.receive.open);
     expect(document.querySelectorAll("dialog")).toHaveLength(1);
-    const boxes = () => [...(drawer()?.querySelectorAll("fieldset input") ?? [])] as HTMLInputElement[];
     expect(boxes()[0]?.value).toBe("48");
     await press(DISMISS.back);
     expect(boxes()).toHaveLength(0);
@@ -317,6 +335,83 @@ describe("receiving", () => {
     expect(drawer()?.textContent).toContain(copy.states.cancelled);
     expect(refreshed).toEqual([]);
     expect(closed).toBe(0);
+  });
+
+  const boxes = () => [...(drawer()?.querySelectorAll("fieldset input") ?? [])] as HTMLInputElement[];
+  const record = () => named(copy.receive.send).at(0);
+  const landing =
+    (id: string, by = ME) =>
+    () => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id, 24, by)] };
+      return lost();
+    };
+  const press24 = async () => {
+    await press(copy.receive.open);
+    await type(boxes()[0], "24");
+    await press(copy.receive.send);
+  };
+
+  it("never answered though it is in, is found in the order, said to be in, and not sent again", async () => {
+    await show({ id: "po-1", state: "sent" });
+    answers = landing("rc-1");
+    await press24();
+    expect(sent).toEqual(["receipts"]);
+    expect(said).toEqual([copy.receive.done]);
+    expect(drawer()?.querySelector("fieldset")).toBeNull();
+    expect(drawer()?.textContent).toMatch(/24\saccepted/);
+  });
+
+  it("answered with nothing, as the orders could not be read after it, is in", async () => {
+    await show({ state: "sent" });
+    answers = () => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf("rc-1", 24)] };
+      return new Response(null, { status: 204 });
+    };
+    await press24();
+    expect(said).toEqual([copy.receive.done]);
+    expect(drawer()?.textContent).toMatch(/24\saccepted/);
+  });
+
+  it("never answered and not in, a colleague's alike not taken for it, holds its boxes for the same press", async () => {
+    await show({ state: "sent" });
+    answers = landing("rc-2", "asha@maneman.in");
+    await press24();
+    expect(said).toEqual([]);
+    expect(alert()).toBe(copy.receive.errors.unconfirmed);
+    expect(drawer()?.querySelector("fieldset")?.disabled).toBe(true);
+    expect(record()?.disabled).toBe(false);
+    answers = () => Response.json(listed());
+    await press(copy.receive.send);
+    expect(sent).toEqual(["receipts", "receipts"]);
+    expect(said).toEqual([copy.receive.done]);
+  });
+
+  it("never answered and the order not read, records nothing more until it is read, left and opened again too", async () => {
+    await show({ state: "sent" });
+    answers = () => {
+      areReadsLost = true;
+      return landing("rc-3")();
+    };
+    await press24();
+    expect(record()?.disabled).toBe(true);
+    await press(DISMISS.back);
+    await press(LEAVING.yes);
+
+    await press(copy.receive.open);
+    expect(record()?.disabled).toBe(true);
+    areReadsLost = false;
+    await press(states.retry);
+    expect(sent).toEqual(["receipts"]);
+    expect(said).toEqual([copy.receive.done]);
+  });
+
+  it("refused as the order is delivered elsewhere since, keeps what is typed, and says why", async () => {
+    await show({ state: "sent" });
+    answers = () => refusal("order_state", 409);
+    await press24();
+    expect(boxes()[0]?.value).toBe("24");
+    expect(alert()).toBe(copy.errors.order_state);
+    expect(refreshed).toEqual([]);
   });
 
   it("recorded, goes back to the order as it now stands, with what to do next said", async () => {
