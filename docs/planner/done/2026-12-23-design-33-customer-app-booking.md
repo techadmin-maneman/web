@@ -117,6 +117,9 @@ Review reads `Hold` (`apps/app/src/api-schema.ts:9023`, made in `src/domain/book
 
 ## Open
 
+- Built in two pull requests: the figures (#1260), then the look, moving and cancelling.
+- The count of look declarations in `booking` is 81, not under 30.
+- "Your time is over. Checking what became of it." is a new word on Review, on the owner's list to approve.
 - `src/domain/booking/holds.ts` changes, and `src/domain/money/` may, so the pull request waits for the `reviewed` label.
 - New words, listed in `words/new-words.md`: use them only once that list says approved. Here: "Let this time go?" and "Let it go". "Keep it" is today's.
 - Anything else a person would notice that no approved change covers: do not build it. Set `Status: question` with today's and the new pictures side by side, and wait.
