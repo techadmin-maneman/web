@@ -472,6 +472,41 @@ for (const language of ["en", "hi"] as const) {
   });
 }
 
+/** How far each control and line of words in these cards ends past its card, or the screen: the app hides what spills. */
+const pastTheirCards = (cards: Locator) =>
+  cards.evaluateAll((all) =>
+    all.flatMap((card) => {
+      const edge = Math.min(card.getBoundingClientRect().right, window.innerWidth);
+      return [...card.querySelectorAll("button, p, span")]
+        .filter((part) => part.getBoundingClientRect().right > edge + 1)
+        .map((part) => part.textContent || part.getAttribute("aria-label"));
+    }),
+  );
+
+for (const language of ["en", "hi"] as const) {
+  test(`keeps a line marked not received inside its card, with the text at 130%, in ${language}`, async ({ page }) => {
+    await page.addInitScript((chosen) => {
+      window.localStorage.setItem("mm-tech-language", chosen);
+    }, language);
+    const fake = await fakeTech(page);
+    withItems(fake);
+    withADelivery(fake);
+    await page.goto("/kit");
+    const words = language === "hi" ? "नहीं मिला" : copy.arriving.notReceived;
+    const notReceived = page.getByRole("button", { name: words, exact: true });
+    await notReceived.last().click();
+    await notReceived.first().click();
+    await expect(notReceived).toHaveCount(0);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty("zoom", "1.3");
+      });
+      expect(await pastTheirCards(page.locator("main section")), `at ${String(width)} px`).toEqual([]);
+    }
+  });
+}
+
 const SIZES = [360, 390].flatMap((width) => [1, 1.3].map((zoom) => ({ width, zoom })));
 
 for (const language of ["en", "hi"] as const) {

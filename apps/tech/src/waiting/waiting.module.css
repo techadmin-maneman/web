@@ -32,8 +32,11 @@
   color: var(--ui-text);
 }
 
+/* A name longer than its line breaks, so what became of the step stays beside it on the card. */
 .who {
+  min-width: 0;
   color: var(--ui-text);
+  overflow-wrap: anywhere;
 }
 
 .state,

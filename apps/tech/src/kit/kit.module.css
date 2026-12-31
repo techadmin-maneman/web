@@ -236,15 +236,16 @@
 
 .marks {
   display: flex;
-  flex-shrink: 0;
-  gap: var(--sp-12);
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
   align-items: center;
 }
 
-/* How many came of a line marked, beneath it. */
+/* How many came of a line marked, beneath it; the stepper under its words where a card is too narrow for both. */
 .beneath {
   display: flex;
-  gap: var(--sp-12);
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
   align-items: center;
   justify-content: space-between;
   margin-top: var(--sp-12);

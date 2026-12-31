@@ -55,14 +55,24 @@ for (const language of ["en", "hi"] as const)
     await page.goto("/waiting");
     const failed = techCopy.queue.states.failed;
     const state = page.getByText(language === "hi" ? (HINDI[failed] ?? failed) : failed, { exact: true });
-    for (const width of [390, 320]) {
+    for (const [width, zoom] of [390, 360, 320].flatMap((each) => [1, 1.3].map((larger) => [each, larger] as const))) {
       await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((larger) => {
+        document.documentElement.style.setProperty("zoom", String(larger));
+      }, zoom);
       await expect(state).toBeVisible();
-      const { height, line } = await state.evaluate((each) => ({
-        height: each.getBoundingClientRect().height,
-        line: parseFloat(getComputedStyle(each).lineHeight),
-      }));
-      expect(height, `at ${String(width)} px`).toBeLessThan(line * 1.5);
+      const { height, line, past } = await state.evaluate((each) => {
+        const box = each.getBoundingClientRect();
+        const row = each.parentElement ?? each;
+        return {
+          height: box.height,
+          line: parseFloat(getComputedStyle(each).lineHeight),
+          past: box.right - Math.min(row.getBoundingClientRect().right, window.innerWidth),
+        };
+      });
+      const at = `at ${String(width)} px, text at ${String(zoom * 100)}%`;
+      expect(height, at).toBeLessThan(line * zoom * 1.5);
+      expect(past, `past its row, ${at}`).toBeLessThanOrEqual(1);
     }
   });
 
