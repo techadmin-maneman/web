@@ -33,8 +33,7 @@ function madeWith(held: ArrayBuffer | null, key: string): boolean {
 
 /** One change to the browser's one subscription at a time, over every window of the app; without a lock, at once. */
 function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const { locks }: Partial<Navigator> = navigator;
-  return locks === undefined ? work() : locks.request("mm-push", work);
+  return "locks" in navigator ? navigator.locks.request("mm-push", work) : work();
 }
 
 /**

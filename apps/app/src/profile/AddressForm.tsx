@@ -13,6 +13,7 @@ import { given, missingParts, type AddressPart } from "@maneman/web-kit/address"
 import { useState, type ReactNode } from "react";
 import type { Address } from "../api.ts";
 import { BOOKING_URL, messages, profile } from "../content.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { BuildingSearch } from "./BuildingSearch.tsx";
 import { saveAddress, whyNotSaved } from "./save-address.ts";
@@ -79,15 +80,7 @@ function WhyNot({ said, why }: Problem) {
           </ButtonLink>
         )}
         {why === "visit_booked" && (
-          <ButtonLink
-            variant="secondary"
-            size="control"
-            href={whatsappWith(messages.moveCity)}
-            target="_blank"
-            rel="noopener"
-          >
-            {copy.message}
-          </ButtonLink>
+          <WhatsAppButton href={whatsappWith(messages.moveCity)}>{copy.message}</WhatsAppButton>
         )}
       </Refusal>
     </div>

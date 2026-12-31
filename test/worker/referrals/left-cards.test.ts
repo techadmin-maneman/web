@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { deleteLeftCards } from "../../../src/domain/referrals/left-cards.ts";
 import { putCounted, readMeter } from "../../../src/domain/platform/storage-meter.ts";
 import { HOUR_MS, MINUTE_MS } from "../../../src/lib/durations.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { CODE, FRIEND, PERSON } from "./referral-cards-fixtures.ts";
 
 const OTHER = "SK4T8W";
@@ -36,13 +37,9 @@ beforeEach(async () => {
   await markDatabase();
   captureLogs();
   const at = NOW.toISOString();
+  await aPerson({ id: PERSON });
+  await aPerson({ id: FRIEND, name: "Sameer Kulkarni" });
   await env.DB.batch([
-    env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, '+919810000001', 'Rohit Malhotra')",
-    ).bind(PERSON, at),
-    env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, '+919810000002', 'Sameer Kulkarni')",
-    ).bind(FRIEND, at),
     env.DB.prepare(
       `INSERT INTO referral_codes (code, person_id, card_state, card_version, card_key, created_at, updated_at)
        VALUES (?1, ?2, 'personal', 2, ?3, ?4, ?4)`,

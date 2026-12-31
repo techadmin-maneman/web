@@ -55,7 +55,7 @@ beforeEach(() => {
       return subscription(made);
     },
   };
-  vi.stubGlobal("PushManager", class {});
+  vi.stubGlobal("PushManager", vi.fn());
   vi.stubGlobal("Notification", { permission: "granted" });
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
@@ -65,7 +65,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     contractChecked("client", (input, init) => {
-      const { url, method } = new Request(new URL(String(input), "https://maneman.test"), init);
+      const { url, method } = new Request(new URL(input, "https://maneman.test"), init);
       if (method === "GET") return Promise.resolve(Response.json({ alerts: [], push_key: KEY }));
       given.push(url);
       // No signal: it never answers.
@@ -106,7 +106,7 @@ it("ends at the press, with the API still to answer the one it was given", async
 });
 
 it("ends one still being made as the press comes, and gives the API none after it", async () => {
-  let comes = () => undefined as void;
+  let comes: () => void = () => undefined;
   subscribes = new Promise((done) => (comes = done));
   await draws("in");
   rememberOwed();

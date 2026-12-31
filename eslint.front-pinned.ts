@@ -3,10 +3,9 @@
 // once it is within SIZE; a new file starts within SIZE.
 
 export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; readonly fn?: number }>> = {
-  "apps/app/src/booking/BookingSheet.tsx": { fn: 93 },
+  "apps/app/src/booking/BookingSheet.tsx": { fn: 92 },
   "apps/app/src/booking/ChangeSheet.tsx": { fn: 107 },
   "apps/app/src/login/Login.tsx": { fn: 113 },
-  "apps/app/src/profile/AddressForm.tsx": { fn: 104 },
   "apps/ops/src/dispatch/DispatchScreen.tsx": { fn: 106 },
   "apps/ops/src/tasks/TaskActions.tsx": { fn: 90 },
   "apps/tech/src/camera/CaptureScreen.tsx": { fn: 94 },
