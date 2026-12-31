@@ -21,7 +21,7 @@ test("cancels an order, with why", async ({ page }) => {
     },
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
   const opener = panel.getByRole("button", { name: copy.order.cancel });
   await opener.click();
   const drawer = page.getByRole("dialog", { name: copy.order.askCancel("PO-0007") });
@@ -45,8 +45,17 @@ test("cancels an order, with why", async ({ page }) => {
 });
 
 for (const step of ["cancel", "receive"] as const) {
-  test(`closes the drawer of an order that has moved on, the page saying so: ${step}`, async ({ page }) => {
-    const sent = { ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", second_approved_by: "b@maneman.in" };
+  test(`shows an order that has moved on as it now is, its drawer open and saying why: ${step}`, async ({ page }) => {
+    // Longer than the drawer, so why stands far down it.
+    await page.setViewportSize({ width: 390, height: 664 });
+    const lines = Array.from({ length: 8 }, (_, nth) => ({ ...ORDER.lines[0], id: `pl-${String(nth + 1)}` }));
+    const sent = {
+      ...ORDER,
+      lines,
+      state: "sent" as const,
+      approved_by: "a@maneman.in",
+      second_approved_by: "b@maneman.in",
+    };
     const cancelled = { ...sent, state: "cancelled" as const, cancel_reason: "Out of stock" };
     const movedOn = changedBy({ ...BOOK, orders: [sent] }, { ...BOOK, orders: [cancelled] }, fails(409, "order_state"));
     await open(page, {
@@ -55,15 +64,22 @@ for (const step of ["cancel", "receive"] as const) {
       "POST /api/purchase-orders/{id}/receipts": movedOn.write,
     });
     await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-    const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+    const panel = page.getByRole("dialog", { name: "PO-0007 · Kesh Supplies" });
     await panel.getByRole("button", { name: step === "cancel" ? copy.order.cancel : copy.receive.open }).click();
     const drawer = page.getByRole("dialog");
+    await expect(drawer).toHaveCount(1);
     if (step === "cancel") await drawer.getByLabel(copy.order.reason).fill("Not needed");
     await drawer
       .getByRole("button", { name: step === "cancel" ? copy.order.confirmCancel : copy.receive.send })
       .click();
+    await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
+    await expect(panel.getByRole("alert")).toHaveText(copy.errors.order_state);
+    await expect(panel.getByRole("alert")).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+    await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
-    await expect(page.getByText(copy.errors.order_state)).toBeVisible();
+    // A row at a desk, a card on a phone.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.getByRole("row").filter({ hasText: "PO-0007" })).toContainText(copy.states.cancelled);
   });
 }

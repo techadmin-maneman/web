@@ -1,23 +1,24 @@
 // Operations · Purchasing (docs/decisions/0166-purchase-orders.md): every open order and the latest settled, each
-// opened beneath the list to approve, mark sent, cancel or print; a new order drafted from a supplier's list; what a
+// opened in its drawer to approve, mark sent, cancel or print; a new order drafted from a supplier's list; what a
 // printed order says of us (./Letterhead.tsx); and, on a switch, the claims on suppliers, with the returned pieces to
 // settle (./Claims.tsx). The figures over both say what waits on someone (./OrderFigures.tsx).
 
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
-import { useRowPanel } from "@maneman/ui/useRowPanel";
-import { useCallback, useEffect, useState } from "react";
-import { useTargetRow } from "@maneman/ui/target";
+import { keepAddress } from "@maneman/ui/page-address";
+import { useEffect, useState } from "react";
+import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
+import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Claims } from "./Claims.tsx";
 import { DraftOrder } from "./DraftOrder.tsx";
 import { Letterhead } from "./Letterhead.tsx";
-import { OrderPanel } from "./OrderPanel.tsx";
+import { OrderDrawer } from "./OrderDrawer.tsx";
 import type { Orders, SupplierClaims } from "./types.ts";
 import { OrderFigures } from "./OrderFigures.tsx";
 import { OrdersTable } from "./OrdersTable.tsx";
@@ -39,39 +40,8 @@ function listedIn(claims: Loaded<SupplierClaims>): number {
   return read === null ? 0 : read.claims.length + read.returns.length;
 }
 
-/**
- * An order a link names that the list leaves out: read by itself, and again after each step. Its panel comes into view
- * at once, to say that it is loading, that it did not load, or that there is none to open.
- */
-function OlderOrder(props: { id: string; panelId: string; onChanged: (orders: Orders, words: string) => void }) {
-  const { id } = props;
-  const [loaded, retry, , reread] = useLoad(useCallback(() => purchasingApi.orders({ id }), [id]));
-  const order = loaded.state === "loaded" ? loaded.value.orders[0] : undefined;
-  if (loaded.state !== "loaded" || order === undefined) {
-    return (
-      <Panel id={props.panelId} opened titleId="older-order" title={copy.sheet.title}>
-        {loaded.state === "loading" && <PanelLoading />}
-        {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-        {loaded.state === "loaded" && <PanelMissing line={copy.sheet.missing} />}
-      </Panel>
-    );
-  }
-  return (
-    <OrderPanel
-      id={props.panelId}
-      orders={loaded.value}
-      order={order}
-      onChanged={async (next, words) => {
-        await reread();
-        props.onChanged(next, words);
-      }}
-      onRead={reread}
-    />
-  );
-}
-
 /** The row kind an order's link names: "#order-<id>". */
-const ORDER_ROW = "order-";
+const ORDER_ROW = rowId("order", "");
 
 /** The switch between the orders and the claims, each with how many. */
 function Views(props: {
@@ -101,6 +71,8 @@ function useOrderAsked(loaded: boolean, open: (id: string) => void): void {
   useEffect(() => {
     if (!loaded || !target?.startsWith(ORDER_ROW)) return;
     open(target.slice(ORDER_ROW.length));
+    // Followed once: the page read again never opens it over what was closed.
+    keepAddress(window.location.pathname + window.location.search);
   }, [loaded, target, open]);
 }
 
@@ -113,7 +85,7 @@ function useOnce(answered: boolean): boolean {
 
 export function PurchasingScreen() {
   const [loaded, retry, setOrders] = useLoad(loadOrders);
-  const { open, setOpen, panelId, opener } = useRowPanel();
+  const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const access = useAccess();
   const current = loaded.state === "loaded" ? loaded.value : null;
@@ -129,7 +101,12 @@ export function PurchasingScreen() {
     setOrders(next);
     say(words);
   };
-  const opened = current?.orders.find((each) => each.id === open) ?? null;
+  // Back to the order's row as its drawer closes; to the list's title for one no row shows.
+  const close = () => {
+    const row = rowId("order", open ?? "");
+    setOpen(null);
+    goOnFrom(() => document.getElementById(row) ?? document.getElementById("orders"));
+  };
   useOrderAsked(drawn && current !== null, setOpen);
   return (
     <>
@@ -144,28 +121,12 @@ export function PurchasingScreen() {
           )}
           {view === "orders" && (
             <Panel titleId="orders" title={copy.orders}>
-              <OrdersTable key={nth} orders={current} opener={opener} show={show} />
+              <OrdersTable key={nth} orders={current} onOpen={setOpen} show={show} />
             </Panel>
           )}
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-          {view === "orders" && opened !== null && (
-            <OrderPanel
-              key={opened.id}
-              id={panelId}
-              orders={current}
-              order={opened}
-              onChanged={(next, words) => {
-                changed(next, words);
-                return Promise.resolve();
-              }}
-              onRead={(next) => {
-                setOrders(next);
-                return Promise.resolve();
-              }}
-            />
-          )}
-          {view === "orders" && opened === null && open !== null && (
-            <OlderOrder key={open} id={open} panelId={panelId} onChanged={changed} />
+          {open !== null && (
+            <OrderDrawer key={open} id={open} orders={current} onOrders={setOrders} onSaid={say} onClose={close} />
           )}
           {access.mayCall("POST /api/purchase-orders") && (
             <PageActions>

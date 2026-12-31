@@ -47,6 +47,8 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 
 /** The question's button, once a claim is to be marked sent. */
 const sends = (page: Page) => yesTo(page, { title: copy.claims.askSend, yes: copy.claims.send });
+/** Yes to claiming for a returned hair patch, or to writing it off, asked by the name its button is read out by. */
+const settles = (page: Page, asked: string) => yesTo(page, { title: `${asked}?`, yes: asked });
 
 /** One claim's drawer, named by its number. */
 const claimDrawer = (page: Page, number: number) =>
@@ -625,6 +627,7 @@ test("claims a returned hair patch inside its warranty, and writes off another w
     .filter({ hasText: codeWhole(PIECE.piece_code) })
     .getByRole("button", { name: copy.returns.claim })
     .click();
+  await settles(page, copy.returns.claimLabel(PIECE.piece_code)).click();
   await claim;
   await expect(page.getByRole("region", { name: copy.claims.title })).toContainText("CL-0002");
   await expect(pieces.getByRole("heading", { name: copy.returns.title })).toBeFocused();
@@ -639,13 +642,14 @@ test("claims a returned hair patch inside its warranty, and writes off another w
   await expect(drawer.getByRole("img", { name: copy.photo.alt })).toBeVisible();
   const writeOff = posted(page, "/api/returned-pieces/ret-2/write-off");
   await drawer.getByRole("button", { name: copy.returns.confirmWriteOff }).click();
+  await settles(page, copy.returns.writeOffLabel(late.piece_code)).click();
   expect((await writeOff).postDataJSON()).toEqual({ reason: "Torn base", photo_id: PHOTO_ID });
   // With none left, the list is not drawn at all, as the redesign's Purchasing draws neither list empty.
   await expect(pieces).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
 });
 
-test("claims a returned hair patch once, however often Claim is pressed", async ({ page }) => {
+test("claims a returned hair patch once, however often its answer is pressed", async ({ page }) => {
   const claimed = {
     ...CLAIMS,
     claims: [{ ...CLAIM, id: "cl-2", number: 2, piece_code: PIECE.piece_code }],
@@ -661,7 +665,8 @@ test("claims a returned hair patch once, however often Claim is pressed", async 
       return held.reply(route);
     },
   });
-  const claim = page.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) });
+  await page.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) }).click();
+  const claim = settles(page, copy.returns.claimLabel(PIECE.piece_code));
   await pressTwice(claim);
   await expect(claim).toHaveAttribute("aria-busy", "true");
   held.release();
@@ -669,7 +674,7 @@ test("claims a returned hair patch once, however often Claim is pressed", async 
   expect(sent).toBe(1);
 });
 
-// A refusal is said where it is seen: in the drawer it came from, or, after one press on a row, in the page's message.
+// A refusal is said where it is seen: in the drawer that asked.
 test("says why a write-off was refused in its drawer, and why a claim was, with no claims listed", async ({ page }) => {
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   await answer(page, {
@@ -688,7 +693,10 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
     .filter({ hasText: codeWhole(PIECE.piece_code) })
     .getByRole("button", { name: copy.returns.claim })
     .click();
-  await expect(page.getByRole("alert")).toContainText(`${PIECE.piece_code}: ${copy.errors.not_permitted}`);
+  await settles(page, copy.returns.claimLabel(PIECE.piece_code)).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(copy.errors.not_permitted);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await pieces
     .getByRole("row")
@@ -700,6 +708,7 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
   await drawer.getByLabel(copy.photo.writeOff).setInputFiles(TINY_JPEG);
   await expect(drawer.getByRole("img", { name: copy.photo.alt })).toBeVisible();
   await drawer.getByRole("button", { name: copy.returns.confirmWriteOff }).click();
+  await settles(page, copy.returns.writeOffLabel(late.piece_code)).click();
   await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
 });
 
@@ -723,6 +732,7 @@ test("counts a claim sent and a piece settled in the figure and on the switch, a
     .getByRole("region", { name: copy.returns.title })
     .getByRole("button", { name: copy.returns.claim })
     .click();
+  await settles(page, copy.returns.claimLabel(PIECE.piece_code)).click();
   await expect(page.getByRole("region", { name: copy.claims.title })).toContainText(copy.claims.none);
   await expect(figure).toHaveText(`${copy.figures.claims}0`);
   await expect(views.getByText("2", { exact: true })).toHaveCount(0);

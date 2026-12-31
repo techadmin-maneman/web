@@ -6,7 +6,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { AppEnv } from "./context.ts";
-import { refuse, type ErrorCode } from "./errors.ts";
+import { ERROR_STATUS, refuse, type ErrorCode } from "./errors.ts";
 import type { Logger } from "../log.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { DAY_MS, MINUTE_MS } from "../lib/durations.ts";
@@ -226,13 +226,20 @@ export const keyedWrite: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
   if (start.kind === "in_progress") return refuse(c, "idempotency_in_progress");
   if (start.kind === "key_reused") return refuse(c, "idempotency_key_reused");
+  const held = { asUnconfirmed: false };
+  c.set("keepUnconfirmed", async () => {
+    const refusal = refuse(c, "unconfirmed");
+    await finishIdempotent(db, record, await refusal.json(), refusal.status);
+    held.asUnconfirmed = true;
+  });
   try {
     await next();
   } catch (error) {
-    await settleKey(c.var.log, record, () => abandonIdempotent(db, record));
+    if (!held.asUnconfirmed) await settleKey(c.var.log, record, () => abandonIdempotent(db, record));
     throw error;
   }
   const { res } = c;
+  if (held.asUnconfirmed && res.status === ERROR_STATUS.unconfirmed) return undefined;
   const isEmpty = c.var.writtenUnread === true;
   const kept = isEmpty || (res.ok && (res.headers.get("Content-Type") ?? "").includes("application/json"));
   if (!kept) {

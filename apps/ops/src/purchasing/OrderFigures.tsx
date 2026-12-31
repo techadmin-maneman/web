@@ -12,13 +12,20 @@ import { showPath, type Show } from "./order-show.ts";
 import type { Order, SupplierClaims } from "./types.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
+/** Each figure in its badge's colour. */
+const TONES = {
+  to_approve: STATE_TONES.order.waits,
+  to_send: STATE_TONES.order.waits,
+  late: STATE_TONES.order.late,
+  claims: STATE_TONES.claim.open,
+} as const satisfies Record<Show, unknown>;
+
 function Figure({ show, count, note = "" }: { readonly show: Show; readonly count: number; readonly note?: string }) {
-  const waiting = show === "late" ? STATE_TONES.order.late : STATE_TONES.order.waits;
   return (
     <StatTile
       label={copy.figures[show]}
       value={count}
-      tone={count === 0 ? "plain" : waiting}
+      tone={count === 0 ? "plain" : TONES[show]}
       note={note}
       to={showPath(show)}
     />

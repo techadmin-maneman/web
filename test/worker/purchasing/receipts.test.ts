@@ -115,6 +115,36 @@ beforeEach(async () => {
 });
 
 describe("a receipt against an order in rupees", () => {
+  it("is answered as in where the orders cannot be read after it, and brought in once if pressed again", async () => {
+    const supplier = await supplierOf("INR", [{ code: "solvent", price: 4500 }]);
+    const order = await sentOrder(supplier, [{ consumable_code: "solvent", quantity: 48 }]);
+    const unread = new Proxy(env.DB, {
+      get: (db, name) => {
+        if (name !== "prepare") return (Reflect.get(db, name) as () => unknown).bind(db);
+        return (sql: string) => {
+          if (sql.includes("COALESCE(sku_cost_paise")) throw new Error("D1_ERROR: Network connection lost.");
+          return db.prepare(sql);
+        };
+      },
+    });
+    const press = async () => {
+      const init = {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://maneman.test",
+          "Idempotency-Key": "receipt-0000001",
+        },
+        body: JSON.stringify(receipt([line(order.lines[0]?.id ?? "", 24)])),
+      };
+      const answer = await request(job.ops, `/api/purchase-orders/${order.id}/receipts`, init, { DB: unread });
+      return [answer.status, await answer.text()];
+    };
+    expect(await press()).toEqual([204, ""]);
+    expect(await press()).toEqual([204, ""]);
+    expect(await held("solvent")).toBe(24);
+  });
+
   it("brings what arrived into the warehouse in its lot, at its landed cost, and moves the order on", async () => {
     const supplier = await supplierOf("INR", [{ code: "solvent", price: 4500 }]);
     const order = await sentOrder(supplier, [{ consumable_code: "solvent", quantity: 48 }]);

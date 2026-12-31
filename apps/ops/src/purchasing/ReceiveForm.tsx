@@ -4,23 +4,25 @@
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
+import { DrawerChanged } from "@maneman/ui/hold-open";
+import { useAsksFirst } from "@maneman/ui/leave-first";
+import { Notice } from "@maneman/ui/Notice";
+import { PanelFailed } from "@maneman/ui/States";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { notWhole } from "../lib/whole.ts";
 import form from "@maneman/ui/forms.module.css";
 import { lineName } from "./order-words.ts";
-import type { Order, Orders } from "./types.ts";
+import type { Order } from "./types.ts";
+import { ERRORS, POINTS, useReceipt, type Check, type ReceiveProps } from "./useReceipt.ts";
 import styles from "./purchasing.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { ActionBar } from "@maneman/ui/ActionBar";
-import { purchasingApi } from "./purchasing-api.ts";
 
 interface LineDraft {
   readonly received: string;
@@ -33,9 +35,6 @@ interface LineDraft {
 }
 
 const EMPTY_LINE: LineDraft = { received: "0", damaged: "0", failed: "0", points: [], lot: "", expires: "" };
-
-/** A check ops make, as the order list names it. */
-type Check = Orders["receipt_checks"][number];
 
 /** Whether a line's failed pieces name what they failed: a hair system's do, while ops make any check. */
 const namesPoints = (draft: LineDraft, hairSystem: boolean, checks: readonly Check[]) =>
@@ -88,7 +87,7 @@ const LINE_BOXES = {
   received: "received",
   damaged: "damaged",
   failed: "qc_failed",
-  points: "qc_failed_points",
+  points: POINTS,
   lot: "lot_code",
   expires: "expires_on",
 };
@@ -286,12 +285,6 @@ function receiptBody(order: Order, lines: readonly LineDraft[], extras: Extras, 
   };
 }
 
-/** Whether the receipt names a check ops no longer make. */
-const namesOneGone = (body: ReturnType<typeof receiptBody>, checks: readonly Check[]): boolean =>
-  body.lines.some((line) => line.qc_failed_points?.some((point) => !checks.some((check) => check.id === point)));
-
-const ERRORS = copy.receive.errors;
-
 /** Whether everything typed can be sent: each figure one, and each failed piece saying what it failed. */
 const canSend = (order: Order, lines: readonly LineDraft[], extras: Extras, checks: readonly Check[]): boolean =>
   lines.every((line) => [line.received, line.damaged, line.failed].every((figure) => WHOLE.test(figure.trim()))) &&
@@ -301,54 +294,6 @@ const canSend = (order: Order, lines: readonly LineDraft[], extras: Extras, chec
   ) &&
   [extras.freight, extras.duty, extras.clearing].every((amount) => RUPEES.test(amount.trim())) &&
   (order.currency === "INR" || RUPEES.test(extras.rate.trim()));
-
-interface ReceiveProps {
-  readonly orders: Orders;
-  readonly order: Order;
-  readonly onReceived: (orders: Orders, said: string) => void;
-  /** The orders read again, as the checks ops make have changed; what is typed stays. */
-  readonly onRead: (orders: Orders) => Promise<void>;
-  readonly onCancel: () => void;
-}
-
-/**
- * Sends the receipt, and what it was refused for. The form asks for what failed as the page last read the checks, so a
- * receipt refused for it finds them changed since: they are read again, and the form drawn with them. `sendsAs` says
- * whether what is typed can be sent with the checks as they now are.
- */
-function useReceipt(props: ReceiveProps) {
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [busy, once] = useOneAtATime();
-  const send = (body: ReturnType<typeof receiptBody>, sendsAs: (checks: readonly Check[]) => boolean) =>
-    once(async () => {
-      setFailure(null);
-      const answer = await purchasingApi.receive(props.order.id, body);
-      if (answer.ok) {
-        props.onReceived(answer.body, copy.receive.done);
-        return;
-      }
-      const refused = { code: answer.code, fields: answer.fields };
-      if (boxError(ERRORS, refused, LINE_BOXES.points) === null) {
-        setFailure(refused);
-        return;
-      }
-      const latest = await purchasingApi.orders();
-      if (!latest.ok) {
-        setFailure({ code: latest.code });
-        return;
-      }
-      await props.onRead(latest.body);
-      const checks = latest.body.receipt_checks;
-      setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
-    });
-  /** What a box was refused for is given: its words go, and any other box's stay. */
-  const given = (box: string) => {
-    if (failure === null || boxError(ERRORS, failure, box) === null) return;
-    const fields = failure.fields?.filter((each) => each !== box) ?? [];
-    setFailure(fields.length === 0 ? null : { ...failure, fields });
-  };
-  return { failure, busy, send, given };
-}
 
 export function ReceiveForm(props: ReceiveProps) {
   const { orders, order } = props;
@@ -364,53 +309,67 @@ export function ReceiveForm(props: ReceiveProps) {
     })),
   );
   const [extras, setExtras] = useState<Extras>({ invoice: "", rate: "", freight: "0", duty: "0", clearing: "0" });
-  const { failure, busy, send, given } = useReceipt(props);
+  const { failure, moved, busy: isSending, send, given, at, look, isUnsure } = useReceipt(props);
+  const first = useAsksFirst("changing", isSending, isUnsure);
+  // The same press alone may go again while nobody knows whether the first is in.
+  const busy = isSending || isUnsure;
   const sendsAs = (made: readonly Check[]) => canSend(order, lines, extras, made);
   const missing = useMissing({ receipt: sendsAs(checks) ? null : "" });
   const pressed = missing.at("receipt") !== null;
   return (
-    <div className={form.group} role="group" aria-label={copy.receive.title}>
-      <div className={styles.lines}>
-        {order.lines.map((line, index) => (
-          <div key={line.id} className={styles.line}>
-            <LineFields
-              name={lineName(orders, line)}
-              sku={orders.consumables.find((each) => each.code === line.consumable_code)?.sku ?? ""}
-              draft={lines[index] ?? EMPTY_LINE}
-              hairSystem={line.hair_system}
-              checks={checks}
-              onDraft={(draft) => {
-                if (draft.points !== lines[index]?.points) given(`lines.${String(index)}.${LINE_BOXES.points}`);
-                setLines(lines.map((each, at) => (at === index ? draft : each)));
-              }}
-              refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
+    <div className={form.group} role="group" aria-label={copy.receive.title} {...first.listens}>
+      <DrawerChanged value={first.changed}>
+        <div className={styles.lines}>
+          {order.lines.map((line, index) => (
+            <div key={line.id} className={styles.line}>
+              <LineFields
+                name={lineName(orders, line)}
+                sku={orders.consumables.find((each) => each.code === line.consumable_code)?.sku ?? ""}
+                draft={lines[index] ?? EMPTY_LINE}
+                hairSystem={line.hair_system}
+                checks={checks}
+                onDraft={(draft) => {
+                  if (draft.points !== lines[index]?.points) given(`lines.${String(index)}.${LINE_BOXES.points}`);
+                  setLines(lines.map((each, at) => (at === index ? draft : each)));
+                }}
+                refused={(box) => boxError(ERRORS, failure, `lines.${String(index)}.${box}`)}
+                pressed={pressed}
+                busy={busy}
+              />
+            </div>
+          ))}
+          <div className={styles.line}>
+            <ExtrasFields
+              order={order}
+              extras={extras}
+              onExtras={setExtras}
+              refused={(box) => boxError(ERRORS, failure, box)}
               pressed={pressed}
               busy={busy}
             />
           </div>
-        ))}
-        <div className={styles.line}>
-          <ExtrasFields
-            order={order}
-            extras={extras}
-            onExtras={setExtras}
-            refused={(box) => boxError(ERRORS, failure, box)}
-            pressed={pressed}
-            busy={busy}
-          />
         </div>
-      </div>
+      </DrawerChanged>
       <Refused errors={ERRORS} failed={failure} boxes={boxesOf(order, checks)} />
-      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
+      {/* No Refusal: one that says the order has changed reads the whole page again, and the drawer with it. */}
+      {moved !== null && (
+        <Notice tone="bad" live>
+          {moved}
+        </Notice>
+      )}
+      {at === "unread" && <PanelFailed onRetry={() => void look()} requestId={null} />}
+      <ActionBar>
         <Button
           variant="primary"
-          busy={busy}
+          busy={isSending}
           busyLabel={copy.receive.sending}
+          disabled={at === "reading" || at === "unread"}
           onClick={missing.press(() => send(receiptBody(order, lines, extras, checks), sendsAs))}
         >
           {copy.receive.send}
         </Button>
       </ActionBar>
+      {first.question}
     </div>
   );
 }

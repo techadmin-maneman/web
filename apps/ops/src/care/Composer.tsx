@@ -14,11 +14,12 @@ import { quantity } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { CAPTION_MAX_CHARS } from "@rules/policy/chat-photos.ts";
 import { fitsInstagram } from "@rules/policy/instagram.ts";
-import { useRef, useState, type Ref } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type Ref } from "react";
 import { PickedPhoto, smallPhoto } from "./ChatPhoto.tsx";
 import { careApi, type ChatThread, type CloseReason } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { Refused } from "@maneman/ui/Refusal";
+import { forgetLost, foundLost, keepLost, settleLost } from "./lost-reply.ts";
 import { errorsOf, saidOf, type Mode } from "./reply-words.ts";
 import { QuickReplyPick } from "./QuickReplies.tsx";
 import form from "@maneman/ui/forms.module.css";
@@ -168,10 +169,12 @@ function tooLongWords(written: { text: string; isReply: boolean; onInstagram: bo
 
 /** What is being written: its words, reply or note, its photograph, how Send stands, and why it was refused. */
 export function useWriting(
-  conversationId: string,
+  chat: ChatThread,
   onInstagram: boolean,
   onThread: (thread: ChatThread, said: string) => void,
+  onFound: (said: string) => void,
 ) {
+  const conversationId = chat.conversation.id;
   const [text, setText] = useState("");
   const [mode, setMode] = useState<Mode>("reply");
   const photo = usePicked();
@@ -193,7 +196,13 @@ export function useWriting(
   const send = () =>
     once(async () => {
       forgive();
-      const answer = await sent(conversationId, { mode, text: typed, picked }, photo.setPicked);
+      let photoId = picked?.id ?? null;
+      const answer = await sent(conversationId, { mode, text: typed, picked }, (uploaded) => {
+        photoId = uploaded.id ?? null;
+        photo.setPicked(uploaded);
+      });
+      if (isReply && answer.ok) forgetLost(conversationId, { text: typed, photoId });
+      if (isReply && !answer.ok && answer.code === "unconfirmed") await keepLost(chat, { text: typed, photoId });
       if (!answer.ok) {
         setFailure({ code: answer.code, fields: answer.fields });
         // Gone with a reply whose answer never came, or deleted since: its words stay, and it is picked again.
@@ -205,6 +214,25 @@ export function useWriting(
       if (picked !== null) photo.clear();
       onThread(answer.body, saidOf(mode, answer.body));
     });
+  const isEmpty = typed === "" && photo.picked === null;
+  // A lost reply the chat now shows is answered by it: words still in the box are not sent a second time. Beneath a note,
+  // or changed, they may yet be sent as they were: its key stays until the box is empty, and they go by it.
+  const look = useEffectEvent(() => {
+    // A photograph not uploaded yet is another reply's.
+    const photoId = photo.picked === null ? null : (photo.picked.id ?? "");
+    for (const found of foundLost(chat)) {
+      if (isReply && typed === found.text && photoId === found.photoId) {
+        setText("");
+        photo.clear();
+        setFailure(null);
+        onFound(saidOf("reply", chat, found.delivery));
+      } else if (!isEmpty) continue;
+      settleLost(conversationId, found);
+    }
+  });
+  useEffect(() => {
+    if (!busy) look();
+  }, [chat, busy, isEmpty]);
   return {
     ...{ text, setText, mode, picked, coming, busy, failure, tooLong, send },
     unread: photo.unread,
@@ -226,7 +254,7 @@ export function useWriting(
 
 /** The foot of a chat: quick replies over one box, what is written in it over reply or note, a photo, and Send. */
 export function Composer(props: {
-  readonly conversationId: string;
+  readonly chat: ChatThread;
   /** Whose chat it is, for a quick reply's {name} and {next_visit}. */
   readonly client: { readonly name: string | null; readonly personId: string | null };
   /** Whether it is an Instagram chat, which takes words alone, and fewer. */
@@ -234,8 +262,10 @@ export function Composer(props: {
   /** They asked us not to contact them: nothing said here asks for a call. */
   readonly noContact: boolean;
   readonly onThread: (thread: ChatThread, said: string) => void;
+  /** What to say of a reply whose answer was lost, once the chat shows it. */
+  readonly onFound: (said: string) => void;
 }) {
-  const writing = useWriting(props.conversationId, props.onInstagram, props.onThread);
+  const writing = useWriting(props.chat, props.onInstagram, props.onThread, props.onFound);
   const { mode, picked, coming, busy, failure, tooLong } = writing;
   const box = useRef<HTMLTextAreaElement>(null);
   return (

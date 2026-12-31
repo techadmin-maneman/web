@@ -14156,7 +14156,7 @@ Request body:
 }
 ```
 
-**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat
+**503**: unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept
 
 ```json
 {
@@ -14174,6 +14174,42 @@ Request body:
               "type": "string",
               "enum": [
                 "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**504**: unconfirmed: it may have gone, and what became of it could not be kept or read
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unconfirmed"
               ]
             }
           },
@@ -57486,6 +57522,8 @@ Request body:
   "$ref": "#/components/schemas/PurchaseOrders"
 }
 ```
+
+**204**: Received, but the orders could not be read again
 
 **400**: invalid_request: fields names lines.N for a line not of the order or more than 500 pieces of a hair system, lines for nothing received, or rate_micro_rupees for none on an order in another currency
 

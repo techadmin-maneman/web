@@ -7,7 +7,7 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 
 export function AskWhy(
-  props: Pick<QuestionProps, "act" | "yes" | "title" | "body" | "no" | "tone" | "onNo"> & {
+  props: Pick<QuestionProps, "act" | "yes" | "title" | "body" | "no" | "tone" | "step" | "onNo"> & {
     /** The box's words. */
     readonly label: string;
     /** The longest reason the API takes. */

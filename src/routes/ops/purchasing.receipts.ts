@@ -13,6 +13,7 @@ import { routeReach } from "../../http/staff-access.ts";
 import { MAX_LABELLED } from "../../domain/inventory/stock-units.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { writtenUnread } from "../../http/idempotency.ts";
 import { json } from "../../http/openapi.ts";
 import { checkedPoints } from "../../domain/purchasing/qc-points.ts";
 import { ORDERS } from "./purchasing.schemas.ts";
@@ -78,6 +79,7 @@ const receiptRoute = opsRoute({
   request: { ...orderPath, body: { required: true, ...json(ReceiptSchema) } },
   responses: {
     200: ORDERS,
+    204: { description: "Received, but the orders could not be read again" },
     400: errorResponse(
       `invalid_request: fields names lines.N for a line not of the order or more than ${String(MAX_LABELLED)} pieces of a hair system, lines for nothing received, or rate_micro_rupees for none on an order in another currency`,
     ),
@@ -130,7 +132,13 @@ export function registerOpsReceipts(app: App): void {
       written(c),
     );
     if (!received.ok) return refuse(c, received.code, received.fields);
-    return c.json(await ordersAnswer(c), 200);
+    try {
+      return c.json(await ordersAnswer(c), 200);
+    } catch (error) {
+      // It is in all the same: a failure answered here would have its stock brought in twice.
+      c.var.log.error("orders_not_read_after_write", { error });
+      return writtenUnread(c);
+    }
   });
 
   app.openapi(closeRoute, async (c) => after(c, await closeOrder(c.env.DB, c.req.valid("param").id, written(c))));

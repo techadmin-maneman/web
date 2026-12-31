@@ -70140,7 +70140,7 @@
             }
           },
           "503": {
-            "description": "unavailable: the provider sends no free text yet, or a photograph to an Instagram chat",
+            "description": "unavailable: the provider sends no free text yet, or a photograph to an Instagram chat; or nothing was sent, as what became of it could not be kept",
             "content": {
               "application/json": {
                 "schema": {
@@ -70158,6 +70158,44 @@
                               "type": "string",
                               "enum": [
                                 "unavailable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "unconfirmed: it may have gone, and what became of it could not be kept or read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "unconfirmed"
                               ]
                             }
                           },
@@ -121652,6 +121690,9 @@
                 }
               }
             }
+          },
+          "204": {
+            "description": "Received, but the orders could not be read again"
           },
           "400": {
             "description": "invalid_request: fields names lines.N for a line not of the order or more than 500 pieces of a hair system, lines for nothing received, or rate_micro_rupees for none on an order in another currency",

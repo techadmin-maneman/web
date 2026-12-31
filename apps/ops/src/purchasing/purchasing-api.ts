@@ -2,7 +2,7 @@
 // returned, each supplier's scorecard, and a photograph of stock. Each is the console's client's (../api.ts), one
 // function a route, so a call is found, and changed, in one place.
 
-import type { Sent } from "@maneman/web-kit/api";
+import { urlOf, type Sent } from "@maneman/web-kit/api";
 import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
@@ -23,6 +23,10 @@ export const purchasingApi = {
     client.post("/api/purchase-orders/letterhead", { body }),
   receive: (id: string, body: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>) =>
     client.post("/api/purchase-orders/{id}/receipts", { path: { id }, body }),
+  /** Lets go the key of a receipt a read has shown to be in: the same count again is a delivery of its own. */
+  letGoReceipt: (id: string, sent: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>) => {
+    client.letGo(urlOf("/api/purchase-orders/{id}/receipts", { id }, undefined), { ...sent });
+  },
   scorecard: () => client.get("/api/supplier-scorecard"),
   approveOrder: (id: string) => client.post("/api/purchase-orders/{id}/approve", { path: { id } }),
   sendOrder: (id: string) => client.post("/api/purchase-orders/{id}/send", { path: { id } }),

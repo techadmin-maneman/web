@@ -2,7 +2,7 @@
 // (packages/ui/Refusal.tsx, RefusedPress): here a line of a list (apps/ops/src/settings/ListEditor.tsx), a technician
 // switched on (apps/ops/src/technicians/TechnicianSwitch.tsx) and an answer to a call that waits for one
 // (apps/ops/src/tasks/AskDecision.tsx), a shift gone on (apps/ops/src/care/CareTeam.tsx), an order closed short
-// (apps/ops/src/purchasing/Receiving.tsx) and an SOS handled (apps/ops/src/frame/SosBanner.tsx). Every name is made up.
+// (apps/ops/src/purchasing/OrderActs.tsx) and an SOS handled (apps/ops/src/frame/SosBanner.tsx). Every name is made up.
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -16,7 +16,8 @@ import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { SosBanner } from "../../apps/ops/src/frame/SosBanner.tsx";
-import { ReceiveButtons } from "../../apps/ops/src/purchasing/Receiving.tsx";
+import { OrderDrawer } from "../../apps/ops/src/purchasing/OrderDrawer.tsx";
+import { BOOK, ORDER } from "../../e2e/ops/purchasing-book.ts";
 import { ListEditor } from "../../apps/ops/src/settings/ListEditor.tsx";
 import { AskDecision } from "../../apps/ops/src/tasks/AskDecision.tsx";
 import { SwitchOn } from "../../apps/ops/src/technicians/TechnicianSwitch.tsx";
@@ -120,13 +121,18 @@ it.each([
 });
 
 /** What the page sends to the path that ends so, each answered by `reply`: the bodies. */
-const answering = (path: string, reply: () => Response) => {
+/** The writes sent to `path`, each answered so; `also` answers what the screen reads after one. */
+const answering = (
+  path: string,
+  reply: () => Response,
+  also: (url: string) => Response | undefined = () => undefined,
+) => {
   const sent: unknown[] = [];
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url, init) => {
       if (url.endsWith("/api/whoami")) return refusal("unavailable", 503);
-      if (!url.endsWith(path)) return undefined;
+      if (!url.endsWith(path)) return also(url);
       sent.push(init.body);
       return reply();
     }),
@@ -188,18 +194,19 @@ it("a shift not gone on is tried again as it was pressed, whatever the team read
 });
 
 it("an order not closed short says so in its question, each time it is refused", async () => {
-  const sent = answering("/close", () => refusal("internal_error", 500));
-  const order = { id: "98000000-0000-4000-8000-000000000007", number: 7, state: "part_received" };
+  const orders = { ...BOOK, orders: [{ ...ORDER, state: "part_received" as const }] };
+  // Read again after each, as it may have been closed all the same.
+  const read = (url: string) => (url.endsWith("/api/purchase-orders") ? Response.json(orders) : undefined);
+  const sent = answering("/close", () => refusal("internal_error", 500), read);
   await draw(
-    createElement(ReceiveButtons, {
-      order,
-      reached: true,
-      onReceive: vi.fn(),
-      onClosed: vi.fn(),
-    } as unknown as Parameters<typeof ReceiveButtons>[0]),
+    createElement(OrderDrawer, {
+      id: ORDER.id,
+      orders,
+      ...{ onOrders: vi.fn(), onSaid: vi.fn(), onClose: vi.fn() },
+    }),
   );
   await press(purchasing.receive.close);
-  const question = document.querySelector("dialog");
+  const question = [...document.querySelectorAll("dialog")].at(-1);
   expect(question?.textContent).toContain(purchasing.receive.askClose(purchasing.number(7)));
   expect(sent).toHaveLength(0);
   const yes = [...(question?.querySelectorAll("button") ?? [])].find(

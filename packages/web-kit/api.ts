@@ -245,7 +245,7 @@ const BEFORE_ITS_KEY = new Set<string>(["access_required", "not_permitted", "off
 function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
   if (answer.ok) return false;
   const { status, code } = answer;
-  if (answer === UNCONFIRMED || code === "idempotency_in_progress") return true;
+  if (code === "unconfirmed" || code === "idempotency_in_progress") return true;
   if (status >= 500 && code === "unknown") return true;
   return wasLost && (status >= 500 || status === 401 || BEFORE_ITS_KEY.has(code));
 }
@@ -253,7 +253,7 @@ function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
 /**
  * Keeps a write's key until an answer of the API's says what became of it: the same one sent again is then never done
  * twice. A key another write has kept since this one went is that write's, and stays. A call that is not keyed has no
- * such doubt: with no answer it is offline.
+ * such doubt: with no answer it is offline. Not found after a lost one keeps it: a chat beyond reach is, its key unread.
  */
 function hearing(keys: Keys, sent: string | null, key: string | null) {
   const before = sent === null ? undefined : keys.get(sent);
@@ -266,7 +266,7 @@ function hearing(keys: Keys, sent: string | null, key: string | null) {
     const isAnothers = kept !== undefined && kept !== key && kept !== before?.key;
     if (isAnothers) return isLost ? UNCONFIRMED : answer;
     if (isLost || given === OFFLINE) keys.set(sent, { key, isLost });
-    else keys.delete(sent);
+    else if (given.ok || !wasLost || given.code !== "not_found") keys.delete(sent);
     return isLost ? UNCONFIRMED : answer;
   };
 }
@@ -275,7 +275,7 @@ function hearing(keys: Keys, sent: string | null, key: string | null) {
 function gave(text: string, fields: Readonly<Record<string, unknown>>): boolean {
   if (text === "") return false;
   const body = JSON.parse(text) as Readonly<Record<string, unknown>>;
-  return Object.entries(fields).every(([name, value]) => (body[name] ?? null) === value);
+  return Object.entries(fields).every(([name, value]) => JSON.stringify(body[name] ?? null) === JSON.stringify(value));
 }
 
 /** Lets go the keys kept of writes to a URL and to those under it, or of those to it alone that gave these fields. */

@@ -8,16 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import {
-  afterSend,
-  callsOf,
-  lead,
-  leadGroups,
-  member,
-  sendAnswer,
-  standingOf,
-  type SendAsked,
-} from "./fixtures/cohorts.ts";
+import { callsOf, lead, leadGroups, member, sendTo, standingOf, type SendAsked } from "./fixtures/cohorts.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { answer, CLIENT, fails, json, type Answer, type Answers, type OpsReply } from "./fixtures.ts";
 import { clientRoutes, offItsWords, openClient } from "./clients-fixtures.ts";
@@ -139,7 +130,12 @@ const UNREAD = {
 
 /** The page's answers as its people stand: a message sent changes where they do, and what is read after it. */
 function standing({ leads = LEADS, clients = CLIENTS } = {}) {
-  let [came, members] = [leads, clients];
+  let [came, members]: [readonly (typeof leads)[number][], readonly (typeof clients)[number][]] = [leads, clients];
+  /** Who had each message lately: Asha the app's, and whoever is sent one. */
+  const had = {
+    leads: new Map<string, readonly string[]>(),
+    clients: new Map<string, readonly string[]>([["cohort_app_v1", [ASHA]]]),
+  };
   const inCohort = (id: string) =>
     came.filter((each) => (id === "not_contacted" ? each.status === id : each.lead_group === id));
   const idIn: (...given: Parameters<Answer>) => string = (route) =>
@@ -159,9 +155,8 @@ function standing({ leads = LEADS, clients = CLIENTS } = {}) {
     "GET /api/lead-groups/{id}": (route) => json({ leads: inCohort(idIn(route)) })(route),
     "GET /api/lead-groups/{id}/calls": (route) => json(callsOf(inCohort(idIn(route)), ({ place }) => place))(route),
     "POST /api/lead-groups/{id}/sends": (route) => {
-      const asked = askedOf(route);
-      const reply = sendAnswer(inCohort(idIn(route)), asked);
-      if (asked.confirm) came = afterSend(came, asked, NOW);
+      const { reply, after } = sendTo(inCohort(idIn(route)), askedOf(route), had.leads, NOW);
+      came = came.map((each) => after.find(({ id }) => id === each.id) ?? each);
       return json(reply)(route);
     },
     "GET /api/cohorts": (route) =>
@@ -180,11 +175,10 @@ function standing({ leads = LEADS, clients = CLIENTS } = {}) {
       } satisfies OpsReply<"/api/cohorts">)(route),
     "GET /api/cohorts/{id}": (route) => json({ cohort: MARKED, members })(route),
     "GET /api/cohorts/{id}/calls": (route) => json(callsOf(members, ({ city }) => city))(route),
-    // Asha takes the consultation's message, and had the app's lately; Ravi is to call.
+    // Asha takes the consultation's message; Ravi is to call.
     "POST /api/cohorts/{id}/sends": (route) => {
-      const asked = askedOf(route);
-      const reply = sendAnswer(members, asked, asked.template === "cohort_app_v1" ? [ASHA] : []);
-      if (asked.confirm) members = afterSend(members, asked, NOW);
+      const { reply, after } = sendTo(members, askedOf(route), had.clients, NOW);
+      members = after;
       return json(reply)(route);
     },
   } satisfies Answers;
