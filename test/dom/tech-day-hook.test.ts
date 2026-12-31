@@ -27,7 +27,8 @@ function api(says: "both" | "no such card" | "no signal"): void {
   const reply = (url: string) => {
     if (says === "no signal") return Promise.reject(new TypeError("Failed to fetch"));
     if (url.includes("/jobs?")) {
-      return Response.json({ date: TODAY, jobs: jobsToday(TODAY), settled: false, sent_back: [] });
+      const jobs = jobsToday(TODAY).filter(({ id }) => says === "both" || id !== JOB_ID);
+      return Response.json({ date: TODAY, jobs, settled: false, sent_back: [] });
     }
     const error = { code: "not_found", request_id: "r", fields: [] };
     if (says === "no such card") return Response.json({ error }, { status: 404 });
@@ -73,14 +74,14 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     const asked = storeRefuses();
     hook.rerender(3);
     await turns();
-    expect(shownBy(hook.current())).toEqual(shown);
+    expect(shownBy(hook.current())).toMatchObject(shown);
     hook.unmount();
 
     // At once: the phone is known to have stopped, so nothing waits on it.
     const before = asked.length;
     const opened = renderHook(useAll, 1);
     await turns();
-    expect(shownBy(opened.current())).toEqual(shown);
+    expect(shownBy(opened.current())).toMatchObject(shown);
     expect(asked.length).toBe(before);
     opened.unmount();
 
@@ -125,7 +126,26 @@ describe("a day and a card, where neither the API nor the phone's store answers"
     hook.rerender(2);
     await turns();
     expect(hook.current().job).toMatchObject({ state: "failed", gone: true });
+
+    // Nor from the phone's copy, on this page or one opened since, until the API gives it again.
+    api("no signal");
+    hook.rerender(3);
+    await turns();
+    expect(await keptJob(JOB_ID)).toBeNull();
+    expect(hook.current().job).toMatchObject({ state: "failed", gone: true });
     hook.unmount();
+    const opened = renderHook(useAll, 1);
+    await turns();
+    expect(opened.current().job).toMatchObject({ state: "failed", gone: true });
+    api("both");
+    opened.rerender(2);
+    await turns();
+    expect(opened.current().job).toMatchObject({ state: "loaded", fromPhone: false });
+    api("no signal");
+    opened.rerender(3);
+    await turns();
+    expect(opened.current().job).toMatchObject({ state: "loaded", fromPhone: true });
+    opened.unmount();
   });
 });
 

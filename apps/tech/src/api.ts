@@ -17,7 +17,10 @@ import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
 import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { EVENT_ID_HEADER, JOB_STARTS_AT_HEADER, SUPERSEDED } from "./routes.ts";
+import { sameHands } from "./store/db.ts";
 import { heardClock } from "./store/device.ts";
+import { heedRefusal } from "./store/jobs.ts";
+import { give, markNow, visitsOwed } from "./store/refused.ts";
 
 export {
   ALREADY_CLOSED,
@@ -154,8 +157,89 @@ const turns = puttingBack();
 /** Runs an Undo, ahead of every write but the SOS's (docs/decisions/0474-one-undo-at-a-time.md). */
 export const putBack = turns.anew;
 
+/** A visit's own calls: which visit, and what is asked of it, "" for its card. */
+const OF_VISIT = /^\/api\/tech\/jobs\/([^/?]+)\/?([^?]*)/;
+/** The calls whose "not found" says only that the visit is not this technician's, as docs/openapi-tech.json has them. */
+const ONLY_NOT_THEIRS: ReadonlySet<string> = new Set([
+  "checkin",
+  "start",
+  "no-show",
+  "photos",
+  "photos/upload-url",
+  "door-photo/upload-url",
+  "checklist",
+  "consumables",
+  "piece",
+  "profile",
+  "outcome",
+  "updates",
+  "sign-off-request",
+  "sign-off-declined",
+  "own-patch-request",
+  "fit-approval",
+  "discount-code",
+  "finish-ask",
+  "position",
+  "reschedule-request",
+]);
+
+/** The visits a good answer gives: its own card's, or a day's list's, those with steps sent back too. */
+function visitsIn(url: string, body: unknown): string[] {
+  const [, id, asked] = OF_VISIT.exec(url) ?? [];
+  if (id !== undefined && asked === "") return [id];
+  if (!url.startsWith("/api/tech/jobs?")) return [];
+  const { jobs, sent_back: sentBack } = (body ?? {}) as Partial<Schema["TechnicianJobs"]>;
+  return [jobs, sentBack].flatMap((list) => (Array.isArray(list) ? list.map(({ id }: { id: string }) => id) : []));
+}
+
+const asking = new Set<string>();
+
+/**
+ * Asks a visit's card whether it is this technician's, where another answer leaves it open: one read out at a time, sent
+ * now rather than shared with one asked before. `hears` acts on what it says. With no answer it is owed, and asked for
+ * again with the next good answer to any call.
+ */
+async function askCard(id: string): Promise<void> {
+  visitsOwed().add(id);
+  if (asking.has(id)) return;
+  asking.add(id);
+  const theirs = sameHands();
+  while (theirs() && visitsOwed().delete(id)) {
+    const answer = await client.get("/api/tech/jobs/{id}", { path: { id }, headers: {}, patience: PATIENCE_MS.read });
+    if (answer.ok || !unreachable(answer)) continue;
+    if (theirs()) visitsOwed().add(id);
+    break;
+  }
+  asking.delete(id);
+}
+
+/**
+ * Hears every answer about a visit, before whoever asked: whatever call the API refuses because the visit is not this
+ * technician's, its copies leave the phone, and only a later answer of the API's brings it back. A refusal that may mean
+ * something else has the visit's card asked.
+ */
+function hears(url: string): (answer: Answered<unknown>) => void {
+  const mark = markNow();
+  const [, id, asked] = OF_VISIT.exec(url) ?? [];
+  return (answer) => {
+    if (!mark.theirs()) return;
+    if (answer.ok) {
+      for (const each of visitsIn(url, answer.body)) if (!give(each, mark)) void askCard(each);
+      for (const each of visitsOwed()) if (!asking.has(each)) void askCard(each);
+      return;
+    }
+    if (id === undefined || asked === undefined || (answer.status !== 404 && answer.status !== 409)) return;
+    const isNotTheirs =
+      answer.code === "not_found"
+        ? asked === "" || ONLY_NOT_THEIRS.has(asked)
+        : answer.code === SUPERSEDED && answer.fields.includes("technician");
+    if (isNotTheirs ? !heedRefusal(id, mark) : asked !== "") void askCard(id);
+  };
+}
+
 const client = createClient<paths, ErrorCode>({
   turns,
+  onAsk: hears,
   // Staging's Access sign-in ran out: the page goes back through it, past the service worker. The outbox keeps every
   // write it had, as it does with no connection.
   onAccessLapsed: signInAgain,
@@ -401,8 +485,17 @@ export const api = {
   doorUploadLink: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/door-photo/upload-url", { path: { id: jobId }, patience: PATIENCE_MS.write }),
   /** The photograph of the door; the no-show names the take it is answered with. */
-  uploadDoor: (link: string, frame: Blob) =>
-    client.request<{ take: string }>("PUT", link, { body: frame, upload: true, patience: PATIENCE_MS.upload }),
+  uploadDoor: async (jobId: string, link: string, frame: Blob) => {
+    const theirs = sameHands();
+    const answer = await client.request<{ take: string }>("PUT", link, {
+      body: frame,
+      upload: true,
+      patience: PATIENCE_MS.upload,
+    });
+    // The API says the same of a link that lapsed and of a visit given to another since.
+    if (!answer.ok && answer.status === 404 && theirs()) void askCard(jobId);
+    return answer;
+  },
 
   /** Its thumbnail, naming the take the photograph's upload answered, so it is kept beside that take alone. */
   uploadThumbnail: (link: string, take: string, small: Blob) =>

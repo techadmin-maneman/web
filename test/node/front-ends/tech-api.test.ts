@@ -93,7 +93,7 @@ describe("whether anything answered", () => {
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Load failed")));
     expect(await api.upload("/api/tech/photos/t", new Blob(["front"]))).toMatchObject({ ok: false, code: "offline" });
     await api.uploadThumbnail("/api/tech/photos/t/small", "t", new Blob(["small"]));
-    await api.uploadDoor("/api/tech/door-photos/t", new Blob(["door"]));
+    await api.uploadDoor("j1", "/api/tech/door-photos/t", new Blob(["door"]));
     stop();
     expect(heard).toEqual([]);
   });

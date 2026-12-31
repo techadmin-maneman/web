@@ -573,6 +573,13 @@ export function tomorrowCard(today: string): Card {
   return { ...card(today, NOTHING_DONE), ...job, progress: NOTHING_DONE };
 }
 
+/** Each visit a day here lists but the first, by the card the API has for it. */
+export const OTHER_CARDS: ReadonlyMap<string, (today: string) => Card> = new Map([
+  [SECOND_JOB_ID, secondCard],
+  [LOCKED_JOB_ID, lockedCard],
+  [TOMORROW_JOB_ID, tomorrowCard],
+]);
+
 /** A card as the API answers it once the visit has locked again, the day after: nothing of the client's. */
 export const relockedOf = (card: Card): Card => ({
   ...card,

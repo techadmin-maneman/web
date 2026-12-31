@@ -143,6 +143,13 @@ describe("the technician app’s fakes", () => {
     ).toEqual([]);
     const replacement = tech.card(today, tech.NOTHING_DONE, { type: "replacement", pieces: [tech.ROHITS_PIECE] });
     expect(card(tech.JOB_ID, replacement)).toEqual([]);
-    expect(card(tech.LOCKED_JOB_ID, tech.lockedCard(today))).toEqual([]);
+    for (const [id, other] of tech.OTHER_CARDS) expect(card(id, other(today))).toEqual([]);
+  });
+
+  it("has a card for every visit a day lists, of that visit: one with none is taken off the phone", () => {
+    const listed = [tech.jobsYesterday(today), tech.jobsToday(today), tech.jobsTomorrow(today)].flat();
+    const others = listed.filter(({ id }) => id !== tech.JOB_ID).map(({ id }) => [id, id]);
+    const cards = [...tech.OTHER_CARDS].map(([id, other]) => [id, other(today).id]);
+    expect(Object.fromEntries(cards)).toEqual(Object.fromEntries(others));
   });
 });

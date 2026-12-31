@@ -18,6 +18,7 @@ import { useCallback, useId, useState } from "react";
 import type { HairProfile, Job } from "../api.ts";
 import { badges, job as copy, options as optionsCopy, profile as profileCopy } from "../content.ts";
 import { theirs } from "../lang/index.ts";
+import type { OnSheet } from "../lib/still.ts";
 import { todayInIndia, where } from "../lib/when.ts";
 import { keptDay } from "../store/jobs.ts";
 import { HowDone } from "../guides/index.ts";
@@ -173,7 +174,7 @@ function ClientBlock({ block }: { block: Block | null }) {
   );
 }
 
-export function JobCard({ job }: { job: Job }) {
+export function JobCard({ job, onSheet }: { job: Job; onSheet: OnSheet }) {
   if (job.address === null) {
     // A past visit's card has locked again, and opens no more: only one to come opens, at its hour.
     const past = job.day === "past";
@@ -202,7 +203,7 @@ export function JobCard({ job }: { job: Job }) {
           </p>
         )}
         <TellClient job={job} />
-        <Reschedule job={job} />
+        <Reschedule job={job} onSheet={onSheet} />
       </section>
       <ClientRecord job={job} />
       <ClientBlock block={answersOf(job)} />

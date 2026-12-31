@@ -12,22 +12,25 @@
 import type { CheckIn, Job, JobState, JobSummary, OutcomeRequest, VisitToFix } from "../api.ts";
 import { choiceIn } from "../lib/progress.ts";
 import { dayAfter } from "../lib/when.ts";
-import { all, clear, put, remove, update } from "./db.ts";
+import { all, clear, get, put, remove, update } from "./db.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { synced } from "./last-sync.ts";
 import { allKnown, keepKnown, oneKnown } from "./last-known.ts";
-import { isOfPatch, type KeptArrival, type KeptClosure, type KeptDay } from "./records.ts";
+import { isOfPatch, type KeptArrival, type KeptClosure, type KeptDay, type LetGo } from "./records.ts";
+import { isRefused, type Mark, notRefused, refuse, tellRefused } from "./refused.ts";
 import { allOfTheirs, oneOfTheirs } from "./settled.ts";
 
-const keptDays = () => allKnown("days", (day: KeptDay) => day.date);
-const keptCards = () => allKnown("cards", (card: Job) => card.id);
+const keptDays = async () =>
+  (await allKnown("days", (day: KeptDay) => day.date)).map((day) => ({ ...day, jobs: notRefused(day.jobs) }));
+const keptCards = async () => notRefused(await allKnown("cards", (card: Job) => card.id));
 
 export async function keepDay(date: string, jobs: readonly JobSummary[], settled = true): Promise<void> {
-  await keepKnown("days", date, { date, jobs, settled });
+  await keepKnown("days", date, { date, jobs: notRefused(jobs), settled });
 }
 
 export async function keptDay(date: string): Promise<readonly JobSummary[] | null> {
-  return (await oneKnown("days", date))?.jobs ?? null;
+  const day = await oneKnown("days", date);
+  return day === null ? null : notRefused(day.jobs);
 }
 
 /** Whether a kept day's list stood when kept; a day kept before this was known, or none kept, as it did. */
@@ -66,11 +69,12 @@ export async function keptStates(): Promise<Map<string, Heard>> {
 }
 
 export async function keepJob(job: Job): Promise<void> {
-  await keepKnown("cards", job.id, job);
+  if (!isRefused(job.id)) await keepKnown("cards", job.id, job);
 }
 
 export async function keptJob(id: string): Promise<Job | null> {
-  return oneKnown("cards", id);
+  const card = await oneKnown("cards", id);
+  return isRefused(id) ? null : card;
 }
 
 /** How many writes have landed since the app opened, and how many had once each job's latest did. */
@@ -82,6 +86,57 @@ export const landings = (): number => landedCount;
 
 /** Whether a write of the job's landed since `asked` of them had: an answer asked for then may be from before it. */
 export const landedSince = (asked: number, jobId: string): boolean => (landedAt.get(jobId) ?? 0) > asked;
+
+/** Lets go of the phone's copies of a refused visit, each on its own, so one the store will not delete keeps no other. */
+async function dropCopies(id: string, theirs: () => boolean): Promise<void> {
+  const days = await all("days").catch(() => []);
+  const card = await get("cards", id).catch(() => null);
+  const visit = days.flatMap(({ jobs }) => jobs).find((job) => job.id === id) ?? card;
+  const work = [await all("outbox").catch(() => []), await all("frames").catch(() => [])].flat();
+  const drops = [
+    // The API may have given it back meanwhile, and its card been kept again.
+    async () => (isRefused(id) ? remove("cards", id) : undefined),
+    () =>
+      update("device", "to_fix", (kept) =>
+        kept?.key === "to_fix" && isList(kept.visits) ? { ...kept, visits: notRefused(kept.visits) } : null,
+      ),
+    ...days.map(
+      ({ date }) =>
+        () =>
+          update("days", date, (day) => day && { ...day, jobs: notRefused(day.jobs) }),
+    ),
+    // Begun from the client's own profile, of which it is a copy (../steps/Profile.tsx).
+    async () => {
+      const draft = await get("device", "profile_draft");
+      if (draft?.key === "profile_draft" && draft.job_id === id && isRefused(id)) await remove("device", draft.key);
+    },
+    async () => {
+      if (visit === null || !work.some(({ job_id }) => job_id === id)) return;
+      const { starts_at, type, one_visit, sector } = visit;
+      const others = (await letGo()).filter((each) => each.id !== id);
+      if (theirs())
+        await put("device", { key: "let_go", visits: [...others, { id, starts_at, type, one_visit, sector }] });
+    },
+  ];
+  for (const drop of drops) if (theirs()) await drop().catch(() => undefined);
+  if (theirs()) tellRefused();
+}
+
+/**
+ * The API refused the visit as not this technician's: from now no copy of it is read or kept, and those the phone has go.
+ * What waits to be sent stays. False where another answer gave it meanwhile (./refused.ts). Only ../api.ts calls this.
+ */
+export function heedRefusal(id: string, mark: Mark): boolean {
+  if (!refuse(id, mark)) return false;
+  void dropCopies(id, mark.theirs);
+  return true;
+}
+
+/** The refused visits whose work still waits to be sent. */
+async function letGo(): Promise<readonly LetGo[]> {
+  const kept = await oneOfTheirs("device", "let_go");
+  return kept?.key === "let_go" ? kept.visits : [];
+}
 
 /**
  * What a landed write leaves on the day and card the phone keeps: where the job stands, a one visit's choice from its
@@ -220,16 +275,22 @@ export async function keptJobs(): Promise<Map<string, HeldJob>> {
   return jobs;
 }
 
+/** Each refused visit whose work still waits to be sent, as it was let go of. */
+export async function keptLetGo(): Promise<Map<string, HeldJob>> {
+  return new Map((await letGo()).map((visit) => [visit.id, heldOf(visit, null)]));
+}
+
 /** The days and the clients' cards, gone; each job's arrival and close-out stay with the work not yet sent. */
 export async function dropCards(): Promise<void> {
   await clear("days");
   await clear("cards");
   await remove("device", "to_fix");
+  await remove("device", "let_go");
 }
 
 /** The visits with steps ops sent back, as the day's list said them, kept for Today with no signal. */
 export async function keepToFix(visits: readonly VisitToFix[]): Promise<void> {
-  await put("device", { key: "to_fix", visits });
+  await put("device", { key: "to_fix", visits: notRefused(visits) });
 }
 
 /** Whether a kept list is one: a broken answer can leave anything. */
@@ -238,7 +299,7 @@ const isList = (value: unknown): value is readonly VisitToFix[] => Array.isArray
 export async function keptToFix(): Promise<readonly VisitToFix[]> {
   const kept = await oneOfTheirs("device", "to_fix");
   // A list a broken answer left unreadable reads as none, until the day is read again.
-  return kept?.key === "to_fix" && isList(kept.visits) ? kept.visits : [];
+  return kept?.key === "to_fix" && isList(kept.visits) ? notRefused(kept.visits) : [];
 }
 
 /** Everything the phone holds of the jobs, gone. */
@@ -264,6 +325,9 @@ export async function forgetOld(today: string, unsent: ReadonlySet<string>): Pro
   for (const name of ["arrivals", "closures", "starts"] as const) {
     for (const mark of await all(name)) if (!jobs.has(mark.job_id)) await remove(name, mark.job_id);
   }
+  await update("device", "let_go", (kept) =>
+    kept?.key === "let_go" ? { ...kept, visits: kept.visits.filter(({ id }) => unsent.has(id)) } : null,
+  );
   // A photograph of a patch, taken and its sheet put away, keeps no card (./outbox.ts, unsentJobs), and goes with it.
   for (const frame of await all("frames")) {
     if (isOfPatch(frame) && !jobs.has(frame.job_id)) await remove("frames", frame.id);

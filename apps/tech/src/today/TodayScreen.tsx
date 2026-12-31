@@ -11,21 +11,21 @@ import { Bell } from "../alerts/index.ts";
 import frame from "../frame/frame.module.css";
 import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
-import { atRisk as atRiskCopy, changed, queue, titles, today as copy } from "../content.ts";
+import { atRisk as atRiskCopy, queue, titles, today as copy } from "../content.ts";
 import { sayNow } from "../lang/index.ts";
 import type { Sent } from "../job/index.ts";
 import { rowState } from "../lib/progress.ts";
-import { keepCards, useDay, useNames } from "../lib/useDay.ts";
+import { keepCards, useDay, useHeldJobs, useNames, useToFix } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
 import { useScreen } from "../lib/useScreen.ts";
 import { useStill } from "../lib/still.ts";
 import { clock, dayAfter, dayBefore, dayDate, todayInIndia } from "../lib/when.ts";
-import { kindName } from "../lib/kind.ts";
+import { jobLabel, kindName } from "../lib/kind.ts";
 import { nextOf, titleOf } from "../lib/today.ts";
 import { go } from "../route.ts";
 import { useSession } from "../session.ts";
-import { type Heard, keptJob, keptStates, keptToFix } from "../store/jobs.ts";
+import { type Heard, keptJob, keptStates } from "../store/jobs.ts";
 import { type Queued, sendAgain, STUCK } from "../store/outbox.ts";
 import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
@@ -116,14 +116,15 @@ function useToday(date: string) {
   const { events, frames, lost } = waiting;
   const heard = useHeard(waiting);
   const { names, round } = useKeptCards(day, tomorrow);
-  const keptBack = valueOr(useAsync(keptToFix, day)[0], []);
+  const held = useHeldJobs(waiting);
+  const keptBack = useToFix(day);
   const jobs = jobsOf(day);
   const states = new Map(jobs.map((job) => [job.id, rowState(job, events, heard.get(job.id))]));
   const next = nextOf(jobs, states);
   const card = useCard(next?.id, round);
   const sentBack = (day.state === "loaded" ? day.sentBack : undefined) ?? keptBack;
   const unsent = events.length > 0 || frames.some((each) => !isOfPatch(each));
-  const newest = { day, tomorrow, yesterday, events, lost, heard, names, jobs, states, next, card, sentBack };
+  const newest = { day, tomorrow, yesterday, events, lost, heard, names, held, jobs, states, next, card, sentBack };
   return [{ ...newest, mayLose: atRisk && unsent && !lost }, retry] as const;
 }
 
@@ -179,12 +180,16 @@ function retrySet(event: Queued): void {
   go("/waiting");
 }
 
-/** Each photo set the API stopped: whose and which, and Retry, but on a phone that has stopped saving. */
-function FailedSets({ events, names, lost }: Pick<Today, "events" | "names" | "lost">) {
+/**
+ * Each photo set the API stopped: whose and which, and Retry, but on a phone that has stopped saving. Whose, as Pending
+ * uploads says it: the client while the phone holds them, else the job's time, kind and area.
+ */
+function FailedSets({ events, held, lost }: Pick<Today, "events" | "held" | "lost">) {
   const failed = events.filter(
     (event) => isSetWrite(event) && (event.state === "refused" || event.state === "superseded"),
   );
   return failed.map((event) => {
+    const job = held.get(event.job_id);
     const again = () => {
       retrySet(event);
     };
@@ -196,7 +201,7 @@ function FailedSets({ events, names, lost }: Pick<Today, "events" | "names" | "l
         {...(lost ? {} : { action: { label: queue.retry, onPress: again } })}
       >
         {copy.setFailedBody(
-          names.get(event.job_id) ?? changed.someJob,
+          job?.client ?? jobLabel(job, event.starts_at),
           copy.toFixSteps[event.kind === "after_photos" ? "after_photos" : "before_photos"],
         )}
       </Notice>
@@ -223,7 +228,7 @@ function Problems({ today }: { readonly today: Today }) {
   const { events, names } = today;
   return (
     <div className={styles.problems}>
-      <FailedSets events={events} names={names} lost={today.lost} />
+      <FailedSets events={events} held={today.held} lost={today.lost} />
       <ToFix visits={today.sentBack} events={events} names={names} />
       <LeftOpen yesterday={today.yesterday} events={events} names={names} />
       {today.mayLose && (
