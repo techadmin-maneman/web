@@ -70,10 +70,21 @@ function say(kind: Said["kind"], delivery: Said["delivery"], key = "") {
   said.push({ kind, delivery, key, at: new Date(START + minute * 60_000).toISOString() });
 }
 
-/** The chat as our page is given it, a colleague's window not: a lost reply it shows is answered by it. */
+const box = () => document.body.querySelector("textarea");
+/** Whether the box is on Note. */
+let isNote: boolean;
+
+/** A lost reply the chat shows is answered by it, but where its words may yet be sent from the box. */
+function settle(): void {
+  const words = box()?.value ?? "";
+  if (words !== "" && (isNote || words !== WORDS)) return;
+  if (shown.some((at) => lost?.before.has(at) === false)) lost = null;
+}
+
+/** The chat as our page is given it, a colleague's window not. */
 function give(body: ReturnType<typeof threadNow>): Response {
   shown = body.items.filter(({ kind }) => kind === "out").map(({ at }) => at);
-  if (shown.some((at) => lost?.before.has(at) === false)) lost = null;
+  settle();
   return Response.json(body);
 }
 
@@ -116,6 +127,7 @@ beforeEach(() => {
   minute = 0;
   isBeaten = false;
   isHeld = false;
+  isNote = false;
   say("out", "failed", "the first");
   vi.stubGlobal(
     "fetch",
@@ -172,10 +184,10 @@ async function press(words: string, from: typeof pressed) {
 }
 
 function type(words: string) {
-  const box = document.body.querySelector("textarea");
+  const at = box();
   act(() => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, words);
-    box?.dispatchEvent(new Event("input", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(at, words);
+    at?.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
 
@@ -196,6 +208,25 @@ async function pressAgainLate(meanwhile: () => Promise<void>) {
     lose();
     await answered();
   });
+}
+
+const turnTo = (words: string) => {
+  isNote = words === copy.compose.noteMode;
+  act(() => {
+    button(words)?.click();
+  });
+};
+
+/** The chat read again while the box is on Note, or its words are half changed; then the box as it was. */
+async function readMeanwhile(onNote: boolean) {
+  if (onNote) turnTo(copy.compose.noteMode);
+  else type(`${WORDS} S`);
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await answered();
+  });
+  if (onNote) turnTo(copy.compose.label);
+  else type(WORDS);
 }
 
 const sendInBox = async (way: typeof goes) => {
@@ -254,12 +285,21 @@ it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed
   for (let step = 0; step < 10; step += 1) {
     goes = pick(WAYS);
     isBeaten = false;
-    const did = pick(["again", "again", "again late", "box", "client writes", "another chat"] as const);
+    const did = pick([
+      "again",
+      "again",
+      "again late",
+      "box",
+      "client writes",
+      "another chat",
+      "read meanwhile",
+    ] as const);
     if (did === "client writes") say("in", null);
     if (did === "another chat") {
       await open(STRANGER);
       await open(chat);
     }
+    if (did === "read meanwhile" && box()?.value === WORDS) await readMeanwhile(next() < 0.5);
     if (did === "again late" && button(copy.thread.sendAgain) !== undefined) {
       await pressAgainLate(() => open(STRANGER));
       await open(chat);
@@ -292,6 +332,8 @@ it.each(SEEDS)("a reply reaches the client once for each time it was meant, seed
       if (goes === "sent") expect(said.map((each) => each.key)).toContain(key);
       const isLost = goes === "answer lost" || goes === "never arrived";
       lost = isLost ? (waiting ?? { key, before: seen }) : null;
+      settle();
+      if (isLost && next() < 0.7) await readMeanwhile(next() < 0.5);
       const isNew = !answeredBefore.has(key);
       if (isNew && (goes === "sent" || goes === "failed")) expect(said.length).toBe(before + 1);
     }

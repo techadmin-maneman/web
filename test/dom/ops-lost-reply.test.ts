@@ -117,3 +117,49 @@ it("found as other words are being typed, those stay and nothing is said", async
   shows([out("2026-09-21T07:00:00.000Z", "sent")]);
   expect([hook.current().text, found]).toEqual(["Prefers mornings", []]);
 });
+
+type Box = ReturnType<typeof useWriting>;
+it.each([
+  [
+    "on Note",
+    (box: Box) => {
+      box.switchTo("note");
+    },
+    (box: Box) => {
+      box.switchTo("reply");
+    },
+  ],
+  [
+    "being changed",
+    (box: Box) => {
+      box.setText(`${WORDS} S`);
+    },
+    (box: Box) => {
+      box.setText(WORDS);
+    },
+  ],
+])("found with the box %s: the same words after go by the same key, so the client has one", async (_how, off, back) => {
+  const { hook, send, shows } = await lostIn([]);
+  act(() => {
+    off(hook.current());
+  });
+  shows([out("2026-09-21T07:00:00.000Z", "sent")]);
+  act(() => {
+    back(hook.current());
+  });
+  expect(hook.current().text).toBe(WORDS);
+  await send();
+  expect([keys.length, new Set(keys).size]).toEqual([2, 1]);
+});
+
+it("found with other words in the box: once those are gone, the same words are a new reply", async () => {
+  const { hook, send, shows } = await lostIn([]);
+  for (const words of ["Prefers mornings", ""]) {
+    act(() => {
+      hook.current().setText(words);
+    });
+    shows([out("2026-09-21T07:00:00.000Z", "sent")]);
+  }
+  await send();
+  expect(new Set(keys).size).toBe(2);
+});

@@ -1,6 +1,6 @@
 // A reply written in a chat's box whose answer never came. Its key is kept, so the same words pressed again are not sent
-// twice; once a read of the chat shows it, the key goes, and the same words written later are a reply of their own. Kept
-// here, not in the box (./Composer.tsx), which is drawn anew for each chat.
+// twice; once a read of the chat shows it and its words have left the box, the key goes, and the same words written later
+// are a reply of their own. Kept here, not in the box (./Composer.tsx), which is drawn anew for each chat.
 
 import { whoami } from "../lib/access.ts";
 import { careApi, type ChatThread } from "./care-api.ts";
@@ -43,7 +43,13 @@ export async function keepLost(chat: ChatThread, written: Written): Promise<void
   LOST.set(id, [...kept, { ...written, by: me.body.signed_in_as, before }]);
 }
 
-/** The lost replies this read of the chat shows, each with what became of it: their keys are let go. */
+/** Ends the wait for a lost reply the chat shows: its key is let go, so the same words are a new reply from here. */
+export function settleLost(chatId: string, written: Written): void {
+  forgetLost(chatId, written);
+  careApi.letGoReply(chatId, written.text, written.photoId);
+}
+
+/** The lost replies this read of the chat shows, each with what became of it. */
 export function foundLost({ conversation: { id }, items }: ChatThread) {
   return (LOST.get(id) ?? []).flatMap((lost) => {
     const shown = items
@@ -55,8 +61,6 @@ export function foundLost({ conversation: { id }, items }: ChatThread) {
           isSame(lost, { text: item.text ?? "", photoId: item.photo?.id ?? null }),
       );
     if (shown === undefined) return [];
-    forgetLost(id, lost);
-    careApi.letGoReply(id, lost.text, lost.photoId);
     return [{ text: lost.text, photoId: lost.photoId, delivery: shown.delivery }];
   });
 }

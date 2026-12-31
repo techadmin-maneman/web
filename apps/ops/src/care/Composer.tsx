@@ -19,7 +19,7 @@ import { PickedPhoto, smallPhoto } from "./ChatPhoto.tsx";
 import { careApi, type ChatThread, type CloseReason } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
 import { Refused } from "@maneman/ui/Refusal";
-import { forgetLost, foundLost, keepLost } from "./lost-reply.ts";
+import { forgetLost, foundLost, keepLost, settleLost } from "./lost-reply.ts";
 import { errorsOf, saidOf, type Mode } from "./reply-words.ts";
 import { QuickReplyPick } from "./QuickReplies.tsx";
 import form from "@maneman/ui/forms.module.css";
@@ -214,19 +214,25 @@ export function useWriting(
       if (picked !== null) photo.clear();
       onThread(answer.body, saidOf(mode, answer.body));
     });
-  // A lost reply the chat now shows is answered by it: words still in the box are not sent a second time.
+  const isEmpty = typed === "" && photo.picked === null;
+  // A lost reply the chat now shows is answered by it: words still in the box are not sent a second time. Beneath a note,
+  // or changed, they may yet be sent as they were: its key stays until the box is empty, and they go by it.
   const look = useEffectEvent(() => {
+    // A photograph not uploaded yet is another reply's.
+    const photoId = photo.picked === null ? null : (photo.picked.id ?? "");
     for (const found of foundLost(chat)) {
-      if (!isReply || typed !== found.text || (picked?.id ?? null) !== found.photoId) continue;
-      setText("");
-      photo.clear();
-      setFailure(null);
-      onFound(saidOf("reply", chat, found.delivery));
+      if (isReply && typed === found.text && photoId === found.photoId) {
+        setText("");
+        photo.clear();
+        setFailure(null);
+        onFound(saidOf("reply", chat, found.delivery));
+      } else if (!isEmpty) continue;
+      settleLost(conversationId, found);
     }
   });
   useEffect(() => {
     if (!busy) look();
-  }, [chat, busy]);
+  }, [chat, busy, isEmpty]);
   return {
     ...{ text, setText, mode, picked, coming, busy, failure, tooLong, send },
     unread: photo.unread,
