@@ -49,8 +49,8 @@ let root: Root;
 /** The order as the API holds it, null where there is none; and whether its list leaves it out. */
 let held: Order | null;
 let isLeftOut: boolean;
-/** What the next act is answered, where it is not simply done. */
-let answers: (() => Response | Promise<Response>) | null;
+/** What the next act is answered, by the key it was sent under, where it is not simply done. */
+let answers: ((key: string) => Response | Promise<Response>) | null;
 /** Each act the API was sent, by its path's last part; and how many times the orders were read. */
 let sent: string[];
 let reads: number;
@@ -81,7 +81,7 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (init.method !== "POST") return refusal("unavailable", 503);
   const did = pathname.split("/").at(-1) ?? "";
   sent.push(did);
-  if (answers !== null) return answers();
+  if (answers !== null) return answers(new Headers(init.headers).get("Idempotency-Key") ?? "");
   if (held !== null) held = { ...held, ...AFTER[did] };
   return Response.json(listed());
 }
@@ -352,10 +352,11 @@ describe("receiving", () => {
 
   const boxes = () => [...(drawer()?.querySelectorAll("fieldset input") ?? [])] as HTMLInputElement[];
   const record = () => named(copy.receive.send).at(0);
+  /** The receipt in and its answer lost: under its press's own key, or one of a colleague's instead. */
   const landing =
-    (id: string, by = ME) =>
-    () => {
-      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id, 24, by)] };
+    (id?: string, by = ME) =>
+    (key: string) => {
+      held = { ...ORDER, state: "part_received", receipts: [receiptOf(id ?? key, 24, by)] };
       return lost();
     };
   const press24 = async () => {
@@ -366,7 +367,7 @@ describe("receiving", () => {
 
   it("never answered though it is in, is found in the order, said to be in, and not sent again", async () => {
     await show({ id: "po-1", state: "sent" });
-    answers = landing("rc-1");
+    answers = landing();
     await press24();
     expect(sent).toEqual(["receipts"]);
     expect(said).toEqual([copy.receive.done]);
@@ -401,9 +402,9 @@ describe("receiving", () => {
 
   it("never answered and the order not read, records nothing more until it is read, left and opened again too", async () => {
     await show({ state: "sent" });
-    answers = () => {
+    answers = (key) => {
       areReadsLost = true;
-      return landing("rc-3")();
+      return landing()(key);
     };
     await press24();
     expect(record()?.disabled).toBe(true);

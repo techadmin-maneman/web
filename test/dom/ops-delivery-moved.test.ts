@@ -3,6 +3,8 @@
 
 import { afterEach, expect, it, vi } from "vitest";
 import { purchasingApi } from "../../apps/ops/src/purchasing/purchasing-api.ts";
+import { BOOK } from "../../e2e/ops/purchasing-book.ts";
+import { contractChecked } from "./contract-fetch.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -12,12 +14,15 @@ it("is where it was last moved to, the first move there having lost its answer",
   const seen = new Set<string>();
   let place = "central";
   let isLost = false;
-  vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
-    const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
-    if (!seen.has(key)) place = (JSON.parse(init.body as string) as { delivery_place_id: string }).delivery_place_id;
-    seen.add(key);
-    return isLost ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(Response.json({ orders: [] }));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (_url, init) => {
+      const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
+      if (!seen.has(key)) place = (JSON.parse(init.body as string) as { delivery_place_id: string }).delivery_place_id;
+      seen.add(key);
+      return isLost ? Promise.reject(new TypeError("Failed to fetch")) : Response.json(BOOK);
+    }),
+  );
   isLost = true;
   expect((await purchasingApi.moveDelivery("po-1", "gurgaon")).ok).toBe(false);
   isLost = false;
