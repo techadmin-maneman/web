@@ -19,7 +19,7 @@
 }
 
 .refused {
-  margin-block: var(--sp-16) var(--sp-12);
+  margin-block: 0 var(--sp-12);
 }
 
 /* The ways to send it: WhatsApp the width it has, then the link and other apps side by side. */

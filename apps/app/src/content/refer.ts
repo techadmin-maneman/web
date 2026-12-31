@@ -131,8 +131,8 @@ export const refer = {
   fitted: {
     title: "Who has been fitted",
     /** The tracker's two figures, each above its word. */
-    earned: "visits earned",
-    remaining: "remaining",
+    earned: "Visits earned",
+    remaining: "Remaining",
     // A friend fitted before the grant kept first names, and erased since; never the erasure's word.
     unnamed: "A friend",
     when: (month: string) => keptWhole(`Fitted ${month}`),

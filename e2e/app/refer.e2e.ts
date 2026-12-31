@@ -153,6 +153,7 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
 
 // A way to share that fails, not one the client backs out of, says so and offers another try.
 test("says when the link could not be shared, and tries again", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   await toRefer(page);
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   await page.getByRole("radio", { name: /The Mane Man example card/ }).click();
@@ -170,6 +171,8 @@ test("says when the link could not be shared, and tries again", async ({ page })
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: appCopy.refer.preview.copy }).click();
   await expect(sheet.getByRole("alert")).toContainText(appCopy.refer.preview.failed.line);
+  // On the smallest phone too, the other try is in sight with the words, clear of the foot.
+  await expect(sheet.getByRole("button", { name: appCopy.refer.preview.failed.retry })).toBeInViewport({ ratio: 1 });
   await sheet.getByRole("button", { name: appCopy.refer.preview.failed.retry }).click();
   await expect(page.getByRole("status").filter({ hasText: appCopy.refer.preview.copied })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -435,8 +438,15 @@ test("makes their own card, records one consent and asks for one card, when Allo
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   await page.getByRole("radio", { name: /My before and after/ }).click();
   const allow = page.getByRole("button", { name: appCopy.refer.consent.allow });
+  const example = page.getByRole("button", { name: appCopy.refer.consent.instead });
+  const standing = async () => [await example.boundingBox(), await allow.boundingBox()];
+  await expect(allow).toBeVisible();
+  const stood = await standing();
   await allow.click();
   await allow.click({ force: true });
+  // Its spinner comes beside its words: neither answer moves, nor grows, beneath the finger.
+  await expect(allow.locator("[class*=spinner]")).toBeVisible();
+  expect(await standing()).toEqual(stood);
   building.resolve(undefined);
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
@@ -519,11 +529,13 @@ test("switches off a client's photo card at once, and says what their link shows
   let isDown = false;
   await changed(page, "/api/refer", (refer) => ({
     ...refer,
-    card: isDown
-      ? { state: "house", version: null, consented: true }
-      : { state: "personal", version: 7, consented: true },
+    // As the API answers this client, who has none; or theirs, until it is down.
+    card: isDown ? refer.card : { state: "personal", version: 7, consented: true },
   }));
+  outsideContract("DELETE /api/refer/card 429");
+  let refuses = true;
   await page.route("**/api/refer/card", (route) => {
+    if (refuses) return route.fulfill({ status: 429, json: { error: { code: "rate_limited", request_id: "e2e" } } });
     isDown = true;
     return route.fulfill({ status: 204 });
   });
@@ -531,8 +543,16 @@ test("switches off a client's photo card at once, and says what their link shows
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
   const off = page.getByRole("button", { name: appCopy.refer.revoke.open });
   await scan(page);
+  const stood = await off.boundingBox();
+  await off.click();
+  // A refusal stands where the button stood, as far from what is over it as any block here.
+  const refusal = page.getByRole("alert").filter({ hasText: appCopy.refer.revoke.failed }).locator("../..");
+  expect((await refusal.boundingBox())?.y).toBe(stood?.y);
+  refuses = false;
   await off.click();
   await expect(page.getByText(appCopy.refer.revoke.done)).toBeVisible();
+  // The invite read again, not the wait for it, which has no button either.
+  await expect(page.getByText(appCopy.refer.fitted.none)).toBeVisible();
   await expect(off).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
@@ -549,7 +569,14 @@ test("names the year of the day the free visits must be used by, where it is not
     },
   }));
   await toRefer(page);
-  await expect(page.getByText(appCopy.refer.leftUseBy(`15 Jan ${String(year)}`))).toBeVisible();
+  const left = page.getByText(appCopy.refer.leftUseBy(`15 Jan ${String(year)}`));
+  await expect(left).toBeVisible();
+  // Its word takes two lines and the next one's takes one: the two figures stand on one line all the same.
+  const figures = await left.evaluate((word) =>
+    [...(word.closest("dl")?.querySelectorAll("dd") ?? [])].map((figure) => figure.getBoundingClientRect().top),
+  );
+  expect(figures).toHaveLength(2);
+  expect(figures[1]).toBe(figures[0]);
 });
 
 // The Home the service worker kept from before mm-api answered the reward, and an mm-api rolled back, carry none,

@@ -21,9 +21,9 @@ export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: 
   const { step, problem, shareFailed } = flow;
   const isSharing = step === "share";
 
-  // What is refused is said at the body's end, which a small screen or larger text puts out of sight.
+  // What is refused is said at the body's end, which a small screen or larger text puts out of sight, its button with it.
   useEffect(() => {
-    dialog.current?.querySelector("[role=alert]")?.scrollIntoView({ block: "nearest" });
+    dialog.current?.querySelector("[role=alert]")?.parentElement?.scrollIntoView({ block: "nearest" });
   }, [problem, shareFailed]);
 
   return (

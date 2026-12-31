@@ -21,10 +21,11 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* The figure above its word, though the word is read first. */
+/* The figure above its word, though the word is read first; both figures on one line, however long a word runs. */
 .figure {
   display: flex;
   flex-direction: column-reverse;
+  justify-content: flex-end;
 }
 
 .figure dd {
