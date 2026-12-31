@@ -6,6 +6,7 @@
 
 import type { SpendChannel } from "../../policy/channels.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditIfChanged } from "../platform/put-back.ts";
 
 /** Where an entry came from. */
 type SpendSource = "manual" | "csv" | "link" | "api";
@@ -167,18 +168,13 @@ export async function addSpend(
   return entry;
 }
 
-/** Takes an entry off the figures; false for one not on them. */
+/** Takes an entry off the figures; false for one not on them, taken off by someone else at the same moment included. */
 export async function removeSpend(db: D1Database, change: Change & { readonly id: string }): Promise<boolean> {
-  const listed = await db
-    .prepare("SELECT 1 FROM spend_entries WHERE id = ?1 AND removed_at IS NULL")
-    .bind(change.id)
-    .first();
-  if (listed === null) return false;
-  await db.batch([
+  const [removed] = await db.batch([
     db
-      .prepare("UPDATE spend_entries SET removed_by = ?2, removed_at = ?3 WHERE id = ?1")
+      .prepare("UPDATE spend_entries SET removed_by = ?2, removed_at = ?3 WHERE id = ?1 AND removed_at IS NULL")
       .bind(change.id, change.actor.id, change.now.toISOString()),
-    auditStatement(
+    auditIfChanged(
       db,
       {
         surface: "ops",
@@ -190,5 +186,5 @@ export async function removeSpend(db: D1Database, change: Change & { readonly id
       change.now,
     ),
   ]);
-  return true;
+  return (removed?.meta.changes ?? 0) > 0;
 }
