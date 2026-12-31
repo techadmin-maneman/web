@@ -47,7 +47,7 @@ export function SwitchRow({
           </>
         ) : undefined
       }
-      end={<Switch checked={on} busy={busy} labelledBy={id} wholeRow onToggle={onToggle} />}
+      end={<Switch className={styles.switch} checked={on} busy={busy} labelledBy={id} wholeRow onToggle={onToggle} />}
     />
   );
 }

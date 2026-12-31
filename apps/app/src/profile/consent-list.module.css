@@ -28,6 +28,11 @@
   color: var(--ui-text);
 }
 
+/* On its row's middle, not on a line of words. */
+.switch {
+  display: block;
+}
+
 .refused {
   display: grid;
   margin-top: var(--sp-8);

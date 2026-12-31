@@ -22,6 +22,14 @@ test("lists the four consents off, and switches one on with its date and off aga
   ]) {
     await expect(page.getByRole("switch", { name })).toHaveAttribute("aria-checked", "false");
   }
+  // Each stands on its row's middle.
+  const off = await switches.evaluateAll((all) =>
+    all.map((each) => {
+      const [own, row] = [each, each.closest("li") ?? each].map((part) => part.getBoundingClientRect());
+      return own === undefined || row === undefined ? NaN : Math.abs(own.y + own.height / 2 - row.y - row.height / 2);
+    }),
+  );
+  expect(Math.max(...off)).toBeLessThanOrEqual(1);
   // Visit messages off, the client is told what that means.
   const visitsOff = page.getByText(appCopy.profile.visitsOff);
   await expect(visitsOff).toBeVisible();

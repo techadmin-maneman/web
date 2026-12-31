@@ -41,6 +41,8 @@
 
 .name {
   margin: 0;
+  font-size: min(var(--fs-24), var(--type-title-max));
+  line-height: calc(30 / 24);
   color: var(--ui-title);
 }
 
@@ -53,9 +55,4 @@
 .legal {
   margin: var(--sp-12) var(--sp-4) 0;
   color: var(--ui-text-muted);
-}
-
-/* When Care replies, at a size of its own, so it stands on one line. */
-.help {
-  font-size: var(--fs-14);
 }

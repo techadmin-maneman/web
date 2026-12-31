@@ -78,7 +78,7 @@ function ProfileRows({ now }: { now: Profile | null }) {
       <ListRow
         icon={BRAND_MARKS.whatsapp}
         title={profileMenu.help}
-        meta={now === null ? undefined : <span className={styles.help}>{helpLine(now)}</span>}
+        meta={now === null ? undefined : helpLine(now)}
         href={whatsappChat(whatsapp.number)}
       />
       <ListRow icon={CLIENT_ICONS.user} title={profileMenu.account} to="/profile/account" />
