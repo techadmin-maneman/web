@@ -461,6 +461,13 @@ for (const from of ["Rewards", "who has been fitted"] as const) {
       await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
     } else {
       await page.getByRole("link", { name: appCopy.refer.tracker }).click();
+      // Nor does the sheet's rule reach the page: its two lines keep the 4 px between them.
+      const none = page.getByText(appCopy.refer.fitted.none);
+      const lines = await none.evaluate((line) => {
+        const next = line.nextElementSibling?.getBoundingClientRect().top ?? 0;
+        return next - line.getBoundingClientRect().bottom;
+      });
+      expect(lines).toBe(4);
       await page.getByRole("button", { name: appCopy.refer.share, exact: true }).click();
     }
     await page.getByRole("radio", { name: /My before and after/ }).click();

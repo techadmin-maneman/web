@@ -7,8 +7,8 @@
   padding: var(--sp-4) var(--sp-16) var(--sp-28);
 }
 
-/* Weightless, so a class's own margin always wins over it. */
-:where(.tracker, .dialog) :where(p, ul) {
+/* The share sheet's words alone. Weightless, so a class's own margin always wins over it; the library's own do not. */
+:where(.tracker .onWhite, .dialog) :where(p, ul) {
   margin: 0;
 }
 
