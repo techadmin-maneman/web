@@ -26,6 +26,8 @@
   --row-lead-align: flex-start;
   --row-lead-width: auto;
   --choice-rule-top: var(--hairline) solid var(--ui-line);
+  /* A card's room at its sides, which a list on grey takes too. */
+  --card-room-x: var(--sp-20);
 
   /* A document, as a receipt, is a row between hairlines, as the design's lists are. */
   --document-pad: 0;
@@ -55,6 +57,18 @@
 :root [data-ground="card"] {
   --ui-ground: var(--white);
   --document-hover: var(--ui-tint);
+  --list-corner: 0;
+  --list-edge-block: var(--hairline) solid var(--ui-line);
+  --row-pad-x: calc(0 * var(--sp-16));
+}
+
+/* A grey page or sheet: each list on it is a white card, with a card's corners and room. */
+:root [data-ground="page"] {
+  --ui-ground: var(--cool-100);
+  --ui-quiet: var(--ui-raised);
+  --list-corner: var(--radius-card);
+  --list-edge-block: 0;
+  --row-pad-x: var(--card-room-x);
 }
 
 body {

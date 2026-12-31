@@ -125,10 +125,7 @@ export function Shell({ header, tab, footer, kept = false, ground = "card", chil
   }, []);
   const { offline } = useSession();
   return (
-    <div
-      className={classes(styles.shell, tab === null ? styles.noTabs : styles.withTabs)}
-      data-ground={ground === "card" ? "card" : undefined}
-    >
+    <div className={classes(styles.shell, tab === null ? styles.noTabs : styles.withTabs)} data-ground={ground}>
       <SkipLink>{shell.skip}</SkipLink>
       <PageHeader header={header} />
       {/* Always in the page, so a screen reader hears the bar come and go. */}

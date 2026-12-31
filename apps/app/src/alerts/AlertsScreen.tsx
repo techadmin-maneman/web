@@ -52,7 +52,7 @@ function Group({ label, list, today }: { label: string; list: readonly Alert[]; 
   return (
     <section aria-label={label}>
       <SectionHead size="group" stands="plain" title={label} />
-      <ListRows className={styles.rows}>
+      <ListRows>
         {list.map((alert) => {
           const words = alertWords(alert);
           return (
