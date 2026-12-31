@@ -142,3 +142,8 @@
   font-weight: var(--weight-semibold);
   color: var(--ui-attention);
 }
+
+.refused {
+  margin-top: var(--sp-12);
+  scroll-margin-block-end: var(--sp-16);
+}

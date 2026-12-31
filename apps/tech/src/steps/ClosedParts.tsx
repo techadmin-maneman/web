@@ -27,6 +27,11 @@ import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./close-out.module.css";
 
+/** Brings what is said into view as it appears: the foot may cover it. */
+const intoView = (said: HTMLElement | null) => {
+  said?.scrollIntoView({ block: "nearest" });
+};
+
 const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops_call"];
 
 /**
@@ -180,9 +185,11 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
         </p>
       )}
       {refused !== null && (
-        <Refusal said={copy.finish.failed}>
-          {refused.requestId !== null && <ErrorRef requestId={refused.requestId} words={reference} />}
-        </Refusal>
+        <div className={styles.refused} ref={intoView}>
+          <Refusal said={copy.finish.failed}>
+            {refused.requestId !== null && <ErrorRef requestId={refused.requestId} words={reference} />}
+          </Refusal>
+        </div>
       )}
     </section>
   );
