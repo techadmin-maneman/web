@@ -32,6 +32,8 @@ import {
   JOB_ID,
   LOCKED_JOB_ID,
   lockedCard,
+  SECOND_JOB_ID,
+  secondCard,
   TOMORROW_JOB_ID,
   relockedOf,
   tomorrowCard,
@@ -837,6 +839,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       const arrivesBy = new Date(Date.parse(fake.movedTo) + window).toISOString();
       return reply(route, 200, { ...answered, starts_at: fake.movedTo, arrives_by: arrivesBy });
     }
+    // Every visit a day lists has its card, as the API's do: one refused leaves the phone.
+    if (path === `/api/tech/jobs/${SECOND_JOB_ID}`) return reply(route, 200, secondCard(today));
     if (path === `/api/tech/jobs/${LOCKED_JOB_ID}`) return reply(route, 200, lockedCard(today));
     if (path === `/api/tech/jobs/${TOMORROW_JOB_ID}` && fake.tomorrow) {
       return reply(route, 200, tomorrowCard(today));
