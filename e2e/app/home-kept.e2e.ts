@@ -143,3 +143,46 @@ test("measurement turned off with Home on its way is kept as off at once, and st
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
   expect(await keptMeasured(page)).toBe(false);
 });
+
+/** Every load of the page from here on, by its address. */
+function loadsOf(page: Page): string[] {
+  const loads: string[] = [];
+  page.on("domcontentloaded", () => loads.push(new URL(page.url()).pathname));
+  return loads;
+}
+
+test("another window's log out loads this one afresh on the login, once, with no signal too", async ({ page }) => {
+  await loggedIn(page, "account");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
+  const typed = page.getByRole("textbox", { name: appCopy.profile.change.newNumber });
+  await typed.fill("98");
+  const other = await page.context().newPage();
+  await other.goto("/profile");
+  const logOut = other.getByRole("button", { name: appCopy.profile.logout });
+  await expect(logOut).toBeVisible();
+  const loads = loadsOf(page);
+  await page.context().setOffline(true);
+  await logOut.click();
+
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveValue("");
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("storage")));
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
+  expect(loads).toEqual(["/"]);
+});
+
+test("the next person signed in in another window has this one loaded afresh on their Home", async ({ page }) => {
+  await loggedIn(page, "account");
+  const other = await page.context().newPage();
+  await other.goto("/profile");
+  await other.getByRole("button", { name: appCopy.profile.logout }).click();
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
+  const mobile = await loggedIn(other, "account");
+  const masked = `${mobile.slice(0, 2)}xxx\u00a0x${mobile.slice(-4)}`;
+  await expect(other.getByText(masked)).toBeVisible();
+  await expect(page.getByRole("link", { name: appCopy.titles.profile })).toBeVisible();
+  await page.goto("/profile/account");
+  await expect(page.getByText(masked)).toBeVisible();
+});

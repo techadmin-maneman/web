@@ -31,7 +31,7 @@ async function keep(): Promise<void> {
   if (key === null || !(await keepSubscription(key))) keptThisSession = false;
 }
 
-export function useKeptPush(kind: "checking" | "in" | "out" | "failed"): void {
+export function useKeptPush(kind: "checking" | "in" | "out" | "failed" | "over"): void {
   useEffect(() => {
     if (kind !== "in") {
       keptThisSession = false;

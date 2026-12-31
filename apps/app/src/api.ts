@@ -120,6 +120,8 @@ let foundBy: string | null = null;
 export const sessionNow = () => (phoneEntry() === foundBy ? session : null);
 /** Whether another window did so; not where this page has left the session itself, and says why. */
 export const endedElsewhere = () => session !== null && sessionNow() === null;
+/** Whether somebody has been in on this page: what they began may still be going on in it. */
+export const hadSomebody = () => sessions > 0;
 
 /** The same, and where it did, the page is made to look who is in (useOtherWindows, App.tsx). */
 function foundOver(): boolean {
@@ -284,8 +286,9 @@ const client = createClient<paths, ErrorCode>({
   },
   // Every screen showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
-  // A press on a page that has not heard of the next person would write on their record. Signing in and out go always.
-  mayWrite: (url) => url.startsWith("/api/auth/") || !foundOver(),
+  // What one person began never goes as the next: not before the page has heard of them, nor once it has left the one
+  // who was in. Signing in and out go always.
+  mayWrite: (url) => url.startsWith("/api/auth/") || !(foundOver() || (session === null && hadSomebody())),
   sessionNow,
 });
 // A session that ends forgets what its screens showed, so the next person on the device sees none of it.
@@ -374,6 +377,16 @@ async function signIn(challengeId: string, code: string) {
   return proved;
 }
 
+let codes: Promise<unknown> = Promise.resolve();
+/** Once every code sent from this page has had its answer, and the phone its mark. */
+export const codesAnswered = () => codes;
+
+function verify(challengeId: string, code: string) {
+  const answer = signIn(challengeId, code);
+  codes = Promise.allSettled([codes, answer]);
+  return answer;
+}
+
 /** Sends the log out this phone owes, if any, until the API has heard it or somebody signs in. */
 export async function sendOwedLogOut(): Promise<void> {
   if (!isLogOutOwed()) return;
@@ -397,7 +410,7 @@ export const api = {
     client.post("/api/auth/otp", { body: { mobile, turnstile_token: turnstileToken } }),
   resendCode: (challengeId: string) => client.post("/api/auth/otp/resend", { body: { challenge_id: challengeId } }),
   smsCode: (challengeId: string) => client.post("/api/auth/otp/sms", { body: { challenge_id: challengeId } }),
-  verify: signIn,
+  verify,
   me: () => readHome(),
   findHome,
   customOrders: () => client.get("/api/me/custom-orders"),

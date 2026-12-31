@@ -13,6 +13,7 @@ import {
   close,
   flick,
   listsForgotten,
+  loads,
   locks,
   open,
   openAgainOffline,
@@ -518,11 +519,15 @@ describe("two windows", () => {
     },
   ])("shows the login in the other by $by, and reads no Home there", async ({ learns }) => {
     await signedOutInOne("unsent");
-    const since = net.homesAsked;
+    const [since, before] = [net.homesAsked, loads];
     window.history.replaceState(null, "", "/profile");
     learns();
     await pass(300);
-    expect(window.location.pathname).toBe("/");
+    // Loaded afresh, and once: not again as the same change is met in another way.
+    told();
+    turnsTo("visible")();
+    await pass(300);
+    expect([window.location.pathname, loads - before]).toEqual(["/", 1]);
     expect([heads(), logins()]).toEqual([0, 2]);
     nothingSent(since);
   });
