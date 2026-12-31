@@ -140,7 +140,7 @@ describe("a reply", () => {
   });
 
   describe("that something fails around", () => {
-    const KEY = "reply-once-4412";
+    const KEY = "reply-0000001";
     const press = (messaging: MessagingProvider) =>
       post(messaging, `/api/conversations/${THREAD}/replies`, { text: "Hello" }, {}, KEY);
     const refuseWrites = (what: string) =>
