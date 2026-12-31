@@ -253,7 +253,7 @@ function saysNothing(answer: Answer<unknown>, wasLost: boolean): boolean {
 /**
  * Keeps a write's key until an answer of the API's says what became of it: the same one sent again is then never done
  * twice. A key another write has kept since this one went is that write's, and stays. A call that is not keyed has no
- * such doubt: with no answer it is offline.
+ * such doubt: with no answer it is offline. Not found after a lost one keeps it: a chat beyond reach is, its key unread.
  */
 function hearing(keys: Keys, sent: string | null, key: string | null) {
   const before = sent === null ? undefined : keys.get(sent);
@@ -266,7 +266,7 @@ function hearing(keys: Keys, sent: string | null, key: string | null) {
     const isAnothers = kept !== undefined && kept !== key && kept !== before?.key;
     if (isAnothers) return isLost ? UNCONFIRMED : answer;
     if (isLost || given === OFFLINE) keys.set(sent, { key, isLost });
-    else keys.delete(sent);
+    else if (given.ok || !wasLost || given.code !== "not_found") keys.delete(sent);
     return isLost ? UNCONFIRMED : answer;
   };
 }

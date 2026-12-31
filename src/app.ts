@@ -269,10 +269,12 @@ export function createApp(
   app.use("/api/*", requireOwnDatabase);
   // The ops console is staff only: every call needs a valid Access token, and is audited (ADR 0031); then the Staff
   // list decides what the caller may do.
-  if (surface === "ops") app.use("/api/*", requireAccess, auditCall, requireStaffAccess, keyedWrite);
-  // A chat is kept to its client's city, as the inbox lists them.
-  if (surface === "ops")
+  if (surface === "ops") {
+    app.use("/api/*", requireAccess, auditCall, requireStaffAccess);
+    // A chat is kept to its client's city, as the inbox lists them: before a kept answer, which holds its thread.
     app.use("/api/conversations/:id/*", chatWithinReach).use("/api/conversations/:id", chatWithinReach);
+    app.use("/api/*", keyedWrite);
+  }
   // The public site's writes are guarded by Turnstile; the other surfaces carry session cookies.
   if (surface !== "public") app.use("/api/*", requireSameOrigin);
 
