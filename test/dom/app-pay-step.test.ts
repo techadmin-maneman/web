@@ -8,11 +8,13 @@ import type { Hold, MoveTerms } from "../../apps/app/src/api.ts";
 import { PayStep } from "../../apps/app/src/booking/steps/PayStep.tsx";
 import { booking, change, missing } from "../../apps/app/src/content.ts";
 import { priceFigures } from "../../apps/app/src/lib/money.ts";
+import { listDate, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
 
 const copy = booking.pay;
 const names = booking.priceTable;
+const PAID_ON = "2026-11-20";
 
 let page: HTMLElement;
 let root: Root;
@@ -289,7 +291,7 @@ describe("what the review says a visit costs", () => {
         price: money(2_300_000),
         total: 2_900_000,
         advance: 600_000,
-        advance_paid_on: "2026-11-20",
+        advance_paid_on: PAID_ON,
         discount: coded,
       },
       undefined,
@@ -297,7 +299,7 @@ describe("what the review says a visit costs", () => {
         ...parts,
         ["WINTER10", rupees(-100_000)],
         [names.total, rupees(2_900_000)],
-        [names.advance("20 Nov"), rupees(-600_000)],
+        [names.advance(listDate(PAID_ON, yearInIndia(Date.now()))), rupees(-600_000)],
         [names.toPay, rupees(2_300_000)],
       ],
     ],

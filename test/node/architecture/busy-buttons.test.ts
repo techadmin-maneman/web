@@ -43,7 +43,6 @@ const UNDER_WAY = [
  * and what a press of it runs.
  */
 const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
-  "apps/app/src/booking/CodeBox.tsx": ["() => { setOpen(true); }"],
   "apps/app/src/booking/steps/WhenStep.tsx": ["props.later.onShow"],
   "apps/app/src/profile/SessionsCard.tsx": ["() => { setIsAsking(true); }"],
   "apps/app/src/refer/TrackerScreen.tsx": ["() => { setAsking(false); setFailed(false); }"],
