@@ -24,24 +24,9 @@
   overflow-wrap: anywhere;
 }
 
-/* As the table narrows its columns stand closer, so the longest of Books' badges and a total in lakhs stay in view. */
-@container table (width < 50rem) {
-  .payments :is(th, td):not(:first-child) {
-    padding-left: var(--sp-4);
-  }
-}
-
-@container table (width < 40rem) {
-  .payments :is(th, td):not(:last-child) {
-    padding-right: var(--sp-4);
-  }
-}
-
-.beneathDate {
-  white-space: normal;
-  color: var(--ui-text);
-}
-
+/* Beneath the date, on the narrowest table: the client, and what they paid for. A word too long for the column breaks,
+   rather than pushing a badge beneath the row's button. */
 .beneathWrap {
   white-space: normal;
+  overflow-wrap: anywhere;
 }

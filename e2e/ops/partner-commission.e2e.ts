@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { answer, changedBy, json, type OpsReply } from "./answer.ts";
+import { answer, changedBy, fails, json, type OpsReply } from "./answer.ts";
+import { placeFrom } from "./head-place.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { askRecorded, deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
@@ -115,6 +116,30 @@ test("records the month’s payment, saying beneath the boxes when it falls shor
   await expect(row(page).getByRole("cell", { name: "UTR0905", exact: true })).toBeVisible();
 });
 
+test("asks once with the sum, and a refusal keeps what was typed", async ({ page }) => {
+  let sends = 0;
+  await open(page, {
+    "POST /api/partner-statements/{id}/payouts": (route: Route) => {
+      sends += 1;
+      return fails(400, "invalid_request", ["reference"])(route);
+    },
+  });
+  await row(page)
+    .getByRole("button", { name: copy.recordLabel("Looks Salon, Sector 29") })
+    .click();
+  const reference = page.getByRole("textbox", { name: copy.form.reference });
+  await reference.fill("UTR0905");
+  await page.getByRole("button", { name: copy.form.add, exact: true }).click();
+  const yes = yesTo(page, askRecorded("Rs. 1,000", "to", "Looks Salon, Sector 29"));
+  await expect(yes).toBeVisible();
+  expect(sends).toBe(0);
+  await yes.click();
+  await expect(page.getByRole("dialog").getByText(copy.errors.reference)).toBeVisible();
+  expect(sends).toBe(1);
+  await expect(reference).toHaveValue("UTR0905");
+  await expect(page.getByLabel(copy.form.amount)).toHaveValue("1000");
+});
+
 test("deletes a payment recorded by mistake", async ({ page }) => {
   await open(page, {
     "GET /api/partner-statements": json(PAID),
@@ -178,4 +203,29 @@ test("keeps the statements to the page on a narrow screen, what has no column be
   await expect(row(page).getByText(`${copy.columns.takenBack}: Rs. 1,500`)).toBeVisible();
   await expect(row(page).getByText(`${copy.columns.fitted}: 2`)).toBeVisible();
   await expect(row(page).getByText("UTR0905").filter({ visible: true })).toHaveCount(1);
+});
+
+test("keeps the panel's title on one line on a phone, the month beneath it as it loads and after", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let come = (): void => undefined;
+  const held = new Promise<void>((done) => {
+    come = done;
+  });
+  await open(page, {
+    "GET /api/partner-statements": async (route: Route) => {
+      await held;
+      await json(AUGUST)(route);
+    },
+  });
+  const title = page.getByRole("heading", { name: copy.monthTitle, exact: true });
+  const month = page.getByLabel(copy.month, { exact: true });
+  await expect(title).toBeVisible();
+  const waiting = await placeFrom(title, month);
+  come();
+  const file = page.getByRole("button", { name: copy.download, exact: true });
+  await expect(file).toBeVisible();
+  // One box to a line of words.
+  expect(await title.evaluate((words) => words.getClientRects().length)).toBe(1);
+  expect(await placeFrom(title, month)).toEqual(waiting);
+  expect((await placeFrom(title, file)).down).toBe(waiting.down);
 });

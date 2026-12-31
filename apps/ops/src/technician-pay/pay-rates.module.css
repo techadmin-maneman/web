@@ -1,4 +1,4 @@
-/* What ./PayRates.tsx and a grade's record alone draw; what it shares is in ./technician-pay.module.css. */
+/* What ./PayRates.tsx and a grade's record alone draw. */
 
 .rates {
   min-width: var(--ops-table-min);
@@ -26,11 +26,5 @@
 /* Who set a grade or a rate, and when: an address that can run long, broken in a column wide enough to read it. */
 .setBy {
   min-width: calc(var(--sp-8) * 12);
-  color: var(--ui-text-muted);
   overflow-wrap: anywhere;
-}
-
-/* "Starts", before a grade's day in its row's box, as a price's From stands before its day. */
-.starts {
-  color: var(--ui-text-muted);
 }

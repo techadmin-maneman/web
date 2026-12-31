@@ -5,7 +5,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Badge } from "@maneman/ui/Badge";
+import { Badge, StateWords } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -105,7 +105,7 @@ function GradeCell({ pay, technicianId, beneath = false }: { pay: Pay; technicia
   if (grade !== undefined) return grade;
   const words = technicianPay.technicians.noGrade;
   return beneath ? (
-    <span className={styles.noGrade}>{words}</span>
+    <StateWords tone="needs">{words}</StateWords>
   ) : (
     <Badge tone={STATE_TONES.technician.no_grade}>{words}</Badge>
   );
@@ -117,7 +117,7 @@ const amountOf = (paise: number | null): string => (paise === null ? copy.noRate
 function TechnicianLines({ lines }: { lines: readonly Line[] }) {
   const [city, kind, visits, rate, amount] = copy.lineColumns;
   return (
-    <Table className={styles.lines}>
+    <Table>
       <thead>
         <tr>
           <th scope="col" className={columnWidth("short")}>
@@ -317,10 +317,9 @@ export function StatementWaits({ loaded, onRetry }: Pick<ComponentProps<typeof P
       <WaitingAction loaded={loaded} label={copy.download} icon={VERBS.download} />
       <Panel
         titleId="pay-statement"
-        className={styles.statement}
         title={copy.title}
         actions={
-          <div inert>
+          <div inert className={styles.month}>
             <MonthPick months={monthsTo(today)} month={month} onMonth={() => undefined} />
           </div>
         }
@@ -368,7 +367,7 @@ export function PayStatement({ pay }: { pay: Pay }) {
               icon={VERBS.download}
               variant="secondary"
               size="control"
-              disabled={lines.length === 0}
+              busy={loaded.state === "loading"}
               onClick={() => {
                 saveFile(copy.fileName(month), statementCsv(lines), "text/csv");
               }}
@@ -383,7 +382,6 @@ export function PayStatement({ pay }: { pay: Pay }) {
       <PayrollState payroll={loaded.state === "loaded" ? loaded.value.payroll : null} />
       <Panel
         titleId="pay-statement"
-        className={styles.statement}
         title={copy.title}
         actions={<MonthPick months={months} month={month} onMonth={pick} />}
       >
