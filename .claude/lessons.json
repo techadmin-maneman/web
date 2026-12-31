@@ -11594,6 +11594,19 @@
    "added": "2026-12-31",
    "ref": "e2e/ops/tasks-call-asks.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M947",
+   "class": "timing",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a timer set for a deadline can ring a moment before the clock reads it: it is set again for what is left, never left to a slower look",
+   "source": "PR 1274, CI on 998863293",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-hold-clocks.test.ts",
+   "automate": "test"
   }
  ]
 }
