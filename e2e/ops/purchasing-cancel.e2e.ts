@@ -78,6 +78,8 @@ for (const step of ["cancel", "receive"] as const) {
     await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
+    // A row at a desk, a card on a phone.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.getByRole("row").filter({ hasText: "PO-0007" })).toContainText(copy.states.cancelled);
   });
 }
