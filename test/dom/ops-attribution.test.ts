@@ -316,7 +316,7 @@ describe("Copying a campaign link", () => {
     Reflect.deleteProperty(navigator, "clipboard");
   });
 
-  it("says so each time, and where the link is when the browser keeps the clipboard", async () => {
+  it("says so, and gives the link itself, chosen, when the browser keeps the clipboard", async () => {
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     answers.set("GET /api/campaign-links", () => Response.json(LINKS));
@@ -324,14 +324,13 @@ describe("Copying a campaign link", () => {
     // The link is copied from its record, which its name opens.
     await click(linksCopy.open("Green Valley Towers"));
 
-    await click(linksCopy.copyLabel("Green Valley Towers"));
+    await click(linksCopy.copying.copy);
     expect(writeText).toHaveBeenCalledWith(GREEN_VALLEY.short_link);
-    expect(document.body.textContent).toContain(linksCopy.copied);
-    expect(document.body.textContent).not.toContain(linksCopy.notCopied);
+    expect(document.body.textContent).toContain(linksCopy.copying.copied);
 
     writeText.mockRejectedValue(new DOMException("Refused", "NotAllowedError"));
-    await click(linksCopy.copyLabel("Green Valley Towers"));
-    expect(document.body.textContent).toContain(linksCopy.notCopied);
+    await click(linksCopy.copying.copied);
+    expect(window.getSelection()?.toString()).toBe(GREEN_VALLEY.short_link);
   });
 });
 

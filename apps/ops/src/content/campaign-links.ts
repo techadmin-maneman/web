@@ -163,11 +163,7 @@ export const campaignLinks = {
     ),
   find: "Find a link",
   none: "No campaign links yet.",
-  copy: "Copy",
-  /** "Copy the link for Green Valley Towers" */
-  copyLabel: (name: string) => keptWhole(`Copy the link for ${name}`),
-  copied: "Link copied.",
-  notCopied: "Not copied. Select the link above.",
+  copying: { copy: "Copy", copied: "Copied" },
   qrSvg: "QR (SVG)",
   qrPng: "QR (PNG)",
   qrLabel: (name: string, kind: string) => keptWhole(`Save the QR code for ${name} as ${kind}`),

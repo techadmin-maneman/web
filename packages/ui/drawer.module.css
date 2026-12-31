@@ -82,7 +82,7 @@
      a value's name beside it takes its share of the drawer's width, not a page's, so the value keeps room to be
      changed. */
   .body {
-    --note-inset: 0;
+    --note-inset: calc(0 * var(--sp-20));
     --form-inset: 0;
     --row-inset: calc(0 * var(--sp-20));
     --state-inset: 0;

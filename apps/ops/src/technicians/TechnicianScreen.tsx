@@ -12,6 +12,7 @@ import { useState } from "react";
 import { type ReturnedVisit, type Roster, type Technician, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
+import { inTime } from "../lib/may-be-in.ts";
 import { go, TECHNICIAN_TAB_NAMES, TECHNICIAN_TABS, technicianPath, type TechnicianTab } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Details } from "./TechnicianForms.tsx";
@@ -118,6 +119,7 @@ function TechnicianPage({
   tab,
   onTechnician,
   onChange,
+  findOff,
 }: {
   entry: Entry;
   cities: readonly string[];
@@ -126,6 +128,8 @@ function TechnicianPage({
   tab: TechnicianTab;
   onTechnician: OnTechnician;
   onChange: () => Promise<void>;
+  /** Whether they are off in the roster, read again; null where it had no answer. */
+  findOff: () => Promise<boolean | null>;
 }) {
   const { summary, active } = entry;
   const [switched, setSwitched] = useState<Switched | null>(null);
@@ -142,10 +146,11 @@ function TechnicianPage({
             active={active !== null}
             onChange={onChange}
             onSwitchedOff={async (visits) => {
+              if ((await inTime(findOff())) === false) return false;
               // The drawer shuts, so the page says what went back on the board.
               close();
               setSwitched({ to: "off", visits });
-              await onChange();
+              return true;
             }}
             onSwitchedOn={async () => {
               close();
@@ -207,6 +212,12 @@ export function TechnicianScreen({ technicianId, tab }: { technicianId: string; 
           }));
         }}
         onChange={reread}
+        findOff={async () => {
+          const read = await techniciansApi.technicians();
+          if (!read.ok) return null;
+          change(read.body);
+          return !read.body.technicians.some(({ id }) => id === technicianId);
+        }}
       />
     );
   };

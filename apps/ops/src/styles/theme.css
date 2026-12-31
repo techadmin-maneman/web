@@ -50,7 +50,7 @@
   --nav-ground: var(--console-dark-nav);
   --banner-navy: var(--navy-700);
   --kind-new-ground: var(--console-dark-blue-wash);
-  --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
+  --chart-faint: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
   /* What rests on the pressed grey in the light: a person's initials, a loading block, a choice of views' track. */
   --initials-ground: var(--console-dark-line);
@@ -119,7 +119,7 @@
     --nav-ground: var(--console-dark-nav);
     --banner-navy: var(--navy-700);
     --kind-new-ground: var(--console-dark-blue-wash);
-    --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
+    --chart-faint: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
     /* What rests on the pressed grey in the light: a person's initials, a loading block, a choice of views' track. */
     --initials-ground: var(--console-dark-line);

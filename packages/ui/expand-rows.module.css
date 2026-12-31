@@ -24,8 +24,14 @@
     transition: transform var(--duration-quick) var(--ease-house);
   }
 
-  .open .sign {
+  .turned {
     transform: rotate(90deg);
+  }
+
+  /* A name that opens nothing, where the sign would leave it. */
+  .still {
+    display: inline-block;
+    padding: var(--sp-4) 0 var(--sp-4) calc(var(--sp-20) + var(--sp-4) + var(--sp-2));
   }
 
   /* In line with the name above it: past the sign and its gap. */
@@ -82,6 +88,21 @@
     color: var(--ui-text-muted);
   }
 
+  /* Among rows that open in their turn, each level is set in by a sign's room, its own sign or the lack of one in it. */
+  .first,
+  .second {
+    --set-in: var(--sp-24);
+  }
+
+  .second {
+    --set-in: calc(var(--sp-24) * 2);
+  }
+
+  :is(.first, .second) > th[scope="row"]:first-child {
+    padding-left: calc(var(--row-inset) + var(--set-in));
+    color: var(--ui-text);
+  }
+
   @keyframes opens {
     from {
       opacity: 0;
@@ -115,5 +136,12 @@
     from {
       grid-template-rows: 0fr;
     }
+  }
+}
+
+/* A phone's cards set every cell again outside the layers (./table.module.css), so a level's setting in does too. */
+@media (max-width: 600px) {
+  tr:is(.first, .second) > th[scope="row"][data-label]:first-child {
+    padding-left: calc(var(--set-in) / 2);
   }
 }

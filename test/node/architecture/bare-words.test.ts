@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /** How many each surface has: the console's names in lists, and the site's, whose own words wait to be drawn again. */
-const LEFT = { "apps/app/src": 0, "apps/tech/src": 0, "packages/ui": 0, "apps/ops/src": 16, "site/src": 11 } as const;
+const LEFT = { "apps/app/src": 0, "apps/tech/src": 0, "packages/ui": 0, "apps/ops/src": 12, "site/src": 11 } as const;
 
 const count = (directory: string): number =>
   readdirSync(directory, { withFileTypes: true }).reduce((total, entry) => {

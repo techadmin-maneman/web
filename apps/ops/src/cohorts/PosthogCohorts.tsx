@@ -11,9 +11,8 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { ACTIONS, FIGURE, RowActions, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, FIGURE, FigureOpener, RowActions, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -101,15 +100,14 @@ function CohortRow({ cohort, onOpen }: { readonly cohort: Cohort; readonly onOpe
           quantity(0)
         ) : (
           <Badge tone={STATE_TONES.lead.not_contacted}>
-            <TextButton
-              tight="figure"
-              aria-label={copy.openOn(copy.standing(untouched, "not_contacted"), name)}
-              onClick={() => {
+            <FigureOpener
+              label={copy.openOn(copy.standing(untouched, "not_contacted"), name)}
+              onOpen={() => {
                 onOpen(cohort, { shown: "not_contacted", way: null });
               }}
             >
               {quantity(untouched)}
-            </TextButton>
+            </FigureOpener>
           </Badge>
         )}
       </td>

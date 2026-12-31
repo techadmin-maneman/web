@@ -138,8 +138,12 @@ function SignInStopped(props: {
   const allow = async () => {
     setAllowing({ step: "sending" });
     const answer = await techniciansApi.allowSignIn(technician.id);
-    if (answer.ok) onAllowed();
-    else setAllowing({ step: "failed", code: answer.code });
+    if (!answer.ok) {
+      setAllowing({ step: "failed", code: answer.code });
+      return;
+    }
+    techniciansApi.letPhonesGo(technician.id);
+    onAllowed();
   };
 
   return (

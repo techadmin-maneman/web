@@ -43,6 +43,7 @@ const DRAWS_NOTHING = [
   "ask-first",
   "bar-place",
   "calendar-days",
+  "chart-tone",
   "classes",
   "cssToken",
   "hold-open",

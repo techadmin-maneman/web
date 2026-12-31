@@ -143,7 +143,8 @@ beforeEach(() => {
         const refusal = refusing ?? (asked.confirm ? refusingConfirm : null);
         return held.then(() => {
           if (refusal !== null) {
-            return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 });
+            const status = refusal === "internal_error" ? 500 : 409;
+            return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status });
           }
           const answer = sendAnswer(members, asked, hadIt(asked.template));
           if (asked.confirm) members = afterSend(members, asked, "2026-12-06T10:00:00.000Z");
@@ -239,6 +240,25 @@ describe("the Cohorts page", () => {
       [`Booked, never paid${copy.differs(14, 3)}`, "3", "2", copy.since(1, 4), ways],
       // Its size is held against PostHog's only once it has been read, and no one in it is to ask.
       ["Paid, never fitted", "0", "0", expect.stringContaining("—"), ""],
+    ]);
+  });
+
+  it("draws a bar whose parts add up to a cohort's people, each part with its word in the key", async () => {
+    const came = { booked: 5, contacted: 3, not_contacted: 4, dont_contact: 1, lost: 2 };
+    answers["/api/lead-groups"] = leadGroups({ times: came, pincode: { ...came, contacted: 0, lost: 0 } });
+    await show(createElement(CohortsScreen));
+    const drawn = [...page.querySelectorAll("tbody td:has(ul)")].map((cell) => ({
+      parts: [...cell.querySelectorAll<HTMLElement>(':scope > [aria-hidden="true"] > span')].map((part) =>
+        Number(part.style.getPropertyValue("--local-share")),
+      ),
+      key: [...cell.querySelectorAll("li")].map((item) => item.textContent),
+    }));
+    const keyOf = (standing: Partial<typeof came>) =>
+      Object.entries(standing).map(([status, n]) => copy.standing(n, status as keyof typeof came));
+    // The second is as long as its share of the first, the fullest.
+    expect(drawn).toEqual([
+      { parts: [5, 3, 4, 1, 2], key: keyOf(came) },
+      { parts: [5, 4, 1, 5], key: keyOf({ booked: 5, not_contacted: 4, dont_contact: 1 }) },
     ]);
   });
 
@@ -424,6 +444,27 @@ describe("a cohort's WhatsApp message", () => {
 
     expect(drawer()?.textContent).toContain(copy.send.errors.not_found);
     expect(drawer()?.textContent).not.toContain(copy.send.errors.nobody_to_send);
+  });
+
+  it("says a send that failed part way is not confirmed, and counts those it has yet to reach", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "internal_error";
+    reach = { sending: 0, to_call: 1, had_it: 1 };
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.errors.unconfirmed);
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 2, 1));
+    expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
+  });
+
+  it("keeps the counts and says why where a failed send's cannot be had again", async () => {
+    await openCohort();
+    await press(buttonIn(drawer(), copy.send.open));
+    refusingConfirm = "internal_error";
+    failing = () => Promise.reject(new TypeError("Failed to fetch"));
+    await press(buttonIn(drawer(), review.send));
+    expect(drawer()?.textContent).toContain(copy.send.errors.unconfirmed);
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 2, 1));
   });
 
   // Nothing is sent by asking, so an ask that gets no answer is not a send that may have gone through.

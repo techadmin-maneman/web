@@ -34,6 +34,12 @@ export const spend = {
   /** "20 November 2026 · Gurgaon · Rs. 12,345" */
   entry: entryNamed,
   removeLabel: (day: string, city: string, amount: string) => `Remove: ${entryNamed(day, city, amount)}`,
+  /** One taken off by its own row: "Remove 20 November 2026 · Gurgaon · Google Ads · Rs. 12,345?" */
+  removing: {
+    ask: (day: string, city: string, channel: string, amount: string) =>
+      keptWhole(`Remove ${[day, city, channel, amount].join(" · ")}?`),
+    sending: "Removing…",
+  },
   /** Several chosen in the list, taken off together: "Remove 3 entries, Rs. 48,210 in all?" */
   removingSeveral: {
     sending: "Removing…",

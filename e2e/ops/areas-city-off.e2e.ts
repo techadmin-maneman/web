@@ -122,7 +122,7 @@ test("says it for a pincode added on Waiting, then marked live", async ({ page }
   });
   await page.goto("/waitlist");
   await page.getByRole("button", { name: "Add 560001, then mark live" }).click();
-  const adding = page.getByRole("region", { name: "Add 560001" });
+  const adding = page.getByRole("dialog", { name: "Add 560001" });
   await adding.getByLabel(add.area).fill("MG Road");
   await adding.getByLabel(add.city).selectOption("Bengaluru");
   await adding.getByRole("button", { name: add.add }).click();

@@ -1,121 +1,20 @@
-/* What the Marketing page alone draws (./MarketingScreen.tsx). Google and Meta keep one colour each on the page. */
-.google {
-  background: var(--ui-accent);
-  fill: var(--ui-accent);
-}
-.meta {
-  background: var(--ui-text-soft);
-  fill: var(--ui-text-soft);
-}
+/* What the Marketing page alone places (./MarketingScreen.tsx). */
 .keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8) var(--sp-20);
-  margin: var(--sp-16) var(--note-inset) 0;
-}
-.key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-8);
-}
-.square {
-  width: var(--ops-ten);
-  height: var(--ops-ten);
-}
-.square.before {
-  height: 0;
-  border-top: var(--sp-2) solid var(--ui-text);
-  background: none;
-}
+  --legend-gap: var(--sp-20);
 
-/* spend by day, drawn, so no figure is a style */
-.chart {
-  margin: var(--sp-16) var(--note-inset);
-  overflow: hidden;
-}
-.chart svg {
-  display: block;
-  margin: 0 auto;
-  font-size: var(--fs-13);
-}
-.chart text {
-  fill: var(--ui-text);
-  text-anchor: middle;
-}
-/* The days before's mark, edged in the panel's own colour: on Meta's part of a bar, ink on soft ink, it would not show. */
-.was {
-  fill: var(--ui-text);
-  stroke: var(--ui-raised);
-  stroke-width: var(--hairline);
-  paint-order: stroke;
-}
-.floor {
-  fill: var(--ui-line-control);
-}
-.weekday {
-  font-weight: var(--weight-medium);
-}
-.chart .mark {
-  fill: var(--ui-text-muted);
-}
-.chart .first {
-  text-anchor: start;
-}
-.chart .last {
-  text-anchor: end;
-}
-.figure {
-  fill: var(--ui-text);
+  margin: var(--sp-16) var(--note-inset) 0;
 }
 .more {
   margin: 0 var(--note-inset);
 }
 
-/* a row's name, and the way to open it */
-.opener {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: 0;
-  text-align: left;
-}
-/* In a table a row stands as high with an opener as without one; on a phone's card the opener's tap is the kit's. */
-:where(table) .opener {
-  min-height: var(--sp-24);
-}
-.opener[data-level="1"] {
-  margin-left: var(--sp-24);
-}
-.opener[data-level="2"] {
-  margin-left: calc(var(--sp-24) * 2);
-}
-.turn {
-  display: inline-flex;
-  flex: none;
-  width: var(--sp-20);
-  height: var(--sp-20);
-  align-items: center;
-  justify-content: center;
-  color: var(--ui-text-muted);
-}
-.turn[data-open="true"] {
-  transform: rotate(90deg);
-}
-.words {
-  display: grid;
-}
-.words small {
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
-  color: var(--ui-text-muted);
-}
-.who {
-  border-bottom: var(--hairline) solid var(--ui-line-control);
-}
-
 /* what each brought */
 .brought {
   --table-column-name: auto;
+}
+.brought tbody tr,
+.agree tbody tr {
+  --figure-weight: var(--weight-regular);
 }
 .brought th:first-child {
   width: 32%;
@@ -124,19 +23,6 @@
   padding-top: var(--sp-12);
   padding-bottom: var(--sp-12);
   vertical-align: middle;
-}
-.row[data-level="0"] th {
-  font-weight: var(--weight-semibold);
-}
-.row[data-level="1"] th,
-.row[data-level="2"] th {
-  font-weight: var(--weight-medium);
-}
-.row[data-level="2"] {
-  background: var(--ui-tint);
-}
-.flatRow th {
-  font-weight: var(--weight-medium);
 }
 .subtotal :is(th, td) {
   font-weight: var(--weight-semibold);
@@ -205,56 +91,6 @@
   margin: 0 0 var(--sp-4);
 }
 
-/* a phone's rows: a name, and the view's figures three to a line */
-.cards {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-8) var(--sp-12);
-  padding: var(--sp-12) var(--sp-20) var(--sp-12) var(--sp-12);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-.card[data-level="0"] {
-  font-weight: var(--weight-semibold);
-}
-.card[data-level="2"] {
-  background: var(--ui-tint);
-}
-.card[data-total="true"] {
-  border-top: var(--hairline) solid var(--ui-line-control);
-  border-bottom: var(--hairline) solid var(--ui-line-control);
-}
-.card .opener[data-level="1"] {
-  margin-left: 0;
-  font-weight: var(--weight-medium);
-}
-.card .opener[data-level="2"] {
-  margin-left: var(--sp-12);
-  font-weight: var(--weight-medium);
-}
-.three {
-  display: grid;
-  grid-column: 1 / -1;
-  /* Three across a phone, and fewer where a reader's text leaves three no room. */
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-16) * 5.5), 1fr));
-  gap: var(--sp-8);
-  margin: 0 0 0 var(--sp-24);
-}
-.three.flush {
-  margin-left: 0;
-}
-.three dt {
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-.three dd {
-  margin: 0;
-}
-
 /* Google's and Meta's say on why, and whether the sources agree */
 .why {
   --table-column-name: auto;
@@ -269,11 +105,6 @@
 .places :is(th, td):nth-child(2) {
   width: 40%;
 }
-.bar {
-  display: block;
-  width: 100%;
-  height: var(--sp-12);
-}
 .withPic {
   display: inline-flex;
   align-items: center;
@@ -282,12 +113,6 @@
 .pic {
   flex: none;
   width: var(--marketing-picture);
-  height: var(--marketing-picture);
-  box-sizing: border-box;
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-inner);
-  background: var(--ui-tint);
-  object-fit: cover;
 }
 .agree th:first-child {
   width: 28%;
@@ -308,9 +133,6 @@
 @media (max-width: 600px) {
   .bar {
     width: var(--marketing-place-bar);
-  }
-  .opener[data-level="1"] {
-    margin-left: var(--sp-12);
   }
   .chooser {
     width: auto;
@@ -334,8 +156,7 @@
     white-space: nowrap;
   }
   /* A name, and what it belongs to beneath, each on one line. */
-  .brought :is(tbody, tfoot) th,
-  .brought .opener {
+  .brought :is(tbody, tfoot) th {
     white-space: nowrap;
   }
   /* A name keeps to two lines beside its picture, and the figures scroll. */

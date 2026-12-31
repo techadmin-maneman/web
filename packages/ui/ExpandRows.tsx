@@ -25,6 +25,12 @@ import { typeLook } from "./type.ts";
 import fold from "./disclosure.module.css";
 import styles from "./expand-rows.module.css";
 
+/** Neither is given for a row with nothing beneath it, which keeps the sign's room and has no button. */
+interface MayOpen {
+  readonly open?: boolean | undefined;
+  readonly onToggle?: (() => void) | undefined;
+}
+
 interface Opening {
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -41,9 +47,25 @@ export function useOpened(first: readonly string[] = []): (key: string) => Openi
   });
 }
 
+/** A row's name, the button that opens it where something is beneath it. */
+function Name(props: {
+  readonly open: boolean;
+  readonly onToggle: (() => void) | undefined;
+  readonly name: ReactNode;
+}) {
+  const { open, onToggle, name } = props;
+  if (onToggle === undefined) return <span className={styles.still}>{name}</span>;
+  return (
+    <button type="button" className={classes(fold.foldName, styles.toggle)} aria-expanded={open} onClick={onToggle}>
+      <Icon className={classes(styles.sign, open && styles.turned)} d={GLYPHS.chevron} size="sm" />
+      <span>{name}</span>
+    </button>
+  );
+}
+
 /** The row and, once open, those beneath it (`children`, each an ExpandedRow): a body of the table of its own. */
 export function ExpandRows({
-  open,
+  open = false,
   onToggle,
   before,
   name,
@@ -51,7 +73,7 @@ export function ExpandRows({
   meta,
   cells,
   children,
-}: Opening & {
+}: MayOpen & {
   /** Its cell before the name: the box that chooses those beneath it. */
   readonly before?: ReactNode;
   readonly name: ReactNode;
@@ -61,22 +83,14 @@ export function ExpandRows({
   readonly meta?: ReactNode;
   /** Its other cells, under the table's columns. */
   readonly cells: ReactNode;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }) {
   return (
     <tbody className={classes(open && styles.open)}>
       <tr className={styles.over}>
         {before}
         <th scope="row" colSpan={span}>
-          <button
-            type="button"
-            className={classes(fold.foldName, styles.toggle)}
-            aria-expanded={open}
-            onClick={onToggle}
-          >
-            <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
-            <span>{name}</span>
-          </button>
+          <Name open={open} onToggle={onToggle} name={name} />
           {meta !== undefined && <span className={typeLook("secondary", styles.meta)}>{meta}</span>}
         </th>
         {cells}
@@ -86,17 +100,31 @@ export function ExpandRows({
   );
 }
 
-/** One of the rows beneath, on the table's own ground, its name in line with the name of the row it is under. */
-export function ExpandedRow(props: {
-  /** Its cell before the name: its own box. */
-  readonly before?: ReactNode;
-  readonly head: ReactNode;
-  readonly cells: ReactNode;
-}) {
+/**
+ * One of the rows beneath, on the table's own ground, its name in line with the name of the row it is under. One that
+ * opens in its turn, or stands among those that do, says its `level`; the rows it opens to follow it, a level on.
+ */
+export function ExpandedRow(
+  props: MayOpen & {
+    /** Its cell before the name: its own box. */
+    readonly before?: ReactNode;
+    readonly head: ReactNode;
+    /** What it is, beneath its name. */
+    readonly meta?: ReactNode;
+    readonly level?: 1 | 2;
+    readonly cells: ReactNode;
+  },
+) {
+  const { open = false, onToggle, head, meta, level } = props;
   return (
-    <tr className={styles.beneath}>
+    <tr className={classes(styles.beneath, level === 1 && styles.first, level === 2 && styles.second)}>
       {props.before}
-      <th scope="row">{props.head}</th>
+      <th scope="row">
+        {level === undefined ? head : <Name open={open} onToggle={onToggle} name={head} />}
+        {meta !== undefined && (
+          <span className={typeLook("secondary", level === undefined ? undefined : styles.meta)}>{meta}</span>
+        )}
+      </th>
       {props.cells}
     </tr>
   );

@@ -6,6 +6,8 @@ import { Badge } from "@maneman/ui/Badge";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
+import { Photo } from "@maneman/ui/Photo";
+import { ShareBar } from "@maneman/ui/ShareBar";
 import { FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { classes } from "@maneman/ui/classes";
 import { useEffect, useState } from "react";
@@ -77,15 +79,17 @@ export function GooglePanel({ read, channels }: { read: Marketing; channels: rea
   );
 }
 
+/** The kinds of picture the read keeps: an SVG can carry a script. */
+const PICTURE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+
 /**
  * Meta's picture as the read keeps it, a data: address, shown by a blob: one: the console's policy lets images come
- * from blob: and not data:, so nothing else may slip in by one. Only the kinds the read keeps: an SVG can carry a script.
+ * from blob: and not data:, so nothing else may slip in by one.
  */
 function usePicture(data: string | null): string | null {
   const [blob, setBlob] = useState<string | null>(null);
   useEffect(() => {
-    const parts = data === null ? null : /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(data);
-    const [, type, base64] = parts ?? [];
+    const [, type, base64] = PICTURE.exec(data ?? "") ?? [];
     if (type === undefined || base64 === undefined) {
       setBlob(null);
       return;
@@ -100,10 +104,12 @@ function usePicture(data: string | null): string | null {
   return blob;
 }
 
-function Pic({ data }: { data: string | null }) {
-  const src = usePicture(data);
-  return src === null ? <span className={s.pic} /> : <img className={s.pic} src={src} alt="" />;
-}
+/** An ad's picture beside its name, which says what it is. */
+const Pic = ({ data }: { data: string | null }) => (
+  <span className={s.pic}>
+    <Photo src={usePicture(data)} failed={!PICTURE.test(data ?? "")} alt="" shape="1/1" corner="small" small />
+  </span>
+);
 
 function Places({ read }: { read: Marketing }) {
   const all = read.meta_places.reduce((n, p) => n + p.spend, 0);
@@ -131,9 +137,12 @@ function Places({ read }: { read: Marketing }) {
               <tr key={p.place}>
                 <RowHead>{copy.meta.places[p.place]}</RowHead>
                 <td>
-                  <svg className={s.bar} viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
-                    <rect className={s.meta} width={Math.round((p.spend / all) * 100)} height="1" />
-                  </svg>
+                  <ShareBar
+                    className={s.bar}
+                    parts={[{ key: p.place, value: p.spend, tone: "soft" }]}
+                    of={all}
+                    height={12}
+                  />
                 </td>
                 <td className={FIGURE}>{whole(p.spend)}</td>
                 <td className={FIGURE}>

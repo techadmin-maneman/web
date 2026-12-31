@@ -100,7 +100,7 @@ function Period({
         setFailed(refusal(answer.code));
         return;
       }
-      techniciansApi.letLeaveGo(technician.id);
+      techniciansApi.letLeaveGo(technician.id, leave);
       gone(
         undoOf(
           () => techniciansApi.restoreLeave(technician.id, leave.id),
