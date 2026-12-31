@@ -35,7 +35,7 @@ export const HOUSE: Shown = { kind: "house" };
 /** The card the friend will see: one just made, the client's stored one, or the house example. */
 export function sentCard(state: Refer, made: Made | null): Shown {
   if (made !== null) return { kind: "made", url: made.url };
-  if (state.card.state === "personal") return { kind: "made", url: cardUrl(state.card.version) };
+  if (state.card.state === "personal") return { kind: "made", url: cardUrl(state.code, state.card.version) };
   return HOUSE;
 }
 
@@ -50,7 +50,7 @@ async function cardToSend(which: Which, state: Refer, made: Made | null): Promis
   if (which === "house") return houseExample();
   if (made !== null) return made.card;
   if (state.card.state !== "personal") return null;
-  const stored = await storedCard(state.card.version);
+  const stored = await storedCard(state.code, state.card.version);
   return stored.ok ? stored.body : null;
 }
 
@@ -158,7 +158,7 @@ export function useShareFlow(opened: Refer) {
         changed.current = true;
       }
       const made = await makeCard();
-      const stored = made.ok ? await storedCard(made.body.version) : null;
+      const stored = made.ok ? await storedCard(state.code, made.body.version) : null;
       if (stored?.ok !== true) {
         if (consentToo || made.ok) await changedInvite();
         await toShare("house", refer.cardFailed);

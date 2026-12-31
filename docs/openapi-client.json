@@ -68,6 +68,7 @@
                   "already_booked",
                   "not_changeable",
                   "terms_changed",
+                  "visit_day_changed",
                   "consent_required",
                   "not_consulted",
                   "not_fitted",
@@ -18182,6 +18183,11 @@
                       "late"
                     ],
                     "description": "With confirm: the notice the client was shown."
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "With confirm: the visit's day in India, as the client was shown it. Left out, the day is not checked."
                   }
                 },
                 "required": [
@@ -18290,7 +18296,7 @@
             }
           },
           "409": {
-            "description": "not_changeable; terms_changed: the notice is not the one shown, so show the terms again; or ops_assisted",
+            "description": "not_changeable; visit_day_changed: the visit stands on another day than the one shown, and nothing is cancelled; terms_changed: the notice is not the one shown, or the visit's hour has just been moved, so show the terms again; or ops_assisted",
             "content": {
               "application/json": {
                 "schema": {
@@ -18309,7 +18315,8 @@
                               "enum": [
                                 "ops_assisted",
                                 "not_changeable",
-                                "terms_changed"
+                                "terms_changed",
+                                "visit_day_changed"
                               ]
                             }
                           },
@@ -18857,11 +18864,21 @@
           {
             "schema": {
               "type": "string",
-              "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so the day the phone may keep the card never shows an older one."
+              "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so a page showing the older card asks for the new one."
             },
             "required": false,
-            "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so the day the phone may keep the card never shows an older one.",
+            "description": "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so a page showing the older card asks for the new one.",
             "name": "v",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The client's own code, from GET /api/refer. Another's is answered not_found."
+            },
+            "required": false,
+            "description": "The client's own code, from GET /api/refer. Another's is answered not_found.",
+            "name": "code",
             "in": "query"
           }
         ],
@@ -18991,7 +19008,7 @@
             }
           },
           "404": {
-            "description": "not_found: no card of theirs is live: none made, taken down, the consent off, or erased",
+            "description": "not_found: no card of theirs is live: none made, taken down, the consent off, or erased; or the code is not theirs",
             "content": {
               "application/json": {
                 "schema": {

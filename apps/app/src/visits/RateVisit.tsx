@@ -3,6 +3,7 @@
 // from Care, and the line beneath points to reporting what went wrong. The stars the visit carries are shown, however
 // they were given: here, on another phone, or by a tap whose answer never came back.
 
+import { Card } from "@maneman/ui/Card";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { StarRating } from "@maneman/ui/StarRating";
 import { TextLink } from "@maneman/ui/TextLink";
@@ -34,8 +35,8 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
       } else setFailed(true);
     });
   return (
-    <section aria-labelledby="rating">
-      <h2 className={typeLook("card", shared.label)} id="rating">
+    <Card as="section" labelledBy="rating">
+      <h2 className={typeLook("card", shared.title)} id="rating">
         {copy.title}
       </h2>
       <StarRating
@@ -45,9 +46,9 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
         {...(rated === null ? { onRate: rate } : {})}
       />
       <div role="status">
-        {rated !== null && !rated.low && <p className={typeLook("body", styles.invoiceLine)}>{copy.thanks}</p>}
+        {rated !== null && !rated.low && <p className={typeLook("body", styles.line)}>{copy.thanks}</p>}
         {rated?.low === true && (
-          <p className={typeLook("body", styles.invoiceLine)}>
+          <p className={typeLook("body", styles.line)}>
             {copy.low}{" "}
             <TextLink inline to={`/visits/issues/new?visit=${visit.id}`}>
               {copy.report}
@@ -56,6 +57,6 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
         )}
       </div>
       {failed && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
-    </section>
+    </Card>
   );
 }

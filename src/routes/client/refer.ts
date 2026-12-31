@@ -147,16 +147,22 @@ const liveCardRoute = clientRoute({
         .optional()
         .openapi({
           description:
-            "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so " +
-            "the day the phone may keep the card never shows an older one.",
+            "The card's version, from GET /api/refer. The route does not read it: a new version is a new link, so a " +
+            "page showing the older card asks for the new one.",
         }),
+      code: z
+        .string()
+        .optional()
+        .openapi({ description: "The client's own code, from GET /api/refer. Another's is answered not_found." }),
     }),
   },
   responses: {
     200: { description: "The card", content: { "image/jpeg": { schema: z.string() } } },
     401: errorResponse("session_required"),
     403: errorResponse(NOT_CONSULTED),
-    404: errorResponse("not_found: no card of theirs is live: none made, taken down, the consent off, or erased"),
+    404: errorResponse(
+      "not_found: no card of theirs is live: none made, taken down, the consent off, or erased; or the code is not theirs",
+    ),
   },
 });
 
@@ -235,13 +241,16 @@ function registerLiveCard(app: App): void {
     const session = clientOf(c);
     if (!(await canRefer(c.env.DB, session.subjectId))) return refuse(c, "not_consulted");
     const code = await codeOf(c.env.DB, session.subjectId, c.var.deps.now());
+    // An address made for one client is never answered with the card of another signed in since.
+    const asked = c.req.valid("query").code;
+    if (asked !== undefined && asked !== code) return refuse(c, "not_found");
     // Live exactly when the landing's preview would show it: stored, the consent still given, the client not erased.
     const card = await liveCard(c.env.DB, c.env.REFERRAL_CARDS, code);
     if (card === null) return refuse(c, "not_found");
     return c.body(card.body, 200, {
       "Content-Type": "image/jpeg",
       "Content-Length": String(card.size),
-      "Cache-Control": "private, max-age=86400",
+      "Cache-Control": "private, no-store",
     });
   });
 }

@@ -1,4 +1,4 @@
-// One photograph, opened from a row: large, then Photos' download line.
+// One photograph, opened from a row: large, over Download.
 // The file goes to the phone's gallery: on an iPhone through the share sheet,
 // whose "Save Image" puts it in Photos; elsewhere as a download, which the
 // gallery lists. The sheet rises from the bottom (docs/prompts/phase2-frontend.md,
@@ -14,7 +14,6 @@ import { photos } from "../content.ts";
 import type { OpenPhoto } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
 import shared from "./photos.module.css";
-import styles from "./photo-sheet.module.css";
 
 const onIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 
@@ -42,12 +41,12 @@ function Download({ url, name }: { url: string; name: string }) {
       {photos.download}
     </>
   );
-  if (file !== null && navigator.canShare({ files: [file] })) {
+  const phone: Partial<Navigator> = navigator; // some browsers have no canShare
+  if (file !== null && phone.canShare?.({ files: [file] }) === true) {
     return (
       <Button
-        variant="secondary"
-        size="small"
-        className={styles.download}
+        variant="primary"
+        size="action"
         onClick={() => {
           void navigator.share({ files: [file] }).catch(() => undefined);
         }}
@@ -57,7 +56,7 @@ function Download({ url, name }: { url: string; name: string }) {
     );
   }
   return (
-    <ButtonLink variant="secondary" size="small" className={styles.download} href={url} download={name}>
+    <ButtonLink variant="primary" size="action" href={url} download={name}>
       {content}
     </ButtonLink>
   );
@@ -67,7 +66,29 @@ export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClo
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
   return (
-    <Sheet ref={dialog} title={photo.title} closeLabel={photos.close} onClose={onClose}>
+    <Sheet
+      ref={dialog}
+      title={photo.title}
+      closeLabel={photos.close}
+      onClose={onClose}
+      foot={
+        failed ? (
+          // The row reads fresh links, and the photograph opens again from it.
+          <Button
+            variant="primary"
+            size="action"
+            onClick={() => {
+              relink.reload();
+              dialog.current?.close();
+            }}
+          >
+            {photos.reloadPhotos}
+          </Button>
+        ) : (
+          <Download url={photo.link.url} name={photo.fileName} />
+        )
+      }
+    >
       <div className={shared.large} role="status">
         <Photo
           src={photo.link.url}
@@ -78,24 +99,6 @@ export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClo
             setFailed(true);
           }}
         />
-      </div>
-      <div className={styles.save}>
-        {failed ? (
-          // The row reads fresh links, and the photograph opens again from it.
-          <Button
-            variant="secondary"
-            size="small"
-            className={styles.download}
-            onClick={() => {
-              relink.reload();
-              dialog.current?.close();
-            }}
-          >
-            {photos.reloadPhotos}
-          </Button>
-        ) : (
-          <Download url={photo.link.url} name={photo.fileName} />
-        )}
       </div>
     </Sheet>
   );

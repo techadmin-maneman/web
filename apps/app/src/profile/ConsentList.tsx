@@ -10,13 +10,14 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Switch } from "@maneman/ui/Switch";
 import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
-import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState, type ReactNode } from "react";
 import { api, type ConsentPurpose, type Profile } from "../api.ts";
-import { profile } from "../content.ts";
+import { booking, profile } from "../content.ts";
+import { PhotoConsent } from "../frame/PhotoConsent.tsx";
+import { became } from "../lib/became.ts";
 import { noticeUrl } from "../lib/notices.ts";
 import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
@@ -30,6 +31,9 @@ export type Consent = Profile["consents"][number];
 const WHEN_OFF: Partial<Record<ConsentPurpose, string>> = {
   whatsapp_visits: profile.visitsOff,
 };
+
+/** Their photographs on the cards they send. */
+const CARDS: ConsentPurpose = "photos_referral_cards";
 
 /** Every visit is photographed for the client's record: a line in the list, never a switch. */
 const NO_SWITCH: readonly ConsentPurpose[] = ["photos_own_record"];
@@ -57,24 +61,6 @@ function noteOf(consent: Consent): string | null {
   return covers ?? (consent.granted ? null : (profile.purposeOff[consent.purpose] ?? null));
 }
 
-/** Turning referral cards on: the line its notice carries first, so the consent recorded is one the client has read. */
-function CardsConfirm({ busy, onConfirm, onCancel }: { busy: boolean; onConfirm: () => void; onCancel: () => void }) {
-  const copy = profile.referralCards;
-  return (
-    <div className={shared.confirm}>
-      <PhotosLine says={copy.line} className={typeLook("secondary", styles.line)} />
-      <div className={shared.row}>
-        <Button variant="primary" size="control" className={shared.primary} busy={busy} onClick={onConfirm}>
-          {copy.confirm}
-        </Button>
-        <Button variant="secondary" size="control" className={shared.secondary} onClick={onCancel}>
-          {copy.cancel}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 /** What a switch that is off stops, where that needs saying. */
 function WhenOff({ consent }: { readonly consent: Consent }) {
   const words = WHEN_OFF[consent.purpose];
@@ -92,28 +78,51 @@ interface ConsentListProps {
   readonly after?: ReactNode;
 }
 
-/** The consents as the profile holds them, which a switch the API recorded changes there. */
-export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
-  const copy = profile;
+/** The switches' presses: which one is asked about, on its way or was not kept, and why. */
+function useSwitches(onSwitched: (consent: Consent) => void) {
   const [confirming, setConfirming] = useState<ConsentPurpose | null>(null);
-  const [failed, setFailed] = useState<ConsentPurpose | null>(null);
+  const [failed, setFailed] = useState<{ readonly purpose: ConsentPurpose; readonly why: string } | null>(null);
   // One switch at a time: each is a row in an append-only ledger, and two taps would be two agreements.
   const [busy, once] = useOneAtATime();
   const [sent, setSent] = useState<ConsentPurpose | null>(null);
 
+  /** A consent as it is stored now, drawn as it is read; null where it could not be. */
+  const storedOf = async (purpose: ConsentPurpose): Promise<Consent | null> => {
+    const read = await api.profile();
+    const stored = read.ok ? read.body.consents.find((each) => each.purpose === purpose) : undefined;
+    if (stored !== undefined) onSwitched(stored);
+    return stored ?? null;
+  };
+
   const switchTo = (purpose: ConsentPurpose, granted: boolean) =>
     once(async () => {
       setSent(purpose);
-      const answer = await api.switchConsent(purpose, granted, "app_profile");
-      if (!answer.ok) {
-        setFailed(purpose);
+      const send = async () => {
+        const answer = await api.switchConsent(purpose, granted, "app_profile");
+        if (answer.ok) onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
+        return answer;
+      };
+      const stands = async () => {
+        const stored = await storedOf(purpose);
+        return stored === null ? null : stored.granted === granted;
+      };
+      // Cards switched off take the card down with them, which no answer leaves to be asked again.
+      const came = await became(send, stands, purpose === CARDS && !granted);
+      if (came !== "done") {
+        setFailed({ purpose, why: came === "unknown" ? booking.notChecked : profile.switchFailed });
         return;
       }
-      setFailed((now) => (now === purpose ? null : now));
+      setFailed((now) => (now?.purpose === purpose ? null : now));
       setConfirming((now) => (now === purpose ? null : now));
-      onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
       say({ words: SAID.saved });
     });
+  return { confirming, failed, busy, sent, setConfirming, setFailed, storedOf, switchTo };
+}
+
+/** The consents as the profile holds them, which a switch the API recorded changes there. */
+export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
+  const copy = profile;
+  const { confirming, failed, busy, sent, setConfirming, setFailed, storedOf, switchTo } = useSwitches(onSwitched);
 
   const row = (consent: Consent) => {
     const note = noteOf(consent);
@@ -132,23 +141,29 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
             labelledBy={`consent-${consent.purpose}`}
             onToggle={() => {
               setFailed(null);
-              if (!consent.granted && consent.purpose === "photos_referral_cards") setConfirming(consent.purpose);
+              if (!consent.granted && consent.purpose === CARDS) setConfirming(consent.purpose);
               else void switchTo(consent.purpose, !consent.granted);
             }}
           />
         </div>
         <WhenOff consent={consent} />
-        {failed === consent.purpose && (
+        {failed?.purpose === consent.purpose && confirming !== consent.purpose && (
           <InlineMessage tone="error" className={shared.error}>
-            {copy.switchFailed}
+            {failed.why}
           </InlineMessage>
         )}
         {confirming === consent.purpose && (
-          <CardsConfirm
+          <PhotoConsent
+            title={copy.purposes[consent.purpose]}
+            no={copy.referralCards.cancel}
+            yes={copy.referralCards.confirm}
             busy={busy}
-            onConfirm={() => void switchTo(consent.purpose, true)}
-            onCancel={() => {
+            refused={failed?.purpose === consent.purpose ? failed.why : null}
+            onYes={() => void switchTo(consent.purpose, true)}
+            onNo={() => {
               setConfirming(null);
+              // Left not knowing whether the yes was kept: asked once more.
+              if (failed?.why === booking.notChecked) void storedOf(consent.purpose);
               setFailed(null);
             }}
           />

@@ -132,10 +132,16 @@ describe("the day and time", () => {
     expect(earliest).toEqual([`${DAY.date} ${DAY.starts[1]?.starts_at ?? ""}`]);
   });
 
-  it("holds Choose, the days, the times and later dates while Continue is on its way", () => {
+  it("holds Back, Choose, the days, the times and later dates while Continue is on its way", () => {
     act(() => {
-      root.render(createElement(WhenStep, { ...step(null, DAY.date, "evening").props, busy: true, holding: true }));
+      const held = { busy: true, holding: true, onBack: () => earliest.push("back") };
+      root.render(createElement(WhenStep, { ...step(null, DAY.date, "evening").props, ...held }));
     });
+    const back = page.querySelector<HTMLButtonElement>(`button[aria-label="${booking.back}"]`);
+    act(() => {
+      back?.click();
+    });
+    expect(back?.disabled ?? back?.getAttribute("aria-disabled")).toBe(true);
     for (const row of [copy.earliest, copy.due]) {
       act(() => {
         chooseOf(row)?.click();

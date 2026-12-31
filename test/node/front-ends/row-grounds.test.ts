@@ -95,6 +95,8 @@ const AT_REST = new Set([
   "packages/ui/date-range-panel.module.css background",
   "packages/ui/list-row.module.css --row-mark-ground",
   "apps/app/src/home/home.module.css background",
+  "apps/app/src/styles/look.css --segmented-lit",
+  "apps/app/src/styles/look.css --segmented-track",
   "apps/ops/src/styles/tokens.css --initials-ground",
   "apps/ops/src/styles/tokens.css --loading-ground",
   "apps/ops/src/styles/tokens.css --segmented-lit",

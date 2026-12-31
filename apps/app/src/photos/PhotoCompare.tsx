@@ -4,6 +4,7 @@
 // cross-fades both sides together. It opens on the first visit with photographs against the latest.
 
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { ChoiceOptions, Select } from "@maneman/ui/Field";
 import { classes } from "@maneman/ui/classes";
 import { Compare, COMPARE_BEFORE } from "@maneman/ui/Compare";
@@ -180,12 +181,11 @@ function Both(props: { visits: readonly Visit[]; earliest: Visit; latest: Visit;
             ),
         )}
       </Compare>
-      <div className={styles.angles} role="group" aria-label={photos.angle}>
+      <ToggleGroup className={styles.angles} label={photos.angle}>
         {ANGLES.map((each) => (
           <ToggleButton
             pressed={each === angle}
             key={each}
-            className={styles.angle}
             onClick={() => {
               choose(each);
             }}
@@ -193,7 +193,7 @@ function Both(props: { visits: readonly Visit[]; earliest: Visit; latest: Visit;
             {photos.angles[each]}
           </ToggleButton>
         ))}
-      </div>
+      </ToggleGroup>
       <p className={typeLook("caption", styles.private)}>
         <Icon d={CLIENT_ICONS.lock} size="sm" />
         {photos.private}

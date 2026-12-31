@@ -5,6 +5,7 @@
 // as an angle not taken does. A client's kept try-on shows its photograph on
 // every visit, and its look until the first fit is photographed (ADR 0084).
 
+import { Card } from "@maneman/ui/Card";
 import { classes } from "@maneman/ui/classes";
 import { clockOf, fullDate, longDate } from "@maneman/web-kit/dates";
 import type { TryOn } from "../api.ts";
@@ -49,12 +50,12 @@ export function TryOnGroup(props: { tryOn: TryOn; onOpen: (photo: OpenPhoto) => 
   const date = fullDate(tryOn.made_on);
   const heading = `try-on-${tryOn.id}`;
   return (
-    <section aria-labelledby={heading}>
+    <Card as="section" labelledBy={heading}>
       <div className={shared.group}>
-        <h2 className={typeLook("card", shared.groupDate)} id={heading}>
+        <h2 className={typeLook("card")} id={heading}>
           {date}
         </h2>
-        <p className={typeLook("secondary", shared.groupWhat)}>{photos.tryOn.title}</p>
+        <p className={typeLook("secondary")}>{photos.tryOn.title}</p>
       </div>
       <div className={classes(shared.row, styles.pair)}>
         {IMAGES.map((image) => {
@@ -72,6 +73,6 @@ export function TryOnGroup(props: { tryOn: TryOn; onOpen: (photo: OpenPhoto) => 
         })}
       </div>
       <p className={typeLook("secondary", styles.kept)}>{tryOn.kept ? keptLine(tryOn) : heldLine(tryOn)}</p>
-    </section>
+    </Card>
   );
 }

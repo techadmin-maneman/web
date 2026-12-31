@@ -28,6 +28,7 @@ import { Field, TextInput } from "./Field.tsx";
 import { DrawerChanged } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { QuestionPlace, type PlacedQuestion } from "./question-place.ts";
+import { Pair } from "./pair.tsx";
 import { Refusal } from "./Refusal.tsx";
 import { Sheet, SheetPanel } from "./Sheet.tsx";
 import { questionPlaced } from "./undo-out.ts";
@@ -79,36 +80,8 @@ export interface QuestionProps {
   readonly onBack?: (() => void) | undefined;
 }
 
-/** More lines than a button of a pair may take before the two stand one under the other. */
-const LINES_MOST = 2.5;
-
-const linesOf = (button: Element): number => {
-  const { paddingTop, paddingBottom, lineHeight } = getComputedStyle(button);
-  return (button.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / parseFloat(lineHeight);
-};
-
-/** Side by side, or one under the other where either's words would take more than two lines. */
-function usePair() {
-  const row = useRef<HTMLDivElement>(null);
-  const measure = () => {
-    const at = row.current;
-    if (at === null) return;
-    delete at.dataset.stacked;
-    if ([...at.querySelectorAll("button")].some((each) => linesOf(each) > LINES_MOST)) at.dataset.stacked = "";
-  };
-  useLayoutEffect(measure);
-  useLayoutEffect(() => {
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
-  return row;
-}
-
 function InSheet({ title, words, answers, safe, held, onNo, onBack }: PlacedQuestion) {
   const titleId = useId();
-  const row = usePair();
   // After the sheet has opened, which takes the keyboard itself.
   useLayoutEffect(() => {
     safe.current?.focus();
@@ -120,8 +93,8 @@ function InSheet({ title, words, answers, safe, held, onNo, onBack }: PlacedQues
           {title}
         </h2>
         {words}
-        <div ref={row} className={styles.answers} data-panel-foot="">
-          {answers("action")}
+        <div className={styles.answers} data-panel-foot="">
+          <Pair>{answers("action")}</Pair>
         </div>
       </SheetPanel>
     </Sheet>

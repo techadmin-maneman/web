@@ -296,6 +296,7 @@ export function WhenStep(props: {
       title={props.title}
       step={props.step}
       onBack={props.onBack}
+      backHeld={props.holding}
       onClose={props.onClose}
       footer={
         <WhenFooter

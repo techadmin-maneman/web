@@ -270,6 +270,83 @@ describe("POST /api/appointments/:id/cancel", () => {
     expect((await visitRow())?.status).toBe("scheduled");
   });
 
+  /** The visit moved to another start, as ops move one. */
+  const movedTo = (start: string) =>
+    env.DB.prepare("UPDATE appointments SET window_start = ?2, window_end = ?3 WHERE id = ?1")
+      .bind(VISIT, start, new Date(Date.parse(start) + 90 * 60_000).toISOString())
+      .run();
+  /** A database where something lands once the terms are read, just as the cancel is being written. */
+  const landing = (lands: () => Promise<unknown>) => {
+    const db: Pick<D1Database, "prepare" | "batch"> = {
+      prepare: (sql) => env.DB.prepare(sql),
+      batch: async (statements) => {
+        await lands();
+        return env.DB.batch(statements);
+      },
+    };
+    return { DB: db as D1Database };
+  };
+  const SHOWN = { confirm: true, notice: "free", date: "2026-09-24" };
+  const FRIDAY_NOON = "2026-09-25T06:30:00.000Z";
+  const THURSDAY_EVENING = "2026-09-24T11:30:00.000Z";
+  const nothingDone = async (payments: ReturnType<typeof createStubPayments>) => {
+    expect((await visitRow())?.status).toBe("scheduled");
+    expect((await changes()).results).toEqual([]);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages").first()).toEqual({ n: 0 });
+  };
+
+  it.each([
+    ["on another day", FRIDAY_NOON, "visit_day_changed"],
+    ["on another day, and late now", TUESDAY_MORNING, "visit_day_changed"],
+  ])("cancels nothing where the visit stands %s", async (_where, start, code) => {
+    await booked("service", THURSDAY_NOON, 200000);
+    await movedTo(start);
+    const payments = createStubPayments();
+    const answer = await post(client({ payments }), `/api/appointments/${VISIT}/cancel`, SHOWN);
+    expect([answer.status, await answer.json()]).toMatchObject([409, { error: { code } }]);
+    await nothingDone(payments);
+  });
+
+  it("cancels one moved to another hour of the day shown, and one whose day it was not told", async () => {
+    await booked("service", THURSDAY_NOON, 200000);
+    await movedTo(THURSDAY_EVENING);
+    const app = client();
+    expect((await post(app, `/api/appointments/${VISIT}/cancel`, SHOWN)).status).toBe(200);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM visit_changes"),
+      env.DB.prepare("UPDATE appointments SET status = 'scheduled'"),
+    ]);
+    await movedTo(FRIDAY_NOON);
+    const untold = await post(app, `/api/appointments/${VISIT}/cancel`, { confirm: true, notice: "free" });
+    expect(untold.status).toBe(200);
+  });
+
+  it.each([
+    ["to another day", FRIDAY_NOON, SHOWN, "visit_day_changed"],
+    [
+      "to another day, from an app that sends none",
+      FRIDAY_NOON,
+      { confirm: true, notice: "free" },
+      "visit_day_changed",
+    ],
+    ["within its day", THURSDAY_EVENING, SHOWN, "terms_changed"],
+  ])("cancels nothing where the visit is moved %s as it is written", async (_where, start, body, code) => {
+    await booked("service", THURSDAY_NOON, 200000);
+    const payments = createStubPayments();
+    const lands = landing(() => movedTo(start));
+    const answer = await post(client({ payments }), `/api/appointments/${VISIT}/cancel`, body, lands);
+    expect([answer.status, await answer.json()]).toMatchObject([409, { error: { code } }]);
+    await nothingDone(payments);
+  });
+
+  it("answers as before one begun as the cancel is written", async () => {
+    await booked("service", THURSDAY_NOON, 200000);
+    const lands = landing(() => env.DB.prepare("UPDATE appointments SET status = 'in_progress'").run());
+    const answer = await post(client(), `/api/appointments/${VISIT}/cancel`, SHOWN, lands);
+    expect([answer.status, await answer.json()]).toMatchObject([409, { error: { code: "not_changeable" } }]);
+  });
+
   it("changes nothing when the cancel cannot be written, so the client can try again", async () => {
     await booked("service", THURSDAY_NOON, 200000);
     const payments = createStubPayments();

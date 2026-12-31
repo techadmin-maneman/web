@@ -193,6 +193,13 @@
     min-width: 100%;
   }
 
+  /* Two lines of words already (./pair.tsx): the spinner comes beside them, not above, so the button keeps its height. */
+  .ofPair[data-wraps] .inPair > .shown > .words {
+    flex-grow: 1;
+    width: min-content;
+    max-width: max-content;
+  }
+
   .inPair > .room {
     padding: 0;
   }

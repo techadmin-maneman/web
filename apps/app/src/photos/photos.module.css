@@ -5,8 +5,8 @@
 
   display: flex;
   flex-direction: column;
-  gap: var(--sp-24);
-  padding: var(--sp-24) var(--sp-20);
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-16) var(--sp-24);
 }
 
 .group {
@@ -16,13 +16,8 @@
   gap: var(--sp-12);
 }
 
-.groupDate {
+.group > * {
   margin: 0;
-}
-
-.groupWhat {
-  margin: 0;
-  color: var(--ui-text-muted);
 }
 
 .group + .row {
@@ -38,11 +33,11 @@
 /* An angle not taken, and a row on its way: a blank block, in a photograph's own room. */
 .cell {
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inner);
   background: var(--ui-shade);
 }
 
-/* The sheet (packages/ui/Sheet.tsx): a photograph large, then Photos' download line. */
+/* The sheet (packages/ui/Sheet.tsx): a photograph large. */
 .large {
   position: relative;
   width: 100%;

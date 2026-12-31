@@ -12,7 +12,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { api, type Issue } from "../api.ts";
 import { ISSUE_CATEGORIES, issues } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
-import styles from "./issue-list.module.css";
+import styles from "./visits.module.css";
 
 /** What an issue is: a report's category, or a grievance or a dispute. */
 export function issueTitle(issue: Issue): string {
@@ -37,19 +37,17 @@ export function IssueList() {
       log.length === 0 ? (
         <EmptyState look="page" lines={[issues.none]} icon={CLIENT_ICONS.flag} />
       ) : (
-        <div className={styles.list}>
-          <ListRows>
-            {log.map((issue) => (
-              <ListRow
-                key={issue.id}
-                title={issueTitle(issue)}
-                meta={issues.raised(issue.reference, plainDate(indiaDate(issue.raised_at)))}
-                end={<IssueState state={issue.state} />}
-                to={issuePath(issue)}
-              />
-            ))}
-          </ListRows>
-        </div>
+        <ListRows className={styles.rows}>
+          {log.map((issue) => (
+            <ListRow
+              key={issue.id}
+              title={issueTitle(issue)}
+              meta={issues.raised(issue.reference, plainDate(indiaDate(issue.raised_at)))}
+              end={<IssueState state={issue.state} />}
+              to={issuePath(issue)}
+            />
+          ))}
+        </ListRows>
       ),
   });
 }
