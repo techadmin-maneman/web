@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 import { SendToPayroll } from "../../apps/ops/src/technician-pay/SendToPayroll.tsx";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, states } from "../../packages/ui/words.ts";
 import { plainSpaces } from "../../packages/web-kit/kept-whole.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -29,7 +29,14 @@ const SEND = copy.payroll.sendMonth(AUGUST);
 
 const reached = {
   ...{ went: 0, "refused in part": 0, "someone unread": 0, moved: 0, "more unread": 0, "another's send": 0 },
-  ...{ "lost, never came": 0, "lost, carried out": 0, "still running": 0, replayed: 0, "not read": 0 },
+  ...{
+    "lost, never came": 0,
+    "lost, carried out": 0,
+    "still running": 0,
+    replayed: 0,
+    "not read": 0,
+    "tried again": 0,
+  },
 };
 
 /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
@@ -50,14 +57,14 @@ interface Figures {
 interface Press extends Figures {
   readonly key: string;
   /** What the press is to say; null where all went and the question closes. */
-  readonly says: string | null;
+  readonly says: readonly string[] | null;
   /** Whether its answer leaves it unknown what became of it. */
   readonly isLost: boolean;
 }
 
 /** Payroll, as the API stands before it: the month as it is, what went, and the answer kept for each key. */
 function payroll(next: () => number) {
-  const kept = new Map<string, { readonly body: object; says: string | null; isRunning: boolean }>();
+  const kept = new Map<string, { readonly body: object; says: readonly string[] | null; isRunning: boolean }>();
   const month = { total: 100_000, unread: 0 };
   const went: number[] = [];
   const presses: Press[] = [];
@@ -68,7 +75,7 @@ function payroll(next: () => number) {
     ...{ ...month, expenses_unread: false },
   });
   /** The send itself: what it answers, and the words for it. */
-  const send = (agreed: Figures): { body: object; says: string | null } | "pay_unread" | "pay_changed" => {
+  const send = (agreed: Figures): { body: object; says: readonly string[] | null } | "pay_unread" | "pay_changed" => {
     if (month.unread > agreed.unread) return "pay_unread";
     if (month.total !== agreed.total) return "pay_changed";
     went.push(month.total);
@@ -81,12 +88,16 @@ function payroll(next: () => number) {
     const sent = { sent_at: "2026-09-01T00:42:00.000Z", sent_by: "finance@maneman.test", lines_sent: 3 };
     const names = { without_rate: [], not_in_frappe: [] };
     return {
-      body: { ...sent, ...names, refused, unread: month.unread, expenses_unread: false },
-      says: left.length === 0 ? null : left.join(" "),
+      body: {
+        ...{ ...sent, ...names, refused: refused + month.unread, refused_only: refused },
+        ...{ unread: month.unread, expenses_unread: false },
+      },
+      says: left.length === 0 ? null : left,
     };
   };
   const answer = (key: string, agreed: Figures): Response | Error => {
-    const says = (words: string | null, isLost = false) => presses.push({ ...agreed, key, says: words, isLost });
+    const says = (words: string | readonly string[] | null, isLost = false) =>
+      presses.push({ ...agreed, key, says: typeof words === "string" ? [words] : words, isLost });
     const before = kept.get(key);
     if (before?.isRunning === true) {
       before.isRunning = false;
@@ -233,10 +244,20 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))(
         continue;
       }
       expect(whole).toBe(before.whole);
-      expect(asked()).toContain(plainSpaces(made.says));
+      for (const line of made.says) expect(asked()).toContain(plainSpaces(line));
       // Read again after an answer that moved them; as they stood after one that says nothing of the month.
-      if (![errors.unconfirmed, errors.in_progress].includes(made.says)) shown = { ...api.month };
+      if (!made.says.some((line) => [errors.unconfirmed, errors.in_progress].includes(line))) shown = { ...api.month };
       expect(asked(), "the figures beside what it says").toContain(covers(shown));
+      if (named(states.retry) !== undefined && next() < 0.5) {
+        if (next() < 0.5) api.month.unread = 0;
+        await press(states.retry);
+        shown = { ...api.month };
+        reached["tried again"] += 1;
+        expect(asked()).toContain(covers(shown));
+        const still = shown.unread > 0 ? [plainSpaces(copy.payroll.unread(shown.unread))] : [];
+        for (const line of made.says.map(plainSpaces).filter((each) => !still.includes(each)))
+          expect(asked(), "nothing of the send before, over figures read since").not.toContain(line);
+      }
     }
     act(() => {
       root.unmount();

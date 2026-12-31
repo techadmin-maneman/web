@@ -286,7 +286,7 @@ test("asks before a month's pay is sent, and keeps the question open for the peo
     "GET /api/technician-pay/payroll": json(TO_SEND),
     "POST /api/technician-pay/send-to-payroll": (route) => {
       sent += 1;
-      return json({ ...partly, ...READ_WHOLE })(route);
+      return json({ ...partly, refused_only: 2, ...READ_WHOLE })(route);
     },
   });
   await page.goto("/technician-pay");
@@ -349,6 +349,7 @@ test("says each whole send of a month, the same month sent again included", asyn
       without_rate: [],
       not_in_frappe: [],
       refused: 0,
+      refused_only: 0,
       ...READ_WHOLE,
     }),
   });
@@ -381,7 +382,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
         not_in_frappe: [],
         refused: 0,
       };
-      await json({ ...payroll, ...READ_WHOLE })(route);
+      await json({ ...payroll, refused_only: 0, ...READ_WHOLE })(route);
     },
   });
   await page.goto("/technician-pay");
@@ -390,7 +391,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
   await expect(
     page.getByText(copy.statement.payroll.sent(sentAt, "finance@maneman.in"), { exact: false }),
   ).toBeVisible();
-  expect(asked).toEqual({ month: "2026-08", agreed: { total: TO_SEND.total, ...READ_WHOLE } });
+  expect(asked).toEqual({ month: "2026-08", agreed: { people: TO_SEND.people, total: TO_SEND.total, ...READ_WHOLE } });
   await expect(
     page.getByText(copy.statement.payroll.withoutRate(["Test technician One"]), { exact: false }),
   ).toBeVisible();

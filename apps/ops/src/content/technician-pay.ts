@@ -142,7 +142,7 @@ export const technicianPay = {
       /** When it went, and who sent it; `by` is null for the monthly run. */
       sent: (at: string, by: string | null) =>
         keptWhole(`Sent to payroll ${dayTime(at)}${by === null ? "" : `, by ${by}`}.`),
-      withoutRate: (names: readonly string[]) => keptWhole(`Not sent, no rate: ${names.join(", ")}.`),
+      withoutRate: (names: readonly string[]) => keptWhole(`Visits with no rate not sent: ${names.join(", ")}.`),
       notInFrappe: (names: readonly string[]) => keptWhole(`Not sent, not in payroll: ${names.join(", ")}.`),
       refused: (count: number) =>
         keptWhole(`Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`),
