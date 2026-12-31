@@ -107,6 +107,8 @@
 
 /* The chat's box, which scrolls and takes the keyboard's focus. */
 .scroll {
+  --ui-quiet: var(--ui-raised); /* its buttons lighter than its grey, as on the page */
+
   flex: 1;
   min-height: 0;
   overflow-y: auto;
