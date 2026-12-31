@@ -21,9 +21,13 @@ const lostOf = (orderId: string) => LOST.get(orderId) ?? [];
 
 export const isReceiptLost = (orderId: string): boolean => lostOf(orderId).length > 0;
 
+/** Whether two presses sent the same, freight and all. */
+export const isSamePress = (one: ReceiptSent, other: ReceiptSent): boolean =>
+  JSON.stringify(one) === JSON.stringify(other);
+
 /** Pressed again and lost again, it is still the first press that is looked for. */
 export function rememberReceipt(orderId: string, lost: Lost): void {
-  const isIn = lostOf(orderId).some((each) => JSON.stringify(each.sent) === JSON.stringify(lost.sent));
+  const isIn = lostOf(orderId).some((each) => isSamePress(each.sent, lost.sent));
   if (!isIn) LOST.set(orderId, [...lostOf(orderId), lost]);
 }
 

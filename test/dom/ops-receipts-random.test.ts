@@ -32,12 +32,14 @@ let fate: "done" | "lost" | "landed" | "failed";
 /** The keys whose receipt is in, as the API keeps them. */
 let kept: Set<string>;
 let said: string[];
+/** How many the last receipt pressed brings; null where none was since it was last asked. */
+let pressed: number | null;
 
 /** What a receipt brings: how many of the one thing ordered, and its freight, which the order does not show. */
 interface Brought {
   readonly lines: readonly { readonly received: number }[];
 }
-const TWO: Brought = { lines: [{ received: 2 }] };
+const bringing = (received: number): Brought => ({ lines: [{ received }] });
 
 const receive = (by: string, { lines: [brought] }: Brought) => {
   const id = `rc-${String(order.receipts.length + 1)}`;
@@ -57,8 +59,10 @@ function api(url: string, init: RequestInit): Response | Promise<Response> {
   if (url.includes("whoami")) return Response.json(SIGNED_IN);
   if (init.method !== "POST") return areReadsLost ? lost() : Response.json(book());
   const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
+  const brought = JSON.parse(init.body as string) as Brought;
+  pressed = brought.lines[0]?.received ?? 0;
   if (fate === "lost") return lost();
-  if (!kept.has(key)) receive(ME, JSON.parse(init.body as string) as Brought);
+  if (!kept.has(key)) receive(ME, brought);
   if (fate !== "failed") kept.add(key);
   if (fate === "landed") return lost();
   if (fate === "failed") return Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
@@ -119,7 +123,7 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
   forgetKept();
-  [areReadsLost, fate, kept, said] = [false, "done", new Set(), []];
+  [areReadsLost, fate, kept, said, pressed] = [false, "done", new Set(), [], null];
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -174,6 +178,20 @@ it.each([
   expect([mine(), said.length]).toEqual([2, 2]);
 });
 
+it("says one is in only where it is the one pressed, another lost before it recorded on a second screen", async () => {
+  await openOrder("po-second-screen");
+  fate = "lost";
+  await send("3");
+  await back();
+  await press(copy.receive.open);
+  receive(ME, bringing(3));
+  await send("1");
+  expect([mine(), said.length]).toEqual([1, 0]);
+  fate = "done";
+  await send("1");
+  expect([mine(), said.length]).toEqual([2, 1]);
+});
+
 it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
   "brings each delivery in once, seed %i",
   async (seed) => {
@@ -184,28 +202,56 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
     const events: Record<string, () => Promise<void> | void> = {
       send: () => send(pick(["1", "2", "3"]), pick(["0", "500"])),
       back,
+      open: () => (isOffered(copy.receive.open) ? press(copy.receive.open) : undefined),
       retry: () => (isOffered(states.retry) ? press(states.retry) : undefined),
       reads: () => {
         areReadsLost = !areReadsLost;
       },
       colleague: () => {
-        receive("asha@maneman.in", TWO);
+        receive("asha@maneman.in", bringing(2));
       },
     };
-    const names = ["send", "send", "send", "back", "back", ...Object.keys(events)];
-    for (let nth = 0; nth < 8; nth += 1) {
-      const name = names[Math.floor(next() * names.length)] ?? "send";
+    /** Half the runs begin with one lost, Receive opened again, and a second screen where its person records it too. */
+    const first = 3;
+    let elsewhere = 0;
+    const hasSecondScreen = seed % 2 === 0;
+    if (hasSecondScreen)
+      events.elsewhere = () => {
+        elsewhere += 1;
+        receive(ME, bringing(first));
+      };
+    /** The receipts already said to be in. */
+    const told = new Set<string>();
+    const names = ["send", "send", "send", "back", "back", "open", ...Object.keys(events)];
+    if (hasSecondScreen) names.push("elsewhere", "elsewhere");
+    for (let nth = 0; nth < (hasSecondScreen ? 10 : 8); nth += 1) {
+      const isSet = hasSecondScreen && nth < 4;
+      const name =
+        (isSet ? ["first", "back", "open", "elsewhere"][nth] : names[Math.floor(next() * names.length)]) ?? "send";
       fate = (["done", "lost", "landed", "failed"] as const)[Math.floor(next() * 4)] ?? "done";
       steps.push(name === "send" ? fate : name);
-      await events[name]?.();
-      // One may be in and not yet heard of; never two.
-      expect(mine() - said.length, `seed ${String(seed)}: ${steps.join(", ")}`).toBeOneOf([0, 1]);
+      const before = said.length;
+      pressed = null;
+      if (name === "first") fate = "lost";
+      await (name === "first" ? send(String(first)) : events[name]?.());
+      const trail = `seed ${String(seed)}: ${steps.join(", ")}`;
+      if (said.length > before) {
+        const isIt = ({ id, received_by: by, lines }: Order["receipts"][number]) =>
+          by === ME && !told.has(id) && (pressed === null || lines[0]?.received === pressed);
+        const one = order.receipts.findLast(isIt);
+        expect(one, `${trail}: said to be in`).toBeDefined();
+        told.add(one?.id ?? "");
+      }
+      // One may be in and not yet heard of; never two, but for those of the second screen.
+      expect(said.length, trail).toBeLessThanOrEqual(mine());
+      expect(mine() - said.length, trail).toBeLessThanOrEqual(1 + elsewhere);
     }
     // All answering again, what was in doubt is settled, and each one in was said to be.
     [areReadsLost, fate] = [false, "done"];
     await events.retry?.();
     await send();
-    expect(mine(), `seed ${String(seed)}: ${steps.join(", ")}, settled`).toBe(said.length);
+    const untold = mine() - said.length;
+    expect(untold >= 0 && untold <= elsewhere, `seed ${String(seed)}: ${steps.join(", ")}, settled`).toBe(true);
   },
   20_000,
 );

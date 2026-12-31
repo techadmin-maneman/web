@@ -8,7 +8,14 @@ import { useEffect, useRef, useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { whoami } from "../lib/access.ts";
 import { inTime, mayBeIn } from "../lib/may-be-in.ts";
-import { forgetReceipt, foundReceipts, isReceiptLost, rememberReceipt, type ReceiptSent } from "./lost-receipt.ts";
+import {
+  forgetReceipt,
+  foundReceipts,
+  isReceiptLost,
+  isSamePress,
+  rememberReceipt,
+  type ReceiptSent,
+} from "./lost-receipt.ts";
 import { hasMovedOn, mayArrive } from "./OrderActs.tsx";
 import { purchasingApi } from "./purchasing-api.ts";
 import type { Order, Orders } from "./types.ts";
@@ -41,13 +48,16 @@ type Look = "reading" | "unread" | "not_in" | null;
 
 /**
  * Looks for a receipt never answered, at once where one was left so before this step opened. `look` reads the order
- * again: the receipt found there, its key goes and the step is over, as if it had been answered.
+ * again: the receipt found there, its key goes and the step is over, as if it had been answered. With one pressed here,
+ * only that one ends it: another lost before may be in, and this one not.
  */
 function useLookFor({ order, onReceived, readAgain }: ReceiveProps) {
   const [signedIn] = useLoad(whoami);
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
   const [at, setAt] = useState<Look>(() => (isReceiptLost(order.id) ? "reading" : null));
-  const look = async () => {
+  const pressed = useRef<ReceiptSent | null>(null);
+  const look = async (sent = pressed.current) => {
+    pressed.current = sent;
     setAt("reading");
     const now = await inTime(readAgain());
     if (now === null || me === null) {
@@ -55,11 +65,11 @@ function useLookFor({ order, onReceived, readAgain }: ReceiveProps) {
       return;
     }
     const found = foundReceipts(now.order, me);
-    if (found.length === 0) {
+    for (const each of found) forgetReceipt(order.id, each);
+    if (!found.some((each) => sent === null || isSamePress(each, sent))) {
       setAt("not_in");
       return;
     }
-    for (const sent of found) forgetReceipt(order.id, sent);
     onReceived(now.orders, copy.receive.done);
   };
   const isFirst = useRef(true);
@@ -99,7 +109,7 @@ export function useReceipt(props: ReceiveProps) {
         rememberReceipt(order.id, { sent: body, before });
         setIsUnsure(true);
         setFailure({ code: "unconfirmed" });
-        await look();
+        await look(body);
         return;
       }
       setIsUnsure(false);
