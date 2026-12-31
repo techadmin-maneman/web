@@ -13,9 +13,10 @@
   gap: var(--sp-8);
 }
 
-/* The shared slider's stage (@maneman/ui/Compare), at the photographs' own 3:4: a side with none is white on the grey. */
+/* The shared slider's stage (@maneman/ui/Compare), at the photographs' own 3:4: with none, a side is white on the grey. */
 .stage {
   --ui-tint: var(--ui-raised);
+  --ui-shade: var(--ui-raised);
 
   aspect-ratio: 3 / 4;
 }
@@ -30,7 +31,7 @@
 /* An angle one visit has no photograph of is a blank side: the other visit's never shows through it. */
 .later,
 .earlier {
-  background: var(--ui-raised);
+  background: var(--ui-shade);
 }
 
 /* Five angles, each as wide as its word, on a second row where one has no room for them. */

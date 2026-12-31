@@ -53,6 +53,15 @@ for (const [name, path] of Object.entries(PAGES)) {
   });
 }
 
+test("the room of each photograph is seen on Photos' grey while it is on its way", async ({ page }) => {
+  await logIn(page, fittedClient().mobile);
+  await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+  await page.route("**/api/photos/{file,small}/**", () => new Promise<void>(() => undefined));
+  await page.goto("/photos", { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.photos.everyVisit })).toBeVisible();
+  expect(await lostOnGrey(page)).toEqual([]);
+});
+
 test("nothing in the booking sheet is lost on its grey, while its days load", async ({ page }) => {
   await page.route("**/api/availability*", () => new Promise<void>(() => undefined));
   const asked = page.waitForRequest("**/api/availability*");
