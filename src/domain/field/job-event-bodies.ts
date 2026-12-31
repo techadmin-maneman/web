@@ -130,7 +130,7 @@ export const ConsumablesRequestSchema = z
   .openapi("ConsumablesRequest", {
     description:
       "What was used, each by the code the job's card gave it. None used is an empty list. A code the " +
-      "catalogue does not hold is refused, fields items.",
+      "catalogue does not hold is refused, fields items, then items.<code> for each such code.",
   });
 
 /** One line of a consumables step: by code, or by name from before the codes. */

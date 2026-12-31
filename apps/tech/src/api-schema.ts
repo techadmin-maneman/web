@@ -7933,7 +7933,7 @@ export interface components {
         ChecklistRequest: {
             done: string[];
         };
-        /** @description What was used, each by the code the job's card gave it. None used is an empty list. A code the catalogue does not hold is refused, fields items. */
+        /** @description What was used, each by the code the job's card gave it. None used is an empty list. A code the catalogue does not hold is refused, fields items, then items.<code> for each such code. */
         ConsumablesRequest: {
             items: ({
                 code: string;
