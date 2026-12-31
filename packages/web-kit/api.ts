@@ -261,11 +261,22 @@ function hearing(keys: Keys, sent: string | null, key: string | null) {
   };
 }
 
-/** Lets go the keys kept of writes to a URL and to those under it. */
-function letGoOf(unanswered: Keys, url: string): void {
+/** Whether a write's body, as its key holds it, gave these fields; one it left out is null. */
+function gave(text: string, fields: Readonly<Record<string, unknown>>): boolean {
+  if (text === "") return false;
+  const body = JSON.parse(text) as Readonly<Record<string, unknown>>;
+  return Object.entries(fields).every(([name, value]) => (body[name] ?? null) === value);
+}
+
+/** Lets go the keys kept of writes to a URL and to those under it, or of those to it alone that gave these fields. */
+function letGoOf(unanswered: Keys, url: string, fields?: Readonly<Record<string, unknown>>): void {
   for (const sent of unanswered.keys()) {
-    const at = sent.split(" ")[1] ?? "";
-    if (at === url || at.startsWith(`${url}/`)) unanswered.delete(sent);
+    const [method = "", at = ""] = sent.split(" ", 2);
+    const isIts =
+      fields === undefined
+        ? at === url || at.startsWith(`${url}/`)
+        : at === url && gave(sent.slice(`${method} ${at} `.length), fields);
+    if (isIts) unanswered.delete(sent);
   }
 }
 
@@ -384,9 +395,10 @@ export interface Client<Paths, Code extends string> {
   onSessionEnded(listener: (code: string) => void): () => void;
   /**
    * Lets go the keys of writes to a URL, and to those under it, whose answers never came: what became of them has been
-   * read since, so one asked for again word for word is a new write, not the first's answer.
+   * read since, so one asked for again word for word is a new write, not the first's answer. With `fields`, only those to
+   * the URL itself whose JSON gave each of them so, null for one it left out.
    */
-  letGo(url: string): void;
+  letGo(url: string, fields?: Readonly<Record<string, unknown>>): void;
 }
 
 /** Listeners, told each value in turn; `join` adds one until the answer it gives is called. */
