@@ -1,75 +1,123 @@
 // Where the client is signed in (docs/decisions/0029-sessions.md): each browser, this one marked, and a way to sign
 // any other out. A lost or handed-on phone otherwise stays signed in for 90 days from its last use.
 
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed } from "@maneman/ui/usePressed";
-import { longDate } from "@maneman/web-kit/dates";
-import { useLiveLoad } from "@maneman/ui/useLoad";
-import { useState } from "react";
-import { api, type SignedIn } from "../api.ts";
-import { errors, profile } from "../content.ts";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
+import { useLiveLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { SAID } from "@maneman/ui/words";
+import { longDate } from "@maneman/web-kit/dates";
+import { useState } from "react";
+import { api, pressedBy, type SignedIn } from "../api.ts";
+import { booking, errors, profile } from "../content.ts";
+import { became, type Became } from "../lib/became.ts";
 import styles from "./profile.module.css";
+
+const copy = profile.sessions;
 
 /** How often the list is read again while the profile is open, and as soon as it comes back into view. */
 const SESSIONS_FRESH_MS = 5 * 60_000;
 
+type Sent = Awaited<ReturnType<typeof api.signOutSession>>;
+/** One the API no longer knows is signed out already. */
+const goneToo = (answer: Sent) => (answer.status === 404 ? ({ ok: true } as const) : answer);
+const whyNot = (came: Became) => (came === "unknown" ? booking.notChecked : copy.failed);
+
+/** The devices, and what signs them out: each gone from the list at once, and only once the API or its list says so. */
+function useDevices() {
+  const { loaded, retry, answered } = useLiveLoad(api.sessions, SESSIONS_FRESH_MS);
+  /** Signs out those that are not to `stay`, by `send`; where its answer is lost, by the list read again. */
+  const signOut = async (send: () => Promise<Sent>, stays: (each: SignedIn) => boolean): Promise<Became> => {
+    const isTheirs = pressedBy();
+    const areGone = async () => {
+      const now = await api.sessions();
+      if (!now.ok || !isTheirs()) return null;
+      answered(now.body);
+      return now.body.sessions.every(stays);
+    };
+    const came = await became(async () => goneToo(await send()), areGone);
+    if (came === "done") {
+      answered((was) => ({ ...was, sessions: was.sessions.filter(stays) }));
+      say({ words: SAID.removed });
+    }
+    return came;
+  };
+  return { loaded, retry, signOut };
+}
+
 export function SessionsCard() {
-  const copy = profile.sessions;
-  const { loaded, refresh, retry } = useLiveLoad(api.sessions, SESSIONS_FRESH_MS);
-  /** The session whose sign-out was refused. */
-  const [failed, setFailed] = useState<string | null>(null);
+  const { loaded, retry, signOut } = useDevices();
+  /** The session whose sign-out did not go through, and why. */
+  const [failed, setFailed] = useState<{ readonly id: string; readonly why: string } | null>(null);
   // Each sign-out ends a session for good, so one tap is one request.
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
 
-  const signOut = (id: string) =>
+  const signOutOne = (id: string) =>
     once(async () => {
-      const answer = await api.signOutSession(id);
-      setFailed(answer.ok ? null : id);
-      if (!answer.ok) return;
-      refresh();
-      say({ words: SAID.removed });
+      setFailed(null);
+      const came = await signOut(
+        () => api.signOutSession(id),
+        (each) => each.id !== id,
+      );
+      if (came === "refused" || came === "unknown") setFailed({ id, why: whyNot(came) });
     });
 
-  // The list is a convenience beside the profile: while it loads, the card is not drawn.
-  if (loaded.state === "loading") return null;
   return (
-    <section className={styles.card} aria-labelledby="sessions" aria-busy={busy}>
-      <h2 className={typeLook("card", styles.cardLabel)} id="sessions">
-        {copy.label}
-      </h2>
-      {loaded.state === "failed" ? (
-        <>
-          <InlineMessage tone="error" className={styles.error}>
-            {copy.notLoaded}
-          </InlineMessage>
-          <Button variant="secondary" size="control" className={styles.withdraw} onClick={retry}>
-            {errors.retry}
-          </Button>
-        </>
-      ) : (
-        <Sessions sessions={loaded.value.sessions} failed={failed} pressed={pressed} signOut={signOut} />
-      )}
-      {loaded.state === "loaded" && loaded.value.sessions.filter((each) => !each.this_device).length > 1 && (
-        <Others busy={busy} onDone={refresh} />
-      )}
-    </section>
+    <Card as="section" labelledBy="sessions">
+      <div className={styles.stack} aria-busy={busy || loaded.state === "loading"}>
+        <h2 className={typeLook("card", styles.name)} id="sessions">
+          {copy.label}
+        </h2>
+        {loaded.state === "loading" && <WaitingRow />}
+        {loaded.state === "failed" && (
+          <>
+            <InlineMessage tone="error">{copy.notLoaded}</InlineMessage>
+            <Button variant="secondary" size="control" onClick={retry}>
+              {errors.retry}
+            </Button>
+          </>
+        )}
+        {loaded.state === "loaded" && (
+          <>
+            <Sessions sessions={loaded.value.sessions} failed={failed} pressed={pressed} signOut={signOutOne} />
+            {loaded.value.sessions.filter((each) => !each.this_device).length > 1 && (
+              <Others busy={busy} signOut={() => signOut(api.signOutOthers, (each) => each.this_device)} />
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** This device's row, its words not yet to be read: as tall as the one that takes its place. */
+function WaitingRow() {
+  return (
+    <ul className={styles.consents} aria-hidden="true">
+      <li className={styles.consent}>
+        <div className={styles.consentRow}>
+          <div className={styles.waiting}>
+            <p className={typeLook("body")}>{copy.unknown}</p>
+            <p className={typeLook("secondary", styles.consentWhen)}>{copy.thisDevice}</p>
+          </div>
+        </div>
+      </li>
+    </ul>
   );
 }
 
 function Sessions(props: {
   sessions: readonly SignedIn[];
-  failed: string | null;
+  failed: { readonly id: string; readonly why: string } | null;
   pressed: ReturnType<typeof usePressed>;
   signOut: (id: string) => Promise<void>;
 }) {
-  const copy = profile.sessions;
   return (
     <ul className={styles.consents}>
       {props.sessions.map((session) => {
@@ -87,7 +135,6 @@ function Sessions(props: {
                 <Button
                   variant="secondary"
                   size="control"
-                  className={styles.withdraw}
                   aria-label={copy.signOutOf(device)}
                   {...props.pressed(session.id, () => props.signOut(session.id))}
                 >
@@ -95,7 +142,7 @@ function Sessions(props: {
                 </Button>
               )}
             </div>
-            {props.failed === session.id && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
+            {props.failed?.id === session.id && <InlineMessage tone="error">{props.failed.why}</InlineMessage>}
           </li>
         );
       })}
@@ -104,15 +151,12 @@ function Sessions(props: {
 }
 
 /** Every other device signed out at once, asked first, since none of them can be signed back in from here. */
-function Others(props: { readonly busy: boolean; readonly onDone: () => void }) {
-  const copy = profile.sessions;
+function Others(props: { readonly busy: boolean; readonly signOut: () => Promise<Became> }) {
   const [isAsking, setIsAsking] = useState(false);
   const signOut = async () => {
-    const answer = await api.signOutOthers();
-    if (!answer.ok) return copy.failed;
+    const came = await props.signOut();
+    if (came === "refused" || came === "unknown") return whyNot(came);
     setIsAsking(false);
-    props.onDone();
-    say({ words: SAID.removed });
     return null;
   };
   return (
@@ -120,8 +164,7 @@ function Others(props: { readonly busy: boolean; readonly onDone: () => void }) 
       <Button
         variant="secondary"
         size="control"
-        className={styles.secondary}
-        disabled={props.busy}
+        settling={props.busy}
         onClick={() => {
           setIsAsking(true);
         }}

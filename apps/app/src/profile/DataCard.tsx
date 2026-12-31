@@ -1,34 +1,42 @@
-// The account's data card: a copy of the client's data, and a concern raised and answered
+// The account's data card: a copy of the client's data, and a concern raised, in a sheet, and answered
 // (docs/decisions/0049-dpdp.md).
 
 import { GRIEVANCE_MAX_CHARS } from "@rules/policy/grievances.ts";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
-import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
+import { classes } from "@maneman/ui/classes";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { longDate } from "@maneman/web-kit/dates";
-import { useState, type ReactNode } from "react";
-import { api, EXPORT_URL, type Profile } from "../api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
-import { useMissing } from "@maneman/ui/useMissing";
-import { missing, profile } from "../content.ts";
+import { Spinner } from "@maneman/ui/Spinner";
 import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { useMissing } from "@maneman/ui/useMissing";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { longDate } from "@maneman/web-kit/dates";
+import { saveBlob } from "@maneman/web-kit/save-blob";
+import { useState } from "react";
+import { api, pressedBy, type Profile } from "../api.ts";
+import { booking, missing, profile } from "../content.ts";
+import { EditSheet } from "../frame/EditSheet.tsx";
+import { became } from "../lib/became.ts";
 import styles from "./profile.module.css";
-import { Field, TextArea } from "@maneman/ui/Field";
 
 type Grievance = Profile["grievances"][number];
 
+const copy = profile.data;
+
+/** What the copy is saved as, the API's own name for it (src/routes/client/data.ts). */
+const COPY_NAME = "maneman-my-data.html";
+
 /** Where a concern stands: still waiting for us, or answered on a day. */
 function concernStatus(grievance: Grievance): string {
-  if (grievance.answered_at === null) return profile.data.waiting;
-  return profile.data.answered(longDate(grievance.answered_at));
+  if (grievance.answered_at === null) return copy.waiting;
+  return copy.answered(longDate(grievance.answered_at));
 }
 
 /** A concern the client raised: when, where it stands, their own words, and our answer. */
 function Concern({ grievance }: { grievance: Grievance }) {
-  const copy = profile.data;
   return (
     <li className={styles.concern}>
       <p className={typeLook("secondary", styles.concernHead)}>
@@ -42,126 +50,122 @@ function Concern({ grievance }: { grievance: Grievance }) {
   );
 }
 
-/** Why a concern did not go through: the day's allowance is spent, or anything else. */
-function sendProblem(code: string): "limited" | "failed" {
-  return code === "rate_limited" ? "limited" : "failed";
-}
-
-/** What the client writes to us: a grievance, up to the most it may be. */
-function GrievanceField(props: { text: string; error: string | null; onText: (text: string) => void }) {
-  return (
-    <Field className={styles.formField} label={profile.data.field} error={props.error}>
-      {(control) => (
-        <TextArea
-          {...control}
-          count
-          required
-          maxLength={GRIEVANCE_MAX_CHARS}
-          value={props.text}
-          onChange={(event) => {
-            props.onText(event.target.value);
-          }}
-        />
-      )}
-    </Field>
-  );
-}
-
-/** Send the concern, or put it away. */
-function ConcernButtons({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
-  return (
-    <div className={styles.row}>
-      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
-        {profile.data.send}
-      </Button>
-      <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
-        {profile.data.cancel}
-      </Button>
-    </div>
-  );
-}
-
-/** The client's rights over their data: a copy of it, and a way to raise a concern. */
 interface DataCardProps {
   readonly grievances: Profile["grievances"];
   /** The law's most days for an answer, as /api/me gives them; null where it did not. */
   readonly answerDays: number | null;
-  readonly onRaised: () => void;
+  /** Reads the profile, and draws it; null where nobody answers. */
+  readonly read: () => Promise<Profile | null>;
 }
 
-export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
-  const copy = profile.data;
-  const [writing, setWriting] = useState(false);
+/** One whose answer was lost is looked for among those still open, as the API takes the same words, still open, as one. */
+function ConcernSheet({ answerDays, read, onClose }: Omit<DataCardProps, "grievances"> & { onClose: () => void }) {
   const [text, setText] = useState("");
-  const [state, setState] = useState<"idle" | "failed" | "limited">("idle");
+  const [problem, setProblem] = useState<string | null>(null);
   const needs = useMissing({ text: text.trim() === "" ? missing.concernWords : null });
-  // One concern per intent: every grievance ops see carries its own answer-time clock, and two
-  // rows would be one client's one concern counted twice.
   const [busy, once] = useOneAtATime();
-
   const send = () =>
     once(async () => {
-      const answer = await api.raiseGrievance(text);
-      if (!answer.ok) {
-        setState(sendProblem(answer.code));
+      setProblem(null);
+      let refused: string = copy.failed;
+      const raise = async () => {
+        const answer = await api.raiseGrievance(text);
+        if (!answer.ok && answer.code === "rate_limited") refused = copy.limited;
+        return answer;
+      };
+      const isOpen = async () => {
+        const now = await read();
+        return now === null ? null : now.grievances.some((each) => each.state === "open" && each.text === text.trim());
+      };
+      const came = await became(raise, isOpen);
+      if (came === "left") return;
+      if (came !== "done") {
+        setProblem(came === "unknown" ? booking.notChecked : refused);
         return;
       }
-      setText("");
-      setWriting(false);
-      onRaised();
+      onClose();
       say({ words: copy.sent(answerDays) });
     });
-
-  /** A concern being written. */
-  function concern(): ReactNode {
-    if (!writing) return null;
-    return (
-      <form
-        className={styles.confirm}
-        aria-busy={busy}
-        noValidate
-        onSubmit={(event) => {
-          setState("idle");
-          needs.press(send)(event);
-        }}
-      >
-        <GrievanceField text={text} error={needs.at("text")} onText={setText} />
-        {state !== "idle" && <Refusal said={copy[state]} />}
-        <ConcernButtons
-          busy={busy}
-          onCancel={() => {
-            setWriting(false);
-          }}
-        />
-      </form>
-    );
-  }
-
   return (
-    <section className={styles.card} aria-labelledby="data">
-      <h2 className={typeLook("card", styles.cardLabel)} id="data">
-        {copy.label}
-      </h2>
-      <ListRows className={styles.rows}>
-        <ListRow icon={ICONS.download} title={copy.download} href={EXPORT_URL} download />
-        {!writing && (
+    <EditSheet
+      title={copy.raise}
+      saveLabel={copy.send}
+      cancelLabel={copy.cancel}
+      onSave={needs.press(send)}
+      {...{ busy, problem, onClose }}
+    >
+      <Field label={copy.field} error={needs.at("text")}>
+        {(control) => (
+          <TextArea
+            {...control}
+            count
+            required
+            maxLength={GRIEVANCE_MAX_CHARS}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    </EditSheet>
+  );
+}
+
+/** The client's rights over their data: a copy of it, and a way to raise a concern. */
+export function DataCard({ grievances, answerDays, read }: DataCardProps) {
+  const [isWriting, setIsWriting] = useState(false);
+  const [isFailed, setIsFailed] = useState(false);
+  const [busy, once] = useOneAtATime();
+  const download = () =>
+    once(async () => {
+      setIsFailed(false);
+      const isTheirs = pressedBy();
+      if (!isTheirs()) return;
+      const answer = await api.myData();
+      if (!isTheirs()) return;
+      if (answer.ok) saveBlob(COPY_NAME, answer.body);
+      else setIsFailed(true);
+    });
+  return (
+    <Card as="section" labelledBy="data">
+      <div className={styles.stack} aria-busy={busy}>
+        <h2 className={typeLook("card", styles.name)} id="data">
+          {copy.label}
+        </h2>
+        <ListRows inPanel className={styles.rows}>
+          <ListRow
+            icon={ICONS.download}
+            title={copy.download}
+            chevron={false}
+            end={busy ? <Spinner size="sm" /> : undefined}
+            onClick={() => void download()}
+          />
           <ListRow
             icon={CLIENT_ICONS.concern}
             title={copy.raise}
             onClick={() => {
-              setWriting(true);
+              setIsWriting(true);
             }}
           />
+        </ListRows>
+        {isFailed && <Refusal said={copy.failed} />}
+        {grievances.length > 0 && (
+          <ul className={styles.concerns} aria-label={copy.concerns}>
+            {grievances.map((grievance) => (
+              <Concern key={grievance.id} grievance={grievance} />
+            ))}
+          </ul>
         )}
-      </ListRows>
-      {concern()}
-      {grievances.length > 0 && (
-        <ul className={styles.concerns} aria-label={copy.concerns}>
-          {grievances.map((grievance) => (
-            <Concern key={grievance.id} grievance={grievance} />
-          ))}
-        </ul>
+      </div>
+      {isWriting && (
+        <ConcernSheet
+          {...{ answerDays, read }}
+          onClose={() => {
+            setIsWriting(false);
+          }}
+        />
       )}
-    </section>
+    </Card>
   );
 }

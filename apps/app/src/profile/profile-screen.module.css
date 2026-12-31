@@ -1,14 +1,6 @@
 /* What ./ProfileScreen.tsx and ./ProfilePages.tsx alone draw; what they share with the cards is in ./profile.module.css. */
 
-/* Under the profile's header the page starts 24 px down. */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-24);
-  padding: var(--sp-24) var(--screen-gutter);
-}
-
-/* On the page's grey, its cards stand closer. */
+/* On the page's grey, its cards one under the other. */
 .cards {
   display: flex;
   flex-direction: column;

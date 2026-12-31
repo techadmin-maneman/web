@@ -7,7 +7,7 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
-import { saveBlob } from "../lib/save-file.ts";
+import { saveBlob } from "@maneman/web-kit/save-blob";
 import { saysFirst, sendOver } from "./changing.ts";
 import { libraryApi, type Item, type Role } from "./library-api.ts";
 

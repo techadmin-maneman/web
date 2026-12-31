@@ -266,8 +266,8 @@ async function stillBooked(): Promise<boolean> {
  */
 const PATIENCE_MS = { read: 15_000, write: 20_000 } as const;
 
-/** The referral card, which the API draws from two photographs while the app waits. */
-const CARD_PATIENCE_MS = 60_000;
+/** What the API makes while the app waits: the referral card, from two photographs, and the copy of their data. */
+const MADE_PATIENCE_MS = 60_000;
 
 const turns = puttingBack();
 /** Runs an Undo, ahead of every other write (docs/decisions/0474-one-undo-at-a-time.md). */
@@ -425,6 +425,8 @@ export const api = {
   signOutOthers: () => client.delete("/api/sessions/others"),
   requestDeletion: () => client.post("/api/deletion-request"),
   answerHairQuestions: (body: Schemas["HairAnswers"]) => changesHome(client.post("/api/me/hair-questions", { body })),
+  /** Everything held about the client, as a page the browser saves and they can read. */
+  myData: () => client.request<Blob>("GET", "/api/me/export.html", { file: true, patience: MADE_PATIENCE_MS }),
   raiseGrievance: (text: string) => client.post("/api/grievances", { body: { text } }),
   refer: () => client.get("/api/refer"),
   revokeCard: () => client.delete("/api/refer/card"),
@@ -555,7 +557,7 @@ export const documentUrl = (id: string) => `/api/documents/${id}`;
 export const receiptUrl = (paymentId: string) => `/api/payments/${paymentId}/receipt`;
 
 /** Asks the API to make the client's own referral card from their first fit's photographs, which takes a moment. */
-export const makeCard = () => client.post("/api/refer/card", { patience: CARD_PATIENCE_MS });
+export const makeCard = () => client.post("/api/refer/card", { patience: MADE_PATIENCE_MS });
 
 /** The client's card as stored: each client's, and each version of it, has a link of its own, and the phone keeps none. */
 export const cardUrl = (code: string, version: number) =>
@@ -564,6 +566,3 @@ export const cardUrl = (code: string, version: number) =>
 /** The same card as a file, for the share sheet to send. */
 export const storedCard = (code: string, version: number) =>
   client.request<Blob>("GET", cardUrl(code, version), { file: true });
-
-/** Everything held about the client, as a page the browser saves and they can read. */
-export const EXPORT_URL = "/api/me/export.html";

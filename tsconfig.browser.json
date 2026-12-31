@@ -25,6 +25,7 @@
     "packages/web-kit/load-or-reload.ts",
     "packages/web-kit/mid-act.ts",
     "packages/web-kit/new-build.ts",
+    "packages/web-kit/save-blob.ts",
     "packages/web-kit/small-jpeg.ts",
     "packages/web-kit/sw-update.ts",
     "packages/web-kit/turnstile.ts",
