@@ -6,7 +6,7 @@
 // app loads (stubShareSheet), taking files or not, as a phone's does.
 
 import { readFileSync } from "node:fs";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
 import { expect, expectUsage, outsideContract, test } from "../support.ts";
@@ -507,22 +507,26 @@ test("says what ops set each side gets, and beside each friend what the client e
   await expect(page.getByText(appCopy.refer.fitted.earned, { exact: true })).toBeVisible();
 });
 
-// The panel opens under the control's own words, which stand small over its question and never read as a second heading.
-test("asks before switching off a client's photo card, its question the only heading", async ({ page }) => {
+test("switches off a client's photo card at once, and says what their link shows now", async ({ page }) => {
+  let isDown = false;
   await changed(page, "/api/refer", (refer) => ({
     ...refer,
-    card: { state: "personal", version: 7, consented: true },
+    card: isDown
+      ? { state: "house", version: null, consented: true }
+      : { state: "personal", version: 7, consented: true },
   }));
+  await page.route("**/api/refer/card", (route) => {
+    isDown = true;
+    return route.fulfill({ status: 204 });
+  });
   await toRefer(page);
   await page.getByRole("link", { name: appCopy.refer.tracker }).click();
-  await page.getByRole("button", { name: appCopy.refer.revoke.open }).click();
-  const panel = page.getByRole("region", { name: appCopy.refer.revoke.title });
-  const size = (part: Locator) => part.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
-  const label = await size(panel.getByText(appCopy.refer.revoke.open, { exact: true }));
-  expect(label).toBeLessThan(await size(panel.getByRole("heading")));
+  const off = page.getByRole("button", { name: appCopy.refer.revoke.open });
   await scan(page);
-  await panel.getByRole("button", { name: appCopy.refer.revoke.no }).click();
-  await expect(panel).toHaveCount(0);
+  await off.click();
+  await expect(page.getByText(appCopy.refer.revoke.done)).toBeVisible();
+  await expect(off).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 // Visits granted today last a year: their day alone read as today.

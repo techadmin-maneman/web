@@ -142,11 +142,7 @@ export const refer = {
   },
   revoke: {
     open: "Switch off your photo card",
-    title: "Switch off your photos?",
-    body: "Your link shows the Mane Man example card instead. Cards already sent stay.",
-    yes: "Switch off",
-    no: "Keep it on",
-    // A revoke the API did not answer leaves the card as it was.
+    done: "Your link shows the Mane Man example card instead.",
     failed: "Couldn’t switch your photos off. Try again.",
   },
   // The card is composed on the phone, so it can keep the client waiting, or fail.
