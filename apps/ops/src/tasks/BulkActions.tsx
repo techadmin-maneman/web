@@ -83,9 +83,9 @@ function saidOf(
 ): { readonly text: string; readonly why: string | null } {
   const done = answers.filter((answer) => answer.ok).length;
   const refusals = answers.flatMap((answer) => (answer.ok ? [] : [answer]));
-  const refused = refusals.find((answer) => answer.code === "not_found") ?? refusals[0];
-  if (refused === undefined) return { text: copy.done(done), why: null };
-  const why = errorText(closing ? tasks.close.errors : tasks.owner.errors, refused);
+  const whys = refusals.map((answer) => errorText(closing ? tasks.close.errors : tasks.owner.errors, answer));
+  const why = whys.find(isChanged) ?? whys[0];
+  if (why === undefined) return { text: copy.done(done), why: null };
   return { text: copy.partly(done, refusals.length, why), why };
 }
 

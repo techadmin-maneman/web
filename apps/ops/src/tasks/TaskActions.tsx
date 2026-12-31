@@ -81,9 +81,12 @@ interface TaskActionsProps {
   onClosed: () => void;
 }
 
-/** Sets who has the task, one press at a time; why it could not be is said at the foot of the window. */
+/**
+ * Sets who has the task, one press at a time; why it could not be is said at the foot of the window. A lead's task its
+ * Growth owner has stays theirs as it is handed back, and nothing is said.
+ */
 function useOwning(
-  { group, task, subject }: Pick<TaskActionsProps, "group" | "task" | "subject">,
+  { group, task, subject, owner: was }: Pick<TaskActionsProps, "group" | "task" | "subject" | "owner">,
   /** `isLast`: nothing else was begun with the task meanwhile, so the page is still the press's own. */
   onSet: (owner: string | null, isLast: boolean) => void,
 ) {
@@ -99,14 +102,14 @@ function useOwning(
     once(async () => {
       setRefused(null);
       const begun = since.current;
-      const answer = await tasksApi.setTaskOwner(group, task.id, owner);
+      const answer = await tasksApi.setTaskOwner(group, task.id, owner, was);
       const isLast = since.current === begun;
       if (!answer.ok) {
         setRefused({ said: errorText(tasks.owner.errors, { code: answer.code }), owner, isLast });
         return;
       }
       onSet(answer.body.owner, isLast);
-      say({ words: SAID.saved });
+      if (answer.body.owner !== was) say({ words: SAID.saved });
     });
   const refusal = refused !== null && (
     <RefusedPress
@@ -193,10 +196,7 @@ export function TaskActions(props: TaskActionsProps) {
             owner={owner}
             me={me}
             staff={staff}
-            onOwner={(next) => {
-              onOwner(next);
-              backTo(giveButton);
-            }}
+            onOwner={onOwner}
             onClose={() => {
               backTo(giveButton);
             }}
@@ -239,7 +239,7 @@ export function TakeButton({
   mayOwn: boolean;
   onOwner: (owner: string | null) => void;
 }) {
-  const { busy, setOwner, refusal } = useOwning({ group, task, subject }, onOwner);
+  const { busy, setOwner, refusal } = useOwning({ group, task, subject, owner }, onOwner);
   if (owner !== null || !mayOwn || me === null || !staff.includes(me)) return null;
   return (
     <>

@@ -9,9 +9,8 @@ import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { say } from "@maneman/ui/say";
-import { SAID } from "@maneman/ui/words";
-import type { Failure } from "@maneman/web-kit/refusal";
+import { sayKept } from "@maneman/ui/one-undo";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -37,7 +36,7 @@ export function AssignTask({
   readonly owner: string | null;
   readonly me: string | null;
   readonly staff: readonly string[];
-  /** It is theirs, or nobody's with null. */
+  /** It is theirs, or nobody's with null; `onClose` follows. */
   readonly onOwner: (owner: string | null) => void;
   readonly onClose: () => void;
 }) {
@@ -48,13 +47,20 @@ export function AssignTask({
   const assign = () =>
     once(async () => {
       setFailed(null);
+      const kept = sayKept(subject);
       const answer = await tasksApi.setTaskOwner(group, task.id, chosen === "" ? null : chosen, owner);
       if (!answer.ok) {
         setFailed(answer);
         return;
       }
-      onOwner(answer.body.owner);
-      say({ words: SAID.saved });
+      const { owner: given } = answer.body;
+      onOwner(given);
+      onClose();
+      if (given === owner) return;
+      kept(async () => {
+        const back = await tasksApi.setTaskOwner(group, task.id, owner, given);
+        return back.ok ? null : errorText(copy.errors, back);
+      });
     });
   return (
     <Drawer title={copy.title} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>

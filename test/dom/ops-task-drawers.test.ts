@@ -7,8 +7,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
 import { closeWords } from "../../apps/ops/src/tasks/task-closing.ts";
-import type { Task } from "../../apps/ops/src/api.ts";
+import { putBack, saveFresh, type Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import {
   CLOSABLE_TASK_GROUPS,
@@ -24,6 +26,7 @@ import { answered } from "./render-hook.ts";
 
 const ID = "96000000-0000-4000-8000-000000000071";
 const ANIL = "anil@maneman.in";
+const PRIYA = "priya@maneman.in";
 const SUBJECT = "Manoj Iyer";
 const refund = tasks.close.refundLeft;
 
@@ -50,12 +53,14 @@ const taskOf = (facts: Task["facts"]): Task => ({
 const oneOf = (group: TaskGroup): Task =>
   taskOf(group === "payment_to_refund" ? REFUND_LEFT : ({ group } as Task["facts"]));
 
-drawMessages();
+drawMessages(oneUndo(putBack, saveFresh));
 
 let page: HTMLDivElement;
 let root: Root;
 let sent: { path: string; body: unknown }[];
 let refusal: { status: number; code: string } | null;
+/** Whose the task is once handed back: nobody's, but for a lead's. */
+let staysWith: string | null;
 const onOwner = vi.fn();
 const onClosed = vi.fn();
 
@@ -103,7 +108,7 @@ function show(task: Task) {
 beforeEach(() => {
   openDialogsAsJsdomCan();
   sent = [];
-  refusal = null;
+  [refusal, staysWith] = [null, null];
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
@@ -117,7 +122,9 @@ beforeEach(() => {
         return Promise.resolve(Response.json({ error }, { status: refusal.status }));
       }
       return Promise.resolve(
-        path.endsWith("/close") ? new Response(null, { status: 204 }) : Response.json({ owner: body.owner }),
+        path.endsWith("/close")
+          ? new Response(null, { status: 204 })
+          : Response.json({ owner: body.owner ?? staysWith }),
       );
     }),
   );
@@ -157,6 +164,70 @@ describe("a press that was refused", () => {
     expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(SUBJECT);
     await press(opener(tasks.owner.give));
     expect(document.querySelector("[data-messages] [role=alert]")).toBeNull();
+  });
+});
+
+describe("whose a task is", () => {
+  const showOwned = (owner: string | null, me = ANIL) => {
+    act(() => {
+      root.render(
+        createElement(TaskActions, {
+          ...{ group: "recall_call", task: oneOf("recall_call"), subject: SUBJECT, owner, me, staff: [ANIL, PRIYA] },
+          ...{ mayOwn: true, closable: true, onOwner, onClosed },
+        }),
+      );
+    });
+  };
+  const said = () => document.querySelector("[data-messages]")?.textContent ?? "";
+  const bodies = () => sent.map((each) => each.body);
+
+  it("is taken and handed back only while it is whose the page shows", async () => {
+    showOwned(PRIYA);
+    await press(opener(tasks.owner.take));
+    expect(said()).toContain(SAID.saved);
+    showOwned(ANIL);
+    await press(opener(tasks.owner.handBack));
+    expect(bodies()).toEqual([
+      { owner: ANIL, was: PRIYA },
+      { owner: null, was: ANIL },
+    ]);
+  });
+
+  it("is not sent again where someone changed it first", async () => {
+    refusal = { status: 409, code: "superseded" };
+    showOwned(null);
+    await press(opener(tasks.owner.take));
+    expect(onOwner).not.toHaveBeenCalled();
+    expect(buttonIn(document, SAID.again)).toBeUndefined();
+  });
+
+  it("handed back and still theirs, as a lead’s is its Growth owner’s, says nothing", async () => {
+    staysWith = ANIL;
+    showOwned(ANIL);
+    await press(opener(tasks.owner.handBack));
+    expect(onOwner).toHaveBeenCalledWith(ANIL);
+    expect(said()).not.toContain(SAID.saved);
+  });
+
+  it("given to someone, is put back by Undo while it is still theirs", async () => {
+    showOwned(PRIYA, "someone@maneman.in");
+    await press(opener(tasks.owner.give));
+    await press(buttonIn(drawer(), tasks.owner.save));
+    expect(drawer()).toBeNull();
+    await press(buttonIn(document, SAID.undo));
+    expect(bodies()).toEqual([
+      { owner: ANIL, was: PRIYA },
+      { owner: PRIYA, was: ANIL },
+    ]);
+  });
+
+  it("Undo says so where someone else has it since", async () => {
+    showOwned(PRIYA, "someone@maneman.in");
+    await press(opener(tasks.owner.give));
+    await press(buttonIn(drawer(), tasks.owner.save));
+    refusal = { status: 409, code: "superseded" };
+    await press(buttonIn(document, SAID.undo));
+    expect(said()).toContain(`${SUBJECT}: ${tasks.owner.errors.superseded}`);
   });
 });
 

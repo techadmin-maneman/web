@@ -3,7 +3,7 @@
 // place.
 
 import type { Sent, Success } from "@maneman/web-kit/api";
-import { client, type TaskGroup, type ClosableGroup } from "../api.ts";
+import { client, saveFresh, type TaskGroup, type ClosableGroup } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 import type { Department } from "@rules/policy/access.ts";
 import type { LeaveKind } from "../lib/LeaveKind.tsx";
@@ -18,9 +18,13 @@ type TaskClosing = Sent<paths["/api/tasks/{group}/{id}/close"]["post"]>;
 export type CallAsk = Success<paths["/api/call-asks/{id}"]["get"]>;
 
 export const tasksApi = {
-  /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092); `was`: whose the page showed it to be. */
-  setTaskOwner: (group: TaskGroup["group"], id: string, owner: string | null, was?: string | null) =>
-    client.put("/api/tasks/{group}/{id}/owner", { path: { group, id }, body: { owner, was } }),
+  /**
+   * A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092), while it is still whose
+   * the page showed it to be, `was`. Under a key of its own each time: a lost one's would be answered as it was then,
+   * whosever it is since, and one already done is a success.
+   */
+  setTaskOwner: (group: TaskGroup["group"], id: string, owner: string | null, was: string | null) =>
+    saveFresh(() => client.put("/api/tasks/{group}/{id}/owner", { path: { group, id }, body: { owner, was } })),
   /**
    * A visit left partly done, closed without a follow-up; the reason is kept with it, under the caller's name. A
    * guarantee claim's may say why its hair system failed, which marks it failed (ADR 0273); a failed refund's says the
