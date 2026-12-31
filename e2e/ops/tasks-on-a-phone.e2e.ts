@@ -67,7 +67,7 @@ const MOVE: typeof EVERY_KIND = {
         ...task,
         person: task.person === null ? null : { ...task.person, mobile: "+919000004471" },
       })),
-    })) as typeof EVERY_KIND.groups,
+    })),
 };
 
 for (const width of [390, 320])
