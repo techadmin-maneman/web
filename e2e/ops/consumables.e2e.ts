@@ -7,6 +7,7 @@ import { expect, test } from "../support.ts";
 import { askedIn } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, CONSUMABLES, fails, json, type Answers } from "./fixtures.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
@@ -422,6 +423,16 @@ test.describe("what each service uses", () => {
       ],
     });
   });
+});
+
+test("shows an item and changes nothing, to those who may only look", async ({ page }) => {
+  await open(page, { "GET /api/whoami": allBut((call) => !call.startsWith("GET ")) });
+  await expect(page.getByRole("button", { name: copy.add })).toHaveCount(0);
+  const record = await recordOf(page, "Bonding glue");
+  await expect(record).toContainText("Rs.");
+  // Its cross alone: nothing to change, retire or delete, and no box.
+  await expect(record.getByRole("button")).toHaveCount(1);
+  await expect(record.getByRole("textbox")).toHaveCount(0);
 });
 
 test("keeps a column for an item no longer offered that a service still expects", async ({ page }) => {

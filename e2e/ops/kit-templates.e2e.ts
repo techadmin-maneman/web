@@ -12,7 +12,7 @@ import { FAIZAN, SANDEEP } from "./technicians-fixtures.ts";
 import { spilling } from "./table-fits.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { deleting } from "../../packages/ui/words.ts";
-import { yesNow } from "./question.ts";
+import { noThenYes, yesNow } from "./question.ts";
 
 const copy = kits.templates;
 
@@ -318,6 +318,14 @@ test("issues a template to each technician ticked, no more than the place holds"
   await expect(page.getByText(copy.toIssue(2))).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.issue("Starter kit") })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeFocused();
+});
+
+test("asks before it sends a kit, and No sends nothing", async ({ page }) => {
+  await open(page, { "POST /api/technicians/{id}/kit/deliveries": json({ ...NO_ITEMS, has_kit: true }) });
+  const send = (await issuing(page)).getByRole("button", { name: kits.send.send });
+  const sent = await noThenYes(page, send, kits.issue.asked(["Faizan Ali"]));
+  await expect(page.getByRole("status").filter({ hasText: kits.issue.issued(1) })).toBeVisible();
+  expect(sent).toHaveLength(1);
 });
 
 test("sends a kit tried again under its own ID, so it is sent once", async ({ page }) => {

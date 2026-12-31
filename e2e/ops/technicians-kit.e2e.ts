@@ -15,7 +15,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { tools } from "../../apps/ops/src/content/tools.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
-import { yesNow } from "./question.ts";
+import { noThenYes, yesNow } from "./question.ts";
 
 const copy = kits.tab;
 const READ_TEMPLATES = "GET /api/kit-templates" as const;
@@ -101,8 +101,7 @@ test("starts Send items at what they asked for and did not receive, less what is
   await expect(form.getByRole("button", { name: kits.send.addLine })).toBeFocused();
   expect(await axeViolations(page)).toEqual([]);
   const sent = posted(page, "/kit/deliveries");
-  await form.getByRole("button", { name: kits.send.send }).click();
-  await yesNow(page).click();
+  const all = await noThenYes(page, form.getByRole("button", { name: kits.send.send }), kits.send.asked(3));
   expect((await sent).postDataJSON()).toEqual({
     id: expect.any(String),
     kind: "items",
@@ -116,6 +115,7 @@ test("starts Send items at what they asked for and did not receive, less what is
     ],
   });
   await expect(page.getByRole("status").filter({ hasText: kits.send.sent })).toBeVisible();
+  expect(all).toHaveLength(1);
   await expect(main.getByRole("region", { name: copy.requested })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.stock })).toBeFocused();
 });

@@ -18,7 +18,7 @@ import { spend } from "../../apps/ops/src/content/spend.ts";
 import { states } from "../../packages/ui/words.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
 import { trackHolds } from "../tracks.ts";
-import { yesNow } from "./question.ts";
+import { noThenYes, yesNow } from "./question.ts";
 
 const KIT = {
   id: "ct-1",
@@ -106,10 +106,10 @@ test("opens a task and counts it blind", async ({ page }) => {
   expect(said.y + said.height).toBeLessThanOrEqual(button.y);
   await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
-  await save.click();
-  await yesNow(page).click();
+  const sent = await noThenYes(page, save, copy.asked.saveCount);
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 2 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.countSaid(0) })).toHaveText(copy.countSaid(0));
+  expect(sent).toHaveLength(1);
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -185,11 +185,10 @@ test("counts again what differed, in the same panel, once the recount's figure i
   await expect(panel.getByLabel(copy.inSkus(PIECE))).toHaveAttribute("aria-invalid", "true");
   await panel.getByLabel(copy.inSkus(PIECE)).fill("1");
   const request = posted(page, "/api/count-tasks/ct-1/recounts");
-  await recount.click();
-  await expect(panel.getByRole("heading", { name: copy.asked.saveRecount })).toBeVisible();
-  await yesNow(page).click();
+  const sent = await noThenYes(page, recount, copy.asked.saveRecount);
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 1 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.recountSaid(1) })).toHaveText(copy.recountSaid(1));
+  expect(sent).toHaveLength(1);
 });
 
 // A weekly count of a place that had since run out offered "Save count" over nothing, and the panel no way out.
@@ -204,8 +203,7 @@ test("closes as counted a task whose place holds nothing of it now, and closes t
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
   await expect(panel).toContainText(copy.nothingHere);
   const request = posted(page, "/api/count-tasks/ct-1/counts");
-  await panel.getByRole("button", { name: copy.closeEmpty }).click();
-  await yesNow(page).click();
+  await noThenYes(page, panel.getByRole("button", { name: copy.closeEmpty }), copy.asked.closeEmpty);
   expect((await request).postDataJSON()).toEqual({ lines: [] });
   await panel.getByRole("button", { name: CLOSE }).click();
   await expect(panel).toBeHidden();
@@ -276,10 +274,10 @@ test("signs off a difference with why", async ({ page }) => {
   await expect(panel).toContainText(copy.notScanned(["MM-ESS-0000041-R"]));
   await panel.getByLabel(copy.why).fill("One piece not found");
   const request = posted(page, "/api/count-tasks/ct-2/sign-off");
-  await panel.getByRole("button", { name: copy.signOff }).click();
-  await yesNow(page).click();
+  const sent = await noThenYes(page, panel.getByRole("button", { name: copy.signOff }), copy.asked.signOff);
   expect((await request).postDataJSON()).toEqual({ note: "One piece not found" });
   await expect(page.getByRole("status").filter({ hasText: copy.signedSaid })).toHaveText(copy.signedSaid);
+  expect(sent).toHaveLength(1);
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -396,6 +394,19 @@ test("says nothing of a difference's worth to someone who may not read unit cost
   await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(copy.signed(-1, "1 bottle"));
   await expect(panel.getByRole("row")).toHaveCount(1 + DIFFERENCES.lines.length);
   await expect(panel.getByRole("table")).not.toContainText("₹");
+});
+
+test("shows the counts and changes nothing, to those who may only look", async ({ page }) => {
+  await open(page, {
+    "GET /api/whoami": allBut((call) => !call.startsWith("GET ")),
+    "GET /api/count-tasks/{id}": json({ task: KIT, items: [{ ...PIECE, state: "to_count" as const }] }),
+  });
+  await expect(page.getByRole("button", { name: copy.startTitle })).toHaveCount(0);
+  await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
+  const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
+  await expect(panel.getByRole("button", { name: CLOSE })).toBeVisible();
+  await expect(panel.getByRole("button")).toHaveCount(1);
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
 });
 
 // The counted row is under Done now, so the button it was opened from is gone.
