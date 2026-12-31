@@ -104,6 +104,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
         <Button
           variant="secondary"
           size="control"
+          inPair
           className={shared.way}
           onClick={() => {
             // A phone that will not copy has the sheet's other ways.
@@ -116,7 +117,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
           <Icon d={GLYPHS.copy} size="sm" />
           {refer.preview.copy}
         </Button>
-        <Button variant="secondary" size="control" className={shared.way} onClick={onShare}>
+        <Button variant="secondary" size="control" inPair className={shared.way} onClick={onShare}>
           <Icon d={GLYPHS.share} size="sm" />
           {refer.preview.other}
         </Button>

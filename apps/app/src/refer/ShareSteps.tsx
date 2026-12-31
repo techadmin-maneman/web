@@ -172,6 +172,7 @@ export function Ways({ flow }: StepProps) {
         <Button
           variant="secondary"
           size="control"
+          inPair
           className={styles.way}
           icon={GLYPHS.copy}
           settling={!canSend}
@@ -182,6 +183,7 @@ export function Ways({ flow }: StepProps) {
         <Button
           variant="secondary"
           size="control"
+          inPair
           className={styles.way}
           icon={GLYPHS.share}
           settling={!canSend}

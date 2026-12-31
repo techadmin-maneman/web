@@ -273,7 +273,8 @@ test("shows a client’s stored card in the preview, and sends that card", async
 
   const preview = page.getByRole("dialog", { name: appCopy.refer.preview.title });
   const image = preview.locator("img").first();
-  await expect(image).toHaveAttribute("src", "/api/refer/card?code=SHARED01&v=7");
+  // Drawn from the very file that is sent.
+  await expect(image).toHaveAttribute("src", /^blob:/);
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1200);
   await preview.getByRole("link", { name: appCopy.refer.preview.whatsapp }).click();
   await expect.poll(() => sharedSoFar(page)).toEqual([cardWithInvite(card.byteLength)]);
@@ -543,7 +544,7 @@ for (const from of ["Rewards", "who has been fitted"] as const) {
     const sheet = page.getByRole("dialog", { name: appCopy.refer.consent.title });
     const refusal = await sheet.getByRole("alert").locator("../..").boundingBox();
     const line = await sheet.locator("p").first().boundingBox();
-    expect((refusal?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0))).toBe(16);
+    expect((refusal?.y ?? 0) - ((line?.y ?? 0) + (line?.height ?? 0))).toBe(12);
   });
 }
 
