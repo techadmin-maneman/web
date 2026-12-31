@@ -9,7 +9,6 @@
 
 .label {
   margin: 0;
-  color: var(--ui-text-muted);
 }
 
 /* The labels stand at the middle, so the buttons' own padding gives way to them. */

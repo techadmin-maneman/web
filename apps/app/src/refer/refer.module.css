@@ -1,48 +1,15 @@
 /* Refer: the invite, the card sheet, and who has been fitted. */
 
-.page,
 .tracker {
   display: flex;
-  min-height: 100%;
   flex-direction: column;
-  padding: var(--sp-28) var(--sp-20);
-}
-
-.page {
-  gap: var(--sp-24);
-}
-
-.tracker {
-  padding-top: var(--sp-24);
+  gap: var(--sp-12);
+  padding: var(--sp-4) var(--sp-16) var(--sp-28);
 }
 
 /* Weightless, so a class's own margin always wins over it. */
-:where(.page, .tracker, .dialog) :where(p, ul) {
+:where(.dialog, .onWhite) :where(p, ul) {
   margin: 0;
-}
-
-.promise {
-  font-size: var(--fs-30);
-  line-height: var(--lh-115);
-  font-weight: var(--weight-semibold);
-}
-
-.creditLabel {
-  font-size: var(--fs-16);
-}
-
-.creditExpiry {
-  margin-top: var(--sp-4);
-  font-size: var(--fs-14);
-  color: var(--ui-text-muted);
-}
-
-/* The two ways on, at the foot of the screen. */
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
-  margin-top: auto;
 }
 
 /* The screens' buttons (packages/ui/Button.tsx): Share and each sheet's action, across the column. */
@@ -52,80 +19,40 @@
   width: 100%;
 }
 
-/* What the fits have earned and what is left, then each friend fitted. */
-.figures {
-  display: flex;
-  gap: var(--sp-32);
-  padding-bottom: var(--sp-20);
-  border-bottom: var(--hairline) solid var(--ui-text);
+.friends {
+  margin-block: calc(-1 * var(--sp-8));
 }
 
-.figure {
+.shareSmall {
+  align-self: flex-start;
+  margin-top: var(--sp-8);
+  padding: 0 var(--sp-20);
+}
+
+/* The ways to send it: WhatsApp the width it has, then the link and other apps side by side. */
+.ways {
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
 }
 
-.figureCount {
-  font-size: var(--fs-34);
-  line-height: var(--lh-100);
-  font-variant-numeric: lining-nums;
-  font-weight: var(--weight-semibold);
-}
-
-.figureWord,
-.friendWhen {
-  color: var(--ui-text-muted);
-}
-
-.friends {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.friend {
+.waysRow {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-16);
-  min-height: var(--tap-row);
-  padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
+  flex-wrap: wrap;
+  gap: var(--sp-8);
 }
 
-.tracker .friendWhen {
-  margin-top: var(--sp-4);
+.way {
+  flex: 1;
+  gap: var(--sp-8);
 }
 
-.friendEarned {
-  color: inherit;
+/* The share sheet's own white, over a page that is grey; it takes no room there. */
+.onWhite {
+  display: contents;
 }
 
-/* Nobody fitted yet, and the invite. */
-.nobody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-16);
-}
-
-.nobodyTitle {
-  font-size: var(--fs-24);
-  line-height: var(--lh-115);
-  font-weight: var(--weight-semibold);
-}
-
-.nobodyLine {
-  color: var(--ui-text-muted);
-}
-
-.tracker > .quiet {
-  align-self: flex-start;
-  margin-top: var(--sp-24);
-}
-
-/* The empty tracker's revoke, and the share failure's panel on the preview. */
-.panel,
+/* The share failure's panel on the preview. */
 .failed {
   padding: var(--sp-20);
   border-radius: var(--radius-card);
@@ -135,42 +62,12 @@
   --focus-colour: var(--ui-strong);
 }
 
-.panel {
-  margin-top: var(--sp-24);
-}
-
-.panelLabel {
-  margin-bottom: var(--sp-16);
-  color: var(--ui-text-muted);
-}
-
-.panelTitle {
-  margin: 0;
-  font-size: var(--fs-24);
-  line-height: var(--lh-115);
-  font-weight: var(--weight-semibold);
-}
-
-.panel .panelBody {
-  margin-top: var(--sp-16);
-  padding-top: var(--sp-16);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
-.pair {
-  display: flex;
-  gap: var(--sp-8);
-  margin-top: var(--sp-16);
-}
-
-/* Side by side, both 48 px (size="control"). */
-.pair .primary,
-.pair .outline {
-  flex: 1;
-}
-
 .refused {
   margin-top: var(--sp-16);
+}
+
+.tracker .refused {
+  margin-block: 0 var(--sp-12);
 }
 
 /* The share sheet's card choice and preview (packages/ui/Sheet.tsx), each a screen of its own, as tall as the phone's. */
@@ -311,13 +208,6 @@ img.card {
 
 /* The lines the photographs need agreed to, the irreversible one last. */
 
-.lines {
-  margin-top: var(--sp-20);
-  padding: 0;
-  border-top: var(--hairline) solid var(--ui-text);
-  list-style: none;
-}
-
 .line {
   display: flex;
   align-items: flex-start;
@@ -326,20 +216,16 @@ img.card {
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-.bullet {
-  flex-shrink: 0;
-  width: var(--sp-8);
-  height: var(--sp-8);
-  margin-top: var(--sp-8);
-  background: var(--ui-strong);
-}
-
 .composing {
   margin-top: var(--sp-16);
 }
 
 .composing {
   color: var(--ui-text-muted);
+}
+
+.stack .outline {
+  width: 100%;
 }
 
 .stack {

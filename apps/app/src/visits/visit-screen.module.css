@@ -1,9 +1,24 @@
-/* What ./VisitScreen.tsx alone draws; what it shares is in ./visits.module.css. */
+/* What ./VisitScreen.tsx and ./RateVisit.tsx draw; what they share with the lists is in ./visits.module.css. */
+
+/* A past visit: a card for each thing there is to say of it. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-16) var(--sp-24);
+}
 
 /* What the visit was, under its date in the head. */
 .kind {
-  margin: calc(var(--sp-16) * -1) 0 0;
-  color: var(--ui-text-muted);
+  margin: 0 var(--sp-4);
+}
+
+.line {
+  margin: 0;
+}
+
+.photographs {
+  padding: var(--sp-16);
 }
 
 /* Who sees the photos, beneath them. */
@@ -12,7 +27,6 @@
   align-items: center;
   gap: var(--sp-4);
   margin: var(--sp-8) 0 0;
-  color: var(--ui-text-muted);
 }
 
 /* The lock keeps its size beside words that wrap. */
@@ -20,61 +34,34 @@
   flex-shrink: 0;
 }
 
-.section {
-  margin: 0 0 var(--sp-4);
+/* Each a card of rows with room of their own; words in a document's place stand off its edges. */
+.facts {
+  padding: var(--sp-4) var(--card-room-x);
 }
 
-/* What was done: the technician's ticks, each on its line. */
-.doneList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.doneList li {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-12);
-  padding: var(--sp-4) 0;
-  font-size: var(--fs-15);
-}
-
-.doneIcon {
-  flex-shrink: 0;
-  color: var(--status-done);
-}
-
-/* The receipt and the tax invoice, as rows under a hairline. */
 .documents {
-  border-top: var(--hairline) solid var(--ui-line);
+  padding: 0 var(--card-room-x);
 }
 
+.facts:empty,
 .documents:empty {
   display: none;
 }
 
-/* A line of words in a document's place has a rule over it only straight after the facts, whose last draws none. */
-:not(dl) + .documents:has(> :is(.late, .invoiceLine):first-child) {
-  border-top: 0;
+.documents > button:last-child {
+  border-bottom: 0;
 }
 
-/* Under a rule, the facts' or a document's row's, it stands off it. */
-dl + .documents > :is(.late, .invoiceLine):first-child,
-.documents > * + :is(.late, .invoiceLine) {
-  margin-top: var(--sp-16);
+.documents > :not(button) {
+  margin-block: var(--sp-16);
 }
 
-.report {
-  align-self: flex-start;
-  font-size: var(--fs-14);
-}
-
-/* An upcoming visit's own page: its card, as Home draws the next one, 24 px under the header as C9's page is. */
+/* An upcoming visit's own page: its card, as Home draws the next one. */
 .coming {
-  padding: var(--sp-8) var(--sp-20) var(--sp-24);
+  padding: var(--sp-8) var(--sp-16) var(--sp-24);
 }
 
-.calendar {
+.beneath {
   margin-top: var(--sp-24);
 }
 
@@ -90,42 +77,12 @@ dl + .documents > :is(.late, .invoiceLine):first-child,
   align-self: flex-start;
 }
 
-.invoiceLine,
-.cancelled {
-  margin: 0;
-}
-
 /* A missed visit's dispute, beneath its facts. */
 .noShow {
   display: flex;
   flex-direction: column;
   gap: var(--sp-16);
-}
-
-.missed {
-  display: flex;
-  gap: var(--sp-12);
-  padding: var(--sp-16);
-  border-radius: var(--radius-card);
-  background: var(--status-error-wash);
-  color: var(--status-error);
-}
-
-.missedIcon {
-  flex-shrink: 0;
-  color: var(--status-error);
-}
-
-.missedWords {
-  margin: 0;
-}
-
-.missedWords strong {
-  display: block;
-}
-
-.noShowLine {
-  margin: 0;
+  padding: var(--sp-16) var(--card-room-x);
 }
 
 /* The way to dispute a missed visit's charge, beneath the ruling it disputes (ADR 0096). */
