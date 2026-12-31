@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { noticesOf, WORDS, type PushedAlert } from "../../../../apps/tech/sw/notice.ts";
+import { closeShown, noticesOf, pagesGone, WORDS, type PushedAlert } from "../../../../apps/tech/sw/notice.ts";
 
 const JOB = "a0000000-0000-4000-8000-000000000001";
 const MAPS = "https://www.google.com/maps/dir/?api=1&destination=28.4%2C77.07";
@@ -47,7 +47,7 @@ describe("a push on the lock screen", () => {
   });
 
   it("shows each alert not yet shown, a notification each, and none already shown or read", () => {
-    const cancelled = alert({ id: "al2", kind: "job_cancelled", navigate: null });
+    const cancelled = alert({ id: "al2", kind: "job_cancelled", job_id: "another", navigate: null });
     const moved = alert({ id: "al3", kind: "job_moved", read: true });
     expect(noticesOf([cancelled, alert({})], NONE, NOW).notices.map((notice) => notice.tag)).toEqual(["al2", "al1"]);
     expect(noticesOf([cancelled, alert({}), moved], new Set(["al2"]), NOW).notices.map((notice) => notice.tag)).toEqual(
@@ -152,6 +152,40 @@ describe("a push on the lock screen", () => {
     const fallback = { ...WORDS.unread, tag: "alerts", open: "/alerts", navigate: null };
     expect(noticesOf(null, NONE, NOW).notices).toEqual([fallback]);
     expect(noticesOf([alert({ read: true })], NONE, NOW).notices).toEqual([fallback]);
+  });
+});
+
+describe("a visit that is no longer theirs", () => {
+  const gone = alert({ id: "al2", kind: "job_reassigned", navigate: null });
+  const PAGE = `/jobs/${JOB}`;
+
+  it.each([
+    ["cancelled", [alert({ kind: "job_cancelled" }), alert({})], [PAGE]],
+    ["given to another, read in the app already", [{ ...gone, read: true }, alert({})], [PAGE]],
+    ["given back since", [alert({}), gone], []],
+    ["moved in time", [alert({ kind: "job_moved" })], []],
+    ["another's news alone", [{ ...gone, job_id: "another" }, alert({})], ["/jobs/another"]],
+  ])("is told by its newest alert: %s", (_what, alerts, pages) => {
+    expect([...pagesGone(alerts)]).toEqual(pages);
+  });
+
+  it("is on the lock screen by the alert that says so alone", () => {
+    expect(noticesOf([gone, alert({})], NONE, NOW).notices.map(({ tag }) => tag)).toEqual(["al2"]);
+    // That one read in the app: the push still shows one, and not the way to the visit.
+    expect(noticesOf([{ ...gone, read: true }, alert({})], NONE, NOW).notices.map(({ tag }) => tag)).toEqual([
+      "alerts",
+    ]);
+  });
+
+  it("has what opens it closed, and no other visit's nor the one that says so", async () => {
+    const closed: string[] = [];
+    const shown = [PAGE, "/jobs/another", "/alerts", undefined].map((open) => ({
+      data: open === undefined ? null : { open },
+      close: () => closed.push(String(open)),
+    }));
+    const registration = { getNotifications: () => Promise.resolve(shown) };
+    await closeShown(registration, pagesGone([gone, alert({})]));
+    expect(closed).toEqual([PAGE]);
   });
 });
 

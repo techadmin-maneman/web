@@ -50,6 +50,7 @@ vi.mock("../../apps/tech/src/session.ts", () => ({ useSession: () => ({ offline:
 vi.mock("../../apps/tech/src/lib/progress.ts", () => ({
   closed: () => false,
   done: () => new Set(),
+  isBegun: () => false,
   outcomeOf: () => null,
   stageOf: () => "door",
   theWait: () => ({ confirmed: true, endsAt: phone.endsAt }),

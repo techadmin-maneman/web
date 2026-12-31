@@ -19,6 +19,7 @@ import {
 } from "../api.ts";
 import { addUnless, firstIn, get, put, remove, sameHands, STEP_INDEX, update } from "./db.ts";
 import {
+  dropDoorPhoto,
   forgetClosed,
   forgetMarks,
   forgetStartAtCheckIn,
@@ -29,7 +30,7 @@ import {
   keptStartAtCheckIn,
 } from "./jobs.ts";
 import { fileOf, uploadFrame } from "./frame-upload.ts";
-import { isOfPatch, isSetFrame, type DoorFrame, type Frame } from "./records.ts";
+import { doorFrameOf, isOfPatch, isSetFrame, type DoorFrame, type Frame } from "./records.ts";
 import {
   account,
   closesUnserviced,
@@ -47,7 +48,7 @@ import { allOfTheirs, isNoOnes, settled, stillFor } from "./settled.ts";
 import { uuidv7 } from "./uuidv7.ts";
 import { sendFinishAsks } from "./finish-asks.ts";
 import { classify, classifyUpload, type Verdict } from "./verdict.ts";
-import { wordAnswered } from "./words.ts";
+import { isSentIn, wordAnswered } from "./words.ts";
 
 export type { EventKind, Frame, JobAccount, Queued };
 export { account, checkInRefusedAsEarly, putRightOn, refusedAsEarly } from "./replay.ts";
@@ -133,6 +134,8 @@ export async function queue<K extends EventKind>(
   stillFor(theirs);
   const kept = await addUnless(STEP_INDEX, waiting, event, kind === "update");
   if (kept.added) {
+    // The visit goes ahead, so no no-show will need the door's photograph.
+    if (kind === "start" && theirs()) await dropDoorPhoto(jobId).catch(() => undefined);
     changed();
     return { ...event, seq: kept.key };
   }
@@ -220,7 +223,7 @@ export async function keepFrame({
 export async function keepDoorFrame(jobId: string, frame: Blob): Promise<void> {
   const theirs = sameHands();
   const kept: DoorFrame = {
-    id: `${jobId}:door`,
+    id: doorFrameOf(jobId),
     job_id: jobId,
     angle: "door",
     phase: "door",
@@ -510,10 +513,8 @@ async function send(event: Queued, theirs: () => boolean): Promise<Verdict | nul
   if (!answer.ok) return classify(answer);
   if (!theirs()) return { kind: "signed_out" };
   await landed(event, answer.body);
-  if (event.kind === "update" && theirs()) {
-    wordAnswered(event, (answer.body as { readonly sent?: unknown } | null)?.sent === true);
-  }
-  if (event.kind === "no_show") await remove("frames", `${event.job_id}:door`);
+  if (event.kind === "update" && theirs()) wordAnswered(event, isSentIn(answer.body));
+  if (event.kind === "no_show") await remove("frames", doorFrameOf(event.job_id));
   return null;
 }
 

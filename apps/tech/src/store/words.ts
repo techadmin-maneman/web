@@ -66,6 +66,9 @@ export function hearAnswered(listener: (answered: Answered) => void): () => void
   };
 }
 
+/** Whether the API's answer to a word says it was sent. */
+export const isSentIn = (body: unknown): boolean => (body as { readonly sent?: unknown } | null)?.sent === true;
+
 export function wordAnswered(event: Queued, isSent: boolean): void {
   forgetOthers();
   if (isSent && event.starts_at !== null) {

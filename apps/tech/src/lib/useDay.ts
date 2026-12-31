@@ -289,15 +289,16 @@ const noneLetGo = () => Promise.resolve(NO_JOBS);
 
 /**
  * Each job the phone holds, locked or not, for the screens that must name a job whose card has gone; a refused one's
- * client never. What was let go of is read only where something waits of a visit the days and cards do not name, and
- * apart from them, so no name waits for it.
+ * client never. What was let go of is read only where something waits of a visit refused, at once, or of one the days and
+ * cards do not name, and apart from them, so no name waits for it.
  */
 export function useHeldJobs(waiting: ReturnType<typeof useOutbox>): ReadonlyMap<string, HeldJob> {
   // Read again beneath a Safety sheet too: what a refused visit is called by is kept a moment after its refusal is heard.
   const refused = useSyncExternalStore(onRefused, refusedNow);
   const watch = useMemo(() => [waiting, refused], [waiting, refused]);
   const held = useStored(keptJobs, NO_JOBS, watch);
-  const hasUnnamed = held !== NO_JOBS && [...waiting.events, ...waiting.frames].some((each) => !held.has(each.job_id));
+  const isUnnamed = (id: string) => refused.has(id) || (held !== NO_JOBS && !held.has(id));
+  const hasUnnamed = [...waiting.events, ...waiting.frames].some((each) => isUnnamed(each.job_id));
   const letGo = useStored(hasUnnamed ? keptLetGo : noneLetGo, NO_JOBS, watch);
   return useMemo(() => {
     const named = [...held].map(([id, job]) => [id, refused.has(id) ? { ...job, client: null } : job] as const);
