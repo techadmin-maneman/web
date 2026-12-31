@@ -143,11 +143,13 @@ beforeEach(() => {
   root = createRoot(page);
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => {
     root.unmount();
   });
   page.remove();
+  // A read still to come rings on this clock, or the next test's waits for it for ever.
+  await vi.advanceTimersByTimeAsync(READ_WAITS_MS);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
