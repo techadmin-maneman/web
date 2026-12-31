@@ -28,6 +28,7 @@ import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, moveLine, useHoldLeft, type StepAt } from "./shared.tsx";
 import { ReviewPrice } from "./ReviewPrice.tsx";
 import { isTyping, useHoldCode } from "../useHoldCode.ts";
+import type { BookingEvent } from "../flow.ts";
 import { Agreement } from "./Agreements.tsx";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 
@@ -142,6 +143,8 @@ function HeldFacts(props: {
   /** Null for a move, which keeps its visit's own address, and where the profile could not be read. */
   address: Address | null;
   onChangeAddress: (() => void) | undefined;
+  /** Change waits for its own answer, or beside another. */
+  changing: { readonly busy: boolean; readonly settling: boolean };
 }) {
   const { hold } = props;
   const copy = booking.pay;
@@ -175,6 +178,7 @@ function HeldFacts(props: {
                   size="small"
                   inRow
                   className={styles.factAction}
+                  {...props.changing}
                   onClick={props.onChangeAddress}
                 >
                   {copy.changeAddress}
@@ -283,13 +287,15 @@ function PayFooter(props: {
 
 /**
  * The review's way through: back, out, the address changed, the hold priced again, and Pay. Back and Change are left
- * out while the hold may not be left: Pay starting, a code on its way, or an order on it.
+ * out once the hold may not be left, an order on it; while anything is on its way they keep their place, and wait.
  */
 interface ReviewActions {
   /** Any press begins: what the last one came to is said no more, so its own answer is what is said next. */
   readonly onPress: () => void;
   /** The sheet's one-tap guard (packages/ui/useOneAtATime.ts), which a code shares. */
   readonly once: (work: () => Promise<void>) => Promise<void>;
+  /** Why a code did not come off, for the line over Pay. */
+  readonly onSay: (why: string) => void;
   readonly onPay: () => void;
   /** The hold priced again, once a discount code is applied or removed. */
   readonly onHold: (hold: Hold) => void;
@@ -307,13 +313,16 @@ function PriceAndCode(props: {
   moving: MoveTerms | undefined;
   code: ReturnType<typeof useHoldCode> | null;
   held: boolean;
+  /** The time held has run out, so no code is typed any more. */
+  lapsed: boolean;
   press: Press;
 }) {
   const { hold, moving, code, press } = props;
   if (code === null) return <ReviewPrice hold={hold} moving={moving} code={undefined} />;
   const { doing } = code;
+  const isTyped = isTyping(doing) && !props.lapsed;
   const row = {
-    typing: isTyping(doing),
+    typing: isTyped,
     removing: doing === "removing",
     held: props.held || doing === "removing",
     onAdd: press(code.add),
@@ -322,7 +331,7 @@ function PriceAndCode(props: {
   return (
     <>
       <ReviewPrice hold={hold} moving={moving} code={row} />
-      {isTyping(doing) && (
+      {isTyped && (
         <CodeSheet
           applying={doing === "applying"}
           refused={code.refused}
@@ -333,6 +342,30 @@ function PriceAndCode(props: {
       )}
     </>
   );
+}
+
+/**
+ * A code is for a visit sold, never a move, nor one a credit pays for, nor a consultation, which costs nothing, nor a
+ * one visit, whose code is entered once its hair system is chosen and priced.
+ */
+const takesACode = (hold: Hold): boolean => hold.credit === null && hold.type !== "consultation" && !hold.one_visit;
+
+/**
+ * The review's presses, and its code. `isBeside`: Pay waits, for a way out or for a code, which may change the price, so
+ * that the order is for the price shown; it shows only its own wait. `isHeld`: so do Back and Change.
+ */
+function usePresses(
+  props: ReviewActions & { hold: Hold; busy: boolean; asking: boolean; leavingBy: BookingEvent["kind"] | null },
+) {
+  const code = useHoldCode(props.hold, props.onHold, props.once, props.onSay);
+  const press: Press =
+    (act) =>
+    (...given) => {
+      props.onPress();
+      act(...given);
+    };
+  const isBeside = code.doing === "applying" || code.doing === "removing" || props.leavingBy !== null;
+  return { code, press, isBeside, isHeld: props.busy || props.asking };
 }
 
 /** The review: the held visit, what it costs, what changing it later costs, and Pay. */
@@ -348,6 +381,10 @@ export function PayStep(
     unfinished: boolean;
     step: StepAt;
     busy: boolean;
+    /** The time is over, and what became of it is being asked. */
+    asking: boolean;
+    /** The way out that waits for the API's word. */
+    leavingBy: BookingEvent["kind"] | null;
     problem: string | null;
   },
 ) {
@@ -360,19 +397,7 @@ export function PayStep(
   const stake = atStake(hold, inPlace ? moving : undefined);
   // Read on every tick of the hold's count, so a visit that passes into its notice while the client decides says so.
   const late = insideNotice(hold, apiNow());
-  // A code is for a visit sold, never a move, nor one a credit pays for, nor a consultation, which costs nothing, nor a
-  // one visit, whose code is entered once its hair system is chosen and priced.
-  const takesACode = moving === undefined && hold.credit === null && hold.type !== "consultation" && !hold.one_visit;
-  const code = useHoldCode(hold, props.onHold, props.once);
-  const press: Press =
-    (act) =>
-    (...given) => {
-      props.onPress();
-      code.hush();
-      act(...given);
-    };
-  // A code going on or coming off may change the price: Pay waits, so the order is for the price shown.
-  const isCodeOut = code.doing === "applying" || code.doing === "removing";
+  const { code, press, isBeside, isHeld } = usePresses(props);
   // A new booking agrees to the terms by a tick of the client's own; a move keeps the booking it moves.
   const asksAgreement = moving === undefined;
   const [agreed, setAgreed] = useState(false);
@@ -382,35 +407,38 @@ export function PayStep(
       title={booking.pay.title}
       step={props.step}
       onBack={props.onBack && press(props.onBack)}
+      backHeld={isHeld}
       onClose={props.onClose}
       footer={
         <PayFooter
           hold={hold}
           moving={moving}
-          busy={props.busy && !isCodeOut}
-          problem={props.problem ?? (isTyping(code.doing) ? null : code.refused)}
+          busy={props.busy && !isBeside}
+          problem={props.problem}
           lapsed={left === 0}
-          settling={isCodeOut}
+          settling={isBeside}
           creditNote={stake.kind === "credit" && !late}
           onPay={press(needs.press(props.onPay))}
         />
       }
     >
       <HoldLine left={left} />
-      {props.failed && <PaymentFailed />}
-      {props.unfinished && <NotCompleted />}
+      {props.failed && left > 0 && <PaymentFailed />}
+      {props.unfinished && left > 0 && <NotCompleted />}
       {moving !== undefined && moving !== props.moving && <CostsNow terms={moving} />}
       <HeldFacts
         hold={hold}
         moving={inPlace ? moving : undefined}
         address={moving === undefined ? props.address : null}
         onChangeAddress={moving === undefined && props.onChangeAddress ? press(props.onChangeAddress) : undefined}
+        changing={{ busy: props.leavingBy === "changeAddress", settling: isHeld }}
       />
       <PriceAndCode
         hold={hold}
         moving={inPlace ? moving : undefined}
-        code={takesACode ? code : null}
+        code={moving === undefined && takesACode(hold) ? code : null}
         held={props.busy || left === 0}
+        lapsed={left === 0}
         press={press}
       />
       {hold.type === "first_fit" && !inPlace && (
@@ -419,7 +447,11 @@ export function PayStep(
       <ChangingPlans hold={hold} moving={inPlace ? moving : undefined} stake={stake} late={late} />
       {asksAgreement && (
         <Marked words={needs.at("terms")}>
-          <Agreement agreed={agreed} missed={needs.at("terms") !== null} onAgree={press(setAgreed)} />
+          <Agreement
+            agreed={agreed}
+            missed={needs.at("terms") !== null}
+            onAgree={props.busy ? () => undefined : press(setAgreed)}
+          />
         </Marked>
       )}
       <VisitPhotos />

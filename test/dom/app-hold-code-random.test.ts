@@ -73,7 +73,7 @@ async function live(seed: number): Promise<void> {
     const onHold = (hold: Hold) => {
       [drawn, isUnread] = [hold, false];
     };
-    return useHoldCode(drawn, onHold, once);
+    return useHoldCode(drawn, onHold, once, () => undefined);
   });
   let asked: string | null = null;
   const apply = () => {

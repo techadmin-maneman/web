@@ -6,8 +6,9 @@
 import { describe, expect, it } from "vitest";
 import type { Hold } from "../../apps/app/src/api.ts";
 import type { BookingEvent } from "../../apps/app/src/booking/flow.ts";
-import { stepsBack } from "../../apps/app/src/booking/sheet-actions.ts";
+import { useStepsBack } from "../../apps/app/src/booking/sheet-actions.ts";
 import { holdOf } from "./app-holds.ts";
+import { renderHook } from "./render-hook.ts";
 
 /**
  * The sheet's actions, each one written down in the order it happened. `stays`: what is said where the time held may
@@ -15,20 +16,23 @@ import { holdOf } from "./app-holds.ts";
  */
 function recorded(stays?: string | null) {
   const done: string[] = [];
-  const actions = stepsBack({
-    pays: {
-      letGo: (hold) => done.push(`let go ${hold.id}`),
-      mayLand: () => stays !== undefined,
-      leave: (_: Hold, go) => {
-        done.push("asked");
-        if (stays === null) go();
-        return Promise.resolve(stays ?? null);
+  const drawn = renderHook(() =>
+    useStepsBack({
+      pays: {
+        letGo: (hold) => done.push(`let go ${hold.id}`),
+        mayLand: () => stays !== undefined,
+        leave: (_: Hold, go) => {
+          done.push("asked");
+          if (stays === null) go();
+          return Promise.resolve(stays ?? null);
+        },
       },
-    },
-    once: (work) => work(),
-    setProblem: (problem) => done.push(`problem ${String(problem)}`),
-    dispatch: (event: BookingEvent) => done.push(`step ${event.kind}`),
-  });
+      once: (work) => work(),
+      setProblem: (problem) => done.push(`problem ${String(problem)}`),
+      dispatch: (event: BookingEvent) => done.push(`step ${event.kind}`),
+    }),
+  );
+  const actions = drawn.current();
   return { done, actions };
 }
 

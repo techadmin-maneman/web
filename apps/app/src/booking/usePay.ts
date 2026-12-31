@@ -126,7 +126,7 @@ function useTimeOver(
   /**
    * The hold's time has run out. A payment Razorpay took in time keeps the hold, so the API is asked first; and asked
    * again until it says, where a press may have booked it. Still held, by a phone a moment ahead of the API, is answer
-   * enough where there is something to pay: a press leaves no more than an order then, and Checkout is over.
+   * enough where there is something to pay: a press leaves an order then, or a booking by a free visit given since.
    */
   const lapse = async (hold: Hold) => {
     if (isPaying()) return;
@@ -225,13 +225,10 @@ export function usePay(step: Step, context: Paying) {
       else if (outcome === "dismissed") setDismissedOn(hold.id);
     });
 
-  const hasOrder = (hold: Hold): boolean => {
-    const left = leftOn(hold);
-    return left === "order" || left === "unread" || looksAgain(hold);
-  };
+  const hasOrder = (hold: Hold): boolean => leftOn(hold) === "order" || leftOn(hold) === "unread";
 
   /** Whether closing the sheet now lets the hold's time go: not once it has an order or no time left. */
-  const losesTime = (hold: Hold): boolean => !hasOrder(hold) && !hasRunOut(hold);
+  const losesTime = (hold: Hold): boolean => !hasOrder(hold) && !looksAgain(hold) && !hasRunOut(hold);
 
   return { ...leaving, payFor, changed, isAside, hasOrder, losesTime, looksAgain, dismissedOn };
 }

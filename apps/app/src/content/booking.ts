@@ -332,7 +332,7 @@ export const booking = {
   /** Whether a press booked the visit could not be read: pressing again asks anew. */
   notChecked: "We couldn’t check that. Try again.",
   /** The same with its time over, where the app goes on asking by itself. */
-  checkingAgain: "We couldn’t check that. Trying again.",
+  checkingAgain: "Your time is over. Checking what became of it.",
   /** The times a client may hold in an hour are spent. */
   heldTooOften: "Too many tries this hour. Try again later.",
   /** Pay would charge another amount than it said, so nothing was opened: the price now stands on it. */

@@ -1,10 +1,20 @@
 // The booking sheet's own actions (./BookingSheet.tsx): holding the start chosen, stepping back, and closing over a time held.
 
-import { useState, type RefObject } from "react";
+import { focusIfLost } from "@maneman/ui/arrival";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { api, type Hold, type Wanted } from "../api.ts";
 import { booking } from "../content.ts";
 import type { BookingEvent } from "./flow.ts";
 import type { Days } from "./useDays.ts";
+
+/** What the sheet says over its button. `say` gives way to a time that is over, said until what became of it is known. */
+export function useProblem() {
+  const [problem, setProblem] = useState<string | null>(null);
+  const say = (why: string) => {
+    setProblem((now) => (now === booking.checkingAgain ? now : why));
+  };
+  return { problem, setProblem, say };
+}
 
 /**
  * Holding the start chosen, and what is said when it cannot be: taken, no address, not served, made to order, or held
@@ -53,15 +63,18 @@ interface Leaves {
 
 /**
  * Stepping back, from the day and time to the service, or from the review, back or to change the address, which lets
- * the time held go for someone else; either way what went wrong on the step left is no longer said.
+ * the time held go for someone else; either way what went wrong on the step left is no longer said. `leavingBy`: the way
+ * out of the review that is waiting for the API's word, whose own button shows it.
  */
-export function stepsBack(sheet: {
+export function useStepsBack(sheet: {
   pays: Leaves;
   once: (work: () => Promise<void>) => Promise<void>;
   setProblem: (problem: string | null) => void;
   dispatch: (event: BookingEvent) => void;
 }) {
+  const [leavingBy, setLeavingBy] = useState<BookingEvent["kind"] | null>(null);
   return {
+    leavingBy,
     leaveReview: (hold: Hold, event: BookingEvent) => {
       const go = () => {
         sheet.pays.letGo(hold);
@@ -74,13 +87,27 @@ export function stepsBack(sheet: {
       }
       void sheet.once(async () => {
         sheet.setProblem(null);
+        setLeavingBy(event.kind);
         sheet.setProblem(await sheet.pays.leave(hold, go));
+        setLeavingBy(null);
       });
     },
     stepBack: () => {
       sheet.setProblem(null);
       sheet.dispatch({ kind: "back" });
     },
+  };
+}
+
+/** Where the keyboard was as a press began, given back once the press is over, if it is still there and nothing took it. */
+function useFocusBack(busy: boolean) {
+  const pressed = useRef<Element | null>(null);
+  useEffect(() => {
+    const at = pressed.current;
+    if (!busy && at instanceof HTMLElement && at.isConnected) focusIfLost(at);
+  }, [busy]);
+  return () => {
+    pressed.current = document.activeElement;
   };
 }
 
@@ -109,9 +136,11 @@ export function useLeaving(context: {
   const [asked, setAsked] = useState<string | null>(null);
   const held = context.busy && !pays.isAside;
   const shut = () => dialog.current?.close();
+  const keepFocus = useFocusBack(context.busy);
   // A press on the sheet begins: what the last one came to is said no more. But that a time run out is still being
   // asked about is, which no press answers.
   const onPress = () => {
+    keepFocus();
     if (unpaid === null || !pays.looksAgain(unpaid)) context.setProblem(null);
   };
   const close = () => {

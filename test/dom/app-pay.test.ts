@@ -417,7 +417,8 @@ describe("the time run out", () => {
     const rendered = await runsOut(true);
     expect(events).toEqual([]);
     expect(problems.at(-1)).toBe(booking.checkingAgain);
-    expect([rendered.current().hasOrder(holdOf()), releases]).toEqual([true, 0]);
+    const { looksAgain, losesTime } = rendered.current();
+    expect([looksAgain(holdOf()), losesTime(holdOf()), releases]).toEqual([true, false, 0]);
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(events).toEqual([]);
     answers.hold = () => Response.json(holdOf({ ...FREE, under_way: true }));

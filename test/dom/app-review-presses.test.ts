@@ -363,8 +363,14 @@ describe("while a press is on its way", () => {
     expect(sheet().open).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
     expect(sent.slice(before)).toEqual([]);
-    expect([named(booking.back), named(pay.changeAddress)]).toEqual([undefined, undefined]);
+    // Both keep their place, so no row moves, and wait.
+    expect(named(booking.back)?.disabled).toBe(true);
+    expect(named(pay.changeAddress)?.getAttribute("aria-disabled")).toBe("true");
     expect(named(booking.close)?.disabled).toBe(true);
+    const agreed = () => sheet().querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked;
+    const was = agreed();
+    tick();
+    expect(agreed()).toBe(was);
   }
   const waits = (answer: Answer) => {
     let lets: () => void = () => undefined;
@@ -419,6 +425,36 @@ describe("while a press is on its way", () => {
     await answered();
     expect(named(booking.priceTable.addCode)).toBeDefined();
     expect(named(booking.back)).toBeDefined();
+  });
+
+  it("Change, after a Confirm with no answer: it shows the wait itself, and has the keyboard again where they stay", async () => {
+    await review(FREE);
+    tick();
+    await press(pay.confirm, lost, as(FREE));
+    const { later, lets } = waits(gone);
+    named(pay.changeAddress)?.focus();
+    await press(pay.changeAddress, later, as(FREE));
+    expect(named(pay.changeAddress)?.getAttribute("aria-busy")).toBe("true");
+    expect(named(pay.confirm)?.getAttribute("aria-busy")).toBeNull();
+    act(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    await lets();
+    await answered();
+    expect(said()).toEqual([booking.failedToStart]);
+    expect(document.activeElement).toBe(named(pay.changeAddress));
+  });
+
+  it("a code that would not come off is said no more behind the question of leaving, nor after No", async () => {
+    await review(CODED);
+    await press(booking.priceTable.removeCode, lost, as(CODED));
+    expect(said()).toEqual([errors.unknown]);
+    act(() => {
+      sheet().dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+    await answered();
+    expect(document.body.textContent).toContain(booking.letGo.title);
+    expect(said()).toEqual([]);
   });
 
   it("a code coming off as its time runs out: its price brings no review back", async () => {
