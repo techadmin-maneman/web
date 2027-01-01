@@ -4,7 +4,6 @@
   padding: 0 var(--screen-gutter) var(--sp-28);
 }
 
-/* A month's name over its rows, which run between hairlines. */
 /* The amount over its state, at the row's right. */
 .figure {
   display: flex;
@@ -50,10 +49,6 @@
 .how {
   display: block;
   margin-top: var(--sp-8);
-}
-
-.amount {
-  font-weight: var(--weight-semibold);
 }
 
 /* What is still to pay is the figure its row is read for, larger than a payment made. */
