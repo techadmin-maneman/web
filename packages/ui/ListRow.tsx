@@ -80,8 +80,6 @@ interface ListRowProps {
   readonly onClick?: (() => void) | undefined;
   /** With `onClick`: held while something beside it is on its way, as a save. */
   readonly disabled?: boolean;
-  /** With `onClick`: what the press does is on its way, said of its button, as a `Spinner` at its end shows. */
-  readonly busy?: boolean;
   /** Read out in place of its words, where a figure alone would not say what it counts; holds the title. */
   readonly label?: string | undefined;
   /** The row's own action or steps, apart from what pressing the row opens: beside it at a desk, beneath it on a phone. */
@@ -133,7 +131,6 @@ export function ListRow({
   metaWraps = false,
   opensAtEnd = false,
   disabled = false,
-  busy = false,
   waiting = false,
 }: ListRowProps) {
   if (waiting) return <WaitingRow marked={mark !== undefined} />;
@@ -164,7 +161,7 @@ export function ListRow({
   );
   return (
     <li data-opens={opensAtEnd ? "" : undefined} className={lineLook(opened, action !== undefined, rule)}>
-      <RowBody {...{ id, row, to, href, download, onClick, disabled, busy, label, current, opened }}>{inside}</RowBody>
+      <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
   );
@@ -262,7 +259,6 @@ function RowBody({
   download,
   onClick,
   disabled,
-  busy,
   label,
   current,
   opened,
@@ -275,7 +271,6 @@ function RowBody({
   readonly download: boolean;
   readonly onClick: (() => void) | undefined;
   readonly disabled: boolean;
-  readonly busy: boolean;
   readonly label: string | undefined;
   readonly current: boolean | "step";
   readonly opened: boolean | undefined;
@@ -316,7 +311,6 @@ function RowBody({
         aria-label={label}
         aria-current={now}
         aria-expanded={opened}
-        aria-busy={busy ? true : undefined}
         disabled={disabled}
         onClick={onClick}
       >

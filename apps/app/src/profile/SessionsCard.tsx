@@ -3,10 +3,8 @@
 
 import { Button } from "@maneman/ui/Button";
 import { Card } from "@maneman/ui/Card";
-import { classes } from "@maneman/ui/classes";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { ListRow } from "@maneman/ui/ListRow";
 import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -101,8 +99,15 @@ export function SessionsCard() {
 /** This device's row, its words not yet to be read: as tall as the one that takes its place. */
 function WaitingRow() {
   return (
-    <ul className={classes(styles.consents, styles.waiting)} aria-hidden="true">
-      <ListRow waiting title={copy.thisDevice} />
+    <ul className={styles.consents} aria-hidden="true">
+      <li className={styles.consent}>
+        <div className={styles.consentRow}>
+          <div className={styles.waiting}>
+            <p className={typeLook("body")}>{copy.unknown}</p>
+            <p className={typeLook("secondary", styles.consentWhen)}>{copy.thisDevice}</p>
+          </div>
+        </div>
+      </li>
     </ul>
   );
 }

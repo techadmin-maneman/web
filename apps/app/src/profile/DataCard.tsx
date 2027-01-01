@@ -129,7 +129,7 @@ export function DataCard({ grievances, answerDays, read }: DataCardProps) {
     });
   return (
     <Card as="section" labelledBy="data">
-      <div className={styles.stack}>
+      <div className={styles.stack} aria-busy={busy}>
         <h2 className={typeLook("card", styles.name)} id="data">
           {copy.label}
         </h2>
@@ -138,7 +138,6 @@ export function DataCard({ grievances, answerDays, read }: DataCardProps) {
             icon={ICONS.download}
             title={copy.download}
             chevron={false}
-            busy={busy}
             end={busy ? <Spinner size="sm" /> : undefined}
             onClick={() => void download()}
           />
