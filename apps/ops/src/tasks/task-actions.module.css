@@ -21,10 +21,3 @@
 .found {
   margin-top: var(--sp-8);
 }
-
-/* The panel's one action, at its foot's right. */
-.footEnd {
-  display: flex;
-  gap: var(--sp-8);
-  margin-left: auto;
-}

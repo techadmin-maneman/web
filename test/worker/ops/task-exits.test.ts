@@ -28,6 +28,7 @@ const task = (group: TaskGroup, id: string, person: string | null, since = "2026
   due: since,
   episode: "",
   owner: null,
+  given: null,
 });
 
 const board = (tasks: Task[]) => ({ tasks, truncated: false });

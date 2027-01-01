@@ -40,6 +40,7 @@ const task = (
   due: "2026-09-19T05:00:00.000Z",
   episode: "",
   owner: null,
+  given: null,
 });
 
 const left = (one: Task, act: Omit<TaskExitAct, "at"> & { at: string }) =>

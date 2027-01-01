@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { OpsButtonLink } from "../frame/Shell.tsx";
 import shared from "./tasks.module.css";
 
@@ -36,13 +36,23 @@ type Sent = Extract<Act, { readonly work: Work }>;
 
 const NONE: readonly Act[] = [];
 
+/** A press refused: why, and whose the task was then. */
+interface Refusal {
+  readonly act: Sent;
+  readonly said: string;
+  readonly owner: string | null;
+}
+
+/** An act as it is drawn: one whose words changed is another. */
+const drawnAs = ({ id, label }: Act) => `${id} ${label}`;
+
 interface Presses {
   readonly subject: string;
   readonly left: readonly Act[];
   /** The act on its way, by its id. */
   readonly sending: string | null;
-  /** The press last refused, and why. */
-  readonly refused: { readonly act: Sent; readonly said: string } | null;
+  /** The bar's acts as it is drawn now, told by it. */
+  readonly tell: (acts: readonly Act[]) => void;
   readonly send: (act: Sent) => Promise<void>;
   /** Something else is begun: the last press refused is no longer offered again. */
   readonly begin: () => void;
@@ -53,13 +63,21 @@ const PressesOf = createContext<Presses | null>(null);
 /** Round what a task's drawer holds: one press at a time of all its bar has, and which was last refused. */
 export function TaskBarPlace(props: {
   readonly subject: string;
+  /** Whose the task is: a press refused is not offered again once it is another's. */
+  readonly owner?: string | null;
   readonly left?: readonly Act[];
   readonly children: ReactNode;
 }) {
-  const { subject, left = NONE } = props;
+  const { subject, owner = null, left = NONE } = props;
   const [busy, once] = useOneAtATime();
   const [last, setLast] = useState<string | null>(null);
-  const [refused, setRefused] = useState<Presses["refused"]>(null);
+  const [refused, setRefused] = useState<Refusal | null>(null);
+  const acts = useRef(NONE);
+  const [inBar, setInBar] = useState("");
+  const tell = useCallback((now: readonly Act[]) => {
+    acts.current = now;
+    setInBar(now.map(drawnAs).join("\n"));
+  }, []);
   const begin = () => {
     setRefused(null);
   };
@@ -68,10 +86,23 @@ export function TaskBarPlace(props: {
       setLast(act.id);
       begin();
       const said = await act.work();
-      if (said !== null) setRefused({ act, said });
+      if (said !== null) setRefused({ act, said, owner });
     });
+  // While the bar still has that act, of a task still whose it was: one taken elsewhere has Hand back in Take's place.
+  const isOffered = (was: Refusal) =>
+    was.owner === owner && [...left.map(drawnAs), ...inBar.split("\n")].includes(drawnAs(was.act));
+  // Sent as the act is now, as a box beside it may have changed.
+  const sendAgain = async (was: Refusal) => {
+    const now = [...left, ...acts.current].find((act) => drawnAs(act) === drawnAs(was.act));
+    if (now !== undefined && "work" in now) await send(now);
+  };
   return (
-    <PressesOf value={{ subject, left, sending: busy ? last : null, refused, send, begin }}>{props.children}</PressesOf>
+    <PressesOf value={{ subject, left, sending: busy ? last : null, tell, send, begin }}>
+      {props.children}
+      {refused !== null && isOffered(refused) && (
+        <RefusedPress row={subject} said={refused.said} again={() => void sendAgain(refused)} />
+      )}
+    </PressesOf>
   );
 }
 
@@ -88,6 +119,8 @@ function BarButton({ act, look, presses }: { act: Act; look: "main" | "words" | 
       </>
     ),
   } as const;
+  // It would leave the page before what is on its way is answered; a call does not.
+  if ("to" in act && sending !== null) return <Button {...drawn} icon={icon} settling />;
   if ("to" in act) return <OpsButtonLink {...drawn} icon={icon} to={act.to} />;
   if ("href" in act) return <ButtonLink {...drawn} icon={icon} href={act.href} />;
   const waits = { busy: sending === act.id, settling: sending !== null && sending !== act.id };
@@ -116,44 +149,30 @@ function BarButton({ act, look, presses }: { act: Act; look: "main" | "words" | 
   );
 }
 
-/**
- * Why the last press was refused, while the bar still has that act: a task taken elsewhere has Hand back in Take's place.
- * Try again sends the act as it is now, as a box beside it may have changed.
- */
-function RefusedAct({ acts, presses }: { acts: readonly (Act | undefined)[]; presses: Presses }) {
-  const { subject, refused, send } = presses;
-  if (refused === null) return null;
-  const { id, label } = refused.act;
-  const now = acts.find((act) => act?.id === id && act.label === label);
-  if (now === undefined || !("work" in now)) return null;
-  return <RefusedPress row={subject} said={refused.said} again={() => void send(now)} />;
-}
-
 export function TaskBar({ acts = NONE, no }: { readonly acts?: readonly Act[]; readonly no?: Act | undefined }) {
   const presses = useContext(PressesOf);
   if (presses === null) throw new Error("A task’s bar stands in its drawer.");
-  const { left } = presses;
+  const { left, tell } = presses;
+  useLayoutEffect(() => {
+    tell(no === undefined ? acts : [no, ...acts]);
+  });
   const main = acts.at(-1) ?? no;
   const others = acts.slice(0, -1);
-  const refusal = <RefusedAct acts={[...left, no, ...acts]} presses={presses} />;
-  if (left.length === 0 && main === undefined) return refusal;
+  if (left.length === 0 && main === undefined) return null;
   const icon = (act: Act) => <BarButton key={act.id} act={act} look="icon" presses={presses} />;
   return (
-    <>
-      {refusal}
-      <ActionBar
-        cancel={
-          left.length + others.length > 0 && (
-            <span className={shared.icons}>
-              <span className={shared.ownerActs}>{left.map(icon)}</span>
-              {others.map(icon)}
-            </span>
-          )
-        }
-        second={no !== undefined && no !== main && <BarButton act={no} look="words" presses={presses} />}
-      >
-        {main !== undefined && <BarButton key={main.id} act={main} look="main" presses={presses} />}
-      </ActionBar>
-    </>
+    <ActionBar
+      cancel={
+        left.length + others.length > 0 && (
+          <span className={shared.icons}>
+            <span className={shared.ownerActs}>{left.map(icon)}</span>
+            {others.map(icon)}
+          </span>
+        )
+      }
+      second={no !== undefined && no !== main && <BarButton act={no} look="words" presses={presses} />}
+    >
+      {main !== undefined && <BarButton key={main.id} act={main} look="main" presses={presses} />}
+    </ActionBar>
   );
 }

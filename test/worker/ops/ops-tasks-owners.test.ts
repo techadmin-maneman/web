@@ -179,6 +179,35 @@ describe("PUT /api/tasks/{group}/{id}/owner", () => {
     expect(await audited()).toHaveLength(2);
   });
 
+  it("answers with nobody where someone else hands it back just after the board was read", async () => {
+    await grievance(GRIEVANCE);
+    await signedIn(PRIYA);
+    await ownerOf("grievance", GRIEVANCE, PRIYA);
+    let isHandedBack = false;
+    const DB = new Proxy(env.DB, {
+      get(target, key) {
+        const value: unknown = Reflect.get(target, key);
+        if (typeof value !== "function") return value;
+        if (key !== "batch") return (value as (...args: unknown[]) => unknown).bind(target);
+        return async (statements: D1PreparedStatement[]) => {
+          const read = await target.batch<Record<string, unknown>>(statements);
+          if (!isHandedBack && read.some(({ results }) => results.some((row) => row.owner === PRIYA))) {
+            isHandedBack = true;
+            await target.prepare("DELETE FROM task_owners").run();
+          }
+          return read;
+        };
+      },
+    });
+    const body = JSON.stringify({ owner: null, was: PRIYA });
+    const path = `/api/tasks/grievance/${GRIEVANCE}/owner`;
+    const answer = await request(ops, path, { method: "PUT", headers: ORIGIN, body }, { DB });
+    expect(await answer.json()).toEqual({ owner: null });
+    expect(isHandedBack).toBe(true);
+    // Theirs is the one hand back: this press changed nothing.
+    expect((await audited()).map((entry) => entry.action)).toEqual(["task.assign"]);
+  });
+
   it("hands a task back, to nobody, and audits it", async () => {
     await grievance(GRIEVANCE);
     await ownerOf("grievance", GRIEVANCE, ME);

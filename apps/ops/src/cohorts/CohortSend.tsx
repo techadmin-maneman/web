@@ -21,7 +21,7 @@ import { useInSight } from "../lib/in-sight.ts";
 import { inTime } from "../lib/may-be-in.ts";
 import { REACHED_STATUSES } from "@rules/policy/lead-groups.ts";
 import type { Asked } from "./CohortDrawer.tsx";
-import type { CohortSendAnswer, CohortSendAsked, CohortSendResult } from "./cohorts-api.ts";
+import type { CohortSendAnswer, CohortSendAsked, CohortSendOf, CohortSendResult } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 import { isFor, Whom, whomOf, type WhomChosen } from "./Whom.tsx";
 
@@ -35,6 +35,8 @@ export interface CohortMessage<Template extends CohortTemplate> {
   readonly question: string;
   /** Without confirm, who the template would reach; with it, the send. Kept the same while its cohort is open. */
   readonly send: (template: Template, asked: CohortSendAsked) => Promise<CohortSendAnswer>;
+  /** The next send like it is a new one, not the last played back. */
+  readonly letGo: (sent: CohortSendOf) => void;
 }
 
 /** Why the API would not send a template. Any other answer is a failure: what it would do is asked again. */
@@ -162,6 +164,22 @@ function usePreview<Template extends CohortTemplate>(message: CohortMessage<Temp
   };
 }
 
+/**
+ * Sends it to the so many it was counted for. After an answer that was lost, those counted since may be others: where
+ * their number changed it is a new send, not the last one's answer given again.
+ */
+function useSendTo<Template extends CohortTemplate>(message: CohortMessage<Template>, among: Asked["among"]) {
+  const unheard = useRef(new Map<string, number>());
+  return async (to: { readonly template: Template; readonly whom: WhomChosen }, count: number) => {
+    const which = `${to.template} ${to.whom}`;
+    if ((unheard.current.get(which) ?? count) !== count) message.letGo(to);
+    const answer = await message.send(to.template, { confirm: true, whom: to.whom, ...amongOf(among) });
+    if (!answer.ok && answer.code === "unconfirmed") unheard.current.set(which, count);
+    else unheard.current.delete(which);
+    return answer;
+  };
+}
+
 /** The templates to choose between. */
 function Templates<Template extends CohortTemplate>(props: {
   readonly templates: readonly Template[];
@@ -217,13 +235,13 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   readonly onBack: () => void;
 }) {
   const { message, onSent, onBack } = props;
-  const { among } = props.asked;
   const [busy, once] = props.sending;
-  const { preview, askAgain, countAgain } = usePreview(message, among);
+  const { preview, askAgain, countAgain } = usePreview(message, props.asked.among);
   const [template, setTemplate] = useState<Template>(message.templates[0]);
   const [picked, setPicked] = useState<WhomChosen | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [went, setWent] = useState<{ readonly said: string } | null>(null);
+  const sendTo = useSendTo(message, props.asked.among);
   const chosen = preview.state === "asked" ? preview.each.get(template) : undefined;
   if (preview.state !== "asked" || chosen === undefined) {
     return <Asking preview={preview} onRetry={askAgain} onBack={onBack} />;
@@ -238,7 +256,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
       setWent(null);
       // Held from here: counted again with no one left of them, it never turns to people nobody chose.
       setPicked(whom);
-      const answer = await message.send(template, { confirm: true, whom, ...amongOf(among) });
+      const answer = await sendTo({ template, whom }, figures?.sending ?? 0);
       if (answer.ok) {
         const done = copy.done(figuresFor(answer.body, whom).sending);
         // It may be an earlier send's answer, given again: whoever has joined since is still to be sent it.

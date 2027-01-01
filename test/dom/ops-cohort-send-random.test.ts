@@ -37,6 +37,8 @@ let goes: (typeof WAYS)[number];
 let isCountLost: boolean;
 /** What the last send was answered with, or null where it was refused or its answer lost. */
 let heard: ReturnType<typeof counted> | null;
+/** Who joins once a send is made, before they are counted again. */
+let joining: Someone[] = [];
 /** Where a test has counts hang: what lets each go, answered as things stood when it was asked. */
 let hung: (() => void)[] | null;
 
@@ -100,6 +102,7 @@ function answerTo(_url: string, init: RequestInit): Promise<Response> | Response
     answer = written.answer;
     byKey.set(key, answer);
   }
+  people.push(...joining.splice(0));
   if (goes === "answer lost") return lost();
   heard = answer;
   return Response.json(answer);
@@ -174,6 +177,9 @@ const messageTo = (cohort: number): CohortMessage<"cohort_app_v1"> => ({
   templates: ["cohort_app_v1"],
   question: "Send it?",
   send: (template, asked) => cohortsApi.send(cohort, { from: "", to: "" }, template, asked),
+  letGo: (sent) => {
+    cohortsApi.letSendGo(cohort, sent);
+  },
 });
 
 const seen = new Set<string>();
@@ -273,6 +279,18 @@ const openOn = (key: number, message: CohortMessage<"cohort_app_v1">) =>
     root.render(createElement(Check, { key, message }));
     await answered();
   });
+
+it("sends to those counted since a lost send, not the lost one's answer over again", async () => {
+  people = FOUR();
+  await openOn(1, messageTo(902));
+  goes = "answer lost";
+  joining = [{ status: "not_contacted", onWhatsApp: true, had: 0 }];
+  await press(sendButton());
+  goes = "answered";
+  await press(sendButton());
+  expect(said).toEqual([copy.done(1)]);
+  expect(people.map(({ had }) => had)).toEqual([1, 1, 1, 1, 1]);
+});
 
 it("counts those who joined since, though the count after a lost send was lost with it", async () => {
   people = FOUR();
