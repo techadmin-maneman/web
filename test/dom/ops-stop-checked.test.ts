@@ -65,7 +65,7 @@ beforeEach(() => {
       if (url.endsWith("/deactivate")) return Response.json({ visits: [] });
       const answer = url === "/api/technicians" ? roster : null;
       if (url === "/api/technicians" && then !== undefined) [roster, then] = [then, undefined];
-      const read = await answer;
+      const read = await Promise.resolve(answer);
       return read === null ? notTheApi() : Response.json(read);
     }),
   );

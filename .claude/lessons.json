@@ -11607,6 +11607,32 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-hold-clocks.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M948",
+   "class": "stock",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a hold on a row being changed also holds whatever drafts or replaces that row: a second row for the same need, each approved, acts twice; count the rows after a redraft made while the hold stands",
+   "source": "#1279 round 2, logic FAIL",
+   "added": "2027-01-01",
+   "ref": "test/worker/purchasing/supply-plan.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M949",
+   "class": "ui-state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "doubt about a write is kept for each thing written, never one for the page, settled by any later read whoever made it; a guess is drawn over what was read, never written into it",
+   "source": "#1279 round 2, security and UI FAIL",
+   "added": "2027-01-01",
+   "ref": "test/dom/ops-stop-random.test.ts",
+   "automate": "test"
   }
  ]
 }

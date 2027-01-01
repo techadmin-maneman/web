@@ -16,7 +16,10 @@ const TECHNICIAN = {
   ...{ id: "11111111-1111-4111-8111-111111111112", name: "Farid Sethi", devices: [] },
   ...{ sign_in_stopped_at: "2027-10-01T06:00:00.000Z" },
 } as unknown as Technician;
-const stops = { unsure: null, stopped: () => Promise.resolve(true), allowed: () => undefined };
+const stops = {
+  ...{ isUnsure: () => false, withStops: (technician: Technician) => technician },
+  ...{ stopped: () => Promise.resolve(true), allowed: () => undefined },
+};
 const DEVICE = "22222222-2222-4222-8222-222222222223";
 
 let page: HTMLElement;
