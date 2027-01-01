@@ -46,7 +46,7 @@ export function PhotoTray({
     <div ref={tray} role="group" tabIndex={-1} aria-labelledby={labelledBy} className={styles.tray}>
       {photos.map(({ id, photo }, index) => (
         <div key={id} className={styles.photo} aria-busy={photo === null}>
-          {photo === null ? <Spinner /> : <Held photo={photo} />}
+          {photo === null ? <Spinner size="sm" /> : <Held photo={photo} />}
           <IconButton
             className={styles.remove}
             d={ICONS.cross}
