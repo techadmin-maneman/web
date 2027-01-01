@@ -54,6 +54,7 @@ export const ticks: readonly Sample[] = [
     ["Empty", () => <Tray picked={[]} />],
     ["One being read", () => <Tray picked={["read", "reading"]} />],
     ["Three", () => <Tray picked={["read", "read", "read"]} />],
+    ...named("Three", [reached(() => <Tray picked={["read", "read", "read"]} />)]),
   ]),
   ...choices,
   ...addresses,

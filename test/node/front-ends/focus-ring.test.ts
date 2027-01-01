@@ -65,6 +65,29 @@ describe("the keyboard's ring", () => {
     expect(own?.body).toContain("outline-color: var(--focus-colour);");
   });
 
+  it("is not cut by the part its button is laid over, which rounds its picture rather than cutting all within it", () => {
+    const rules = sheets.flatMap((path) => {
+      const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      return [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, selector = "", body = ""]) => ({
+        path,
+        selector: selector.trim(),
+        body,
+      }));
+    });
+    // An icon button with a ground of its own, placed over what holds it.
+    const over = rules.filter(
+      ({ body }) => body.includes("--icon-button-ground:") && body.includes("position: absolute"),
+    );
+    expect(over.map(({ path }) => path)).toContain("packages/ui/photo-tray.module.css");
+    const cut = over.filter(({ path, selector }) => {
+      const holder = /^(\.[\w-]+) >/.exec(selector)?.[1];
+      return rules.some(
+        (rule) => rule.path === path && rule.selector === holder && /overflow: (hidden|clip)/.test(rule.body),
+      );
+    });
+    expect(cut).toEqual([]);
+  });
+
   it("is never lost to a shadow at rest: only a plain button wears one that leaves the ring out", () => {
     const shaded = execFileSync("git", ["ls-files", "apps/*.module.css"], { encoding: "utf8" })
       .split("\n")
