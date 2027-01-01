@@ -1,16 +1,16 @@
 // A report, and what is added to it, sent in any order with answers taken, lost and refused (apps/app/src/issues/
 // file-report.ts, sent-once.ts): what a client means once is filed once, and is called done only where it is there.
 // One whose answer was lost may still land, until the log is next read. Some are pressed while the one before is on its
-// way, as from a page left and opened again.
+// way, as from a page left and opened again, or while the form that filed the report still sends its photographs.
 
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Issue } from "../../apps/app/src/api.ts";
 import { fileReport } from "../../apps/app/src/issues/file-report.ts";
-import { addOnce, inTurn } from "../../apps/app/src/issues/sent-once.ts";
+import { addOnce, inTurn, underWay } from "../../apps/app/src/issues/sent-once.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
 import { seeded } from "./seeded.ts";
 
-const calls = vi.hoisted(() => ({ problems: vi.fn(), reportProblem: vi.fn() }));
+const calls = vi.hoisted(() => ({ problems: vi.fn(), reportProblem: vi.fn(), problemPhoto: vi.fn() }));
 vi.mock("../../apps/app/src/api.ts", async (original) => {
   const real = await original<typeof import("../../apps/app/src/api.ts")>();
   return { ...real, api: { ...real.api, ...calls } };
@@ -81,6 +81,25 @@ it.each(SEEDS)("files each update and photograph meant once, once: seed %i", asy
     if (take([true, false])) shown = nowThere();
   };
   let before = Promise.resolve();
+  const withIt = take([0, 0, 1, 2, 3]);
+  if (withIt > 0) {
+    calls.reportProblem.mockResolvedValue({ ok: true, body: { reference } });
+    calls.problemPhoto.mockImplementation(async (_: string, thing: Blob) => {
+      await Promise.resolve();
+      const way = take(WAYS);
+      if (way === "refused") return REFUSED;
+      const mine = { thing, meant: ++meanings };
+      if (way === "taken" || way === "kept") filed.push(mine);
+      if (way === "late") open.late = mine;
+      return way === "taken" ? { ok: true } : LOST;
+    });
+    const photos = Array.from({ length: withIt }, (_, at) => new Blob([`with it, ${String(at)}`]));
+    before = fileReport({ about: "itching", visit: null, text: String(seed) }, photos).then((sent) => {
+      const there = filed.filter(({ thing }) => photos.some((photo) => photo === thing)).length;
+      if (sent.is === "filed" && sent.photosLost === 0) expect(there).toBe(withIt);
+    });
+    while (underWay(reference) === null) await Promise.resolve();
+  }
   for (let press = 0; press < 14; press += 1) {
     const mine = inTurn(reference, () => pressed(press));
     if (take([true, true, false])) await Promise.all([before, mine]);

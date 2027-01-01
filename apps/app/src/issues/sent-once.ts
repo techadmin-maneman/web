@@ -120,6 +120,18 @@ export async function addOnce(
   return { came, code };
 }
 
+/**
+ * A photograph sent with the report as it was filed (./file-report.ts), `earlier` of them before it: one taken is there,
+ * and one with no answer may still land, so the next act reads the log first.
+ */
+export function sentWithIt(reference: string, photo: Blob, earlier: number, answer: Answer): void {
+  const kept = keptOf(reference);
+  const kind = kindOf(photo);
+  if (answer.ok) kept.known.set(kind, (kept.known.get(kind) ?? 0) + 1);
+  // There for certain only where the log holds more than all those before it, which may have landed too.
+  else if (!isRefused(answer.status)) kept.lost = { added: photo, before: earlier };
+}
+
 /** The client's word that it is sorted, which is safe to send twice. */
 export const sortOnce = (reference: string): Promise<Acted> =>
   acted(

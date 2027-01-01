@@ -4,7 +4,7 @@ import { isRefused } from "@maneman/ui/useLoad";
 import { api, pressedBy, sessionNow, type ProblemAbout } from "../api.ts";
 import { booking, issues } from "../content.ts";
 import { usage } from "../lib/usage.ts";
-import { inTurn } from "./sent-once.ts";
+import { inTurn, sentWithIt } from "./sent-once.ts";
 
 export interface Report {
   readonly about: ProblemAbout;
@@ -50,9 +50,11 @@ export async function fileReport({ about, visit, text }: Report, photos: readonl
   const { reference } = answer.body;
   let photosLost = 0;
   await inTurn(reference, async () => {
-    for (const photo of photos) {
+    for (const [earlier, photo] of photos.entries()) {
+      const taken = await api.problemPhoto(reference, photo);
       if (!isTheirs()) return;
-      if (!(await api.problemPhoto(reference, photo)).ok) photosLost += 1;
+      sentWithIt(reference, photo, earlier, taken);
+      if (!taken.ok) photosLost += 1;
     }
   });
   return isTheirs() ? { is: "filed", reference, photosLost } : { is: "left" };

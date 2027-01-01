@@ -6,11 +6,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, type Issue, type Me } from "../../apps/app/src/api.ts";
 import { booking, issues } from "../../apps/app/src/content.ts";
+import { fileReport } from "../../apps/app/src/issues/file-report.ts";
 import { IssueScreen } from "../../apps/app/src/issues/IssueScreen.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
+
+vi.mock("../../apps/app/src/issues/small-photo.ts", () => ({ readable: (file: File) => Promise.resolve(file) }));
+vi.mock("../../apps/app/src/lib/usage.ts", () => ({ usage: vi.fn() }));
 
 const copy = issues.page;
 const LOST = { ok: false, status: 0, code: "offline", fields: [] };
@@ -21,6 +25,8 @@ const problems = vi.spyOn(api, "problems");
 const update = vi.spyOn(api, "updateProblem");
 const reopen = vi.spyOn(api, "reopenProblem");
 const sorted = vi.spyOn(api, "problemSorted");
+const report = vi.spyOn(api, "reportProblem");
+const photo = vi.spyOn(api, "problemPhoto");
 
 /** The issue as the API has it, and whether it can be read. */
 let now: { state: Issue["state"]; words: string[]; photos: number; read: boolean };
@@ -40,6 +46,13 @@ const labels = () => [...page.querySelectorAll("main button")].map((each) => eac
 const press = (label: string) =>
   settle(() => {
     [...page.querySelectorAll("button")].find((each) => each.textContent === label)?.click();
+  });
+const picks = (name: string) =>
+  settle(() => {
+    const pick = page.querySelector("input[type=file]");
+    if (pick === null) throw new Error("no way to add a photograph");
+    Object.defineProperty(pick, "files", { value: [new File([name], name)], configurable: true });
+    pick.dispatchEvent(new Event("change", { bubbles: true }));
   });
 const types = (words: string) =>
   settle(() => {
@@ -66,7 +79,7 @@ beforeEach(() => {
   forgetSaid();
   hearSaid();
   now = { state: "open", words: ["It lifts"], photos: 0, read: true };
-  for (const call of [problems, update, reopen, sorted]) call.mockReset();
+  for (const call of [problems, update, reopen, sorted, report, photo]) call.mockReset();
   problems.mockImplementation(() => {
     const events = now.words.map((text) => event("you", text));
     const issue = { kind: "report", id: "1", reference: REFERENCE, category: "itching", visit_id: null, text: null };
@@ -161,6 +174,38 @@ it("opened again while an update is on its way, it sends nothing beside it, and 
   // Typed again since and pressed, it is another.
   await press(copy.send);
   expect(update).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  ["taken", { ok: true }],
+  ["there, its answer lost", LOST],
+])("a photograph lost after the form's own, %s, is sent again and never taken for it", async (_, answered) => {
+  let answer: () => void = () => undefined;
+  report.mockResolvedValue({ ok: true, body: { reference: REFERENCE } } as never);
+  photo.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        answer = () => {
+          [now.photos, now.read] = [1, false];
+          resolve(answered as never);
+        };
+      }),
+  );
+  const filed = fileReport({ about: "itching", visit: null, text: "It lifts" }, [new Blob(["front"])]);
+  // The form is left, and the issue opened while its photograph is on its way; then the signal goes.
+  await opens();
+  await settle(() => {
+    answer();
+  });
+  await filed;
+  photo.mockResolvedValue(LOST as never);
+  await picks("crown");
+  expect(page.textContent).toContain(booking.notChecked);
+  const sent = photo.mock.calls.length;
+  now.read = true;
+  await picks("crown");
+  expect(photo.mock.calls.length).toBe(sent + 1);
+  expect(page.textContent).toContain(copy.failed);
 });
 
 it("It's sorted, its answer lost, is done where the log has it settled", async () => {

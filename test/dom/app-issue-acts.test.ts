@@ -3,7 +3,7 @@
 
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Issue } from "../../apps/app/src/api.ts";
-import { addOnce, inTurn } from "../../apps/app/src/issues/sent-once.ts";
+import { addOnce, inTurn, sentWithIt } from "../../apps/app/src/issues/sent-once.ts";
 import { rememberSignedIn } from "../../apps/app/src/lib/signed-out.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
 
@@ -97,6 +97,17 @@ it("what the log held when it was last read is counted, though the page has not 
   [readable, photos] = [true, 1];
   expect(await add("Any news?", "refused", old)).toEqual(["refused", 1]);
   expect(await add(B, "not kept", old)).toEqual(["refused", 1]);
+});
+
+it.each([
+  ["both there", 2, 0],
+  ["the first alone there", 1, 1],
+])("two sent with the report and not answered, %s: the second picked again", async (_, there, sends) => {
+  sentWithIt(reference, A, 0, LOST);
+  sentWithIt(reference, B, 1, LOST);
+  photos = there;
+  expect(await add(B, "taken")).toEqual(["done", sends]);
+  expect(photos).toBe(2);
 });
 
 it("waits for what is on its way for the same report, and goes no further once somebody else is in", async () => {
