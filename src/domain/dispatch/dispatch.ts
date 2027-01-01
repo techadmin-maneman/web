@@ -277,8 +277,8 @@ async function writeMove(db: D1Database, deps: MoveDeps, move: PlannedMove, now:
 
 /**
  * The move, recorded as written. It names its visit only while the visit is as the move read it, not yet begun, or
- * begun by no more than the check-in it clears, and no move of the client's waits on it; otherwise its visit is empty,
- * which the table refuses, and the batch it is in writes nothing.
+ * begun by no more than the check-in it clears, no move of the client's waits on it, and its technician is still
+ * switched on; otherwise its visit is empty, which the table refuses, and the batch it is in writes nothing.
  */
 function writtenMove(db: D1Database, move: PlannedMove, messageId: string | null, at: string): D1PreparedStatement {
   const { job } = move;
@@ -290,7 +290,8 @@ function writtenMove(db: D1Database, move: PlannedMove, messageId: string | null
        VALUES (?1,
          (SELECT a.id FROM appointments a
           WHERE a.id = ?2 AND a.technician_id IS ?3 AND a.window_start = ?5 AND a.deleted_at IS NULL
-            AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND NOT ${begun} AND NOT ${CLIENT_MOVING}),
+            AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND NOT ${begun} AND NOT ${CLIENT_MOVING}
+            AND EXISTS (SELECT 1 FROM technicians t WHERE t.id = ?4 AND t.active = 1)),
          ?3, ?4, ?5, ?6, ?7, ?8, 'written', 'written', ?9, ?10, ?10, ?11)`,
     )
     .bind(
@@ -308,13 +309,18 @@ function writtenMove(db: D1Database, move: PlannedMove, messageId: string | null
     );
 }
 
-/** Why a move found its visit changed under it, read again as the checks before the write read it. */
+/** Why a move found its visit, or its technician, changed under it, read again as the checks before the write read it. */
 async function changedUnder(db: D1Database, move: PlannedMove): Promise<MoveOutcome> {
   const job = await liveJob(db, move.job.id);
   if (job === null) return { kind: "not_found" };
   const changed = changedSince(job, { technicianId: move.job.technician_id, startsAt: move.job.window_start });
   if (changed.length > 0) return { kind: "superseded", changed };
   if (!mayMove({ job, clearingCheckIn: move.clearCheckIn !== null })) return { kind: "in_progress" };
+  const active = await db
+    .prepare("SELECT active FROM technicians WHERE id = ?1")
+    .bind(move.technicianId)
+    .first<number>("active");
+  if (active === 0) return { kind: "refused", reason: "switched_off" };
   return { kind: "superseded", changed: ["moving"] };
 }
 

@@ -3,7 +3,7 @@
 // details, who is free to take it, the block drawer's two ways to the client, and
 // Assign, which takes the job up for the list of technicians' days to put it on.
 
-import { VERBS } from "@maneman/brand/action-icons";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Badge } from "@maneman/ui/Badge";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
@@ -72,27 +72,30 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
       }
       onClose={onClose}
       foot={
-        <div className={styles.drawerActions}>
+        <ActionBar
+          cancel={
+            person !== null &&
+            person.number_wrong !== true && (
+              <span className={styles.footIcons}>
+                <ButtonLink
+                  variant="secondary"
+                  href={whatsappChat(person.mobile)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  icon={BRAND_MARKS.whatsapp}
+                >
+                  {copy.whatsapp(firstNameOf(person.name))}
+                </ButtonLink>
+              </span>
+            )
+          }
+        >
           {onAssign !== null && (
-            <Button icon={VERBS.assign} variant="secondary" size="small" onClick={onAssign}>
+            <Button variant="primary" onClick={onAssign}>
               {copy.assign}
             </Button>
           )}
-          {person !== null && person.number_wrong !== true && (
-            <>
-              <ButtonLink
-                variant="secondary"
-                size="small"
-                href={whatsappChat(person.mobile)}
-                target="_blank"
-                rel="noopener noreferrer"
-                icon={BRAND_MARKS.whatsapp}
-              >
-                {copy.whatsapp(firstNameOf(person.name))}
-              </ButtonLink>
-            </>
-          )}
-        </div>
+        </ActionBar>
       }
     >
       {onAssignTo !== null && <Suggestions each={each} technicians={technicians} onAssign={onAssignTo} />}

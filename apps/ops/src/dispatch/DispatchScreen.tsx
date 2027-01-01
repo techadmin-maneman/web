@@ -27,7 +27,7 @@ import { useBoard } from "./useBoard.ts";
 import { useSearch, weekOf } from "./board-view.ts";
 import { anyOfKind, boardOfKind, rowsOfKind, type BoardKind } from "./kinds.ts";
 import { ChangePanel } from "./ChangePanel.tsx";
-import { NoticeLine } from "./NoticeLine.tsx";
+import { CallToMake } from "./CallToMake.tsx";
 import { useOver, type Over } from "./over.ts";
 import { OpenedDrawer } from "./OpenedDrawer.tsx";
 import { DayRoutes } from "./DayRoutes.tsx";
@@ -59,6 +59,7 @@ function BoardOverlays(props: {
     told: (moveId: string, name: string) => Promise<void>;
     withdraw: (proposalId: string, name: string) => Promise<void>;
     restore: () => void;
+    refresh: () => Promise<Board | null>;
   };
   onChanged: (done: boolean) => Promise<void>;
   picking: (Move & { to: NonNullable<Move["to"]> }) | null;
@@ -85,6 +86,8 @@ function BoardOverlays(props: {
             void drawer.withdraw(proposalId, name).then(drawer.restore);
           }}
           onChange={set.changing}
+          refresh={drawer.refresh}
+          step={changing !== null && <ChangePanel changing={changing} onClose={(done) => void onChanged(done)} />}
         />
       )}
       {routesOn !== null && (
@@ -96,7 +99,6 @@ function BoardOverlays(props: {
           }}
         />
       )}
-      {changing !== null && <ChangePanel changing={changing} onClose={(done) => void onChanged(done)} />}
       {picking !== null && (
         <MovePicker
           job={picking.job}
@@ -345,9 +347,9 @@ export function DispatchScreen() {
   const asking = useAsked();
   const { asked, query, find, view, kind } = asking;
   const [over, set] = useOver();
-  const { opened, changing, notice } = over;
+  const { opened, notice } = over;
   const [move, setMove] = useState<Move | null>(null);
-  const data = useBoard(query, move !== null || opened !== null || changing !== null);
+  const data = useBoard(query, move !== null || opened !== null);
   const { loaded, fresh, refresh, retry } = data;
   const board = loaded.state === "loaded" ? loaded.value : null;
   const access = useAccess();
@@ -385,13 +387,11 @@ export function DispatchScreen() {
     restore();
   }, [restore, set]);
 
-  /** The panel closed: a visit cancelled or closed leaves the board as it was read, so it is read again. */
+  /** The step closed: Back leaves its drawer open, and a visit cancelled or closed closes both and reads the board again. */
   const changed = async (done: boolean) => {
     set.changing(null);
-    if (!done) {
-      restore();
-      return;
-    }
+    if (!done) return;
+    set.opened(null);
     opener.current = null;
     await refresh();
     area.current?.focus();
@@ -423,7 +423,7 @@ export function DispatchScreen() {
               onStop={stop}
             />
           )}
-          {notice !== null && <NoticeLine notice={notice} onTold={told} />}
+          {notice !== null && <CallToMake notice={notice} onTold={told} />}
           {loaded.state === "loading" && <PanelLoading />}
           {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
           {board !== null && (
@@ -450,7 +450,7 @@ export function DispatchScreen() {
         access={access}
         city={query.city}
         technicians={board?.technicians ?? []}
-        drawer={{ close: closeDrawer, ...drawerMoves(take, land, opener), told, withdraw, restore }}
+        drawer={{ close: closeDrawer, ...drawerMoves(take, land, opener), told, withdraw, restore, refresh }}
         onChanged={changed}
         picking={picking}
         moving={{ rooms, unpick, send }}

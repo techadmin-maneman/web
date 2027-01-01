@@ -10,7 +10,7 @@ import { StaffNotes } from "../../apps/ops/src/clients/StaffNotes.tsx";
 import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-notes.ts";
 import { dispatch, tasks } from "../../apps/ops/src/content.ts";
 import { LetIn } from "../../apps/ops/src/dispatch/LetIn.tsx";
-import { NoticeLine } from "../../apps/ops/src/dispatch/NoticeLine.tsx";
+import { CallToMake } from "../../apps/ops/src/dispatch/CallToMake.tsx";
 import { useOver } from "../../apps/ops/src/dispatch/over.ts";
 import { BulkActions } from "../../apps/ops/src/tasks/BulkActions.tsx";
 import { taskSteps } from "./in-task-bar.ts";
@@ -248,7 +248,7 @@ describe("tasks changed together", () => {
 });
 
 describe("what a move on the dispatch board did", () => {
-  type Told = Parameters<typeof NoticeLine>[0]["onTold"];
+  type Told = Parameters<typeof CallToMake>[0]["onTold"];
   type Kept = NonNullable<ReturnType<typeof useOver>[0]["notice"]>;
 
   function Board({ first, onTold }: { first: Kept; onTold: Told }) {
@@ -266,7 +266,7 @@ describe("what a move on the dispatch board did", () => {
         },
         "Move",
       ),
-      over.notice !== null && createElement(NoticeLine, { notice: over.notice, onTold }),
+      over.notice !== null && createElement(CallToMake, { notice: over.notice, onTold }),
     );
   }
   const after = async (first: Kept, onTold: Told = () => Promise.resolve()) => {
