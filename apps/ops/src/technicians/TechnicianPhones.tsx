@@ -21,7 +21,7 @@ import { goOnFrom } from "../lib/go-on-from.ts";
 import { inTime } from "../lib/may-be-in.ts";
 import { useSaid } from "../lib/said.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
-import { say as sayInConsole } from "@maneman/ui/say";
+import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
@@ -85,8 +85,7 @@ export function useStops({
     const stopped = read !== null && isStopped(read, device);
     setUnsure(stopped ? null : device);
     // Their page goes with them, and the phone's row with it.
-    if (!stopped && read?.active === null)
-      sayInConsole({ words: `${name}: ${copy.errors.unconfirmed}`, tone: "failed" });
+    if (!stopped && read?.active === null) say({ words: `${name}: ${copy.errors.unconfirmed}`, tone: "failed" });
     return stopped;
   };
 
@@ -267,7 +266,7 @@ function stoppedBy(technician: Technician): string | null {
 
 export function Phones({ technician, stops }: { technician: Technician; stops: Stops }) {
   const why = stoppedBy(technician);
-  const [said, say] = useSaid();
+  const [said, sayHere] = useSaid();
   return (
     <>
       {why !== null && (
@@ -276,7 +275,7 @@ export function Phones({ technician, stops }: { technician: Technician; stops: S
           why={why}
           onAllowed={() => {
             stops.allowed();
-            say(copy.allowed);
+            sayHere(copy.allowed);
             goOnFrom(() => document.getElementById("content"));
           }}
         />

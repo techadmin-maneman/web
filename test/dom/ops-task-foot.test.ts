@@ -210,7 +210,9 @@ it("a press refused is said though the task changed hands while it was out, and 
     createElement(TaskBarPlace, {
       ...{ subject: SUBJECT, owner },
       children: createElement(TaskBar, {
-        acts: [{ id: "send", label: "Send", icon: "", work: () => new Promise((given) => (answer = given)) }],
+        acts: [
+          { id: "send", label: "Send", icon: "", work: () => new Promise<string | null>((given) => (answer = given)) },
+        ],
       }),
     });
   act(() => {
