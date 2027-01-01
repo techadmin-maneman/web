@@ -43,7 +43,7 @@ function WearingNow({ name, facts }: { name: string; facts: readonly Fact[] }) {
       <h2 className={typeLook("card", styles.name)} id="worn">
         {name}
       </h2>
-      <DescriptionList items={facts} />
+      <DescriptionList className={styles.facts} items={facts} />
     </Card>
   );
 }
@@ -136,7 +136,7 @@ function WornBefore({ today, isComing }: { today: string; isComing: boolean }) {
   return (
     <Card as="section" labelledBy="worn-before">
       {head}
-      <Timeline items={items} />
+      <Timeline className={styles.before} items={items} />
     </Card>
   );
 }

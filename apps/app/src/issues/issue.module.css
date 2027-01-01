@@ -12,6 +12,20 @@
   margin: 0 0 var(--sp-8);
 }
 
+/* Under its tag. */
+.beneath {
+  margin-top: var(--sp-8);
+}
+
+/* The last row's own room is most of the card's beneath it. */
+.visit {
+  margin-bottom: calc(-1 * var(--sp-12));
+}
+
+.log {
+  margin-bottom: calc(-1 * var(--sp-16));
+}
+
 .raised {
   margin: 0;
   color: var(--ui-text-muted);

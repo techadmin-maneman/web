@@ -29,12 +29,22 @@
     object-fit: cover;
   }
 
-  /* Over the photograph's corner. */
+  /* Over the photograph's corner: a finger's square, its mark alone on white, so the photograph is seen. */
   .remove {
-    --icon-button-ground: var(--ui-raised);
+    --icon-button-ground: transparent;
 
     position: absolute;
     top: 0;
     right: 0;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: var(--sp-4);
+  }
+
+  .remove svg {
+    box-sizing: content-box;
+    padding: var(--sp-4);
+    border-radius: 50%;
+    background: var(--ui-raised);
   }
 }

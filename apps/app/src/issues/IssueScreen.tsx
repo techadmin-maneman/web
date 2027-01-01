@@ -5,6 +5,7 @@
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Card } from "@maneman/ui/Card";
+import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
@@ -59,16 +60,18 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
     <div className={styles.page}>
       <Card as="section" labelledBy="issue">
         <IssueState state={issue.state} />
-        <h2 className={typeLook("card", styles.title)} id="issue">
+        <h2 className={typeLook("card", classes(styles.title, styles.beneath))} id="issue">
           {issueTitle(issue)}
         </h2>
         <p className={typeLook("secondary", styles.raised)}>
           {issues.raised(issue.reference, dayTime(issue.raised_at))}
         </p>
         {issue.visit_id !== null && (
-          <ListRows inPanel>
-            <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
-          </ListRows>
+          <div className={styles.visit}>
+            <ListRows inPanel>
+              <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
+            </ListRows>
+          </div>
         )}
       </Card>
       {issue.photos < photosSent && <InlineMessage tone="error">{issues.raise.photoFailed}</InlineMessage>}
@@ -76,7 +79,7 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
         <h2 className={typeLook("card", styles.title)} id="log">
           {issues.page.log}
         </h2>
-        <Timeline items={logOf(issue, waiting)} />
+        <Timeline className={styles.log} items={logOf(issue, waiting)} />
       </Card>
       {issue.reference !== null && (
         <Card>

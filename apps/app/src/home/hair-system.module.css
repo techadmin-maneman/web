@@ -17,6 +17,15 @@
   margin: var(--sp-2) 0 var(--sp-12);
 }
 
+/* The last row's own room is most of the card's beneath it. */
+.facts {
+  margin-bottom: calc(-1 * var(--sp-12));
+}
+
+.before {
+  margin-bottom: calc(-1 * var(--sp-16));
+}
+
 .title {
   margin: 0 0 var(--sp-8);
 }

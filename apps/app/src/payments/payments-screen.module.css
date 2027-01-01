@@ -52,9 +52,15 @@
 }
 
 /* What is still to pay is the figure its row is read for, larger than a payment made. */
-/* With no arrow after it, its room is kept, so the amounts stand under one another. */
+/* With no arrow after it, its room is kept, so the amounts stand under one another, as far as a long one leaves it. */
 .unlinked {
-  margin-right: calc(var(--icon-sm) + var(--sp-12));
+  display: grid;
+  grid-template-columns: auto minmax(0, calc(var(--icon-sm) + var(--sp-12)));
+  justify-items: end;
+}
+
+.unlinked > * {
+  grid-column: 1;
 }
 
 .owedAmount {

@@ -9,7 +9,7 @@
 }
 
 .detail {
-  padding: var(--sp-16) var(--card-room-x);
+  padding: var(--sp-16) var(--card-room-x) var(--sp-4);
 }
 
 .detail p {
@@ -66,5 +66,5 @@
 
 /* A refund past its working days, and the way to ask about it, beneath its facts. */
 .detail > .notify {
-  margin-top: var(--sp-16);
+  margin-block: var(--sp-16) var(--sp-12);
 }

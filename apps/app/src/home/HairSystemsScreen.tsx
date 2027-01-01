@@ -34,7 +34,7 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
   const facts = rangeFactsOf(offered.code);
   const wearing = me.hair_system?.package === offered.code;
   return (
-    <Card as="section" labelledBy={`package-${offered.code}`}>
+    <Card as="article" labelledBy={`package-${offered.code}`}>
       <div className={styles.package}>
         <div className={styles.head}>
           <h2 className={typeLook("card", styles.name)} id={`package-${offered.code}`}>

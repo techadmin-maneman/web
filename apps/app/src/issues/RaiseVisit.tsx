@@ -1,15 +1,17 @@
 // The visit an issue is about, if one (./RaiseScreen.tsx): the client's last four, a visit a link named among them, and
 // none. Nothing to choose before a first visit.
 
+import { Button } from "@maneman/ui/Button";
 import { Card } from "@maneman/ui/Card";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
-import { PanelFailed } from "@maneman/ui/States";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
+import { states } from "@maneman/ui/words";
 import { fullDate } from "@maneman/web-kit/dates";
 import { api, type Visits, type VisitSummary } from "../api.ts";
-import { issues } from "../content.ts";
+import { errors, issues } from "../content.ts";
 import { HoldsPlace } from "../home/index.ts";
 import { technicianOf, visitTitle } from "../lib/visit.ts";
 import styles from "./raise.module.css";
@@ -44,7 +46,12 @@ export function RaiseVisit({
     return (
       <Card as="section">
         {title}
-        <PanelFailed onRetry={retry} requestId={loaded.requestId} />
+        <div className={styles.failed}>
+          <InlineMessage tone="error">{states.failed}</InlineMessage>
+          <Button variant="secondary" size="control" onClick={retry}>
+            {errors.retry}
+          </Button>
+        </div>
       </Card>
     );
   const recent = loaded.state === "loaded" ? toShow(loaded.value, linked) : [];
