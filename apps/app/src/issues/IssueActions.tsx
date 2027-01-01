@@ -9,78 +9,42 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { during } from "@maneman/web-kit/mid-act";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useState } from "react";
-import { api, type Issue } from "../api.ts";
+import { api, pressedBy, type Issue } from "../api.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { useMissing } from "@maneman/ui/useMissing";
 import { SAID } from "@maneman/ui/words";
-import { issues, missing } from "../content.ts";
-import { small } from "./RaisePhotos.tsx";
+import { booking, issues, missing } from "../content.ts";
+import { useStillDrawn } from "../lib/still-drawn.ts";
+import { addOnce, sortOnce, type Acted } from "./sent-once.ts";
+import { readable } from "./small-photo.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./issue.module.css";
 
-type Answer = { readonly ok: true } | { readonly ok: false; readonly code: string };
-
-/** Why an update, a reopening or a photo did not go through, as the client is told it. */
+/** Why an act did not go through, as the client is told it. */
 function refusal(code: string | null): string {
   const copy = issues.page;
   if (code === "rate_limited") return copy.limited;
-  if (code === "photos_full") return copy.photosFull;
-  return code === "unread" ? copy.photoUnread : copy.failed;
+  return code === "photos_full" ? copy.photosFull : copy.failed;
 }
 
-/** The photo made small enough to send; null for one the browser cannot read. */
-const readable = (file: File): Promise<Blob | null> => small(file).catch(() => null);
-
-/**
- * A photo added now: the raise's "a photo didn't upload", carried in the address (?photos=failed), goes from it, and so
- * from the page, which is read again.
- */
-const photoAdded = (onChanged: () => void) => () => {
-  window.history.replaceState(window.history.state, "", window.location.pathname);
-  onChanged();
-};
-
-/** A photograph sent to the report as soon as it is picked. */
-function AddPhoto(props: { reference: string; onSent: () => void }) {
-  const [busy, once] = useOneAtATime();
-  const [problem, setProblem] = useState<string | null>(null);
-  const send = (file: File | undefined) =>
-    once(async () => {
-      if (file === undefined) return;
-      setProblem(null);
-      const sent = await during("keeping", async () => {
-        const photo = await readable(file);
-        return photo === null ? "unread" : api.problemPhoto(props.reference, photo).catch(() => null);
-      });
-      if (sent === "unread") setProblem(refusal("unread"));
-      else if (sent?.ok === true) props.onSent();
-      else setProblem(refusal(sent?.code ?? null));
-    });
-  return (
-    <>
-      <PhotoPick look="words" label={issues.page.addPhoto} disabled={busy} onPick={(files) => void send(files[0])}>
-        {issues.page.addPhoto}
-      </PhotoPick>
-      {problem !== null && <InlineMessage tone="error">{problem}</InlineMessage>}
-    </>
-  );
-}
+/** What is said of an act that is not done: refused, or sent and nobody can say what became of it. */
+const saidOf = (came: "refused" | "unknown", code: string | null): string =>
+  came === "unknown" ? booking.notChecked : refusal(code);
 
 /** A report Care resolved: the way to say it is happening again. */
 function Resolved({ onReopen }: { onReopen: () => void }) {
   return (
-    <div className={styles.actions}>
-      <Button variant="secondary" size="action" onClick={onReopen}>
-        {issues.page.again}
-      </Button>
-    </div>
+    <Button variant="secondary" size="action" onClick={onReopen}>
+      {issues.page.again}
+    </Button>
   );
 }
 
 /** Send the words, or reopen with them; and, while open, say it is sorted. */
 function Buttons(props: {
+  canSort: boolean;
   reopening: boolean;
   busy: boolean;
   needs: ReturnType<typeof useMissing>;
@@ -95,12 +59,97 @@ function Buttons(props: {
       <Button variant="primary" size="action" {...send} onClick={props.needs.press(send.onClick)}>
         {props.reopening ? copy.reopen : copy.send}
       </Button>
-      {!props.reopening && (
+      {props.canSort && (
         <Button variant="secondary" size="action" {...pressed("sorted", props.onSorted)}>
           {copy.sorted}
         </Button>
       )}
     </div>
+  );
+}
+
+/** What has been said of the last act, and which it was of, so it stands where that act's button does, or did. */
+interface Problem {
+  readonly of: "photo" | "words";
+  readonly words: string;
+}
+
+/**
+ * The acts on a report, one at a time, each known to be done before it is said to be. They are kept here, above their
+ * buttons: a read that takes one away, as it finds the report settled, takes nothing said of it.
+ */
+function useActs(issue: Issue, reference: string, onChanged: () => void) {
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, once] = useOneAtATime();
+  const stillDrawn = useStillDrawn();
+  const act = (of: Problem["of"], call: () => Promise<Acted | null>, done: () => void) =>
+    once(async () => {
+      setProblem(null);
+      const isTheirs = pressedBy();
+      const acted = await call();
+      if (!isTheirs() || acted?.came === "left") return;
+      if (acted?.came === "done") {
+        done();
+        onChanged();
+        return;
+      }
+      const words = acted === null ? issues.page.photoUnread : saidOf(acted.came, acted.code);
+      if (stillDrawn.current) setProblem({ of, words });
+      else say({ words, tone: "failed" });
+    });
+  const add = (words: string, send: () => ReturnType<typeof api.updateProblem>, done: () => void) =>
+    act("words", () => addOnce({ shown: issue, reference }, words, send), done);
+  const addPhoto = (file: File | undefined) => {
+    if (file === undefined) return;
+    void act(
+      "photo",
+      () =>
+        during("keeping", async () => {
+          const isTheirs = pressedBy();
+          const photo = await readable(file);
+          if (photo === null) return null;
+          if (!isTheirs()) return { came: "left", code: null };
+          return addOnce({ shown: issue, reference }, photo, () => api.problemPhoto(reference, photo));
+        }),
+      () => undefined,
+    );
+  };
+  const sort = (done: () => void) => act("words", () => sortOnce(reference), done);
+  return { problem, busy, add, addPhoto, sort };
+}
+
+/** A photograph sent to the report as soon as it is picked. */
+function AddPhoto(props: { busy: boolean; onPick: (file: File | undefined) => void }) {
+  return (
+    <PhotoPick
+      look="words"
+      label={issues.page.addPhoto}
+      disabled={props.busy}
+      onPick={(files) => {
+        props.onPick(files[0]);
+      }}
+    >
+      {issues.page.addPhoto}
+    </PhotoPick>
+  );
+}
+
+function Words(props: { label: string; error: string | undefined; value: string; onChange: (typed: string) => void }) {
+  return (
+    <Field label={props.label} error={props.error}>
+      {(control) => (
+        <TextArea
+          {...control}
+          count
+          required
+          maxLength={PROBLEM_MAX_CHARS}
+          value={props.value}
+          onChange={(event) => {
+            props.onChange(event.target.value);
+          }}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -115,65 +164,71 @@ export function IssueActions({
 }) {
   const copy = issues.page;
   const [text, setText] = useState("");
+  /** Words begun, so the box stays though we settle the report meanwhile; sent, they open it again. */
+  const [isBegun, setIsBegun] = useState(false);
   const [reopening, setReopening] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
-  const act = (call: () => Promise<Answer>, said?: string) =>
-    once(async () => {
-      setProblem(null);
-      const answer = await call();
-      if (!answer.ok) {
-        setProblem(refusal(answer.code));
-        return;
-      }
-      // What was typed since is not what was sent.
-      setText((now) => (now === text ? "" : now));
-      setReopening(false);
-      onChanged();
-      if (said !== undefined) say({ words: said });
-    });
+  const { problem, busy, add, addPhoto, sort } = useActs(issue, reference, onChanged);
   const words = text.trim();
-  const wanted = reopening ? missing.reopenWords : missing.updateWords;
-  const needs = useMissing({ words: words === "" ? wanted : null });
-  if (issue.state === "resolved" && !reopening)
+  const needs = useMissing({ words: words === "" ? missing[reopening ? "reopenWords" : "updateWords"] : null });
+  const isSettled = issue.state === "resolved";
+  const done = () => {
+    // What was typed since is not what was sent.
+    setText((now) => (now === text ? "" : now));
+    setIsBegun(false);
+    setReopening(false);
+  };
+  const send = () =>
+    void (reopening
+      ? add(words, () => api.reopenProblem(reference, words), done)
+      : add(
+          words,
+          () => api.updateProblem(reference, words),
+          () => {
+            done();
+            say({ words: SAID.added });
+          },
+        ));
+  const ofPhoto = problem?.of === "photo" && <InlineMessage tone="error">{problem.words}</InlineMessage>;
+  const ofWords = problem?.of === "words" && <Refusal said={problem.words} />;
+  if (isSettled && !reopening && !isBegun)
     return (
-      <Resolved
-        onReopen={() => {
-          setReopening(true);
-        }}
-      />
+      <div className={styles.actions}>
+        {ofPhoto}
+        {ofWords}
+        <Resolved
+          onReopen={() => {
+            setReopening(true);
+          }}
+        />
+      </div>
     );
   return (
     <div className={styles.actions}>
       {issue.photos > 0 && <p className={typeLook("secondary", styles.raised)}>{copy.photos(issue.photos)}</p>}
-      {!reopening && issue.photos < PROBLEM_PHOTOS_MAX && (
-        <AddPhoto reference={reference} onSent={photoAdded(onChanged)} />
-      )}
-      <Field label={reopening ? copy.againLabel : copy.update} error={needs.at("words")}>
-        {(control) => (
-          <TextArea
-            {...control}
-            count
-            required
-            maxLength={PROBLEM_MAX_CHARS}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      {problem !== null && <Refusal said={problem} />}
+      {!isSettled && issue.photos < PROBLEM_PHOTOS_MAX && <AddPhoto busy={busy} onPick={addPhoto} />}
+      {ofPhoto}
+      <Words
+        label={reopening ? copy.againLabel : copy.update}
+        error={needs.at("words")}
+        value={text}
+        onChange={(typed) => {
+          setText(typed);
+          setIsBegun(true);
+        }}
+      />
+      {ofWords}
       <Buttons
+        canSort={!isSettled}
         reopening={reopening}
         busy={busy}
         needs={needs}
-        onSend={() =>
-          void (reopening
-            ? act(() => api.reopenProblem(reference, words))
-            : act(() => api.updateProblem(reference, words), SAID.added))
+        onSend={send}
+        onSorted={() =>
+          void sort(() => {
+            done();
+            say({ words: issues.sorted });
+          })
         }
-        onSorted={() => void act(() => api.problemSorted(reference))}
       />
     </div>
   );

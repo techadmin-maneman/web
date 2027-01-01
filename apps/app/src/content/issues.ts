@@ -20,7 +20,11 @@ export const ISSUE_CATEGORIES: Readonly<Record<Exclude<ProblemAbout, "hair_syste
   other: "Something else",
 };
 
+const sorted = "You marked it sorted";
+
 export const issues = {
+  /** Said as it is done, in the log's own words. */
+  sorted,
   states: { open: "Open", in_progress: "In progress", resolved: "Resolved" },
   /** What an issue that is not a report is. */
   kinds: { grievance: "A concern about your data", dispute: "A missed visit’s charge" },
@@ -68,7 +72,7 @@ export const issues = {
       case "closed":
         return "Resolved";
       case "sorted":
-        return "You marked it sorted";
+        return sorted;
       case "ruled":
         return "Our answer";
     }

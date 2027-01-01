@@ -9,7 +9,7 @@ import { Loading } from "@maneman/ui/States";
 import { Timeline, type TimelineItem, type TimelineTone } from "@maneman/ui/Timeline";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
+import { useLiveLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { api, type Issue } from "../api.ts";
 import { issues, profile, titles } from "../content.ts";
@@ -52,7 +52,8 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
     hours === null
       ? null
       : support.hint(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute));
-  const photosFailed = new URLSearchParams(window.location.search).get("photos") === "failed";
+  // How many went with the report, where one of them had no answer: fewer here, and one did not come.
+  const photosSent = Number(new URLSearchParams(window.location.search).get("photos") ?? 0);
   return (
     <div className={styles.page}>
       <IssueState state={issue.state} />
@@ -63,7 +64,7 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
           <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
         </ListRows>
       )}
-      {photosFailed && <InlineMessage tone="error">{issues.raise.photoFailed}</InlineMessage>}
+      {issue.photos < photosSent && <InlineMessage tone="error">{issues.raise.photoFailed}</InlineMessage>}
       <section aria-labelledby="log">
         <SectionHead size="group" stands="plain" id="log" title={issues.page.log} />
         <Timeline items={logOf(issue, waiting)} />
@@ -73,8 +74,11 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
   );
 }
 
+/** What we answer meanwhile is read as the app comes back into view, and this often while it stays there. */
+const READ_AGAIN_MS = 10 * 60_000;
+
 export function IssueScreen({ id }: { id: string }) {
-  const [loaded, retry] = useLoad(api.problems);
+  const { loaded, refresh, retry } = useLiveLoad(api.problems, READ_AGAIN_MS);
   const found = (log: readonly Issue[]) => log.find((issue) => issue.reference === id || issue.id === id);
   const title = loaded.state === "loaded" ? (found(loaded.value.issues)?.reference ?? titles.issue) : titles.issue;
   return (
@@ -87,7 +91,7 @@ export function IssueScreen({ id }: { id: string }) {
           return issue === undefined ? (
             <p className={typeLook("secondary", styles.none)}>{issues.page.notFound}</p>
           ) : (
-            <IssueBody issue={issue} onChanged={retry} />
+            <IssueBody issue={issue} onChanged={refresh} />
           );
         },
       })}
