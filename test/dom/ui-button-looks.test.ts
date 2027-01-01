@@ -374,7 +374,7 @@ describe("a class an app hands a button", () => {
           .filter((each) => stylesheets.size > 0 && !each.startsWith(" "));
       });
     });
-    expect(painted).toContain("apps/app/src/issues/raise.module.css .remove");
+    expect(painted).toContain("apps/tech/src/alerts/alerts.module.css .bell");
     expect(painted.filter((each) => looksSet(each).some((said) => said.startsWith("background")))).toEqual([]);
   });
 
