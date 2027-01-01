@@ -333,8 +333,10 @@ test("shows a revoked phone signed in again once it is", async ({ page }) => {
   await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
 });
 
-// What the revoke made of the page stays on it where the roster cannot be read again after.
-test("shows a phone revoked, and their sign-in stopped, though the roster cannot be read again", async ({ page }) => {
+// A phone is said to be revoked only where the roster shows it: an answer kept from before may have stopped nothing.
+test("says a revoke is not confirmed while the roster cannot be read again, and offers it once more", async ({
+  page,
+}) => {
   let revoked = false;
   await open(page, {
     [READ_ROSTER]: (route) => (revoked ? fails(503, "unavailable") : json(TECHNICIANS))(route),
@@ -348,9 +350,10 @@ test("shows a phone revoked, and their sign-in stopped, though the roster cannot
   const unread = page.waitForResponse((reply) => reply.url().endsWith("/api/technicians") && reply.status() === 503);
   await revokeAsked(page).getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
   await unread;
-  await expect(main.getByText("Revoked 22 Sep 2027")).toBeVisible();
-  // The revoke stops them signing in again, from when it was made.
-  await expect(main.getByText(opsCopy.technicians.phones.stopped("22 Sep 2027"))).toBeVisible();
+  await expect(main.getByText(opsCopy.technicians.phones.errors.unconfirmed)).toBeVisible();
+  await expect(main.getByText("Revoked 22 Sep 2027")).toHaveCount(0);
+  await expect(main.getByText(opsCopy.technicians.phones.stopped("22 Sep 2027"))).toHaveCount(0);
+  await expect(main.getByRole("button", { name: PHONE })).toBeVisible();
 });
 
 test("keeps the phone when the revoke is called off", async ({ page }) => {
