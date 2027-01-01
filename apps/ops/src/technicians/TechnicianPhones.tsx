@@ -21,13 +21,12 @@ import { goOnFrom } from "../lib/go-on-from.ts";
 import { inTime } from "../lib/may-be-in.ts";
 import { useSaid } from "../lib/said.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
-import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
-import { useTurns, type Begin } from "./useTurns.ts";
+import type { Begin } from "./useTurns.ts";
 
 const copy = technicians.phones;
 
@@ -49,71 +48,60 @@ const withRevoked = (was: Technician, device: string, at: string): Technician =>
   sign_in_stopped_at: was.sign_in_stopped_at ?? at,
 });
 
-/** The roster read again: the technician in it, null where they are not active, and what puts it on the page. */
+/** The roster read again: the technician in it, null once switched off, and what puts it on the page. */
 export interface Reread {
   readonly active: Technician | null;
-  /** In its list of those switched off: one in neither list is only out of this person's sight. */
-  readonly isSwitchedOff: boolean;
   readonly show: () => void;
 }
 
 /** Whether this phone is revoked and no code signs them in on it again. One switched off signs in on none. */
-function isStopped({ active, isSwitchedOff }: Reread, device: string): boolean {
-  if (active === null) return isSwitchedOff;
+function isStopped({ active }: Reread, device: string): boolean {
+  if (active === null) return true;
   const phone = active.devices.find((each) => each.device_id === device);
   return active.sign_in_stopped_at !== null && phone !== undefined && phone.revoked_at !== null;
 }
 
 /** The phone whose stop was answered though the roster does not have it stopped, and what a stop here leads to. */
 export function useStops({
-  name,
   readAgain,
   begin,
   onTechnician,
 }: {
-  readonly name: string;
   /** Null where the roster had no answer. */
   readonly readAgain: () => Promise<Reread | null>;
   readonly begin: Begin;
   readonly onTechnician: OnTechnician;
 }) {
   const [unsure, setUnsure] = useState<string | null>(null);
-  /** The phones' own turns: an edit elsewhere on the page keeps a late roster off it, and never the doubt unsaid. */
-  const beginStop = useTurns();
 
   const found = (read: Reread | null, device: string) => {
     const stopped = read !== null && isStopped(read, device);
     setUnsure(stopped ? null : device);
-    // Their page goes with them, and the phone's row with it.
-    if (!stopped && read?.active === null) say({ words: `${name}: ${copy.errors.unconfirmed}`, tone: "failed" });
+    read?.show();
     return stopped;
   };
 
   /** A phone's stop, answered: true where it stands, or while the roster has not said. One that cannot be read says no. */
   const stopped = async (device: string, at: string): Promise<boolean> => {
     const isLast = begin();
-    const isLastStop = beginStop();
     const reading = readAgain();
     // Null while it is still to come, which is not a roster that cannot be read.
     const come = await inTime(reading.then((read) => ({ read })));
     if (come !== null) {
       // Kept as it stands where there is no roster: the page's own read, unanswered too, would take the words with it.
       if (come.read === null) onTechnician((was) => was);
-      else come.read.show();
       return found(come.read, device);
     }
     setUnsure(null);
     onTechnician((was) => withRevoked(was, device, at));
     void reading.then((late) => {
-      if (isLast()) late?.show();
-      if (isLastStop()) found(late, device);
+      if (isLast()) found(late, device);
     });
     return true;
   };
 
   const allowed = () => {
     begin();
-    beginStop();
     setUnsure(null);
     onTechnician((was) => ({ ...was, sign_in_stopped_at: null, out_of_codes: false }));
   };
@@ -266,7 +254,7 @@ function stoppedBy(technician: Technician): string | null {
 
 export function Phones({ technician, stops }: { technician: Technician; stops: Stops }) {
   const why = stoppedBy(technician);
-  const [said, sayHere] = useSaid();
+  const [said, say] = useSaid();
   return (
     <>
       {why !== null && (
@@ -275,7 +263,7 @@ export function Phones({ technician, stops }: { technician: Technician; stops: S
           why={why}
           onAllowed={() => {
             stops.allowed();
-            sayHere(copy.allowed);
+            say(copy.allowed);
             goOnFrom(() => document.getElementById("content"));
           }}
         />

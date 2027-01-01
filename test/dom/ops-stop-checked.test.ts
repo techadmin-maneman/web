@@ -6,12 +6,11 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Technician } from "../../apps/ops/src/api.ts";
-import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { READ_WAITS_MS } from "../../apps/ops/src/lib/may-be-in.ts";
 import { TechnicianScreen } from "../../apps/ops/src/technicians/TechnicianScreen.tsx";
-import { RAVI, TECHNICIANS } from "../../e2e/ops/fixtures/technicians.ts";
+import { TECHNICIANS } from "../../e2e/ops/fixtures/technicians.ts";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
@@ -60,7 +59,6 @@ beforeEach(() => {
       }
       if (url.endsWith("/allow-sign-in")) return Response.json({ allowed: true });
       if (url.endsWith("/deactivate")) return Response.json({ visits: [] });
-      if (url.endsWith("/reach")) return Response.json({ radius_km: 12 });
       const read = url === "/api/technicians" ? await roster : null;
       return read === null ? notTheApi() : Response.json(read);
     }),
@@ -178,38 +176,6 @@ it("says a slow roster that cannot be read in the end under the phone, with the 
   await passes(1500);
   expect(saysUnsure()).toBe(true);
   expect(button(REVOKE)).toBeDefined();
-});
-
-it.each([
-  { where: "in neither list", off: [], says: true },
-  { where: "switched off", off: [{ ...RAVI, id: IMRAN.id, name: IMRAN.name }], says: false },
-])("says whether the stop is unsure where the roster has them $where", async ({ off, says }) => {
-  await drawn("phones");
-  roster = { ...BEFORE, technicians: OTHERS, switched_off: off };
-  await revoke();
-  expect(saidNow()?.words === `${IMRAN.name}: ${copy.errors.unconfirmed}`).toBe(says);
-});
-
-it("keeps an edit saved since on the page when a slow roster comes, and still says its no", async () => {
-  await drawn("phones");
-  const comes = slow();
-  await revoke();
-  await passes(READ_WAITS_MS);
-  const edited = { ...ALLOWED, technicians: ALLOWED.technicians.map((each) => ({ ...each, radius_km: 12 })) };
-  roster = edited;
-  await drawn("hours");
-  await press(`${EDITING.change} ${technicians.hours.reach}`);
-  act(() => {
-    const box = document.querySelector<HTMLInputElement>("input[inputmode='numeric']");
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "12");
-    box?.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await press(EDITING.save);
-  expect(page.textContent).toContain(technicians.hours.notes.own);
-  await comes(ALLOWED);
-  expect(page.textContent).toContain(technicians.hours.notes.own);
-  await drawn("phones");
-  expect(saysUnsure()).toBe(true);
 });
 
 it("says nothing of a slow roster once sign-in was allowed again here", async () => {

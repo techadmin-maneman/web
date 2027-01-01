@@ -12,9 +12,3 @@ export function useTurns(): Begin {
     return () => last.current === mine;
   }, []);
 }
-
-/** The page read again after an edit is saved: a roster read before the edit no longer has the page. */
-export const overEarlier = (begin: Begin, read: () => Promise<void>) => () => {
-  begin();
-  return read();
-};
