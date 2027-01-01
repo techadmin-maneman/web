@@ -1,6 +1,7 @@
 // Raising an issue (design/client-redesign, the raise screen; docs/decisions/0259-the-issue-log.md): what it is about,
 // what is happening in the client's words, up to three photographs, and the visit it is about, if one. Sent, it opens
-// on its own page in the log, its photographs following it there. A link may name the category or the visit, as a
+// on its own page in the log, its photographs following it there. From the press of Send to its answer the form is held, so
+// what goes is what was pressed with. A link may name the category or the visit, as a
 // visit's page does: ?about=fit_guarantee&visit=<id>.
 
 import { Button } from "@maneman/ui/Button";
@@ -10,20 +11,22 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { PROBLEM_MAX_CHARS } from "@rules/policy/problems.ts";
 import { useState, type SyntheticEvent } from "react";
-import { api, type ProblemAbout } from "../api.ts";
+import { pressedBy, type ProblemAbout } from "../api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { Marked } from "../frame/Marked.tsx";
 import { ISSUE_CATEGORIES, issues, missing, profile, titles } from "../content.ts";
 import { say } from "@maneman/ui/say";
+import { during } from "@maneman/web-kit/mid-act";
 import { Shell } from "../frame/Shell.tsx";
 import { redirect } from "../route.ts";
 import { careHoursOf } from "../lib/counts.ts";
-import { usage } from "../lib/usage.ts";
 import { useStillDrawn } from "../lib/still-drawn.ts";
 import { useSession } from "../session.ts";
+import { fileReport, saidOfPhotos } from "./file-report.ts";
 import { RaisePhotos } from "./RaisePhotos.tsx";
 import { RaiseVisit } from "./RaiseVisit.tsx";
+import { useReportPhotos } from "./useReportPhotos.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./raise.module.css";
 
@@ -37,35 +40,6 @@ function named(): { about: Category | null; visit: string | null } {
   const about = query.get("about");
   const known = CATEGORIES.find(([key]) => key === about);
   return { about: known === undefined ? null : known[0], visit: query.get("visit") };
-}
-
-/** The last report sent and the key it went with, until it is filed. */
-let lastSent: { readonly sent: string; readonly key: string } | null = null;
-
-/** The key a report goes with: the one it went with before where the same report is sent again, else a new one. */
-function keyFor(report: unknown): string {
-  const sent = JSON.stringify(report);
-  if (lastSent?.sent !== sent) lastSent = { sent, key: crypto.randomUUID() };
-  return lastSent.key;
-}
-
-/**
- * Sends the report under its key, so one sent again because its answer never came is answered as the first, not
- * filed twice; then each photograph. Its reference, and whether a photograph did not go; or why it was refused.
- */
-async function sent(report: { about: Category; visit: string | null; text: string; photos: readonly Blob[] }) {
-  const key = keyFor([report.about, report.visit, report.text]);
-  const answer = await api.reportProblem({ about: report.about, visit_id: report.visit, text: report.text }, key);
-  if (!answer.ok) return { refused: answer.status === 429 ? issues.raise.limited : issues.raise.failed };
-  // Filed: the same words sent again are another report, under a key of their own.
-  lastSent = null;
-  usage({ name: "issue_reported" });
-  const { reference } = answer.body;
-  let photosFailed = false;
-  for (const photo of report.photos) {
-    if (!(await api.problemPhoto(reference, photo)).ok) photosFailed = true;
-  }
-  return { reference, photosFailed };
 }
 
 /** Send, and what it waits for beneath it. */
@@ -115,29 +89,64 @@ function About(props: { chosen: Category | null; missed: string | null; onChoose
   );
 }
 
+interface Asked {
+  readonly about: Category | null;
+  readonly visit: string | null;
+  readonly text: string;
+}
+
+/** Sends what Send was pressed with, and says what became of it: here, or in a message once the page is left. */
+function useSend(pressedWith: Asked, photos: ReturnType<typeof useReportPhotos>, onNoVisit: () => void) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  const stillDrawn = useStillDrawn();
+  const send = () =>
+    once(() =>
+      during("keeping", async () => {
+        const { about, visit, text } = pressedWith;
+        if (about === null) return;
+        const isTheirs = pressedBy();
+        const read = await photos.allRead();
+        if (!isTheirs()) return;
+        const sent = read.filter((photo) => photo !== null);
+        const isUnread = sent.length < read.length;
+        // What could not be read is said beneath the photographs; with the page left, nobody is there to pick another.
+        if (isUnread && stillDrawn.current) return;
+        const answer = await fileReport({ about, visit, text }, sent);
+        if (answer.is === "left") return;
+        if (answer.is === "not filed") {
+          if (!stillDrawn.current) {
+            say({ words: answer.words, tone: "failed" });
+            return;
+          }
+          setProblem(answer.words);
+          if (answer.isNoVisit) onNoVisit();
+          return;
+        }
+        const { reference, photosLost } = answer;
+        if (stillDrawn.current) {
+          // In the form's place, so Back never returns to it empty.
+          redirect(`/visits/issues/${reference}${photosLost > 0 ? `?photos=${String(sent.length)}` : ""}`);
+          return;
+        }
+        const words = photosLost > 0 ? await saidOfPhotos(reference, sent.length) : null;
+        if (words !== null || isUnread) say({ words: words ?? issues.raise.photoUnread, tone: "failed" });
+      }),
+    );
+  return { send, busy, problem, setProblem };
+}
+
 export function RaiseScreen() {
   const { me } = useSession();
   const [preset] = useState(named);
   const [about, setAbout] = useState<Category | null>(preset.about);
   const [text, setText] = useState("");
-  const [photos, setPhotos] = useState<readonly Blob[]>([]);
+  const photos = useReportPhotos();
   const [visit, setVisit] = useState<string | null>(preset.visit);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
-  const stillDrawn = useStillDrawn();
   const copy = issues.raise;
-  const send = () =>
-    once(async () => {
-      if (about === null) return;
-      const answer = await sent({ about, visit, text: text.trim(), photos });
-      if (answer.refused !== undefined) {
-        if (stillDrawn.current) setProblem(answer.refused);
-        else say({ words: answer.refused, tone: "failed" });
-      } else if (stillDrawn.current) {
-        // In the form's place, so Back never returns to it empty.
-        redirect(`/visits/issues/${answer.reference}${answer.photosFailed ? "?photos=failed" : ""}`);
-      } else if (answer.photosFailed) say({ words: copy.photoFailed, tone: "failed" });
-    });
+  const { send, busy, problem, setProblem } = useSend({ about, visit, text: text.trim() }, photos, () => {
+    setVisit(null);
+  });
   const support = profile.support;
   const needs = useMissing({
     about: about === null ? missing.raise.about : null,
@@ -145,6 +154,8 @@ export function RaiseScreen() {
   });
   const press = (event: SyntheticEvent) => {
     setProblem(null);
+    // Safari gives a button pressed no focus, and the form about to be held lets go of its own.
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
     needs.press(send)(event);
   };
   const hours = careHoursOf(me);
@@ -154,7 +165,7 @@ export function RaiseScreen() {
       tab={null}
       footer={<SendFoot busy={busy} refused={problem} onSend={press} />}
     >
-      <div className={styles.page}>
+      <div className={styles.page} inert={busy}>
         <About chosen={about} missed={needs.at("about")} onChoose={setAbout} />
         <Field label={copy.what} error={needs.at("text")}>
           {(control) => (
@@ -170,8 +181,8 @@ export function RaiseScreen() {
             />
           )}
         </Field>
-        <RaisePhotos photos={photos} onChange={setPhotos} />
-        <RaiseVisit chosen={visit} onChoose={setVisit} />
+        <RaisePhotos photos={photos} />
+        <RaiseVisit linked={preset.visit} chosen={visit} onChoose={setVisit} />
         {hours !== null && (
           <p className={typeLook("caption", styles.note)}>
             {copy.note(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute))}

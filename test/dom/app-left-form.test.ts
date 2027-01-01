@@ -5,7 +5,7 @@ import { act, createElement, type FunctionComponent } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, type Me } from "../../apps/app/src/api.ts";
-import { issues, questions } from "../../apps/app/src/content.ts";
+import { booking, issues, questions } from "../../apps/app/src/content.ts";
 import { RaiseScreen } from "../../apps/app/src/issues/RaiseScreen.tsx";
 import { QuestionsScreen } from "../../apps/app/src/questions/QuestionsScreen.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
@@ -82,10 +82,13 @@ it("opens the issue in the form's place, and moves nobody who has left it", asyn
   expect(window.location.pathname).toBe("/profile");
 });
 
-it("tells a person who left that the report was refused", async () => {
+it.each([
+  ["was refused", { ...REFUSED, status: 400, fields: ["text"] }, issues.raise.failed],
+  ["had no answer", REFUSED, booking.notChecked],
+])("tells a person who left that the report %s", async (_, came, words) => {
   window.history.replaceState(null, "", "/visits/issues/new?about=fit_guarantee");
-  await sends(RaiseScreen, issues.raise.send, REFUSED, true);
-  expect(saidNow()).toMatchObject({ words: issues.raise.failed, tone: "failed" });
+  await sends(RaiseScreen, issues.raise.send, came, true);
+  expect(saidNow()).toMatchObject({ words, tone: "failed" });
 });
 
 it("opens Home once the questions are sent, saying so, and moves nobody who has left them", async () => {

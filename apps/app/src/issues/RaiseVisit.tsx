@@ -4,18 +4,33 @@
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullDate } from "@maneman/web-kit/dates";
-import { api } from "../api.ts";
+import { api, type Visits, type VisitSummary } from "../api.ts";
 import { issues } from "../content.ts";
 import { technicianOf, visitTitle } from "../lib/visit.ts";
 import styles from "./raise.module.css";
 
 const RECENT = 4;
 
-export function RaiseVisit({ chosen, onChoose }: { chosen: string | null; onChoose: (visit: string | null) => void }) {
+/** The last few past, newest first, and the one the link names: one just closed still stands among those to come. */
+const toShow = ({ past, upcoming }: Visits, linked: string | null): VisitSummary[] => [
+  ...upcoming.filter((visit) => visit.id === linked),
+  ...past.filter((visit, index) => index < RECENT || visit.id === linked),
+];
+
+export function RaiseVisit({
+  linked,
+  chosen,
+  onChoose,
+}: {
+  /** The visit the link names, kept whatever this list says of it: only the API knows whose it is. */
+  linked: string | null;
+  chosen: string | null;
+  onChoose: (visit: string | null) => void;
+}) {
   const [loaded] = useLoad(api.visits);
   const copy = issues.raise;
   if (loaded.state !== "loaded") return null;
-  const recent = loaded.value.past.filter((visit, index) => index < RECENT || visit.id === chosen);
+  const recent = toShow(loaded.value, linked);
   if (recent.length === 0) return null;
   return (
     <ChoiceGroup

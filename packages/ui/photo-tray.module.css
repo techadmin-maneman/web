@@ -1,0 +1,40 @@
+/* Photographs picked and not sent yet (./PhotoTray.tsx), in tiles the size of the one that picks more. */
+
+@layer base, ui;
+
+@layer ui {
+  .tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    outline: none;
+  }
+
+  .photo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--sp-36) * 2);
+    height: calc(var(--sp-36) * 2);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--ui-tint);
+  }
+
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Over the photograph's corner. */
+  .remove {
+    --icon-button-ground: var(--ui-raised);
+
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}

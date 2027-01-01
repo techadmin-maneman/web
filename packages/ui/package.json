@@ -120,6 +120,7 @@
     "./PhotoFrame": "./PhotoFrame.tsx",
     "./PhotoLabel": "./PhotoLabel.tsx",
     "./PhotoPick": "./PhotoPick.tsx",
+    "./PhotoTray": "./PhotoTray.tsx",
     "./PickList": "./PickList.tsx",
     "./Missing": "./Missing.tsx",
     "./StarRating": "./StarRating.tsx",
