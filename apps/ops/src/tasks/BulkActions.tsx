@@ -8,11 +8,13 @@ import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { Field, TextInput } from "@maneman/ui/Field";
+import { Field, TextArea } from "@maneman/ui/Field";
+import form from "@maneman/ui/forms.module.css";
 import { useAsksFirst } from "@maneman/ui/leave-first";
 import { PickList } from "@maneman/ui/PickList";
 import { Popover } from "@maneman/ui/Popover";
 import { useRefreshPage } from "@maneman/ui/refresh";
+import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
@@ -26,6 +28,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useState } from "react";
 import { tasks } from "../content.ts";
 import { staffName } from "../lib/who.ts";
+import styles from "./task-actions.module.css";
 import { closableAs, closeWords } from "./task-closing.ts";
 import type { Acting } from "./TaskDetail.tsx";
 import { keyOf } from "./TaskTable.tsx";
@@ -99,28 +102,35 @@ type Sending = Pick<Pressed, "busy" | "settling">;
 interface CloseProps extends Sending {
   readonly words: ReturnType<typeof closeWords>;
   readonly count: number;
-  readonly onSend: (why: string) => Promise<void>;
+  /** Why, where none was closed; null once any was. */
+  readonly onSend: (why: string) => Promise<string | null>;
   readonly onLeave: () => void;
 }
 
-/** The reason, asked about before it is left; the tasks stay chosen where it is. */
+/** The reason, asked about before it is left; the tasks stay chosen where it is, as they do where none was closed. */
 function CloseForm({ words, count, busy, settling, onSend, onLeave }: CloseProps) {
   const [reason, setReason] = useState("");
-  const box = useFocusOnMount<HTMLInputElement>();
+  const [refused, setRefused] = useState<string | null>(null);
+  const box = useFocusOnMount<HTMLTextAreaElement>();
   const first = useAsksFirst("changing", busy, false);
   const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
   const send = missing.press(() => {
     // What the bar has on its way ends first; the drawer and its reason wait for it.
     if (busy || settling) return;
-    void onSend(reason.trim()).then(onLeave);
+    setRefused(null);
+    void onSend(reason.trim()).then((said) => {
+      if (said === null) onLeave();
+      else setRefused(said);
+    });
   });
   return (
     <form {...first.listens} onSubmit={send}>
       <Field label={words.label} error={missing.at("reason")}>
         {(control) => (
-          <TextInput
+          <TextArea
             {...control}
             ref={box}
+            className={styles.reason}
             disabled={busy}
             maxLength={REASON_MAX_CHARS}
             value={reason}
@@ -130,6 +140,7 @@ function CloseForm({ words, count, busy, settling, onSend, onLeave }: CloseProps
           />
         )}
       </Field>
+      {refused !== null && <Refusal className={form.error} said={refused} />}
       <ActionBar
         cancel={
           <CancelButton
@@ -157,7 +168,7 @@ const CloseDrawer = (props: CloseProps) => (
 );
 
 /** One reason for every task chosen, where all are of one group that closes. */
-function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: (why: string) => Promise<void> }) {
+function CloseAll(props: Sending & { chosen: readonly Chosen[]; onSend: CloseProps["onSend"] }) {
   const { chosen, busy, settling, onSend } = props;
   const [isOpen, setIsOpen] = useState(false);
   const [first] = chosen;
@@ -252,9 +263,11 @@ export function BulkActions({
   const ownable = chosen.filter(({ acting }) => acting.mayOwn);
   const takeable = ownable.filter(({ acting }) => me !== null && staff.includes(me) && acting.owner !== me);
 
+  /** Why, where none of those to close was: its drawer says it. */
   const send = async (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing: boolean) => {
     const answers = await eachOf(those, change);
     const { text, why } = saidOf(answers, closing);
+    if (closing && why !== null && !answers.some(({ ok }) => ok)) return why;
     if (why === null) onClear();
     // Only those refused stay chosen, to try again: one done is not sent twice.
     else onKeep(those.flatMap((one, at) => (answers[at]?.ok === true ? [] : [keyOf(one.row)])));
@@ -262,9 +275,17 @@ export function BulkActions({
     // run's words above it, the counts with them.
     if (why !== null && isChanged(why)) refresh(text);
     else say({ words: text, tone: why === null ? "done" : "failed" });
+    return null;
   };
-  const run = (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing = false) =>
-    once(() => holding(() => send(those, change, closing)));
+  const run = async (those: readonly Chosen[], change: (one: Chosen) => Promise<Answered>, closing = false) => {
+    let said: string | null = null;
+    await once(() =>
+      holding(async () => {
+        said = await send(those, change, closing);
+      }),
+    );
+    return said;
+  };
 
   if (rows.length === 0) return null;
   return (

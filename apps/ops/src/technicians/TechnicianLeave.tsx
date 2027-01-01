@@ -30,6 +30,7 @@ import { SAID } from "@maneman/ui/words";
 import { undoOf } from "../lib/put-back.ts";
 import { RecordLeave, type Found } from "./RecordLeave.tsx";
 import { techniciansApi } from "./technicians-api.ts";
+import { useTurns } from "./useTurns.ts";
 
 const copy = technicians.leave;
 
@@ -183,10 +184,15 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
   const [loaded, retry, answered, reread] = useLoad(load);
   const [recording, setRecording] = useState(false);
   const [opener, focusOpener] = useOpener(loaded);
+  const begin = useTurns();
   const mayRecord = useAccess().mayCall("POST /api/technicians/{id}/leave");
   const close = () => {
     setRecording(false);
     focusOpener();
+  };
+  const takenBack = () => {
+    begin();
+    return reread();
   };
   const find: Found = async (id) => {
     const read = await load();
@@ -217,15 +223,20 @@ export function Leave({ technician }: { technician: TechnicianSummary }) {
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />}
       {loaded.state === "loaded" && (
-        <Periods leave={loaded.value.leave} technician={technician} onTakenBack={reread} add={add} />
+        <Periods leave={loaded.value.leave} technician={technician} onTakenBack={takenBack} add={add} />
       )}
       {recording && (
         <RecordLeave
           technician={technician}
           find={find}
-          onRecorded={() => {
+          onRecorded={(late) => {
+            const isLast = begin();
             say({ words: copy.recorded });
             close();
+            void late?.then((isThere) => {
+              if (isThere !== false || !isLast()) return;
+              say({ words: `${technician.name}: ${refusal("unconfirmed")}`, tone: "failed" });
+            });
           }}
           onClose={close}
         />

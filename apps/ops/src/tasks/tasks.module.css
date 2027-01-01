@@ -6,35 +6,6 @@
 
 /* ---- One task ------------------------------------------------------------- */
 
-.tasks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* An alert on "Needs a hand" (NeedsAHand.tsx): what went wrong, then how often and since when. */
-.alert {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
-  gap: var(--sp-12);
-  padding: var(--sp-12) var(--sp-20);
-  border-top: var(--hairline) solid var(--ui-line);
-}
-
-.what {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  min-width: 0;
-}
-
-.sub {
-  color: var(--ui-text-muted);
-  /* A vendor's error code can be wider than a phone's column. */
-  overflow-wrap: anywhere;
-}
-
 /* The answers on a row to whether a number is called (./AskDecision.tsx), or on a phone's list why it was too late for
    one: as tall as the buttons before they load and after they go, so no row below moves. */
 .asked {
@@ -91,12 +62,6 @@ td > .asked:empty {
 }
 
 /* ---- What ops do with a task (TaskActions.tsx) ---------------------------- */
-
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-4) var(--sp-16);
-}
 
 /* A link to copy by hand. */
 .byHand {

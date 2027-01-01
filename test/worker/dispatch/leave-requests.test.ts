@@ -55,6 +55,22 @@ describe("a technician's ask for leave", () => {
     expect(again.status).toBe(409);
   });
 
+  it("stays open where its technician was switched off since, and is then declined", async () => {
+    const [request0] = (await (await ask({ from: "2026-10-05", to: "2026-10-05" })).json<Asks>()).requests;
+    const decision = `/api/leave-requests/${request0?.id ?? ""}/decision`;
+    await env.DB.prepare(
+      "UPDATE technicians SET active = 0 WHERE id = (SELECT technician_id FROM leave_requests WHERE id = ?1)",
+    )
+      .bind(request0?.id)
+      .run();
+    const approved = await job.opsPost(decision, { decision: "approved" });
+    expect(approved.status).toBe(409);
+    expect(await approved.json()).toMatchObject({ error: { code: "not_changeable" } });
+    expect(await leaveTasks()).toHaveLength(1);
+    expect((await job.opsPost(decision, { decision: "declined" })).status).toBe(204);
+    expect(await leaveTasks()).toHaveLength(0);
+  });
+
   it("records nothing once declined, and refuses days already gone or the wrong way round", async () => {
     const [request0] = (await (await ask({ from: "2026-10-05", to: "2026-10-05" })).json<Asks>()).requests;
     expect(

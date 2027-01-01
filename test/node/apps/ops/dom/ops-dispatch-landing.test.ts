@@ -83,6 +83,7 @@ describe("what a move says once it is sent", () => {
     expect(moveRefusal(JOB, TO_SALIM, "clash")).toBe(dispatch.landing.clash("Salim Khan", "Sat 20 Sep", "evening"));
     expect(moveRefusal(JOB, TO_SALIM, "does_not_fit")).toContain(dispatch.typeNames.service);
     expect(moveRefusal(JOB, TO_SALIM, "in_training")).toBe(dispatch.landing.inTraining("Salim Khan"));
+    expect(moveRefusal(JOB, TO_SALIM, "switched_off")).toBe(dispatch.landing.switchedOff("Salim Khan"));
     expect(moveRefusal(JOB, TO_SALIM, "no_such_code")).toBe(dispatch.landing.errors.unknown);
   });
 

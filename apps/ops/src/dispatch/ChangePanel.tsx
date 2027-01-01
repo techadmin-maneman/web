@@ -1,5 +1,5 @@
-// A visit on the board cancelled, closed by hand, or its technician let in past the geofence, each in its own panel
-// (./DispatchScreen.tsx). Each says what it did as it closes.
+// A visit on the board cancelled, closed by hand, or its technician let in past the geofence, each a step of the visit's
+// drawer (./BlockDrawer.tsx). Each says what it did as it closes.
 
 import { CancelVisit, CloseVisit } from "../clients/index.ts";
 import type { Access } from "../lib/access.ts";
@@ -7,7 +7,7 @@ import { changeOf, idOf, nameOf, type BlockJob, type VisitChange } from "./job.t
 import { LetIn } from "./LetIn.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 
-/** A visit being changed in its own panel. */
+/** A visit being changed, in a step of its drawer. */
 export interface Changing {
   readonly job: BlockJob;
   readonly change: VisitChange | "let_in";

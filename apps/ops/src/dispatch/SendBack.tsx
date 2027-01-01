@@ -1,12 +1,12 @@
-// Sending a landed step back to the visit's technician, with why, from the visit's story in its drawer
-// (docs/decisions/0246-closed-and-sent-back.md). Their phone opens the step again and shows the reason. No board
-// draws it.
+// Sending a landed step back to the visit's technician, with why, a step of the visit's drawer opened from its
+// story (docs/decisions/0246-closed-and-sent-back.md). Their phone opens the step again and shows the reason.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Field, TextArea } from "@maneman/ui/Field";
-import form from "@maneman/ui/forms.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -18,18 +18,7 @@ import { dispatchApi, type SentBackKind } from "./dispatch-api.ts";
 
 const copy = dispatch.drawer.story.sendBack;
 
-/** The reason and its Send back, beneath the step being sent back. */
-export function SendBackForm({
-  visitId,
-  kind,
-  onSent,
-  onCancel,
-}: {
-  visitId: string;
-  kind: SentBackKind;
-  onSent: () => void;
-  onCancel: () => void;
-}) {
+function SendBackForm({ visitId, kind, onSent }: { visitId: string; kind: SentBackKind; onSent: () => void }) {
   const [reason, setReason] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
@@ -60,12 +49,26 @@ export function SendBackForm({
         )}
       </Field>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <div className={form.actions} data-panel-foot="">
-        <CancelButton disabled={busy} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.sending}>
           {copy.confirm}
         </Button>
-      </div>
+      </ActionBar>
     </form>
+  );
+}
+
+/** The reason and its Send back, with what goes back named beneath the title. */
+export function SendBack(props: {
+  readonly visitId: string;
+  readonly kind: SentBackKind;
+  readonly what: string;
+  readonly onSent: () => void;
+  readonly onBack: () => void;
+}) {
+  return (
+    <DrawerStep title={copy.action} sub={props.what} onBack={props.onBack}>
+      <SendBackForm visitId={props.visitId} kind={props.kind} onSent={props.onSent} />
+    </DrawerStep>
   );
 }

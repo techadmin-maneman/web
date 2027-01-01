@@ -1,4 +1,4 @@
-// Which technicians may take a job on the board: those in its city and out of training, and for a first fit those
+// Which technicians may take a job on the board: those switched on, in its city and out of training, and for a first fit those
 // trained to fit (docs/decisions/0117-a-technician-takes-visits-in-their-own-city.md,
 // docs/decisions/0119-blackouts-by-city-and-trained-fitters.md,
 // docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
@@ -9,8 +9,9 @@ import type { LiveJob } from "./dispatch-landing.ts";
 import { inTraining, outOfTrainingSql } from "../../policy/training.ts";
 
 /**
- * Why a technician may not take the visit; null where they may. Its own technician always may. Another must be out
- * of training, work in the visit's city, where that is known, and be trained to fit for a first fit.
+ * Why a technician may not take the visit; null where they may. Nobody switched off may, the visit's own technician
+ * included, who otherwise always may. Another must be out of training, work in the visit's city, where that is known,
+ * and be trained to fit for a first fit.
  */
 export async function whyNotThem(
   db: D1Database,
@@ -18,11 +19,10 @@ export async function whyNotThem(
   technicianId: string,
   /** The day the visit would be theirs, by which they must be out of training. */
   day: string,
-): Promise<"in_training" | "other_city" | "not_trained" | null> {
-  if (technicianId === job.technician_id) return null;
+): Promise<"switched_off" | "in_training" | "other_city" | "not_trained" | null> {
   const row = await db
     .prepare(
-      `SELECT ${bookingCity("?2", "?3")} AS visit_city, t.city AS technician_city, t.fits_trained,
+      `SELECT ${bookingCity("?2", "?3")} AS visit_city, t.city AS technician_city, t.active, t.fits_trained,
          t.training_end_date
        FROM technicians t WHERE t.id = ?1`,
     )
@@ -30,9 +30,12 @@ export async function whyNotThem(
     .first<{
       visit_city: string | null;
       technician_city: string | null;
+      active: number;
       fits_trained: number;
       training_end_date: string | null;
     }>();
+  if (row?.active === 0) return "switched_off";
+  if (technicianId === job.technician_id) return null;
   if (row !== null && inTraining(row.training_end_date, day)) return "in_training";
   const where = row?.visit_city ?? null;
   if (where !== null && row?.technician_city !== where) return "other_city";

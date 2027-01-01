@@ -1,9 +1,12 @@
 // The drawer a block on the board opens: the client, the time and technician, the payment badge, the visit's details,
 // and the ways to the client. It is also the keyboard's way into a move: a visit begun has none, and one only checked
-// in at moves after a warning. A visit ahead can be cancelled here, and one whose time has come closed by hand.
+// in at moves after a warning. A visit ahead can be cancelled here, and one whose time has come closed by hand, each a
+// step of the drawer.
 
+import type { ReactNode } from "react";
 import { VERBS } from "@maneman/brand/action-icons";
-import { Badge } from "@maneman/ui/Badge";
+import { ActionBar } from "@maneman/ui/ActionBar";
+import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
@@ -21,6 +24,7 @@ import { clientPath } from "../route.ts";
 import { isMovable, movesIfCheckInCleared, nameOf, type BlockJob, type VisitChange, windowWord } from "./job.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { VisitStory } from "./VisitStory.tsx";
+import { Notice } from "@maneman/ui/Notice";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { STATE_TONES } from "../lib/state-tones.ts";
@@ -38,6 +42,8 @@ interface Props {
   readonly onChange: (change: VisitChange) => void;
   /** Lets the technician check in past the geofence, when the visit is today's and they have not. */
   readonly onLetIn: (() => void) | null;
+  /** The change under way, as the step the drawer shows (./ChangePanel.tsx). */
+  readonly step?: ReactNode;
   readonly onClose: () => void;
 }
 
@@ -46,6 +52,14 @@ function stateOf(block: BlockJob["block"]): string {
   const copy = dispatch.drawer;
   if (block.begun !== null && block.status !== "completed") return copy.begun[block.begun];
   return copy.states[block.status];
+}
+
+/** The Status row's colour, as the board gives it: a no-show closed on the phone is not done, whoever closed it. */
+function stateToneOf({ begun, status }: BlockJob["block"]): BadgeTone {
+  const tones = STATE_TONES.visit;
+  if (status === "terminated" || status === "completed" || status === "cancelled") return tones[status];
+  if (begun !== null) return tones[begun === "closed" ? "done" : begun];
+  return status === "in_progress" ? tones.in_progress : tones.booked;
 }
 
 /** Why a visit under way has no ordinary move: it stays where it is, or moves only once the check-in is cleared. */
@@ -75,7 +89,7 @@ function rowsOf(block: BlockJob["block"]) {
     ...(block.service === null ? [] : [{ key: copy.rows.service, value: block.service }]),
     { key: copy.rows.area, value: block.sector === null ? <NoValue /> : copy.area(block.sector, block.pincode) },
     ...(block.drive_minutes === null ? [] : [{ key: copy.rows.drive, value: copy.drive(block.drive_minutes) }]),
-    { key: copy.rows.state, value: stateOf(block) },
+    { key: copy.rows.state, value: <Badge tone={stateToneOf(block)}>{stateOf(block)}</Badge> },
     ...callRowsOf(block.on_a_call, block.person?.id ?? null),
     ...(referredBy === null ? [] : [{ key: copy.rows.referred, value: referredBy }]),
     ...(block.client_note === null ? [] : [{ key: copy.rows.note, value: block.client_note }]),
@@ -112,59 +126,58 @@ function Contacts({ person }: { readonly person: Person }) {
   );
 }
 
-/**
- * The panel's foot, as the redesign draws it: cancelling at its left, then closing by hand or letting the technician
- * in, and moving the visit, its one primary action, at its right.
- */
-function Foot(props: Props) {
-  const { job, onMove, onMoveAnyway, change, onChange, onLetIn } = props;
+/** The drawer's foot: every other act an icon at its left, cancelling first, and moving the visit in words at its right. */
+function Foot({ job, onMove, onMoveAnyway, change, onChange, onLetIn }: Props) {
   const copy = dispatch.drawer;
-  const { block } = job;
+  const moves = isMovable(job.block) ? onMove : null;
+  const movesAnyway = movesIfCheckInCleared(job.block) ? onMoveAnyway : null;
+  if (change === null && onLetIn === null && moves === null && movesAnyway === null) return null;
   return (
-    <div className={styles.drawerActions}>
-      {change === "cancel" && (
-        <Button
-          icon={VERBS.cancelVisit}
-          variant="secondary"
-          tone="danger"
-          size="small"
-          onClick={() => {
-            onChange(change);
-          }}
-        >
-          {copy.cancel}
+    <ActionBar
+      cancel={
+        <span className={styles.footIcons}>
+          {change === "cancel" && (
+            <Button
+              icon={VERBS.cancelVisit}
+              variant="secondary"
+              tone="danger"
+              onClick={() => {
+                onChange(change);
+              }}
+            >
+              {copy.cancel}
+            </Button>
+          )}
+          {change === "close" && (
+            <Button
+              icon={VERBS.done}
+              variant="secondary"
+              onClick={() => {
+                onChange(change);
+              }}
+            >
+              {copy.closeByHand}
+            </Button>
+          )}
+          {onLetIn !== null && (
+            <Button icon={VERBS.letIn} variant="secondary" onClick={onLetIn}>
+              {copy.letIn}
+            </Button>
+          )}
+          {movesAnyway !== null && (
+            <Button icon={VERBS.moveVisit} variant="secondary" onClick={movesAnyway}>
+              {copy.moveAnyway}
+            </Button>
+          )}
+        </span>
+      }
+    >
+      {moves !== null && (
+        <Button variant="primary" onClick={moves}>
+          {copy.move}
         </Button>
       )}
-      <div className={styles.drawerSteps}>
-        {change === "close" && (
-          <Button
-            icon={VERBS.done}
-            variant="secondary"
-            size="small"
-            onClick={() => {
-              onChange(change);
-            }}
-          >
-            {copy.closeByHand}
-          </Button>
-        )}
-        {onLetIn !== null && (
-          <Button icon={VERBS.letIn} variant="secondary" size="small" onClick={onLetIn}>
-            {copy.letIn}
-          </Button>
-        )}
-        {movesIfCheckInCleared(block) && onMoveAnyway !== null && (
-          <Button icon={VERBS.moveVisit} variant="secondary" size="small" onClick={onMoveAnyway}>
-            {copy.moveAnyway}
-          </Button>
-        )}
-        {isMovable(block) && onMove !== null && (
-          <Button variant="primary" size="small" onClick={onMove}>
-            {copy.move}
-          </Button>
-        )}
-      </div>
-    </div>
+    </ActionBar>
   );
 }
 
@@ -178,6 +191,7 @@ export function BlockDrawer(props: Props) {
   const movedTo = `${plainDay(job.date)}, ${clockOf(block.starts_at)}`;
   const rows = rowsOf(block);
   const warning = warningOf(job);
+  const { untold, proposal } = block;
 
   return (
     <Drawer
@@ -206,46 +220,42 @@ export function BlockDrawer(props: Props) {
       {person !== null && person.number_wrong !== true && <Contacts person={person} />}
       <DescriptionList items={rows.map(({ key, value, ...row }) => ({ ...row, term: key, details: value }))} />
       <VisitStory visitId={block.appointment_id} clientId={person?.id ?? null} />
-      {block.untold !== null && person !== null && (
-        <div className={styles.untold}>
-          <p className={typeLook("body", styles.untoldLine)}>{untoldOf(block.untold.reason, person, movedTo)}</p>
-          {onTold !== null && (
-            <Button
-              icon={VERBS.logCall}
-              variant="secondary"
-              size="small"
-              onClick={() => {
-                if (block.untold !== null) onTold(block.untold.move_id);
-              }}
-            >
-              {dispatch.landing.told}
-            </Button>
-          )}
-        </div>
+      {untold !== null && person !== null && (
+        <Notice
+          className={styles.notice}
+          tone="warning"
+          {...(onTold !== null && {
+            action: {
+              label: dispatch.landing.told,
+              onPress: () => {
+                onTold(untold.move_id);
+              },
+            },
+          })}
+        >
+          {untoldOf(untold.reason, person, movedTo)}
+        </Notice>
       )}
-      {block.proposal !== null && (
-        <div className={styles.untold}>
-          <p className={typeLook("body", styles.untoldLine)}>
-            {copy.proposal(
-              person === null ? nameOf(job) : firstNameOf(person.name),
-              `${plainDay(block.proposal.date)}, ${windowWord(block.proposal.window)}`,
-            )}
-          </p>
-          {onWithdraw !== null && (
-            <Button
-              words
-              variant="secondary"
-              size="small"
-              onClick={() => {
-                if (block.proposal !== null) onWithdraw(block.proposal.id);
-              }}
-            >
-              {copy.withdraw}
-            </Button>
+      {proposal !== null && (
+        <Notice
+          className={styles.notice}
+          {...(onWithdraw !== null && {
+            action: {
+              label: copy.withdraw,
+              onPress: () => {
+                onWithdraw(proposal.id);
+              },
+            },
+          })}
+        >
+          {copy.proposal(
+            person === null ? nameOf(job) : firstNameOf(person.name),
+            `${plainDay(proposal.date)}, ${windowWord(proposal.window)}`,
           )}
-        </div>
+        </Notice>
       )}
       {warning !== null && <p className={typeLook("body", styles.untoldLine)}>{warning}</p>}
+      {props.step}
     </Drawer>
   );
 }

@@ -7,7 +7,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
+import { TaskBar, TaskBarPlace } from "../../apps/ops/src/tasks/TaskBar.tsx";
 import { TaskDrawer } from "../../apps/ops/src/tasks/TaskDetail.tsx";
+import { saidNow } from "../../packages/ui/say.ts";
 import { DISMISS, SAID } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -188,4 +190,67 @@ it("a Take refused is not tried again as Hand back once the task is theirs", asy
   await vi.waitFor(() => {
     expect(buttonOf(SAID.again)).toBeUndefined();
   });
+});
+
+it("a Take refused is not offered again once the task is someone else's", async () => {
+  refuseAll();
+  await show(FACTS.leave);
+  await press(tasks.owner.take);
+  expect(buttonOf(SAID.again)).toBeDefined();
+  await show(FACTS.leave, { owner: "priya@maneman.in" });
+  expect(asIcons().map(nameOf)).toContain(tasks.owner.take);
+  await vi.waitFor(() => {
+    expect(buttonOf(SAID.again)).toBeUndefined();
+  });
+});
+
+/** A bar with a press to send, a page to go to and a number to call. */
+const barOf = (key: number, work: () => Promise<string | null>) =>
+  createElement(TaskBarPlace, {
+    subject: SUBJECT,
+    children: createElement(TaskBar, {
+      key,
+      acts: [
+        { id: "page", label: "Open", icon: "", to: "/dispatch" },
+        { id: "call", label: "Call", icon: "", href: "tel:+919810000001" },
+        { id: "send", label: "Send", icon: "", work },
+      ],
+    }),
+  });
+
+it("a link to another page waits while a press is on its way; a call does not", async () => {
+  let answer: (said: string | null) => void = () => undefined;
+  const work = () => new Promise<string | null>((given) => (answer = given));
+  act(() => {
+    root.render(barOf(1, work));
+  });
+  const links = () => [...page.querySelectorAll("a")].map((each) => each.getAttribute("href"));
+  expect(links()).toEqual(["/dispatch", "tel:+919810000001"]);
+  await act(async () => {
+    [...page.querySelectorAll("button")].find((each) => each.textContent === "Send")?.click();
+    await answered();
+  });
+  expect(links()).toEqual(["tel:+919810000001"]);
+  await act(async () => {
+    answer(null);
+    await answered();
+  });
+  expect(links()).toHaveLength(2);
+});
+
+it("a bar drawn again does not say a refusal again", async () => {
+  const refuses = () => Promise.resolve("Not now.");
+  act(() => {
+    root.render(barOf(1, refuses));
+  });
+  await act(async () => {
+    [...page.querySelectorAll("button")].find((each) => each.textContent === "Send")?.click();
+    await answered();
+  });
+  const first = saidNow();
+  expect(first?.words).toContain("Not now.");
+  act(() => {
+    root.render(barOf(2, refuses));
+  });
+  expect(saidNow()?.nth).toBe(first?.nth);
 });

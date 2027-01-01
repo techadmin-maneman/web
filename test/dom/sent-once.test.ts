@@ -141,10 +141,10 @@ async function sendsOnceAsked(words: string) {
 
 /** What is typed in a box of the page. */
 function typed(words: string) {
-  const box = document.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
+  const box = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([type="checkbox"]), textarea');
   if (box === null) throw new Error("no box to type in");
   act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, words);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box) as object, "value")?.set?.call(box, words);
     box.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
@@ -251,7 +251,7 @@ describe("tasks chosen together", () => {
     expect(sent).toHaveLength(1);
     expect(button(copy.take(1)).getAttribute("aria-busy")).toBe("true");
     expect(button(close).getAttribute("aria-busy")).toBeNull();
-    expect(document.querySelector<HTMLInputElement>("form input")?.value).toBe("Seen to by phone.");
+    expect(document.querySelector<HTMLTextAreaElement>("form textarea")?.value).toBe("Seen to by phone.");
   });
 
   it("the names to assign to, open as they are taken, wait too", async () => {

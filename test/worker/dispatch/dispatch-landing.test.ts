@@ -21,6 +21,7 @@ import {
   insertJob,
   shown,
 } from "./dispatch-fixtures.ts";
+import { racedBy } from "../booking/raced-db.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { indiaTime } from "../../../src/lib/india-time.ts";
 
@@ -427,6 +428,65 @@ describe("leave recorded over jobs already booked", () => {
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ error: { code: "not_changeable" } });
     expect(await leaveRow(id)).toMatchObject({ cancelled_by: "ops@localhost" });
+  });
+});
+
+describe("a technician switched off", () => {
+  const switchOff = (id: string) => env.DB.prepare("UPDATE technicians SET active = 0 WHERE id = ?1").bind(id).run();
+  const START = TUESDAY["09:00"];
+
+  beforeEach(async () => {
+    await insertJob(A, { type: "service", start: START, technician: IMRAN });
+  });
+
+  it("is handed no visit, and keeps none of their own at another start", async () => {
+    await switchOff(SAMEER);
+    const toSameer = await move({ appointment_id: A, technician_id: SAMEER, reason: "zone_rebalance" });
+    expect(toSameer.status).toBe(409);
+    expect(await toSameer.json()).toMatchObject({ error: { code: "switched_off" } });
+
+    await switchOff(IMRAN);
+    const own = await move({ appointment_id: A, window: "afternoon", reason: "running_over" });
+    expect(await own.json()).toMatchObject({ error: { code: "switched_off" } });
+    expect(await shown(A)).toEqual({ technician_id: IMRAN, window_start: START });
+  });
+
+  it("is given no visit from the tray", async () => {
+    await insertJob(B, { type: "service", start: TUESDAY["12:00"], technician: null });
+    await switchOff(SAMEER);
+    const answer = await opsPost("/api/dispatch/assign", {
+      appointment_id: B,
+      technician_id: SAMEER,
+      reason: "zone_rebalance",
+      expected_technician_id: null,
+      expected_starts_at: TUESDAY["12:00"],
+    });
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toMatchObject({ error: { code: "switched_off" } });
+  });
+
+  it("is refused in the write too, where they are switched off after the checks", async () => {
+    const DB = racedBy(() => switchOff(SAMEER));
+    const answer = await request(
+      ops,
+      "/api/dispatch/move",
+      {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appointment_id: A,
+          technician_id: SAMEER,
+          reason: "zone_rebalance",
+          expected_technician_id: IMRAN,
+          expected_starts_at: START,
+        }),
+      },
+      { ...bindings(), DB },
+    );
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toMatchObject({ error: { code: "switched_off" } });
+    expect(await shown(A)).toEqual({ technician_id: IMRAN, window_start: START });
+    expect((await dispatchMoves()).results).toEqual([]);
   });
 });
 
