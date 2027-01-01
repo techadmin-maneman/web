@@ -40298,7 +40298,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_changeable: they have their kit, they are switched off, or the request was settled already */
+                /** @description not_changeable: they have their kit, they are switched off, or the request was settled already; already_sent: unless_sent, and something was sent under this ID */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -40307,7 +40307,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable";
+                                code: "not_changeable" | "already_sent";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -55888,6 +55888,8 @@ export interface components {
                 consumable_code: string;
                 quantity: number;
             }[];
+            /** @description Refused with already_sent where its ID was used before, and never answered as sent now: for a send whose first answer never came, tried again later, when another may be meant. */
+            unless_sent?: boolean;
         };
         KitRequestDecline: {
             reason: string;

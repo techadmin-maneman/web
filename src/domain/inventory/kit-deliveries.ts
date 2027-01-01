@@ -119,6 +119,15 @@ const sentBy = (id: string, token: string, first: number) => ({
   binds: [id, token],
 });
 
+/** Whether anything was sent to the technician under this ID, received since or not. */
+export async function isSentTo(db: D1Database, technicianId: string, id: string): Promise<boolean> {
+  const delivery = await db
+    .prepare("SELECT 1 FROM kit_deliveries WHERE id = ?1 AND technician_id = ?2")
+    .bind(id, technicianId)
+    .first();
+  return delivery !== null;
+}
+
 /** What became of the delivery sent under this ID: the same one, tried again; or another, refused. Null for none. */
 async function sentBefore(db: D1Database, sending: Sending): Promise<Sent | null> {
   const { results } = await db
@@ -407,11 +416,7 @@ export async function receiveDelivery(
   },
   written: Written,
 ): Promise<{ readonly ok: true } | Refusal<"invalid_request"> | Refusal<"not_found">> {
-  const delivery = await db
-    .prepare("SELECT 1 FROM kit_deliveries WHERE id = ?1 AND technician_id = ?2")
-    .bind(input.id, input.kit)
-    .first();
-  if (delivery === null) return refusal("not_found");
+  if (!(await isSentTo(db, input.kit, input.id))) return refusal("not_found");
   const rows = (await arrivingRows(db, input.kit)).filter((row) => row.delivery === input.id);
   const short = new Map(input.notReceived.map((each) => [each.transferId, each.quantity]));
   const settling = [];

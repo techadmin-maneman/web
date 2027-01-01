@@ -9,7 +9,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { MAX_REQUEST_NOTE, REQUEST_REASONS } from "../../config/kit-requests.ts";
 import { rosterTechnician } from "../../domain/dispatch/technician-roster.ts";
-import { comingTo, sendDelivery } from "../../domain/inventory/kit-deliveries.ts";
+import { comingTo, isSentTo, sendDelivery } from "../../domain/inventory/kit-deliveries.ts";
 import { kitIssued } from "../../domain/inventory/kit-issued.ts";
 import { declineRequest, openRequestOf, requestFrom } from "../../domain/inventory/kit-requests.ts";
 import { notReceivedBy, settleNotReceived, shortfallOf } from "../../domain/inventory/not-received.ts";
@@ -110,6 +110,10 @@ const sendRoute = opsRoute({
             request_id: z.uuid().nullable().openapi({ description: "The request it answers." }),
             from: PlaceId,
             lines: KitLines,
+            unless_sent: z.boolean().optional().openapi({
+              description:
+                "Refused with already_sent where its ID was used before, and never answered as sent now: for a send whose first answer never came, tried again later, when another may be meant.",
+            }),
           })
           .strict()
           .openapi("KitDelivery"),
@@ -123,7 +127,7 @@ const sendRoute = opsRoute({
     ),
     404: MISSING,
     409: errorResponse(
-      "not_changeable: they have their kit, they are switched off, or the request was settled already",
+      "not_changeable: they have their kit, they are switched off, or the request was settled already; already_sent: unless_sent, and something was sent under this ID",
     ),
   },
 });
@@ -237,6 +241,7 @@ export function registerOpsTechnicianKit(app: App): void {
     if (!technician.active) return refuse(c, "not_changeable");
     const body = c.req.valid("json");
     if (!(await fromWithin(c, body.from))) return refuse(c, "invalid_request", ["from"]);
+    if (body.unless_sent === true && (await isSentTo(c.env.DB, id, body.id))) return refuse(c, "already_sent");
     const sent = await sendDelivery(
       c.env.DB,
       {

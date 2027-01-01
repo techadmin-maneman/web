@@ -56302,7 +56302,7 @@ Request body:
 }
 ```
 
-**409**: not_changeable: they have their kit, they are switched off, or the request was settled already
+**409**: not_changeable: they have their kit, they are switched off, or the request was settled already; already_sent: unless_sent, and something was sent under this ID
 
 ```json
 {
@@ -56319,7 +56319,8 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
-                "not_changeable"
+                "not_changeable",
+                "already_sent"
               ]
             }
           },
@@ -115302,6 +115303,10 @@ Request body:
       "minItems": 1,
       "maxItems": 100,
       "description": "How many SKUs of each tool and consumable, each named once."
+    },
+    "unless_sent": {
+      "type": "boolean",
+      "description": "Refused with already_sent where its ID was used before, and never answered as sent now: for a send whose first answer never came, tried again later, when another may be meant."
     }
   },
   "required": [

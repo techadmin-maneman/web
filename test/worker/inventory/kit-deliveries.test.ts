@@ -241,6 +241,33 @@ describe("a kit issued", () => {
     expect(await atTheWarehouse("glue")).toBe(300);
   });
 
+  it("says its ID was used before where it is asked to, received or not, and sends nothing", async () => {
+    const [id, one] = [crypto.randomUUID(), [{ consumable_code: "glue", quantity: 1 }]];
+    const again = { id, kind: "items", lines: one, unless_sent: true };
+    // Never sent: it goes.
+    expect((await send(again)).status).toBe(200);
+    const isRefused = async (over: object, when: string) => {
+      const refused = await send({ ...again, ...over });
+      expect(refused.status, when).toBe(409);
+      expect(await refused.json(), when).toMatchObject({ error: { code: "already_sent" } });
+    };
+    await isRefused({}, "on its way");
+    await isRefused({ lines: LINES }, "as something else");
+    expect((await receive()).status).toBe(200);
+    await isRefused({}, "received");
+    expect(await atTheWarehouse("glue")).toBe(450);
+    // A true second one, under an ID of its own.
+    expect((await send({ ...again, id: crypto.randomUUID() })).status).toBe(200);
+    expect(await atTheWarehouse("glue")).toBe(300);
+  });
+
+  it("sends the same items twice where two people each send them at once", async () => {
+    const items = { kind: "items", lines: [{ consumable_code: "glue", quantity: 1 }] };
+    const sent = await Promise.all([send(items), send(items)]);
+    expect(sent.map((each) => each.status)).toEqual([200, 200]);
+    expect(await atTheWarehouse("glue")).toBe(300);
+  });
+
   it.each([
     ["glue", 4],
     ["clipper", 2],
