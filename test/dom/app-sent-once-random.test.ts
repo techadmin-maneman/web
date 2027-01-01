@@ -1,11 +1,12 @@
 // A report, and what is added to it, sent in any order with answers taken, lost and refused (apps/app/src/issues/
 // file-report.ts, sent-once.ts): what a client means once is filed once, and is called done only where it is there.
-// One whose answer was lost may still land, until the log is next read.
+// One whose answer was lost may still land, until the log is next read. Some are pressed while the one before is on its
+// way, as from a page left and opened again.
 
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Issue } from "../../apps/app/src/api.ts";
 import { fileReport } from "../../apps/app/src/issues/file-report.ts";
-import { addOnce } from "../../apps/app/src/issues/sent-once.ts";
+import { addOnce, inTurn } from "../../apps/app/src/issues/sent-once.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
 import { seeded } from "./seeded.ts";
 
@@ -18,7 +19,7 @@ vi.mock("../../apps/app/src/lib/usage.ts", () => ({ usage: vi.fn() }));
 
 const LOST = { ok: false, status: 0, code: "offline", fields: [] } as const;
 const REFUSED = { ok: false, status: 429, code: "rate_limited", fields: [] } as const;
-const SEEDS = Array.from({ length: 150 }, (_, seed) => seed);
+const SEEDS = Array.from({ length: 400 }, (_, seed) => seed);
 const WAYS = ["taken", "taken", "kept", "late", "never", "refused"] as const;
 
 /** One thing a client means to file, however often it is pressed. */
@@ -52,7 +53,7 @@ it.each(SEEDS)("files each update and photograph meant once, once: seed %i", asy
   });
 
   let meanings = 0;
-  for (let press = 0; press < 14; press += 1) {
+  const pressed = async (press: number) => {
     if (open.late !== null && take([true, false])) {
       filed.push(open.late);
       open.late = null;
@@ -63,7 +64,8 @@ it.each(SEEDS)("files each update and photograph meant once, once: seed %i", asy
     );
     const mine: Meant = unsettled?.thing === thing ? unsettled : { thing, meant: ++meanings };
     const way = take(WAYS);
-    const send = vi.fn(() => {
+    const send = vi.fn(async () => {
+      await Promise.resolve();
       if (way === "refused") return Promise.resolve(REFUSED);
       if (way === "taken" || way === "kept") filed.push(mine);
       if (way === "late") open.late = mine;
@@ -77,7 +79,14 @@ it.each(SEEDS)("files each update and photograph meant once, once: seed %i", asy
     if (came === "done" || (isSent && way === "refused")) open.unsettled = null;
     else if (isSent || unsettled === null) open.unsettled = mine;
     if (take([true, false])) shown = nowThere();
+  };
+  let before = Promise.resolve();
+  for (let press = 0; press < 14; press += 1) {
+    const mine = inTurn(reference, () => pressed(press));
+    if (take([true, true, false])) await Promise.all([before, mine]);
+    else before = Promise.all([before, mine]).then(() => undefined);
   }
+  await before;
 });
 
 it.each(SEEDS)("files each report meant once, once, for the one who sent it: seed %i", async (seed) => {

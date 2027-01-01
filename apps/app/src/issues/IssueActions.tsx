@@ -8,7 +8,7 @@ import { usePressed } from "@maneman/ui/usePressed";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { during } from "@maneman/web-kit/mid-act";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, pressedBy, type Issue } from "../api.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -17,7 +17,7 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { SAID } from "@maneman/ui/words";
 import { booking, issues, missing } from "../content.ts";
 import { useStillDrawn } from "../lib/still-drawn.ts";
-import { addOnce, sortOnce, type Acted } from "./sent-once.ts";
+import { addOnce, inTurn, sortOnce, underWay, type Acted } from "./sent-once.ts";
 import { readable } from "./small-photo.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./issue.module.css";
@@ -76,27 +76,39 @@ interface Problem {
 
 /**
  * The acts on a report, one at a time, each known to be done before it is said to be. They are kept here, above their
- * buttons: a read that takes one away, as it finds the report settled, takes nothing said of it.
+ * buttons: a read that takes one away, as it finds the report settled, takes nothing said of it. One that a page since
+ * left began is waited for here too, and the report read again after it.
  */
 function useActs(issue: Issue, reference: string, onChanged: () => void) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();
   const stillDrawn = useStillDrawn();
+  useEffect(() => {
+    const begun = underWay(reference);
+    // One of this page's own holds `once` already.
+    if (begun !== null)
+      void once(async () => {
+        await begun;
+        if (stillDrawn.current) onChanged();
+      });
+  });
   const act = (of: Problem["of"], call: () => Promise<Acted | null>, done: () => void) =>
-    once(async () => {
-      setProblem(null);
-      const isTheirs = pressedBy();
-      const acted = await call();
-      if (!isTheirs() || acted?.came === "left") return;
-      if (acted?.came === "done") {
-        done();
-        onChanged();
-        return;
-      }
-      const words = acted === null ? issues.page.photoUnread : saidOf(acted.came, acted.code);
-      if (stillDrawn.current) setProblem({ of, words });
-      else say({ words, tone: "failed" });
-    });
+    once(() =>
+      inTurn(reference, async () => {
+        setProblem(null);
+        const isTheirs = pressedBy();
+        const acted = await call();
+        if (!isTheirs() || acted?.came === "left") return;
+        if (acted?.came === "done") {
+          done();
+          onChanged();
+          return;
+        }
+        const words = acted === null ? issues.page.photoUnread : saidOf(acted.came, acted.code);
+        if (stillDrawn.current) setProblem({ of, words });
+        else say({ words, tone: "failed" });
+      }),
+    );
   const add = (words: string, send: () => ReturnType<typeof api.updateProblem>, done: () => void) =>
     act("words", () => addOnce({ shown: issue, reference }, words, send), done);
   const addPhoto = (file: File | undefined) => {

@@ -3,7 +3,7 @@
 
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Issue } from "../../apps/app/src/api.ts";
-import { addOnce } from "../../apps/app/src/issues/sent-once.ts";
+import { addOnce, inTurn } from "../../apps/app/src/issues/sent-once.ts";
 import { rememberSignedIn } from "../../apps/app/src/lib/signed-out.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
 
@@ -80,6 +80,53 @@ it("a photograph is never taken for another sent between, nor for one the page h
   expect(await add(A, "taken")).toEqual(["done", 1]);
   const old = { ...shownNow(), photos: 0 };
   expect(await add(B, "not kept", old)).toEqual(["refused", 1]);
+});
+
+it("a lost one found as another act is sent is counted from then on, though the page has not read it", async () => {
+  const old = shownNow();
+  expect(await add(A, "not read")).toEqual(["unknown", 1]);
+  [readable, photos] = [true, 1];
+  expect(await add("Any news?", "taken", old)).toEqual(["done", 1]);
+  expect(await add(B, "not kept", old)).toEqual(["refused", 1]);
+});
+
+it("what the log held when it was last read is counted, though the page has not read it", async () => {
+  const old = shownNow();
+  expect(await add(A, "not read")).toEqual(["unknown", 1]);
+  // Another phone's photograph is there when the log is read, and this one's words are refused.
+  [readable, photos] = [true, 1];
+  expect(await add("Any news?", "refused", old)).toEqual(["refused", 1]);
+  expect(await add(B, "not kept", old)).toEqual(["refused", 1]);
+});
+
+it("a photograph's answer says how many there are, another phone's with it", async () => {
+  const old = shownNow();
+  photos = 2;
+  const numbered = () => Promise.resolve({ ok: true, body: { n: ++photos } } as const);
+  expect(await addOnce({ shown: old, reference }, B, numbered)).toMatchObject({ came: "done" });
+  expect(await add(A, "not kept", old)).toEqual(["refused", 1]);
+});
+
+it("waits for what is on its way for the same report, and goes no further once somebody else is in", async () => {
+  const order: string[] = [];
+  let first: () => void = () => undefined;
+  const begun = inTurn(reference, async () => {
+    await new Promise<void>((resolve) => (first = resolve));
+    order.push("first");
+  });
+  const next = inTurn(reference, () => Promise.resolve(void order.push("next")));
+  await inTurn("MM-ISS-9999", () => Promise.resolve(void order.push("another report's")));
+  first();
+  await Promise.all([begun, next]);
+  expect(order).toEqual(["another report's", "first", "next"]);
+
+  const theirs = inTurn(reference, () => new Promise<void>((resolve) => (first = resolve)));
+  const left = inTurn(reference, () => Promise.resolve(void order.push("left")));
+  await Promise.resolve();
+  rememberSignedIn();
+  first();
+  await Promise.all([theirs, left]);
+  expect(order).not.toContain("left");
 });
 
 it("nothing is sent, or said to be done, once somebody else is in", async () => {

@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { booking, issues } from "../../apps/app/src/content.ts";
 import { fileReport, type Report } from "../../apps/app/src/issues/file-report.ts";
+import { underWay } from "../../apps/app/src/issues/sent-once.ts";
 import { useReportPhotos } from "../../apps/app/src/issues/useReportPhotos.ts";
 import { rememberSignedIn } from "../../apps/app/src/lib/signed-out.ts";
 import { somebodyIn } from "./app-somebody-in.ts";
@@ -65,6 +66,16 @@ it("sends no photograph once somebody else is in, and counts those with no answe
   });
   expect(await fileReport(report("D"), two)).toEqual({ is: "left" });
   expect(calls.problemPhoto).not.toHaveBeenCalled();
+});
+
+it("holds the report's turn until its photographs have been sent", async () => {
+  const held: boolean[] = [];
+  calls.problemPhoto.mockImplementation(() => {
+    held.push(underWay("MM-ISS-0042") !== null);
+    return Promise.resolve({ ok: true });
+  });
+  await fileReport(report("F"), [new Blob(["a"]), new Blob(["b"])]);
+  expect([held, underWay("MM-ISS-0042")]).toEqual([[true, true], null]);
 });
 
 it.each([

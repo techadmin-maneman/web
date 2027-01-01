@@ -129,6 +129,40 @@ it("an update whose answer was lost is kept in the box, or done where the log ha
   expect([update.mock.calls.length, page.querySelector("textarea")?.value]).toEqual([sent, ""]);
 });
 
+it("opened again while an update is on its way, it sends nothing beside it, and shows it once it is there", async () => {
+  let answer: () => void = () => undefined;
+  update.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = () => {
+          now.words.push("Any news?");
+          resolve({ ok: true } as never);
+        };
+      }),
+  );
+  await opens();
+  await types("Any news?");
+  await press(copy.send);
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  await opens();
+  await types("Any news?");
+  await press(copy.send);
+  await press(copy.sorted);
+  expect([update.mock.calls.length, sorted.mock.calls.length]).toEqual([1, 0]);
+  expect(page.querySelector<HTMLInputElement>("input[type=file]")?.disabled).toBe(true);
+  await settle(() => {
+    answer();
+  });
+  expect(page.querySelector("ol")?.textContent).toContain("Any news?");
+  expect(page.querySelector<HTMLInputElement>("input[type=file]")?.disabled).toBe(false);
+  // Typed again since and pressed, it is another.
+  await press(copy.send);
+  expect(update).toHaveBeenCalledTimes(2);
+});
+
 it("It's sorted, its answer lost, is done where the log has it settled", async () => {
   sorted.mockImplementation(() => {
     now.state = "resolved";
