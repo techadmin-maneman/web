@@ -9,6 +9,7 @@ import { sendStock } from "../inventory/stock-transit.ts";
 import { WAREHOUSE } from "../inventory/stock-places.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
+import { approvingSince, isMade, isOpen } from "./open-lines.ts";
 
 export interface PlanLine {
   readonly id: string;
@@ -65,19 +66,6 @@ type LineRow = {
   reject_reason: string | null;
   po_number: number | null;
 };
-
-/** Whether a line's own transfer or order is made, whatever became of the answer. */
-const isMade = (line: string) =>
-  `(EXISTS (SELECT 1 FROM stock_transfers WHERE id = ${line}.id)
-    OR EXISTS (SELECT 1 FROM purchase_orders WHERE id = ${line}.id))`;
-
-/** How long a line being approved is kept from being rejected, or replaced by a new draft. */
-const APPROVING_MS = 60_000;
-
-/** A proposal nobody is approving, which may be rejected or replaced; `since` binds `approvingSince`. */
-export const openLine = (since: string) =>
-  `state = 'proposed' AND (decided_at IS NULL OR decided_at < ${since}) AND NOT ${isMade("plan_lines")}`;
-export const approvingSince = (now: Date): string => new Date(now.getTime() - APPROVING_MS).toISOString();
 
 /** How long a decided line stays on the page. */
 const DECIDED_SHOWN_DAYS = 7;
@@ -266,7 +254,7 @@ export async function rejectPlanLine(db: D1Database, id: string, reason: string,
     db
       .prepare(
         `UPDATE plan_lines SET state = 'rejected', reject_reason = ?2, decided_by = ?3, decided_at = ?4
-         WHERE id = ?1 AND ${openLine("?5")}`,
+         WHERE id = ?1 AND state = 'proposed' AND ${isOpen("?5")}`,
       )
       .bind(id, reason, written.actor.id, written.now.toISOString(), approvingSince(written.now)),
   ]);

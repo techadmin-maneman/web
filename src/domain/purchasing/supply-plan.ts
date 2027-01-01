@@ -21,7 +21,7 @@ import {
 } from "../../policy/supply-plan.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { read, readAll } from "../../lib/read-all.ts";
-import { approvingSince, openLine } from "./supply-plan-lines.ts";
+import { approvingSince, isOpen } from "./open-lines.ts";
 
 type ForecastRow = { consumable_code: string; city: string; period: number; expected: number; high: number };
 type TermsRow = {
@@ -209,7 +209,7 @@ export async function draftPlan(db: D1Database, runId: string, now: Date, period
   const at = now.toISOString();
   await db.batch([
     db
-      .prepare(`DELETE FROM plan_lines WHERE ${openLine("?1")} AND run_id NOT LIKE 'kit-check:%'`)
+      .prepare(`DELETE FROM plan_lines WHERE state = 'proposed' AND ${isOpen("?1")} AND run_id NOT LIKE 'kit-check:%'`)
       .bind(approvingSince(now)),
     ...lines.map((line) =>
       db
