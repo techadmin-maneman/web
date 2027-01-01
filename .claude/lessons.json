@@ -11635,6 +11635,46 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-number-change.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M950",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an act still on its way as its page is left, and the same page opened again: the turn is kept with the thing acted on, not with the mounted page, and the page opened again waits for it and is read after it",
+   "source": "#1282 round 1 (logic)",
+   "added": "2027-01-01",
+   "ref": "test/dom/app-issue-screen.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M951",
+   "class": "logic",
+   "triggers": [
+    "write"
+   ],
+   "check": "automated",
+   "text": "a count compared before and after a write with no answer: every read of the log in between raises what is known, whatever act asked for it, or the last one that landed is taken for this one",
+   "source": "#1282 round 1 (logic)",
+   "added": "2027-01-01",
+   "ref": "test/dom/app-sent-once-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M952",
+   "class": "focus",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a control laid flush over a box that cuts what is past it: its focus ring is cut with it; the picture is rounded, not the box cut, and the control has its keyboard-focus sample in the library",
+   "source": "#1282 round 1 (ui)",
+   "added": "2027-01-01",
+   "ref": "test/node/front-ends/focus-ring.test.ts",
+   "automate": "test"
   }
  ]
 }

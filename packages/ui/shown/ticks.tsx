@@ -54,7 +54,8 @@ export const ticks: readonly Sample[] = [
     ["Empty", () => <Tray picked={[]} />],
     ["One being read", () => <Tray picked={["read", "reading"]} />],
     ["Three", () => <Tray picked={["read", "read", "read"]} />],
-    ...named("Three", [reached(() => <Tray picked={["read", "read", "read"]} />)]),
+    // Its first cross: the tray before it takes the focus only as a photograph is taken out.
+    ...named("Three", [reached(() => <Tray picked={["read", "read", "read"]} />, 1)]),
   ]),
   ...choices,
   ...addresses,
