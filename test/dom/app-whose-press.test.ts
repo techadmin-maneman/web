@@ -219,9 +219,6 @@ const Number = () => {
         draws("the number");
         setNow(next);
       }),
-    onWithdrawn: () => {
-      draws("the number");
-    },
   });
 };
 const Note = () =>

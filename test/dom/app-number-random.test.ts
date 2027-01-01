@@ -67,9 +67,6 @@ const Page = () => {
   return createElement(NumberChangeCard, {
     ...{ mobile: "+91 98xxx x4417", change: now.number_change, decided: now.number_change_decided },
     read: () => readAndDraw(setNow),
-    onWithdrawn: () => {
-      setNow((was) => ({ ...was, number_change: null }));
-    },
   });
 };
 

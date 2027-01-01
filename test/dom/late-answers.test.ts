@@ -167,7 +167,6 @@ it("does not say a withdrawal's refusal at the box for a new number", async () =
       change: now,
       decided: null,
       read: () => readAndDraw(() => undefined),
-      onWithdrawn: () => undefined,
     });
   await show(card(change));
   await press(page.querySelector("button"));

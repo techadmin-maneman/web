@@ -108,9 +108,6 @@ export function AccountScreen() {
               change={now.number_change}
               decided={now.number_change_decided}
               read={read}
-              onWithdrawn={() => {
-                answered((was) => ({ ...was, number_change: null }));
-              }}
             />
             <DataCard grievances={now.grievances} answerDays={law?.grievance_days ?? null} read={read} />
             <SessionsCard />
