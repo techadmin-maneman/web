@@ -99,14 +99,6 @@ it("what the log held when it was last read is counted, though the page has not 
   expect(await add(B, "not kept", old)).toEqual(["refused", 1]);
 });
 
-it("a photograph's answer says how many there are, another phone's with it", async () => {
-  const old = shownNow();
-  photos = 2;
-  const numbered = () => Promise.resolve({ ok: true, body: { n: ++photos } } as const);
-  expect(await addOnce({ shown: old, reference }, B, numbered)).toMatchObject({ came: "done" });
-  expect(await add(A, "not kept", old)).toEqual(["refused", 1]);
-});
-
 it("waits for what is on its way for the same report, and goes no further once somebody else is in", async () => {
   const order: string[] = [];
   let first: () => void = () => undefined;

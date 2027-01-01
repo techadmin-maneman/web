@@ -8,10 +8,7 @@ import { became, type Became } from "../lib/became.ts";
 
 /** The client's words, or a photograph as it is sent. */
 type Added = string | Blob;
-/** `n`: how many photographs the report holds with this one. */
-type Answer =
-  | { readonly ok: true; readonly body?: { readonly n?: number } | null }
-  | { readonly ok: false; readonly status: number; readonly code: string };
+type Answer = { readonly ok: true } | { readonly ok: false; readonly status: number; readonly code: string };
 
 interface Kept {
   /** How many of each its acts have made there: of the photographs, and of the lines in the same words. */
@@ -90,12 +87,7 @@ async function acted(send: () => Promise<Answer>, stands: () => Promise<boolean 
   const came = await became(async () => (answer = await send()), stands);
   const last = answer as Answer | null;
   const isAnswered = last !== null && (last.ok || isRefused(last.status));
-  return {
-    came,
-    code: last?.ok === false ? last.code : null,
-    isAnswered,
-    n: last?.ok === true ? (last.body?.n ?? 0) : 0,
-  };
+  return { came, code: last?.ok === false ? last.code : null, isAnswered };
 }
 
 /** `shown`: the report as the page has it, which may be older than what this page has done to it since. */
@@ -119,11 +111,11 @@ export async function addOnce(
       return { came: "done", code: null };
   }
   const before = thereNow();
-  const { came, code, isAnswered, n } = await acted(send, async () => {
+  const { came, code, isAnswered } = await acted(send, async () => {
     const now = await read(reference);
     return now === null ? null : countIn(now, added) > before;
   });
-  if (came === "done") kept.known.set(kind, Math.max(before + 1, n));
+  if (came === "done") kept.known.set(kind, before + 1);
   else if (!isAnswered && came !== "left") kept.lost = { added, before };
   return { came, code };
 }
