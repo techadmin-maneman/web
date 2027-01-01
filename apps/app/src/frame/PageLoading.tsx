@@ -34,6 +34,7 @@ const ON_GREY: ReadonlySet<Route["page"]> = new Set([
   "photos",
   "privacy",
   "profile",
+  "raise",
   "rewards",
   "visit",
   "visits",

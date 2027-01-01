@@ -1,11 +1,16 @@
 // The visit an issue is about, if one (./RaiseScreen.tsx): the client's last four, a visit a link named among them, and
 // none. Nothing to choose before a first visit.
 
+import { Card } from "@maneman/ui/Card";
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
+import { PanelFailed } from "@maneman/ui/States";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullDate } from "@maneman/web-kit/dates";
 import { api, type Visits, type VisitSummary } from "../api.ts";
 import { issues } from "../content.ts";
+import { HoldsPlace } from "../home/index.ts";
 import { technicianOf, visitTitle } from "../lib/visit.ts";
 import styles from "./raise.module.css";
 
@@ -27,41 +32,47 @@ export function RaiseVisit({
   chosen: string | null;
   onChoose: (visit: string | null) => void;
 }) {
-  const [loaded] = useLoad(api.visits);
+  const [loaded, retry] = useLoad(api.visits);
   const copy = issues.raise;
-  if (loaded.state !== "loaded") return null;
-  const recent = toShow(loaded.value, linked);
-  if (recent.length === 0) return null;
+  const legend = (
+    <>
+      {copy.visit} <span className={styles.hint}>{copy.visitHint}</span>
+    </>
+  );
+  const title = <h2 className={typeLook("secondary", classes(strong, styles.title))}>{legend}</h2>;
+  if (loaded.state === "failed")
+    return (
+      <Card as="section">
+        {title}
+        <PanelFailed onRetry={retry} requestId={loaded.requestId} />
+      </Card>
+    );
+  const recent = loaded.state === "loaded" ? toShow(loaded.value, linked) : [];
+  if (recent.length === 0) return <HoldsPlace card title={title} empty={loaded.state === "loaded"} />;
   return (
-    <ChoiceGroup
-      className={styles.visits}
-      ruled
-      legend={
-        <>
-          {copy.visit} <span className={styles.hint}>{copy.visitHint}</span>
-        </>
-      }
-    >
-      {recent.map((visit) => (
+    <Card>
+      <ChoiceGroup className={styles.visits} ruled legend={legend}>
+        {recent.map((visit) => (
+          <Radio
+            key={visit.id}
+            name="visit"
+            checked={chosen === visit.id}
+            onChange={() => {
+              onChoose(visit.id);
+            }}
+            label={fullDate(visit.date)}
+            detail={[visitTitle(visit), ...technicianOf(visit)].join(" · ")}
+          />
+        ))}
         <Radio
-          key={visit.id}
           name="visit"
-          checked={chosen === visit.id}
+          checked={chosen === null}
           onChange={() => {
-            onChoose(visit.id);
+            onChoose(null);
           }}
-          label={fullDate(visit.date)}
-          detail={[visitTitle(visit), ...technicianOf(visit)].join(" · ")}
+          label={copy.noVisit}
         />
-      ))}
-      <Radio
-        name="visit"
-        checked={chosen === null}
-        onChange={() => {
-          onChoose(null);
-        }}
-        label={copy.noVisit}
-      />
-    </ChoiceGroup>
+      </ChoiceGroup>
+    </Card>
   );
 }

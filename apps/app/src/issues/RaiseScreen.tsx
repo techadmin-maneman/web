@@ -5,6 +5,7 @@
 // visit's page does: ?about=fit_guarantee&visit=<id>.
 
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -66,7 +67,7 @@ function SendFoot(props: { busy: boolean; refused: string | null; onSend: (event
 function About(props: { chosen: Category | null; missed: string | null; onChoose: (about: Category) => void }) {
   const { chosen, missed, onChoose } = props;
   return (
-    <section aria-labelledby="about">
+    <Card as="section" labelledBy="about">
       <h2 className={typeLook("section", styles.question)} id="about">
         {issues.raise.about}
       </h2>
@@ -85,7 +86,7 @@ function About(props: { chosen: Category | null; missed: string | null; onChoose
           ))}
         </ToggleGroup>
       </Marked>
-    </section>
+    </Card>
   );
 }
 
@@ -163,24 +164,27 @@ export function RaiseScreen() {
     <Shell
       header={{ kind: "back", title: titles.raise, to: "/visits/issues" }}
       tab={null}
+      ground="page"
       footer={<SendFoot busy={busy} refused={problem} onSend={press} />}
     >
       <div className={styles.page} inert={busy}>
         <About chosen={about} missed={needs.at("about")} onChoose={setAbout} />
-        <Field label={copy.what} error={needs.at("text")}>
-          {(control) => (
-            <TextArea
-              {...control}
-              count
-              required
-              maxLength={PROBLEM_MAX_CHARS}
-              value={text}
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-            />
-          )}
-        </Field>
+        <Card>
+          <Field label={copy.what} error={needs.at("text")}>
+            {(control) => (
+              <TextArea
+                {...control}
+                count
+                required
+                maxLength={PROBLEM_MAX_CHARS}
+                value={text}
+                onChange={(event) => {
+                  setText(event.target.value);
+                }}
+              />
+            )}
+          </Field>
+        </Card>
         <RaisePhotos photos={photos} />
         <RaiseVisit linked={preset.visit} chosen={visit} onChoose={setVisit} />
         {hours !== null && (

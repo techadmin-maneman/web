@@ -1,6 +1,7 @@
 // The raise screen's photographs (./RaiseScreen.tsx), shown as they will be sent, each with a way to take it out.
 
 import { ICONS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
 import { Icon } from "@maneman/ui/Icon";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PhotoPick } from "@maneman/ui/PhotoPick";
@@ -15,7 +16,7 @@ import styles from "./raise.module.css";
 export function RaisePhotos({ photos }: { photos: ReturnType<typeof useReportPhotos> }) {
   const copy = issues.raise;
   return (
-    <section aria-labelledby="photos">
+    <Card as="section" labelledBy="photos">
       <h2 className={typeLook("secondary", classes(strong, styles.title))} id="photos">
         {copy.photos} <span className={styles.hint}>{copy.photosHint}</span>
       </h2>
@@ -28,6 +29,6 @@ export function RaisePhotos({ photos }: { photos: ReturnType<typeof useReportPho
       </PhotoTray>
       {photos.isUnread && <InlineMessage tone="error">{copy.photoUnread}</InlineMessage>}
       {photos.isOver && <InlineMessage tone="error">{issues.page.photosFull}</InlineMessage>}
-    </section>
+    </Card>
   );
 }

@@ -5,8 +5,8 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-24);
-  padding: var(--sp-16) var(--screen-gutter) var(--sp-24);
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--screen-gutter) var(--sp-24);
 }
 
 .title {
