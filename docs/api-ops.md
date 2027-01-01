@@ -6613,7 +6613,7 @@ Request body:
 }
 ```
 
-**409**: superseded: another member of staff decided it first
+**409**: superseded: another member of staff decided it first; not_changeable: approved for a technician switched off since
 
 ```json
 {
@@ -6630,6 +6630,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "not_changeable",
                 "superseded"
               ]
             }
@@ -33078,7 +33079,7 @@ Request body:
 }
 ```
 
-**409**: the move's checks, as POST /api/dispatch/move answers them: past_day; window_passed; clash; on_leave; back_to_back; does_not_fit; blackout; other_city; not_trained; in_training; superseded, with what changed in fields; in_progress
+**409**: the move's checks, as POST /api/dispatch/move answers them: past_day; window_passed; clash; on_leave; back_to_back; does_not_fit; blackout; other_city; not_trained; in_training; switched_off; superseded, with what changed in fields; in_progress
 
 ```json
 {
@@ -33106,6 +33107,7 @@ Request body:
                 "other_city",
                 "not_trained",
                 "in_training",
+                "switched_off",
                 "in_progress"
               ]
             }
@@ -33369,7 +33371,7 @@ Request body:
 }
 ```
 
-**409**: past_day: the day has gone; window_passed: the start, or every start in today's window, has passed; clash: the technician already has a visit at that time, or a hold or another move took it after it was checked; on_leave: they are away that day, or do not work it; back_to_back: they took the client's visit just before or just after this one, and a technician never takes two in a row; does_not_fit: the technician's day has no room for the visit there, with its drives, at a start still ahead; blackout: ops blacked the day out, and no blackout_reason came; other_city: the technician works in another city than the visit, or in none; not_trained: a first fit or a replacement, to a technician not trained to fit; in_training: to a technician still in training; superseded: the job is not as the board showed it, and fields names what changed (technician, time, or moving: another move of it is being written); in_progress: a technician has begun the visit
+**409**: past_day: the day has gone; window_passed: the start, or every start in today's window, has passed; clash: the technician already has a visit at that time, or a hold or another move took it after it was checked; on_leave: they are away that day, or do not work it; back_to_back: they took the client's visit just before or just after this one, and a technician never takes two in a row; does_not_fit: the technician's day has no room for the visit there, with its drives, at a start still ahead; blackout: ops blacked the day out, and no blackout_reason came; other_city: the technician works in another city than the visit, or in none; not_trained: a first fit or a replacement, to a technician not trained to fit; in_training: to a technician still in training; switched_off: to a technician switched off, the visit's own included; superseded: the job is not as the board showed it, and fields names what changed (technician, time, or moving: another move of it is being written); in_progress: a technician has begun the visit
 
 ```json
 {
@@ -33397,6 +33399,7 @@ Request body:
                 "other_city",
                 "not_trained",
                 "in_training",
+                "switched_off",
                 "in_progress"
               ]
             }
@@ -33545,7 +33548,7 @@ Request body:
 }
 ```
 
-**409**: past_day; window_passed; clash; on_leave; back_to_back; does_not_fit; blackout; other_city: the technician works in another city than the visit, or in none; not_trained: a first fit or a replacement, to a technician not trained to fit; in_training: to a technician still in training; superseded, with what changed in fields; in_progress: the technician has begun the visit. One they have only checked in at moves with clear_check_in; one they have started or closed stays where it is. ask_the_client: a client's visit to another day they did not ask for, which POST /api/dispatch/propose asks of them
+**409**: past_day; window_passed; clash; on_leave; back_to_back; does_not_fit; blackout; other_city: the technician works in another city than the visit, or in none; not_trained: a first fit or a replacement, to a technician not trained to fit; in_training: to a technician still in training; switched_off: to a technician switched off, the visit's own included; superseded, with what changed in fields; in_progress: the technician has begun the visit. One they have only checked in at moves with clear_check_in; one they have started or closed stays where it is. ask_the_client: a client's visit to another day they did not ask for, which POST /api/dispatch/propose asks of them
 
 ```json
 {
@@ -33573,6 +33576,7 @@ Request body:
                 "other_city",
                 "not_trained",
                 "in_training",
+                "switched_off",
                 "in_progress",
                 "ask_the_client"
               ]
@@ -62545,6 +62549,7 @@ Request body:
             "other_city",
             "not_trained",
             "in_training",
+            "switched_off",
             "in_progress",
             "too_early_to_close",
             "no_check_in",
@@ -72733,6 +72738,7 @@ Request body:
             "other_city",
             "not_trained",
             "in_training",
+            "switched_off",
             "in_progress",
             "too_early_to_close",
             "no_check_in",
