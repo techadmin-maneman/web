@@ -7,7 +7,9 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Toast } from "@maneman/ui/Toast";
 import { type Choice } from "@maneman/ui/Field";
 import { pluralOf, type Sku } from "@maneman/web-kit/figures";
-import { clockOf } from "@maneman/web-kit/dates";
+import { apiNow } from "@maneman/web-kit/clock";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { Checkbox, ChoiceGroup, Fieldset, Radio } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
@@ -317,6 +319,12 @@ function Boxes(props: {
   );
 }
 
+/** What the check says of one like it in the stock: when it was recorded, with its day where that is not today. */
+function alreadySaid({ at, isIt }: NonNullable<ReturnType<typeof alreadyIn>>): string {
+  if (!isIt) return copy.confirm.unsure;
+  return copy.confirm.already(indiaDate(at) === todayInIndia(apiNow()) ? clockOf(at) : dayTime(at));
+}
+
 /** Records a movement of one of `kinds`: those the caller may record, in KINDS' order. */
 export function StockForm({
   stock,
@@ -381,7 +389,7 @@ export function StockForm({
         <CheckPanel
           act="stock.record"
           lines={effect.lines}
-          warnings={[...effect.warnings, ...(already === null ? [] : [copy.confirm.already(clockOf(already.at))])]}
+          warnings={[...effect.warnings, ...(already === null ? [] : [alreadySaid(already)])]}
           busy={step.step === "saving"}
           onSend={() => void send()}
           onBack={() => {

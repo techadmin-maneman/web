@@ -30,12 +30,19 @@ openDialogsAsJsdomCan();
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 type Movement = Stock["movements"][number];
-const START = { ...(STOCK as unknown as Stock), movements: [] };
+const FIXED = STOCK as unknown as Stock;
+/** Both technicians' kits take stock. */
+const START = { ...FIXED, movements: [], places: FIXED.places.map((place) => ({ ...place, active: true })) };
+const KITS = START.places.filter(({ kind }) => kind === "kit").map(({ id }) => id);
 /** 4:12 pm in India, and a minute on for each movement after it. */
 const FIRST = Date.parse("2026-09-24T10:42:00.000Z");
 
 let how: ("ok" | "landed" | "never")[];
 let ledger: Movement[];
+/** The transfers sent, each on its way until it is received. */
+let transfers: Stock["in_transit"][number][];
+/** Where each transfer went, received since or not. */
+let sentEver: string[];
 let keys: string[];
 let page: HTMLElement;
 let root: Root;
@@ -46,7 +53,9 @@ interface Body {
   readonly quantity?: number;
   readonly counted?: number;
   readonly from?: string;
+  readonly to?: string;
   readonly place_id?: string;
+  readonly note?: string | null;
 }
 
 /** The row a write makes at once, as the API's ledger has it. */
@@ -59,7 +68,7 @@ function rowOf(kind: Kind, body: Body, by: string): Movement {
     write_off: { place_id: body.place_id ?? "", quantity: -quantity, reason: "written_off" },
   } as const;
   const at = new Date(FIRST + ledger.length * 60_000).toISOString();
-  return { at, consumable_code, ...of[kind], by, note: null };
+  return { at, consumable_code, ...of[kind], by, note: body.note ?? null };
 }
 
 const KIND_AT: Readonly<Record<string, Kind>> = {
@@ -69,7 +78,7 @@ const KIND_AT: Readonly<Record<string, Kind>> = {
   "write-offs": "write_off",
 };
 
-const stockNow = (): Stock => ({ ...START, movements: ledger.toReversed() });
+const stockNow = (): Stock => ({ ...START, movements: ledger.toReversed(), in_transit: [...transfers] });
 
 function api(url: string, init: RequestInit): Promise<Response> {
   const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
@@ -77,7 +86,15 @@ function api(url: string, init: RequestInit): Promise<Response> {
   if (does === "never") return Promise.reject(new TypeError("lost"));
   if (!keys.includes(key)) {
     const kind = KIND_AT[url.split("/").at(-1) ?? ""] ?? "count";
-    ledger.push(rowOf(kind, JSON.parse(init.body as string) as Body, ME));
+    const body = JSON.parse(init.body as string) as Body;
+    const row = rowOf(kind, body, ME);
+    ledger.push(row);
+    const { at, consumable_code, place_id: from } = row;
+    const way = { id: `t-${String(ledger.length)}`, from, to: body.to ?? "", sent_at: at, sent_by: ME };
+    if (kind === "transfer") {
+      transfers.push({ ...way, consumable_code, quantity: -row.quantity });
+      sentEver.push(way.to);
+    }
   }
   keys.push(key);
   if (does === "landed") return Promise.reject(new TypeError("lost"));
@@ -85,7 +102,8 @@ function api(url: string, init: RequestInit): Promise<Response> {
 }
 
 beforeEach(() => {
-  [how, ledger, keys, opened] = [[], [], [], 0];
+  [how, ledger, transfers, sentEver, keys, opened] = [[], [], [], [], [], 0];
+  vi.useFakeTimers({ toFake: ["Date"], now: FIRST });
   vi.stubGlobal("fetch", contractChecked("ops", api));
   page = document.createElement("div");
   document.body.append(page);
@@ -98,6 +116,7 @@ afterEach(() => {
   });
   page.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   client.letGo("/api/stock");
 });
 
@@ -135,6 +154,15 @@ const type = (label: string, words: string) => {
   act(() => {
     Reflect.set(HTMLInputElement.prototype, "value", words, box);
     box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+/** Chooses where a transfer goes. */
+const sendTo = (place: string) => {
+  const box = [...document.querySelectorAll("label")].find((at) => at.textContent === copy.record.to)?.control;
+  if (!(box instanceof HTMLSelectElement)) throw new Error("no destination");
+  act(() => {
+    box.value = place;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
   });
 };
 const check = async (kind: Kind, amount: string) => {
@@ -190,6 +218,85 @@ it.each(["delivery", "write_off"] as const)("records a %s that never landed once
   expect(said()).not.toContain(ALREADY);
   await press(review.send);
   expect(ledger.filter(({ by }) => by === ME)).toHaveLength(1);
+});
+
+/** Opens a form, fills it as told, and presses Check. */
+const filled = async (kind: Kind, fill: () => void) => {
+  open(kind);
+  fill();
+  await check(kind, "3");
+};
+const [IMRAN = "", SAMEER = ""] = KITS;
+
+it("says nothing of a transfer to one where the like one went to another", async () => {
+  how = ["never"];
+  const toImran = () => {
+    sendTo(IMRAN);
+  };
+  await filled("transfer", toImran);
+  await press(review.send);
+  await filled("transfer", () => {
+    sendTo(SAMEER);
+  });
+  await press(review.send);
+  await filled("transfer", toImran);
+  expect(said()).not.toContain("Already recorded");
+  expect(said()).not.toContain(copy.confirm.unsure);
+  // Received since, where it went is no longer shown: the check claims nothing, and says where to look.
+  transfers = [];
+  await filled("transfer", toImran);
+  expect(said()).not.toContain("Already recorded");
+  expect(said()).toContain(copy.confirm.unsure);
+  await press(review.send);
+  expect(transfers.map(({ to }) => to)).toEqual([IMRAN]);
+});
+
+it("says nothing of a delivery where the like one had another note", async () => {
+  how = ["never"];
+  const noted = (note: string) => () => {
+    type(copy.record.note, note);
+  };
+  await filled("delivery", noted("Van A"));
+  await press(review.send);
+  await filled("delivery", noted("Van B"));
+  await press(review.send);
+  await filled("delivery", noted("Van A"));
+  expect(said()).not.toContain("Already recorded");
+  expect(said()).not.toContain(copy.confirm.unsure);
+  await press(review.send);
+  expect(ledger.map(({ note }) => note)).toEqual(["Van B", "Van A"]);
+});
+
+it.each([
+  ["a lot was named for it", "LOT-1", ["landed"]],
+  ["another lot went since", "", ["never", "ok"]],
+] as const)("claims nothing of a delivery where %s, and says where to look", async (_when, lot, answers) => {
+  how = [...answers];
+  const ofLot = (code: string) => () => {
+    type(copy.record.lot, code);
+  };
+  await filled("delivery", ofLot(lot));
+  await press(review.send);
+  if (answers.length === 2) {
+    await filled("delivery", ofLot("LOT-2"));
+    await press(review.send);
+  }
+  await filled("delivery", ofLot(lot));
+  expect(said()).not.toContain("Already recorded");
+  expect(said()).toContain(copy.confirm.unsure);
+  // Answered, so nothing of it is remembered by the next test.
+  await press(review.send);
+});
+
+it("names the day of one recorded before today", async () => {
+  how = ["landed"];
+  await filled("delivery", () => undefined);
+  await press(review.send);
+  vi.setSystemTime(FIRST + 24 * 60 * 60 * 1000);
+  await filled("delivery", () => undefined);
+  expect(said()).toContain(copy.confirm.already("Thu 24 Sep, 4:12 pm"));
+  // Answered, so nothing of it is remembered by the next test.
+  await press(review.send);
 });
 
 it("looks for the second afresh where its answer is lost too", async () => {
@@ -278,5 +385,51 @@ it.each(Array.from({ length: 40 }, (_, seed) => seed))(
     }
     // Answered, so nothing of this run is remembered by the next.
     await press(review.send);
+  },
+);
+
+it.each(Array.from({ length: 40 }, (_, seed) => seed))(
+  "claims a movement is recorded only where it is, two unlike in one thing alone: seed %i",
+  async (seed) => {
+    const one = seeded(seed);
+    const kind = one(["delivery", "transfer"] as const);
+    /** The two: to one technician or the other, or noted one way or the other. */
+    const each = kind === "transfer" ? KITS : ["Van A", "Van B"];
+    const so = { at: 0, lost: new Map<number, { landed: boolean }>(), wrote: [0, 0] };
+    const reopen = async () => {
+      open(kind);
+      if (kind === "transfer") sendTo(each[so.at] ?? "");
+      else type(copy.record.note, each[so.at] ?? "");
+      await check(kind, "5");
+    };
+    const wrote = () =>
+      each.map((of) =>
+        kind === "transfer"
+          ? sentEver.filter((to) => to === of).length
+          : ledger.filter(({ note }) => note === of).length,
+      );
+    for (let step = 0; step < 10; step += 1) {
+      so.at = one([0, 1] as const);
+      if (one([false, false, true] as const)) transfers = [];
+      await reopen();
+      const lost = so.lost.get(so.at);
+      const at = `step ${String(step)}`;
+      if (said().includes("Already recorded")) expect(lost?.landed, at).toBe(true);
+      const isWarned = said().includes("Already recorded") || said().includes(copy.confirm.unsure);
+      if (lost?.landed === true) expect(isWarned, at).toBe(true);
+      const does = one(["ok", "landed", "never"] as const);
+      how = [does];
+      await press(review.send);
+      // One that may be there already goes as a second; one that never landed goes again as itself.
+      if (does !== "never") so.wrote[so.at] = (so.wrote[so.at] ?? 0) + 1;
+      if (does === "ok") so.lost.delete(so.at);
+      else so.lost.set(so.at, { landed: does === "landed" || (lost?.landed === true && !isWarned) });
+      expect(wrote(), at).toEqual(so.wrote);
+    }
+    for (const at of [0, 1]) {
+      [so.at, how] = [at, []];
+      await reopen();
+      await press(review.send);
+    }
   },
 );

@@ -8,26 +8,32 @@ import { stockApi } from "./stock-api.ts";
 
 type Movement = Stock["movements"][number];
 
+/** What the row a movement writes at once says, and what was typed that it does not. */
+export interface Row extends Pick<Movement, "consumable_code" | "place_id" | "quantity" | "reason" | "note"> {
+  /** A transfer's destination. */
+  readonly to: string | null;
+  /** Whether a lot, an expiry or pieces were named. */
+  readonly isOfALot: boolean;
+}
+
 /** A movement as it is sent, and the row it writes at once; none for a count, whose row is a difference. */
 export interface Write {
   readonly url: string;
   /** Every field its body may have, null for one it leaves out. */
   readonly fields: Readonly<Record<string, unknown>>;
-  readonly row: Pick<Movement, "consumable_code" | "place_id" | "quantity" | "reason"> | null;
+  readonly row: Row | null;
   readonly send: () => ReturnType<typeof stockApi.recordDelivery>;
 }
 
-const written = (
-  code: string,
-  place: string,
-  quantity: number,
-  reason: "received" | "transferred" | "written_off",
-): Write["row"] => ({ consumable_code: code, place_id: place, quantity, reason });
+const named = (...given: readonly unknown[]): boolean => given.some((each) => each !== undefined && each !== null);
 
 const deliveryOf = (body: StockDelivery, warehouse: string): Write => ({
   url: "/api/stock/deliveries",
   fields: body,
-  row: written(body.consumable_code, warehouse, body.quantity, "received"),
+  row: {
+    ...{ consumable_code: body.consumable_code, place_id: warehouse, quantity: body.quantity, reason: "received" },
+    ...{ note: body.note ?? null, to: null, isOfALot: named(body.lot_code, body.expires_on) },
+  },
   send: () => stockApi.recordDelivery(body),
 });
 
@@ -36,14 +42,20 @@ const transferOf = (body: StockTransfer): Write => ({
   url: "/api/stock/transfers",
   // To send's transfers go to the same address, each with when its list was read.
   fields: { lot_id: null, units: null, wait_for_scan: null, listed_at: null, ...body },
-  row: written(body.consumable_code, body.from, -body.quantity, "transferred"),
+  row: {
+    ...{ consumable_code: body.consumable_code, place_id: body.from, quantity: -body.quantity, reason: "transferred" },
+    ...{ note: null, to: body.to, isOfALot: named(body.lot_id, body.units) },
+  },
   send: () => stockApi.recordTransfer(body),
 });
 
 const writeOffOf = (body: StockWriteOff): Write => ({
   url: "/api/stock/write-offs",
   fields: { units: null, ...body },
-  row: written(body.consumable_code, body.place_id, -body.quantity, "written_off"),
+  row: {
+    ...{ consumable_code: body.consumable_code, place_id: body.place_id, quantity: -body.quantity },
+    ...{ reason: "written_off", note: body.note, to: null, isOfALot: named(body.lot_id, body.units) },
+  },
   send: () => stockApi.recordWriteOff(body),
 });
 

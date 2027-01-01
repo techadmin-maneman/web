@@ -126,7 +126,9 @@ export const stock = {
     onItsWay: (place: string) => keptWhole(`${place}: arrives once scanned in`),
     same: "Matches what’s held.",
     /** Of the same movement recorded before, whose answer never came: "Already recorded once, 4:12 pm." */
-    already: (time: string) => keptWhole(`Already recorded once, ${time}.`),
+    already: (when: string) => keptWhole(`Already recorded once, ${when}.`),
+    /** Of one like it there, where the two cannot be told apart. */
+    unsure: "We couldn’t confirm the last one. Check Latest movements.",
   },
   recorded: "Recorded.",
   /** Movements from a file (docs/decisions/0349-stock-movements-from-a-file.md). */
