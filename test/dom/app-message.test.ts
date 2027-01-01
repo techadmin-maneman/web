@@ -252,8 +252,8 @@ it("says a concern was sent and offers another, and keeps one refused", async ()
   expect(box()?.value).toBe("");
 });
 
-it("says an update on an issue was added, and nothing for one said to be sorted", async () => {
-  const issue = { state: "open", photos: 0 } as unknown as Issue;
+it("says an update on an issue was added, and one said to be sorted in its log's words", async () => {
+  const issue = { state: "open", photos: 0, events: [] } as unknown as Issue;
   const update = vi.spyOn(api, "updateProblem").mockResolvedValue({ ok: true } as never);
   vi.spyOn(api, "problemSorted").mockResolvedValue({ ok: true } as never);
   await show(createElement(IssueActions, { issue, reference: "MM-ISS-0042", onChanged: vi.fn() }));
@@ -261,7 +261,7 @@ it("says an update on an issue was added, and nothing for one said to be sorted"
   expect(update).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(box());
   await press(issues.page.sorted);
-  expect(saidNow()).toBeNull();
+  expect(saidNow()?.words).toBe(issues.sorted);
   write("It lifts again");
   await press(issues.page.send);
   expect([box()?.value, saidNow()?.words]).toEqual(["", SAID.added]);

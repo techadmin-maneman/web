@@ -30,7 +30,7 @@
   }
 
   /* Over the photograph's corner: a finger's square, its mark alone on white, so the photograph is seen. */
-  .remove {
+  .photo > .remove {
     --icon-button-ground: transparent;
 
     position: absolute;

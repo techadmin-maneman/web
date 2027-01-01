@@ -34,7 +34,7 @@ import { OwnerBar } from "./in-task-bar.ts";
 import { answered, renderHook } from "./render-hook.ts";
 import { DISMISS, LEAVING, states, withoutRetry } from "../../packages/ui/words.ts";
 
-vi.mock("../../apps/app/src/issues/RaisePhotos.tsx", () => ({ small: (file: File) => Promise.resolve(file) }));
+vi.mock("../../apps/app/src/issues/small-photo.ts", () => ({ readable: (file: File) => Promise.resolve(file) }));
 
 const ANIL = "anil@maneman.in";
 const SUBJECT = "Manoj Iyer";
@@ -146,10 +146,13 @@ it.each(["taken", "refused"])(
   },
 );
 
-it("says a photograph's refusal beneath it, and an update that lands leaves it there", async () => {
-  const issue = { state: "open", photos: 0 } as unknown as Issue;
+it("says a photograph's refusal beneath it, and sends no update while it is on its way", async () => {
+  const issue: Issue = {
+    ...{ kind: "report", id: ID(7), reference: "MM-ISS-0042", category: "itching", state: "open", visit_id: null },
+    ...{ raised_at: "2030-09-19T04:30:00.000Z", text: "It itches.", photos: 0, events: [] },
+  };
   act(() => {
-    root.render(createElement(IssueActions, { issue, reference: "MM-1", onChanged: () => undefined }));
+    root.render(createElement(IssueActions, { issue, reference: "MM-ISS-0042", onChanged: () => undefined }));
   });
   const box = page.querySelector("textarea");
   act(() => {
@@ -165,13 +168,19 @@ it("says a photograph's refusal beneath it, and an update that lands leaves it t
   });
   await answered();
   await press(issues.page.send);
+  expect(out.map(({ path }) => path)).toEqual(["/api/me/problems/MM-ISS-0042/photos"]);
   await answer("photo", REFUSED());
+  // No answer that says: the log is read, and has none.
+  await act(async () => {
+    out.at(-1)?.answer(Response.json({ issues: [issue] }));
+    await answered();
+  });
   const refusal = page.querySelector("[role=alert]");
   expect(refusal?.textContent).toBe(issues.page.failed);
   expect((refusal?.compareDocumentPosition(box as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  const update = out.find((each) => !each.path.includes("photo"));
-  await answer(update?.path ?? "", new Response(null, { status: 204 }));
-  expect(page.querySelectorAll("[role=alert]")).toHaveLength(1);
+  // The next act's own, sent once the last is settled by the log.
+  await press(issues.page.send);
+  expect(page.querySelectorAll("[role=alert]")).toHaveLength(0);
 });
 
 /** A panel of Home's card, for the visit under way. */

@@ -102,6 +102,7 @@ const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/app/src/frame/EditSheet.tsx": "notes that something was typed",
   "apps/app/src/home/LiveCard.tsx": "reads Home while a visit is live",
   "apps/app/src/home/fit-answers.ts": "reads Home as a payment lands",
+  "apps/app/src/issues/small-photo.ts": "gives up on a photograph the phone does not read",
   "apps/app/src/lib/tries.ts": "waits before Home is read again, or a log out still owed sent again",
   "apps/app/src/photos/PhotoCompare.tsx": "takes away a photograph that has faded",
   "apps/app/src/refer/stands.ts": "reads the invite again while its preview stays in view",
