@@ -4,18 +4,6 @@
  * retiring from a day asked in place.
  */
 
-/* Retiring from a day, asked in place at the record's foot: its day, what it does, and its buttons. */
-.asking {
-  display: grid;
-  flex-basis: 100%;
-  gap: var(--sp-8);
-}
-
-.question {
-  margin: 0;
-  color: var(--ui-text-muted);
-}
-
 /* The service whose figures are set, clear of the first of them. */
 .service {
   margin-bottom: var(--sp-8);

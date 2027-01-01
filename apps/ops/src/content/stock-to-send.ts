@@ -79,6 +79,12 @@ export const stockToSend = {
   drawer: {
     titles: { transfer: "Transfer", order: "New purchase order", both: "Transfer and order" },
     send: { transfer: "Transfer", order: "Draft order", both: "Transfer and draft orders" },
+    /** What several are asked by: "Transfer and draft orders for 3 items". */
+    several: {
+      transfer: (items: number): string => keptWhole(`Transfer ${several(items, "item")}`),
+      order: (items: number): string => keptWhole(`Draft an order for ${several(items, "item")}`),
+      both: (items: number): string => keptWhole(`Transfer and draft orders for ${several(items, "item")}`),
+    },
     ends: (from: string, to: string): string => keptWhole(`${from} to ${to}`),
     /** "National warehouse, has 18 bottles" */
     source: (place: string, held: string): string => `${place}, has ${held}`,

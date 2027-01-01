@@ -5,7 +5,7 @@
 // What these hold. From a file: the rows are written in order, each as its own route writes it and with its audit entry; one
 // refused or failing as it is written stops the rest and keeps those before it, which are told of if they leave a
 // place low; a hair system, a transfer to the place it leaves, or a place outside the caller's cities writes nothing;
-// and a request takes at most fifty rows. Of a period: India's days, both ends counted; only the places within reach;
+// a request takes at most fifty rows; and one whose stock could not be read after it is still answered as recorded, once. Of a period: India's days, both ends counted; only the places within reach;
 // and a read cut short says so.
 
 import { env } from "cloudflare:workers";
@@ -188,6 +188,37 @@ describe("movements from a file", () => {
     ]);
     expect(answer.status).toBe(400);
     expect(await held("central")).toBe(0);
+  });
+
+  it("records its rows once where the stock could not be read after them and the same press is sent again", async () => {
+    // Every read of the stock a file's answer makes, and none a delivery needs.
+    const unread = {
+      prepare: (sql: string) => {
+        if (sql.includes("FROM stock_balances b WHERE b.quantity > 0")) {
+          throw new Error("D1_ERROR: Network connection lost.");
+        }
+        return env.DB.prepare(sql);
+      },
+      batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+    } as unknown as D1Database;
+    const movements = [
+      { kind: "delivery", consumable_code: "tape_strips", quantity: 100 },
+      { kind: "write_off", consumable_code: "tape_strips", place_id: "central", quantity: 2, note: "Torn" },
+    ];
+    const headers = {
+      "Content-Type": "application/json",
+      Origin: "https://maneman.test",
+      "Idempotency-Key": "press-0000001",
+    };
+    const pressed = async () => {
+      const init = { method: "POST", headers, body: JSON.stringify({ movements }) };
+      const answer = await request(job.ops, "/api/stock/movements", init, { DB: unread });
+      return [answer.status, await answer.json()];
+    };
+
+    const landed = [201, { recorded: 2, refused: null }];
+    expect([await pressed(), await pressed()]).toEqual([landed, landed]);
+    expect(await held("central")).toBe(98);
   });
 
   it("takes at most fifty rows a request", async () => {

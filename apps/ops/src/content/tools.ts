@@ -68,11 +68,24 @@ export const tools = {
     open: "Move",
     to: "Move to",
     confirm: "Move",
+    asked: (tool: string) => keptWhole(`Move ${tool}?`),
     moved: "Tool moved.",
     sent: "Tool sent.",
   },
-  lost: { open: "Mark lost", note: "What happened", confirm: "Mark lost", done: "Marked lost." },
-  retire: { open: "Retire", note: "Why", confirm: "Retire", done: "Retired." },
+  lost: {
+    open: "Mark lost",
+    note: "What happened",
+    confirm: "Mark lost",
+    asked: (tool: string) => keptWhole(`Mark ${tool} lost?`),
+    done: "Marked lost.",
+  },
+  retire: {
+    open: "Retire",
+    note: "Why",
+    confirm: "Retire",
+    asked: (tool: string) => keptWhole(`Retire ${tool}?`),
+    done: "Retired.",
+  },
   found: { open: "Mark found", done: "Found." },
   /** A tool's history, a line each: what happened, and where or why beneath it. */
   history: {

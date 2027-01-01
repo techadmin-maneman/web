@@ -13,7 +13,6 @@ const PLACES = ["cancel", "foot"];
 const ELSEWHERE: Readonly<Record<string, string>> = {
   "apps/ops/src/cohorts/CohortSend.tsx": "a check not read yet, in the page: ticket 27",
   "apps/ops/src/deletion-requests/DeletionDecision.tsx": "a decision's row: ticket 24",
-  "apps/ops/src/items/Retirement.tsx": "an item's row, inside its record: ticket 26",
   "apps/ops/src/number-changes/NumberChangesScreen.tsx": "a decision's row: ticket 24",
   "apps/ops/src/referrals/ReferralsScreen.tsx": "a decision's row: ticket 24",
   "packages/ui/ChosenActions.tsx": "a question in a pop-up",

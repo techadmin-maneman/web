@@ -37864,13 +37864,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The stock as it now stands, and how many rows landed */
+                /** @description How many rows landed, and the stock as it now stands, left out where it could not be read after them */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StockMovementsRecorded"];
+                        "application/json": components["schemas"]["StockMovementsRecorded"] | components["schemas"]["StockMovementsRecordedUnread"];
                     };
                 };
                 /** @description invalid_request: fields names movements.N.consumable_code for a hair system, which moves by its labels, or movements.N.to for a transfer to the place it leaves; nothing is written */
@@ -40298,7 +40298,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_changeable: they have their kit, they are switched off, or the request was settled already */
+                /** @description not_changeable: they have their kit, they are switched off, or the request was settled already; already_sent: unless_sent, and something was sent under this ID */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -40307,7 +40307,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "not_changeable";
+                                code: "not_changeable" | "already_sent";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -55339,6 +55339,15 @@ export interface components {
                 fields: string[];
             } | null;
         };
+        StockMovementsRecordedUnread: {
+            /** @description How many of the rows sent were written, from the first. */
+            recorded: number;
+            refused: {
+                /** @description The row refused as it was written; none after it were. */
+                index: number;
+                fields: string[];
+            } | null;
+        };
         StockMovementLine: {
             /** @enum {string} */
             kind: "delivery";
@@ -55879,6 +55888,8 @@ export interface components {
                 consumable_code: string;
                 quantity: number;
             }[];
+            /** @description Refused with already_sent where its ID was used before, and never answered as sent now: for a send whose first answer never came, tried again later, when another may be meant. */
+            unless_sent?: boolean;
         };
         KitRequestDecline: {
             reason: string;

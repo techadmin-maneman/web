@@ -5,8 +5,11 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { DatePicker } from "@maneman/ui/DatePicker";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Field } from "@maneman/ui/Field";
+import { Note } from "@maneman/ui/Note";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
@@ -19,7 +22,6 @@ import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { settings } from "../content/settings.ts";
 import { itemsApi } from "./items-api.ts";
-import styles from "./consumables.module.css";
 
 const copy = settings.consumables;
 const words = copy.retiring;
@@ -68,7 +70,7 @@ export function Restoring({ consumable, onSaved }: Props) {
   );
 }
 
-/** An offered consumable retired from a day, which the question names before anything is sent. */
+/** An offered consumable retired from a day, in a step of its record that says what that does before anything is sent. */
 export function Retiring({ consumable, today, onSaved }: Props & { readonly today: string }) {
   const [asking, setAsking] = useState(false);
   const [from, setFrom] = useState(today);
@@ -88,43 +90,41 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       onSaved(answer.body);
       say({ words: SAID.saved });
     });
-  if (!asking) {
-    return (
+  const close = () => {
+    setAsking(false);
+  };
+  return (
+    <>
       <Button
         icon={VERBS.retire}
         variant="secondary"
         size="small"
         aria-label={copy.retireLabel(consumable.name)}
         onClick={() => {
+          setRefused(null);
           setAsking(true);
         }}
       >
         {copy.retire}
       </Button>
-    );
-  }
-  return (
-    <form
-      noValidate
-      className={styles.asking}
-      aria-label={copy.retireLabel(consumable.name)}
-      onSubmit={missing.press(retire)}
-    >
-      <Field label={words.from} error={missing.at("from")}>
-        {(control) => <DatePicker {...control} label={words.from} min={today} value={from} onDay={setFrom} />}
-      </Field>
-      <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
-      {refused !== null && <Refusal said={refused} />}
-      <div className={form.actions} data-panel-foot="">
-        <CancelButton
-          onClick={() => {
-            setAsking(false);
-          }}
-        />
-        <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
-          {copy.retire}
-        </Button>
-      </div>
-    </form>
+      {asking && (
+        <DrawerStep title={copy.retireLabel(consumable.name)} onBack={close}>
+          <form noValidate onSubmit={missing.press(retire)}>
+            <div className={form.fields}>
+              <Field label={words.from} className={form.field} error={missing.at("from")}>
+                {(control) => <DatePicker {...control} label={words.from} min={today} value={from} onDay={setFrom} />}
+              </Field>
+            </div>
+            <Note>{question(consumable.name, from === "" ? "" : longDate(from))}</Note>
+            {refused !== null && <Refusal className={form.error} said={refused} />}
+            <ActionBar cancel={<CancelButton disabled={busy} onClick={close} />}>
+              <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
+                {copy.retire}
+              </Button>
+            </ActionBar>
+          </form>
+        </DrawerStep>
+      )}
+    </>
   );
 }

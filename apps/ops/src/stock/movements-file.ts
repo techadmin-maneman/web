@@ -13,7 +13,7 @@ import { csvFields, csvText } from "../lib/csv.ts";
 import { holdingOf } from "./holdings.ts";
 import { mayRecordAt, placeName, recordablePlaces } from "./StockForm.tsx";
 
-type MovementLine = Sent<paths["/api/stock/movements"]["post"]>["movements"][number];
+export type MovementLine = Sent<paths["/api/stock/movements"]["post"]>["movements"][number];
 
 /** The template's columns, in order; the file is read by their words, so a column moved or added does no harm. */
 const HEADS = copy.upload.heads;
@@ -52,7 +52,13 @@ export interface Refused {
 }
 
 export type MovementsRead =
-  | { readonly ok: true; readonly rows: readonly FileRow[]; readonly refused: readonly Refused[] }
+  | {
+      readonly ok: true;
+      readonly rows: readonly FileRow[];
+      readonly refused: readonly Refused[];
+      /** What each row comes to, one refused as held included; null for a row that comes to none. */
+      readonly comesTo: readonly (FileRow | null)[];
+    }
   | { readonly ok: false; readonly reason: "header" | "empty" };
 
 type Place = Stock["places"][number];
@@ -129,6 +135,13 @@ export function dayOf(written: string): string | null {
 /** A supplier's lot as Record a movement takes it: up to 40 characters; a control character is refused apart. */
 const isLot = (text: string) => text.length <= 40;
 
+/** A row its place cannot meet: the movement it comes to all the same, or null where that is wrong too. */
+interface Held {
+  readonly held: MovementLine | null;
+}
+
+const isHeld = (row: MovementLine | Why | Held): row is Held => typeof row === "object" && "held" in row;
+
 interface Reading {
   readonly stock: Stock;
   /** Whether the person may record a delivery, which goes into the warehouse. */
@@ -175,7 +188,7 @@ function moved(
   reading: Reading,
   row: { readonly kind: "delivery" | "transfer"; readonly code: string; readonly quantity: number },
   cell: (head: Head) => string,
-): MovementLine | Why {
+): MovementLine | Why | Held {
   const { stock } = reading;
   const { code, quantity } = row;
   if (row.kind === "delivery") {
@@ -190,8 +203,11 @@ function moved(
   const place = placeOf(stock, cell("placeId"), cell("place"));
   if (place === null) return "place";
   if (!mayRecordAt(stock, place.id)) return "notYours";
-  if (heldNow(reading, code, place.id) < quantity) return "held";
   const to = placeOf(stock, cell("toPlace"));
+  if (heldNow(reading, code, place.id) < quantity)
+    return {
+      held: to === null ? null : { kind: "transfer", consumable_code: code, quantity, from: place.id, to: to.id },
+    };
   if (to === null) return "to";
   if (to.id === place.id) return "same";
   if (!mayRecordAt(stock, to.id)) return "toNotYours";
@@ -202,7 +218,7 @@ function moved(
 }
 
 /** One row as its movement, or why it cannot be recorded; null for a row with no movement. */
-function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | Why | null {
+function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | Why | Held | null {
   if (cell("movement") === "") return null;
   const kind = kindOf(cell("movement"));
   if (kind === null) return "movement";
@@ -217,7 +233,7 @@ function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | W
   const noted = note === "" ? {} : { note };
   if (kind === "delivery") {
     const delivery = moved(reading, { kind, code, quantity }, cell);
-    return typeof delivery === "string" ? delivery : { ...delivery, ...noted, ...lot };
+    return typeof delivery === "string" || isHeld(delivery) ? delivery : { ...delivery, ...noted, ...lot };
   }
   if (kind === "transfer") return moved(reading, { kind, code, quantity }, cell);
   const place = placeOf(stock, cell("placeId"), cell("place"));
@@ -227,9 +243,10 @@ function rowOf(reading: Reading, cell: (head: Head) => string): MovementLine | W
     setHeld(reading, code, place.id, quantity);
     return { kind, consumable_code: code, place_id: place.id, counted: quantity, ...noted, ...lot };
   }
-  if (heldNow(reading, code, place.id) < quantity) return "held";
+  const lost: MovementLine = { kind, consumable_code: code, place_id: place.id, quantity, note };
+  if (heldNow(reading, code, place.id) < quantity) return { held: lost };
   setHeld(reading, code, place.id, heldNow(reading, code, place.id) - quantity);
-  return { kind, consumable_code: code, place_id: place.id, quantity, note };
+  return lost;
 }
 
 /** The file as movements in its order, each row refused with why; or why it is not a movements file at all. */
@@ -243,14 +260,20 @@ export function readMovements(text: string, stock: Stock, deliveries: boolean): 
   const reading: Reading = { stock, deliveries, held: new Map() };
   const rows: FileRow[] = [];
   const refused: Refused[] = [];
+  const comesTo: (FileRow | null)[] = [];
   lines.slice(1).forEach((text, index) => {
     if (text.trim() === "") return;
     const cells = csvFields(text);
     const row = rowOf(reading, (name) => (at(name) < 0 ? "" : (cells[at(name)] ?? "")));
     const line = index + 2;
-    if (typeof row === "string") refused.push({ line, why: row });
-    else if (row !== null) rows.push({ line, movement: row });
+    if (row === null) return;
+    const movement = isHeld(row) ? row.held : row;
+    if (typeof movement === "string" || movement === null) comesTo.push(null);
+    else comesTo.push({ line, movement });
+    if (isHeld(row)) refused.push({ line, why: "held" });
+    else if (typeof row === "string") refused.push({ line, why: row });
+    else rows.push({ line, movement: row });
   });
   if (rows.length === 0 && refused.length === 0) return { ok: false, reason: "empty" };
-  return { ok: true, rows, refused };
+  return { ok: true, rows, refused, comesTo };
 }

@@ -66,7 +66,7 @@ const MovementLine = z
   .openapi("StockMovementLine");
 type Line = z.infer<typeof MovementLine>;
 
-const RecordedSchema = StockSchema.extend({
+const Landed = {
   recorded: z.number().int().openapi({ description: "How many of the rows sent were written, from the first." }),
   refused: z
     .object({
@@ -75,7 +75,12 @@ const RecordedSchema = StockSchema.extend({
     })
     .strict()
     .nullable(),
-}).openapi("StockMovementsRecorded");
+};
+/** With the stock as it now stands, or without it where it could not be read after the rows were written. */
+const RecordedSchema = z.union([
+  StockSchema.extend(Landed).openapi("StockMovementsRecorded"),
+  z.object(Landed).strict().openapi("StockMovementsRecordedUnread"),
+]);
 
 const periodRoute = opsRoute({
   method: "get",
@@ -99,7 +104,11 @@ const fileRoute = opsRoute({
     },
   },
   responses: {
-    201: { description: "The stock as it now stands, and how many rows landed", ...json(RecordedSchema) },
+    201: {
+      description:
+        "How many rows landed, and the stock as it now stands, left out where it could not be read after them",
+      ...json(RecordedSchema),
+    },
     400: errorResponse(
       "invalid_request: fields names movements.N.consumable_code for a hair system, which moves by its labels, or " +
         "movements.N.to for a transfer to the place it leaves; nothing is written",
@@ -208,7 +217,13 @@ export function registerOpsStockMovements(app: App): void {
     } catch (error) {
       c.var.log.error("low_stock_check_failed", { error });
     }
-    const recorded = stopped?.index ?? movements.length;
-    return c.json({ ...(await stockAnswer(c)), recorded, refused: stopped }, 201);
+    const landed = { recorded: stopped?.index ?? movements.length, refused: stopped };
+    // The rows are written, whatever cannot be read after them: a failure answered here would have them recorded again.
+    try {
+      return c.json({ ...(await stockAnswer(c)), ...landed }, 201);
+    } catch (error) {
+      c.var.log.error("stock_not_read_after_write", { error });
+      return c.json(landed, 201);
+    }
   });
 }
