@@ -56,6 +56,13 @@ export const counts = {
   notScanned: (labels: readonly string[]) =>
     keptWhole(`Not scanned: ${labels.join(", ")}. Signing off marks ${labels.length === 1 ? "it" : "them"} missing.`),
   saveCount: "Save count",
+  /** The question of each step, its button's words the answer. */
+  asked: {
+    saveCount: "Save this count?",
+    saveRecount: "Save this recount?",
+    closeEmpty: "Close as counted?",
+    signOff: "Sign off this count?",
+  },
   /** A task whose place has since run out of what it counts. */
   nothingHere: "None held here now.",
   closeEmpty: "Close as counted",

@@ -27,6 +27,7 @@ import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
 import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
 import { DISMISS, states, tables, withoutRetry } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 const HAIR = {
   code: "hs_essential",
@@ -514,6 +515,7 @@ test("receives a hair system’s transfer by the pieces scanned, the rest missin
   await expect(drawer).toContainText(stockTransit.short("1 piece"));
   const received = posted(page, "/api/stock/transfers/tr-9/receive");
   await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await yesNow(page).click();
   expect((await received).postDataJSON()).toEqual({ received: 1, units: ["MM-ESS-0000001-B"] });
 });
 

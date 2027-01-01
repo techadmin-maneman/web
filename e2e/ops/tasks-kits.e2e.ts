@@ -9,6 +9,7 @@ import { KITS, NO_ITEMS, THEIR_ITEMS } from "./fixtures/kits.ts";
 import { FAIZAN, IMRAN } from "./technicians-fixtures.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
+import { yesNow } from "./question.ts";
 
 // A technician's asks of ops from the phone (docs/decisions/0249-schedule-kit-and-me.md): items sent or declined from
 // the task's own drawer (docs/decisions/0378-tools-and-kits.md).
@@ -199,6 +200,7 @@ test("sends the items a technician asked for from the task, less what the wareho
   await expect(sending.getByLabel(kits.send.from)).toBeFocused();
   const sent = page.waitForRequest((request) => request.url().endsWith("/kit/deliveries"));
   await sending.getByRole("button", { name: kits.send.send }).click();
+  await yesNow(page).click();
   expect((await sent).postDataJSON()).toMatchObject({ kind: "items", request_id: asked.id, from: "central" });
 });
 

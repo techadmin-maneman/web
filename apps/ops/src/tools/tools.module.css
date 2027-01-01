@@ -108,11 +108,3 @@
 .unread {
   padding-inline: var(--state-inset);
 }
-
-/* What moving or losing one asks, in the drawer's foot in place of its actions. */
-.asking {
-  display: grid;
-  flex: 1;
-  gap: var(--sp-8);
-  min-width: 0;
-}

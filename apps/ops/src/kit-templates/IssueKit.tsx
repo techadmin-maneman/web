@@ -2,6 +2,7 @@
 // against what the place sends from holds, changed for this kit alone. Each technician's is sent as theirs.
 
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -11,13 +12,14 @@ import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { isChanged } from "@maneman/ui/words";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { kits as copy } from "../content/kits.ts";
+import { useAsk } from "../lib/ask.ts";
 import { ItemBoxes, type ItemBox } from "./ItemBoxes.tsx";
 import { kitsApi, type Kits } from "./kits-api.ts";
 import { NamedSelect } from "./NamedSelect.tsx";
@@ -125,6 +127,7 @@ function useIssuing(first: Kits, props: Props) {
   const refresh = useRefreshPage();
 
   const stopped = (sent: readonly string[], kit: Omit<Sending, "template">, refused: Failure) => {
+    if (refused.code === "unconfirmed") dataChanged();
     const names = (whose: readonly string[]) =>
       joiners.filter((each) => whose.includes(each.id)).map((each) => each.name);
     const unsent = chosen.filter((id) => !sent.includes(id));
@@ -170,6 +173,7 @@ function useIssuing(first: Kits, props: Props) {
 function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
   const issuing = useIssuing(first, props);
   const { kits, chosen, busy, failure } = issuing;
+  const { asking, ask, close } = useAsk();
   const [draft, setDraft] = useState<Draft>({
     template: props.template ?? kits.templates[0]?.id ?? "",
     from: kits.places[0]?.id ?? "",
@@ -182,10 +186,7 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
   const count = lines.reduce((sum, line) => sum + line.quantity, 0) * chosen.length;
   const missing = useMissing(needsOf(boxes, chosen.length));
   return (
-    <form
-      noValidate
-      onSubmit={missing.press(() => issuing.issue({ template: draft.template, from: draft.from, lines }))}
-    >
+    <form noValidate onSubmit={missing.press(ask)}>
       <div className={form.fields}>
         <NamedSelect
           label={words.template}
@@ -223,10 +224,24 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
       )}
       <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
       <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
-        <Button type="submit" variant="primary" busy={busy}>
+        <Button type="submit" variant="primary">
           {copy.send.send}
         </Button>
       </ActionBar>
+      {asking && (
+        <ConfirmSheet
+          act="kit.send"
+          yes={copy.send.send}
+          title={words.asked(issuing.joiners.filter(({ id }) => chosen.includes(id)).map(({ name }) => name))}
+          onYes={async () => {
+            await issuing.issue({ template: draft.template, from: draft.from, lines });
+            // Whose kit went and whose did not is the form's to say.
+            close();
+            return null;
+          }}
+          onNo={close}
+        />
+      )}
     </form>
   );
 }

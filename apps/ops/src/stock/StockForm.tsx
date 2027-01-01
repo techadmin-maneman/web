@@ -7,6 +7,9 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Toast } from "@maneman/ui/Toast";
 import { type Choice } from "@maneman/ui/Field";
 import { pluralOf, type Sku } from "@maneman/web-kit/figures";
+import { apiNow } from "@maneman/web-kit/clock";
+import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { dayTime } from "@maneman/web-kit/plain-date";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { Checkbox, ChoiceGroup, Fieldset, Radio } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
@@ -37,7 +40,8 @@ import {
   type Kind,
   type LotAt,
 } from "./movement-draft.ts";
-import { stockApi } from "./stock-api.ts";
+import { alreadyIn, sendMovement, type Form } from "./lost-movements.ts";
+import { toAKit, warehouseOf, writeOf } from "./movement-write.ts";
 
 type Step = { readonly step: "editing" | "checking" | "saving" | "recorded" } | ({ readonly step: "failed" } & Failure);
 
@@ -79,9 +83,6 @@ export function placeName(stock: Stock, id: string): string {
   if (place.active) return named(stock, place);
   return place.kind === "kit" ? copy.left(named(stock, place)) : copy.closed(named(stock, place));
 }
-
-/** The warehouse a delivery goes into, which is "central" in the ledger. */
-const warehouseOf = (stock: Stock) => stock.places.find((each) => each.kind === "warehouse")?.id ?? "central";
 
 /**
  * What the lot named, and each place the movement touches, holds now beside what it will hold, and any place that would
@@ -133,57 +134,6 @@ function needsOf(stock: Stock, draft: Draft) {
     note: draft.kind === "write_off" && draft.note.trim() === "" ? "" : null,
   };
 }
-
-async function sent(stock: Stock, draft: Draft) {
-  const code = draft.code;
-  const amount = amountIn(draft, skuOf(stock, code));
-  const note = draft.note.trim() === "" ? null : draft.note.trim();
-  switch (draft.kind) {
-    case "delivery":
-      return stockApi.recordDelivery({
-        consumable_code: code,
-        quantity: amount,
-        note,
-        lot_code: draft.lotCode.trim() === "" ? null : draft.lotCode.trim(),
-        expires_on: draft.expiresOn === "" ? null : draft.expiresOn,
-      });
-    case "transfer":
-      return stockApi.recordTransfer({
-        consumable_code: code,
-        quantity: amount,
-        from: draft.from,
-        to: draft.to,
-        ...(draft.lotId === "" ? {} : { lot_id: draft.lotId }),
-        ...scannedOf(draft),
-        ...(toAKit(stock, draft) ? { wait_for_scan: draft.waitForScan } : {}),
-      });
-    case "count":
-      return stockApi.recordCount({
-        consumable_code: code,
-        place_id: draft.place,
-        counted: amount,
-        note,
-        lot_code: draft.lotCode.trim() === "" ? null : draft.lotCode.trim(),
-        expires_on: draft.expiresOn === "" ? null : draft.expiresOn,
-      });
-    case "write_off":
-      return stockApi.recordWriteOff({
-        consumable_code: code,
-        place_id: draft.place,
-        quantity: amount,
-        note: draft.note.trim(),
-        lot_id: draft.lotId === "" ? null : draft.lotId,
-        ...scannedOf(draft),
-      });
-  }
-}
-
-/** Whether a transfer goes to a technician's kit. */
-const toAKit = (stock: Stock, draft: Draft) =>
-  draft.kind === "transfer" && stock.places.some((place) => place.id === draft.to && place.kind === "kit");
-
-/** The pieces named, where any were scanned. */
-const scannedOf = (draft: Draft) => (draft.units.length === 0 ? {} : { units: [...draft.units] });
 
 /** Whether the movement names its pieces: a hair system's transfer or loss. */
 const scans = (stock: Stock, draft: Draft) =>
@@ -369,6 +319,12 @@ function Boxes(props: {
   );
 }
 
+/** What the check says of one like it in the stock: when it was recorded, with its day where that is not today. */
+function alreadySaid({ at, isIt }: NonNullable<ReturnType<typeof alreadyIn>>): string {
+  if (!isIt) return copy.confirm.unsure;
+  return copy.confirm.already(indiaDate(at) === todayInIndia(apiNow()) ? clockOf(at) : dayTime(at));
+}
+
 /** Records a movement of one of `kinds`: those the caller may record, in KINDS' order. */
 export function StockForm({
   stock,
@@ -405,10 +361,12 @@ export function StockForm({
   const failure = step.step === "failed" ? step : lost;
   const missing = useMissing<string>(needsOf(stock, draft), (box) => boxError(copy.errors, failure, box));
   const effect = effectOf(stock, draft);
+  const [form] = useState<Form>(() => ({}));
+  const already = checking ? alreadyIn(stock, writeOf(stock, draft), form) : null;
 
   const send = async () => {
     setStep({ step: "saving" });
-    const answer = await heard(sent(stock, draft));
+    const answer = await heard(sendMovement(stock, writeOf(stock, draft), form));
     if (!answer.ok) {
       setStep({ step: "failed", code: answer.code, fields: answer.fields });
       return;
@@ -431,7 +389,7 @@ export function StockForm({
         <CheckPanel
           act="stock.record"
           lines={effect.lines}
-          warnings={effect.warnings}
+          warnings={[...effect.warnings, ...(already === null ? [] : [alreadySaid(already)])]}
           busy={step.step === "saving"}
           onSend={() => void send()}
           onBack={() => {

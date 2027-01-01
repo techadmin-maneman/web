@@ -7,7 +7,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { markDatabase } from "../basics.ts";
+import { markDatabase, request } from "../helpers.ts";
 import { IMRAN, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
@@ -237,6 +237,55 @@ describe("a kit issued", () => {
   it("is sent once, the same sending tried twice at once", async () => {
     const id = crypto.randomUUID();
     const sent = await Promise.all([send({ id }), send({ id })]);
+    expect(sent.map((each) => each.status)).toEqual([200, 200]);
+    expect(await atTheWarehouse("glue")).toBe(300);
+  });
+
+  it("says its ID was used before where it is asked to, received or not, and sends nothing", async () => {
+    const [id, one] = [crypto.randomUUID(), [{ consumable_code: "glue", quantity: 1 }]];
+    const again = { id, kind: "items", lines: one, unless_sent: true };
+    // Never sent: it goes.
+    expect((await send(again)).status).toBe(200);
+    const isRefused = async (over: object, when: string) => {
+      const refused = await send({ ...again, ...over });
+      expect(refused.status, when).toBe(409);
+      expect(await refused.json(), when).toMatchObject({ error: { code: "already_sent" } });
+    };
+    await isRefused({}, "on its way");
+    await isRefused({ lines: LINES }, "as something else");
+    expect((await receive()).status).toBe(200);
+    await isRefused({}, "received");
+    expect(await atTheWarehouse("glue")).toBe(450);
+    // A true second one, under an ID of its own.
+    expect((await send({ ...again, id: crypto.randomUUID() })).status).toBe(200);
+    expect(await atTheWarehouse("glue")).toBe(300);
+  });
+
+  it("plays back a sending's answer under its own key, and under another says it went before", async () => {
+    const lines = [{ consumable_code: "glue", quantity: 1 }];
+    const sending = { kind: "items", template_id: null, request_id: null, from: "central", lines, unless_sent: true };
+    const body = JSON.stringify({ id: crypto.randomUUID(), ...sending });
+    const pressed = async (key: string) => {
+      const headers = { "Content-Type": "application/json", Origin: "https://maneman.test", "Idempotency-Key": key };
+      return (await request(job.ops, `/api/technicians/${IMRAN}/kit/deliveries`, { method: "POST", headers, body }))
+        .status;
+    };
+    expect([await pressed("press-0000001"), await pressed("press-0000001")]).toEqual([200, 200]);
+    expect(await pressed("press-0000002")).toBe(409);
+    expect(await atTheWarehouse("glue")).toBe(450);
+  });
+
+  it("says so too where the two are sent at once", async () => {
+    const id = crypto.randomUUID();
+    const again = { id, kind: "items", lines: [{ consumable_code: "glue", quantity: 1 }], unless_sent: true };
+    const sent = await Promise.all([send(again), send(again)]);
+    expect(sent.map((each) => each.status).sort()).toEqual([200, 409]);
+    expect(await atTheWarehouse("glue")).toBe(450);
+  });
+
+  it("sends the same items twice where two people each send them at once", async () => {
+    const items = { kind: "items", lines: [{ consumable_code: "glue", quantity: 1 }] };
+    const sent = await Promise.all([send(items), send(items)]);
     expect(sent.map((each) => each.status)).toEqual([200, 200]);
     expect(await atTheWarehouse("glue")).toBe(300);
   });

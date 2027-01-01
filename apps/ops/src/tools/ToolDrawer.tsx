@@ -3,7 +3,9 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Drawer } from "@maneman/ui/Drawer";
+import { Field, Select } from "@maneman/ui/Field";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
@@ -14,16 +16,17 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { states } from "@maneman/ui/words";
 import { fullDate } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
-import { errorText } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { purchasing } from "../content/purchasing.ts";
 import { tools as copy } from "../content/tools.ts";
 import { useAccess } from "../lib/access.ts";
+import { useUnsure, whyRefused } from "../lib/ask.ts";
+import { AskWhy } from "../lib/AskWhy.tsx";
 import { useSaid } from "../lib/said.ts";
 import { useWrite } from "../lib/write.ts";
 import { StatusRow } from "./StatusRow.tsx";
-import { MoveForm, NoteForm } from "./ToolForms.tsx";
 import { ToolHistory } from "./ToolHistory.tsx";
 import { ToolStatus } from "./ToolStatus.tsx";
 import { toolsApi, type Tool, type Tools } from "./tools-api.ts";
@@ -87,58 +90,119 @@ const isFindable = (tool: Tool, tools: Tools): boolean =>
   tool.status === "missing" ||
   (["lost", "not_received"].includes(tool.status) && tools.places.some((place) => place.kind === "warehouse"));
 
-/** What can be done with the tool as it stands, each asking what it needs in the foot's own place. */
+type Place = Tools["places"][number];
+
+/** Where it goes, asked in a step of its record. */
+function MoveStep(props: {
+  readonly tool: Tool;
+  readonly places: readonly Place[];
+  readonly onMoved: (tools: Tools, said: string) => void;
+  readonly onBack: () => void;
+}) {
+  const { tool, places } = props;
+  const [to, setTo] = useState(places[0]?.id ?? "");
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const { heard } = useUnsure(true);
+  // One sending however often it is tried.
+  const [deliveryId] = useState(() => crypto.randomUUID());
+  const move = async () => {
+    setFailure(null);
+    const answer = await heard(toolsApi.moveTool(tool.id, { to, delivery_id: deliveryId }));
+    if (answer.ok) {
+      const kind = places.find((place) => place.id === to)?.kind;
+      props.onMoved(answer.body, kind === "kit" ? copy.move.sent : copy.move.moved);
+      return null;
+    }
+    if (boxError(copy.errors, answer, "to") === null) return errorText(copy.errors, answer);
+    setFailure(answer);
+    return null;
+  };
+  return (
+    <ConfirmSheet
+      act="tool.move"
+      step
+      yes={copy.move.confirm}
+      title={copy.move.asked(tool.name)}
+      onYes={move}
+      onNo={props.onBack}
+    >
+      <Field label={copy.move.to} error={boxError(copy.errors, failure, "to")}>
+        {(control) => (
+          <Select
+            {...control}
+            width="choice"
+            value={to}
+            onChange={(event) => {
+              setTo(event.target.value);
+            }}
+          >
+            {places.map((place) => (
+              <option key={place.id} value={place.id}>
+                {place.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </ConfirmSheet>
+  );
+}
+
+/** What happened to one lost, or why one is retired, asked in a step of its record. */
+function WriteOffStep(props: {
+  readonly tool: Tool;
+  readonly how: "lost" | "retire";
+  readonly onDone: (tools: Tools, said: string) => void;
+  readonly onBack: () => void;
+}) {
+  const { tool, how } = props;
+  const words = copy[how];
+  const { heard } = useUnsure(true);
+  const send = how === "lost" ? toolsApi.loseTool : toolsApi.retireTool;
+  return (
+    <AskWhy
+      act="tool.write-off"
+      step
+      yes={words.confirm}
+      title={words.asked(tool.name)}
+      label={words.note}
+      tone="danger"
+      onYes={(note) =>
+        whyRefused(copy.errors, heard(send(tool.id, note)), ({ body }) => {
+          props.onDone(body, words.done);
+        })
+      }
+      onNo={props.onBack}
+    />
+  );
+}
+
+/** What can be done with the tool as it stands, each but Mark found asking first in a step of its record. */
 function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: string) => void }) {
   const { tool, tools } = props;
   const access = useAccess();
   const [asking, setAsking] = useState<Asking | null>(null);
-  /** What was asked and put away, whose button takes the keyboard back. */
-  const [putAway, setPutAway] = useState<Asking | null>(null);
   const found = useWrite<Tools>((next) => {
     props.onSaved(next, copy.found.done);
   });
   const find = () => void found.send(() => toolsApi.findTool(tool.id));
-  const done = (said: string) => (next: Tools) => {
+  const step = {
+    tool,
+    onBack: () => {
+      setAsking(null);
+    },
+  };
+  const done = (next: Tools, said: string) => {
     setAsking(null);
-    setPutAway(null);
     props.onSaved(next, said);
   };
-  const cancel = () => {
-    setPutAway(asking);
-    setAsking(null);
-  };
   const places = placesFor(tool, tools);
-  if (asking === "move") {
-    return (
-      <MoveForm
-        tool={tool}
-        places={places}
-        onMoved={(next, kind) => {
-          done(kind === "kit" ? copy.move.sent : copy.move.moved)(next);
-        }}
-        onCancel={cancel}
-      />
-    );
-  }
-  if (asking !== null) {
-    const send = asking === "lost" ? toolsApi.loseTool : toolsApi.retireTool;
-    return (
-      <NoteForm
-        key={asking}
-        words={copy[asking]}
-        send={(note) => send(tool.id, note)}
-        onSent={done(copy[asking].done)}
-        onCancel={cancel}
-      />
-    );
-  }
   const held = HELD.includes(tool.status);
   const opener = (what: Asking, icon: string) => (
     <Button
       icon={icon}
       variant="secondary"
       size="small"
-      autoFocus={putAway === what}
       onClick={() => {
         setAsking(what);
       }}
@@ -159,6 +223,8 @@ function Foot(props: { tool: Tool; tools: Tools; onSaved: (tools: Tools, said: s
       {found.failure !== null && (
         <RefusedPress row={tool.name} said={errorText(copy.errors, found.failure)} again={find} />
       )}
+      {asking === "move" && <MoveStep {...step} places={places} onMoved={done} />}
+      {asking !== null && asking !== "move" && <WriteOffStep {...step} how={asking} onDone={done} />}
     </>
   );
 }
