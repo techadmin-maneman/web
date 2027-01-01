@@ -119,8 +119,10 @@ export const kits = {
     toSend: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "item" : "items"} to send`),
     send: "Send",
     asked: (count: number) => keptWhole(`Send ${quantity(count)} ${count === 1 ? "item" : "items"}?`),
-    /** Of a sending whose answer never came, seen on its way since. */
-    already: "Already sent once.",
+    /** Asked where a sending before it, whose answer never came, was sent: on that day, null for today. */
+    askedMore: (count: number) => keptWhole(`Send ${quantity(count)} more ${count === 1 ? "item" : "items"}?`),
+    already: (day: string | null) =>
+      day === null ? "Items already sent today." : keptWhole(`Items already sent on ${day}.`),
     sent: "Items sent.",
     /** What Send waits for. */
     waits: { item: "Add an item", quantity: "Enter a quantity" },
