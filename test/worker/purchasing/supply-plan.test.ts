@@ -327,6 +327,37 @@ describe("the supply plan", () => {
       expect(await moves()).toEqual({ transfers: kind === "transfer" ? 1 : 0, orders: kind === "order" ? 1 : 0 });
     });
 
+    it("refuses the one of two approvals at once whose quantity was not sent, and keeps one record of it", async () => {
+      const id = await (await proposals("transfer"))("twice");
+      const quantities = [2, 5];
+      const answers = await Promise.all(quantities.map((skus) => approvePlanLine(env.DB, id, skus, BY)));
+      const line = (await plan()).lines.find((each) => each.id === id);
+      expect(quantities.filter((_, nth) => answers[nth]?.ok)).toEqual([line?.quantity]);
+      expect(answers).toContainEqual(expect.objectContaining({ ok: false, code: "order_state" }));
+      const records = env.DB.prepare(
+        "SELECT json_extract(detail, '$.quantity') AS quantity FROM audit_log WHERE action = 'plan_line.approve'",
+      );
+      expect((await records.all()).results).toEqual([{ quantity: line?.quantity }]);
+    });
+
+    it("drafts no second line for an item being approved, so its need is sent once, and drafts it a minute on", async () => {
+      const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
+      const open = async () => (await plan()).lines.filter((line) => line.state === "proposed");
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const drafted = await open();
+      const [first] = drafted;
+      if (first === undefined) throw new Error("the plan proposes nothing");
+      // Held, its answer lost.
+      await Promise.allSettled([approvePlanLine(losing(1, true).db, first.id, first.proposed, BY)]);
+      await draftPlan(env.DB, "run-1", at(20), 7);
+      // The lines drafted with it stand as they were: what each proposes goes with what the others do.
+      expect(await open()).toEqual(drafted);
+      await draftPlan(env.DB, "run-1", at(61), 7);
+      const again = await open();
+      expect(again.map(({ id: _id, ...line }) => line)).toEqual(drafted.map(({ id: _id, ...line }) => line));
+      expect(again.map(({ id }) => id)).not.toContain(first.id);
+    });
+
     it("neither rejects nor replaces a line sent, or being approved, and does both a minute on", async () => {
       const proposal = await proposals("transfer");
       const [sent, held] = [await proposal("sent"), await proposal("held")];

@@ -13,4 +13,11 @@ const APPROVING_MS = 60_000;
 /** Of a proposal, that nobody is approving it, so it may be rejected or replaced; `since` binds `approvingSince`. */
 export const isOpen = (since: string) =>
   `(decided_at IS NULL OR decided_at < ${since}) AND NOT ${isMade("plan_lines")}`;
+
+/**
+ * Whether one of the lines `same` picks, as `held`, is being approved. A new draft leaves what such a line answers as it
+ * is, neither replaced nor proposed again: two lines for one need, each approved, would send its stock twice.
+ */
+export const isBeingApproved = (same: string, since: string) =>
+  `EXISTS (SELECT 1 FROM plan_lines held WHERE held.state = 'proposed' AND held.decided_at >= ${since} AND ${same})`;
 export const approvingSince = (now: Date): string => new Date(now.getTime() - APPROVING_MS).toISOString();

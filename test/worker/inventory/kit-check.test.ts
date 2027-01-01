@@ -225,6 +225,22 @@ describe("tomorrow's kits", () => {
     expect(told).toContainEqual(expect.stringContaining(`technician ${IMRAN}'s kit is short for the week of `));
   });
 
+  it("proposes no second top-up of an item being approved for that kit, and one in its place a minute on", async () => {
+    const topUps = async () =>
+      (await env.DB.prepare("SELECT id, proposed FROM plan_lines WHERE consumable_code = 'solvent'").all()).results;
+    await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
+    const drafted = await topUps();
+    // Held by an approval whose answer was lost.
+    await env.DB.prepare("UPDATE plan_lines SET decided_at = ?1 WHERE consumable_code = 'solvent'")
+      .bind(EVENING.toISOString())
+      .run();
+    await checkTomorrowsKits(env.DB, new Date(EVENING.getTime() + 20_000), alertOnce, KIT_CHECK);
+    expect(drafted).toHaveLength(1);
+    expect(await topUps()).toEqual(drafted);
+    await checkTomorrowsKits(env.DB, new Date(EVENING.getTime() + 61_000), alertOnce, KIT_CHECK);
+    expect(await topUps()).toEqual([{ id: expect.not.stringMatching(String(drafted[0]?.id)) as string, proposed: 6 }]);
+  });
+
   it("sends an approved top-up to wait for the technician's scan, and outlasts the plan's own redraft", async () => {
     await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
     const solvent = await env.DB.prepare("SELECT id FROM plan_lines WHERE consumable_code = 'solvent'").first<string>(

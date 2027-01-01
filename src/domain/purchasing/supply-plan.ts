@@ -21,7 +21,7 @@ import {
 } from "../../policy/supply-plan.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { read, readAll } from "../../lib/read-all.ts";
-import { approvingSince, isOpen } from "./open-lines.ts";
+import { approvingSince, isBeingApproved, isOpen } from "./open-lines.ts";
 
 type ForecastRow = { consumable_code: string; city: string; period: number; expected: number; high: number };
 type TermsRow = {
@@ -201,22 +201,33 @@ function linesFor(code: string, read: Standing, periodDays: number): Line[] {
   return lines;
 }
 
-/** The plan drafted from a forecast run, replacing the last one's proposals. How many lines it proposes. */
+/** Whether an approval of this item's lines on the plan, a kit's top-ups aside, is under way. */
+const isItemHeld = (code: string, since: string) =>
+  isBeingApproved(`held.consumable_code = ${code} AND held.run_id NOT LIKE 'kit-check:%'`, since);
+
+/**
+ * The plan drafted from a forecast run, replacing the last one's proposals but those of an item being approved. How many
+ * lines it drafts.
+ */
 export async function draftPlan(db: D1Database, runId: string, now: Date, periodDays: number): Promise<number> {
   const read = await standing(db, runId);
   const codes = [...new Set(read.forecast.map((row) => row.consumable_code))];
   const lines = codes.flatMap((code) => linesFor(code, read, periodDays));
-  const at = now.toISOString();
+  const [at, since] = [now.toISOString(), approvingSince(now)];
   await db.batch([
     db
-      .prepare(`DELETE FROM plan_lines WHERE state = 'proposed' AND ${isOpen("?1")} AND run_id NOT LIKE 'kit-check:%'`)
-      .bind(approvingSince(now)),
+      .prepare(
+        `DELETE FROM plan_lines WHERE state = 'proposed' AND ${isOpen("?1")} AND run_id NOT LIKE 'kit-check:%'
+           AND NOT ${isItemHeld("plan_lines.consumable_code", "?1")}`,
+      )
+      .bind(since),
     ...lines.map((line) =>
       db
         .prepare(
           `INSERT INTO plan_lines (id, run_id, kind, consumable_code, city, from_place, to_place, supplier_id, proposed,
              usable, need, safety, state, drafted_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'proposed', ?13)`,
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'proposed', ?13
+           WHERE NOT ${isItemHeld("?4", "?14")}`,
         )
         .bind(
           crypto.randomUUID(),
@@ -232,6 +243,7 @@ export async function draftPlan(db: D1Database, runId: string, now: Date, period
           line.need,
           line.safety,
           at,
+          since,
         ),
     ),
   ]);

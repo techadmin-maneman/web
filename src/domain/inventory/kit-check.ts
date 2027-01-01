@@ -16,7 +16,7 @@ import { latestFits } from "../clients/hair-profiles.ts";
 import type { KitCheck } from "../../policy/kit-check.ts";
 import { downToSkus, upToSkus } from "../../policy/supply-plan.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
-import { approvingSince, isOpen } from "../purchasing/open-lines.ts";
+import { approvingSince, isBeingApproved, isOpen } from "../purchasing/open-lines.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode } from "./hair-systems.ts";
 import { addTheWeek } from "./kit-week.ts";
 import { tierOf } from "../../config/visit-types.ts";
@@ -247,9 +247,13 @@ export async function checkTomorrowsKits(
           .prepare(
             `INSERT INTO plan_lines (id, run_id, kind, consumable_code, city, from_place, to_place, proposed, usable, need,
                safety, state, drafted_at)
-             SELECT ?1, ?2, 'transfer', ?3, t.city, ?4, ?5, ?6, ?7, ?8, ?10, 'proposed', ?9 FROM technicians t WHERE t.id = ?5`,
+             SELECT ?1, ?2, 'transfer', ?3, t.city, ?4, ?5, ?6, ?7, ?8, ?10, 'proposed', ?9 FROM technicians t
+             WHERE t.id = ?5 AND NOT ${isBeingApproved("held.consumable_code = ?3 AND held.to_place = ?5", "?11")}`,
           )
-          .bind(crypto.randomUUID(), run, item.code, source, kit, proposed, gap.have, gap.needed - level, at, level),
+          .bind(
+            ...[crypto.randomUUID(), run, item.code, source, kit, proposed, gap.have, gap.needed - level, at, level],
+            approvingSince(now),
+          ),
       );
     }
     await alertOnce({

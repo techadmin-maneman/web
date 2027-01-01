@@ -3,7 +3,7 @@
 // rejected with why. Its transfer or order has the line's own ID, so two approvals make one, and one whose answer was
 // lost is found. A line is approved only once that is made: whatever fails before leaves it proposed, to approve again.
 
-import { auditStatement, type AuditAction } from "../platform/audit.ts";
+import { auditStatement, auditStatementWhen, type AuditAction, type AuditEntry } from "../platform/audit.ts";
 import { draftOrder } from "./order-drafts.ts";
 import { sendStock } from "../inventory/stock-transit.ts";
 import { WAREHOUSE } from "../inventory/stock-places.ts";
@@ -121,23 +121,17 @@ export async function planLines(db: D1Database, now: Date): Promise<PlanLine[]> 
 export type Decided =
   { readonly ok: true } | Refusal<"not_found"> | Refusal<"order_state"> | Refusal<"invalid_request">;
 
-const audited = (
-  db: D1Database,
+const entryOf = (
   entry: { readonly action: AuditAction; readonly id: string; readonly detail: Record<string, string | number> },
   written: Written,
-) =>
-  auditStatement(
-    db,
-    {
-      surface: "ops",
-      actor: written.actor,
-      action: entry.action,
-      subject: { kind: "plan_line", id: entry.id },
-      requestId: written.requestId,
-      detail: entry.detail,
-    },
-    written.now,
-  );
+): AuditEntry => ({
+  surface: "ops",
+  actor: written.actor,
+  action: entry.action,
+  subject: { kind: "plan_line", id: entry.id },
+  requestId: written.requestId,
+  detail: entry.detail,
+});
 
 async function notProposed(db: D1Database, id: string): Promise<Decided> {
   const exists = await db.prepare("SELECT 1 FROM plan_lines WHERE id = ?1").bind(id).first();
@@ -205,7 +199,10 @@ const letGo = (db: D1Database, id: string, at: string) =>
     .bind(id, at)
     .run();
 
-/** A proposal approved at so many SKUs: held, its move made, then said to be approved. */
+/**
+ * A proposal approved at so many SKUs: held, its move made, then said to be approved. Where another approval made the
+ * move, at another quantity, this one is refused.
+ */
 export async function approvePlanLine(db: D1Database, id: string, skus: number, written: Written): Promise<Decided> {
   const at = written.now.toISOString();
   const held = await db
@@ -232,20 +229,24 @@ export async function approvePlanLine(db: D1Database, id: string, skus: number, 
       .prepare(
         `UPDATE plan_lines SET state = 'approved', reject_reason = NULL, po_id = ?2, quantity = ?3, decided_by = ?4,
            decided_at = ?5
-         WHERE id = ?1`,
+         WHERE id = ?1 AND state <> 'approved'`,
       )
       .bind(id, held.kind === "order" ? id : null, made.units, written.actor.id, at),
-    audited(
+    auditStatementWhen(
       db,
-      {
-        action: "plan_line.approve",
-        id,
-        detail: { kind: held.kind, code: held.consumable_code, quantity: made.skus },
-      },
-      written,
+      entryOf(
+        {
+          action: "plan_line.approve",
+          id,
+          detail: { kind: held.kind, code: held.consumable_code, quantity: made.skus },
+        },
+        written,
+      ),
+      written.now,
+      { sql: "changes() = 1", binds: [] },
     ),
   ]);
-  return { ok: true };
+  return made.skus === skus ? { ok: true } : refusal("order_state");
 }
 
 /** A proposal rejected, with why, which the plan keeps to learn from. */
@@ -259,6 +260,7 @@ export async function rejectPlanLine(db: D1Database, id: string, reason: string,
       .bind(id, reason, written.actor.id, written.now.toISOString(), approvingSince(written.now)),
   ]);
   if (rejected?.meta.changes !== 1) return notProposed(db, id);
-  await audited(db, { action: "plan_line.reject", id, detail: { reason: reason.slice(0, 40) } }, written).run();
+  const entry = entryOf({ action: "plan_line.reject", id, detail: { reason: reason.slice(0, 40) } }, written);
+  await auditStatement(db, entry, written.now).run();
   return { ok: true };
 }
