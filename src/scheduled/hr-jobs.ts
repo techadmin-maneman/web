@@ -2,7 +2,7 @@
 // what Frappe changed that a webhook missed, and switching off the technicians Frappe says have left.
 
 import { sendAttendance } from "../domain/hr/attendance.ts";
-import { switchOffRelieved } from "../domain/hr/employees.ts";
+import { switchOffRelieved, type PayContext } from "../domain/hr/employees.ts";
 import { sendPayrollInputs } from "../domain/hr/payroll-inputs.ts";
 import { taskOnce } from "../domain/hr/tasks.ts";
 import { postRecentPayroll } from "../domain/hr/payroll-post.ts";
@@ -18,7 +18,7 @@ export const hrRelievingJob = async ({ env, deps, slot }: CronContext) => ({
 });
 
 /** What the sync works with; null where HR_PROVIDER is "none". */
-async function syncContext({ env, deps, config, inputs }: CronContext): Promise<PushContext | null> {
+async function syncContext({ env, deps, config, inputs }: CronContext): Promise<(PushContext & PayContext) | null> {
   const hr = deps.hr;
   if (hr === null) return null;
   const { workingHours, halfDayLeaveHours } = await inputs();
@@ -28,6 +28,7 @@ async function syncContext({ env, deps, config, inputs }: CronContext): Promise<
     hr,
     environment: config.environment,
     now,
+    clock: deps.now,
     hours: workingHours,
     halfDayMinutes: halfDayLeaveHours * 60,
   };

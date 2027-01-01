@@ -5,6 +5,7 @@
 import type { Context } from "hono";
 import type { HrProvider } from "../providers/hr/index.ts";
 import { pushLeave, type LeaveKind, type PushContext } from "../domain/hr/leave-push.ts";
+import type { PayContext } from "../domain/hr/employees.ts";
 import { assignWeeklyOff } from "../domain/hr/weekly-off.ts";
 import { indiaDate } from "../lib/india-time.ts";
 import { afterResponse } from "./after-response.ts";
@@ -12,13 +13,14 @@ import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 
 /** What the HR sync works with in a request: the site, and ops' working day and half day. */
-export async function hrContext(c: Context<AppEnv>, hr: HrProvider): Promise<PushContext> {
+export async function hrContext(c: Context<AppEnv>, hr: HrProvider): Promise<PushContext & PayContext> {
   const { workingHours, halfDayLeaveHours } = await opsInputs(c);
   return {
     db: c.env.DB,
     hr,
     environment: c.var.config.environment,
     now: c.var.deps.now(),
+    clock: c.var.deps.now,
     hours: workingHours,
     halfDayMinutes: halfDayLeaveHours * 60,
   };

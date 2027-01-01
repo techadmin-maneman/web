@@ -26,7 +26,7 @@ const expense: ExpenseProvider = {
   },
 };
 const EVERYONE = ["HR-EMP-00002", "HR-EMP-00007"];
-const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW });
+const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW, clock: () => NOW });
 
 const report = (overrides: Partial<ExpenseReport>): ExpenseReport => ({
   id: "r1",

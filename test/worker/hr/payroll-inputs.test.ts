@@ -19,7 +19,7 @@ const ASHA = "asha@maneman.test";
 const RITU = "ritu@maneman.test";
 
 let hr: FakeHr;
-const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW });
+const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW, clock: () => NOW });
 const sendOf = (month: string) => sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense: null });
 async function send(month: string) {
   const sent = await sendOf(month);

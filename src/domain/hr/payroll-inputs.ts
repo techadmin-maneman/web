@@ -12,7 +12,7 @@ import { nationalHolidaysIn } from "../../policy/national-holidays.ts";
 import type { ExpenseProvider } from "../../providers/expense/index.ts";
 import { HrRefused } from "../../providers/hr/index.ts";
 import { claimed } from "./claims.ts";
-import type { HrContext } from "./employees.ts";
+import type { HrContext, PayContext } from "./employees.ts";
 import { counted, lastDayOf, nextMonth, sendLine } from "./pay-lines.ts";
 import { collectReimbursements } from "./reimbursements.ts";
 import { taskOnce } from "./tasks.ts";
@@ -189,11 +189,11 @@ async function each(tally: { sent: number; refused: number }, send: () => Promis
  * and records the send for the Technician pay page; "busy" while another send of the month is under way.
  */
 export async function sendPayrollInputs(
-  context: HrContext,
+  context: PayContext,
   month: string,
   sender: { readonly by: string; readonly expense: ExpenseProvider | null },
 ): Promise<PayrollSent | "busy"> {
-  return claimed(context.db, `send:${month}`, context.now, () => sendMonth(context, month, sender));
+  return claimed(context.db, `send:${month}`, context.clock, () => sendMonth(context, month, sender));
 }
 
 async function sendMonth(

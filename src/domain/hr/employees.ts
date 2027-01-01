@@ -28,6 +28,11 @@ export interface HrContext {
   readonly now: Date;
 }
 
+/** What payroll's work is given besides: the time as it goes, since a send may run for minutes. */
+export interface PayContext extends HrContext {
+  readonly clock: () => Date;
+}
+
 export type EmployeeOutcome = "linked" | "created" | "updated" | "task" | "ignored";
 
 const audit = (action: AuditAction, id: string, detail?: AuditEntry["detail"]): AuditEntry => ({
