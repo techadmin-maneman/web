@@ -196,6 +196,8 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
   // One sending however often it is tried, and one whose answer was lost in a drawer before this.
   const [first] = useState(() => lostTo(props.technicianId));
   const [id, setId] = useState(() => first?.id ?? crypto.randomUUID());
+  /** Whether the next press is the first under the ID of one lost in a drawer before this. */
+  const isTakenUp = useRef(first !== null);
   /** When the one lost before this drawer went, once the API has said it did. */
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -217,6 +219,9 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       lines: figures.map((line) => ({ consumable_code: line.code, quantity: line.quantity })),
       ...(id === first?.id && { unless_sent: true }),
     };
+    // The answer kept for a drawer before this is not this one's: only the API says whether that sending went.
+    if (isTakenUp.current) kitsApi.letGo(props.technicianId, id);
+    isTakenUp.current = false;
     const at = apiNow();
     const answer = await heard(kitsApi.send(props.technicianId, body));
     if (!answer.ok && answer.code === "unconfirmed") keepLost(props.technicianId, { id, at });

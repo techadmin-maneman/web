@@ -9,7 +9,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { MAX_REQUEST_NOTE, REQUEST_REASONS } from "../../config/kit-requests.ts";
 import { rosterTechnician } from "../../domain/dispatch/technician-roster.ts";
-import { comingTo, isSentTo, sendDelivery } from "../../domain/inventory/kit-deliveries.ts";
+import { comingTo, sendDelivery } from "../../domain/inventory/kit-deliveries.ts";
 import { kitIssued } from "../../domain/inventory/kit-issued.ts";
 import { declineRequest, openRequestOf, requestFrom } from "../../domain/inventory/kit-requests.ts";
 import { notReceivedBy, settleNotReceived, shortfallOf } from "../../domain/inventory/not-received.ts";
@@ -241,7 +241,6 @@ export function registerOpsTechnicianKit(app: App): void {
     if (!technician.active) return refuse(c, "not_changeable");
     const body = c.req.valid("json");
     if (!(await fromWithin(c, body.from))) return refuse(c, "invalid_request", ["from"]);
-    if (body.unless_sent === true && (await isSentTo(c.env.DB, id, body.id))) return refuse(c, "already_sent");
     const sent = await sendDelivery(
       c.env.DB,
       {
@@ -252,6 +251,7 @@ export function registerOpsTechnicianKit(app: App): void {
         requestId: body.request_id,
         from: body.from,
         lines: linesOf(body.lines),
+        unlessSent: body.unless_sent === true,
       },
       written(c),
     );

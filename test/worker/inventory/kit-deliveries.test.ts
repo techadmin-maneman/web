@@ -261,6 +261,14 @@ describe("a kit issued", () => {
     expect(await atTheWarehouse("glue")).toBe(300);
   });
 
+  it("says so too where the two are sent at once", async () => {
+    const id = crypto.randomUUID();
+    const again = { id, kind: "items", lines: [{ consumable_code: "glue", quantity: 1 }], unless_sent: true };
+    const sent = await Promise.all([send(again), send(again)]);
+    expect(sent.map((each) => each.status).sort()).toEqual([200, 409]);
+    expect(await atTheWarehouse("glue")).toBe(450);
+  });
+
   it("sends the same items twice where two people each send them at once", async () => {
     const items = { kind: "items", lines: [{ consumable_code: "glue", quantity: 1 }] };
     const sent = await Promise.all([send(items), send(items)]);

@@ -1,6 +1,7 @@
 // Items sent to a technician whose answer never came (apps/ops/src/kit-templates/SendItems.tsx, lost-items.ts): pressed
 // again in the same drawer they go once; from a drawer opened since, the API says whether they went, and the page asks
-// before it sends any more. The API here does each ID once, as ours does (test/worker/inventory/kit-deliveries.test.ts).
+// before it sends any more. The API here does each ID once (test/worker/inventory/kit-deliveries.test.ts) and plays a
+// success back under the key it went with (src/http/idempotency.ts), as ours does.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -30,6 +31,8 @@ const MONDAY = Date.parse("2026-09-21T06:30:00.000Z");
 let how: ("ok" | "landed" | "never" | "refused")[];
 /** The IDs written, each once, and what the drawer was told. */
 let written: string[];
+/** The keys whose success is kept. */
+let keys: Set<string>;
 let told: number;
 let page: HTMLElement;
 let root: Root;
@@ -44,16 +47,18 @@ function api(url: string, init: RequestInit): Promise<Response> {
   if (does === "never") return Promise.reject(new TypeError("lost"));
   if (does === "refused") return refused(400, { code: "invalid_request", fields: ["from"] });
   const body = JSON.parse(init.body as string) as { id: string; unless_sent?: boolean };
-  const isSent = written.includes(body.id);
-  if (!isSent) written.push(body.id);
+  const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
+  const isSent = !keys.has(key) && written.includes(body.id);
+  const isRefused = isSent && body.unless_sent === true;
+  if (!isSent && !keys.has(key)) written.push(body.id);
+  if (!isRefused) keys.add(key);
   if (does === "landed") return Promise.reject(new TypeError("lost"));
-  return isSent && body.unless_sent === true
-    ? refused(409, { code: "already_sent" })
-    : Promise.resolve(Response.json(KIT));
+  return isRefused ? refused(409, { code: "already_sent" }) : Promise.resolve(Response.json(KIT));
 }
 
 beforeEach(() => {
   [how, written, told, opened] = [[], [], 0, 0];
+  keys = new Set();
   forgetLost(WHO);
   vi.useFakeTimers({ toFake: ["Date"], now: MONDAY });
   vi.stubGlobal("fetch", contractChecked("ops", api));
@@ -172,6 +177,30 @@ it("still asks where a press between was refused, which leaves the first as it w
   expect([written.length, told]).toEqual([1, 0]);
 });
 
+it("asks in a third drawer where the second's press is the one that went", async () => {
+  how = ["never", "landed"];
+  await ask();
+  await answer(1);
+  await ask();
+  await answer(1);
+  await ask();
+  await answer(1);
+  expect(said()).toContain(copy.askedMore(1));
+  expect([written.length, told]).toEqual([1, 0]);
+  await answer(1);
+  expect([written.length, told]).toEqual([2, 1]);
+});
+
+it("sends once what is pressed again in a second drawer that sent it", async () => {
+  how = ["never", "landed"];
+  await ask();
+  await answer(1);
+  await ask();
+  await answer(1);
+  await answer(1);
+  expect([written.length, told]).toEqual([1, 1]);
+});
+
 it("sends a second once whose own answer is lost", async () => {
   how = ["landed", "ok", "landed"];
   await ask();
@@ -196,23 +225,27 @@ it.each(Array.from({ length: 40 }, (_, seed) => seed))(
     const went = new Set<number>();
     let heard = 0;
     let unsaid: { readonly id: number; readonly day: number } | null = null;
-    let now = { id: ids, first: null as number | null, more: null as number | null };
+    /** What the next press goes under; `isMine` once this drawer's own press has sent it. */
+    let now = { id: ids, first: null as number | null, more: null as number | null, isMine: false };
     const open = async () => {
-      now = { id: unsaid?.id ?? ++ids, first: unsaid?.day ?? null, more: null };
+      now = { id: unsaid?.id ?? ++ids, first: unsaid?.day ?? null, more: null, isMine: false };
       await ask();
     };
     const yes = async (does: (typeof how)[number]) => {
       how = [does];
       await answer(1);
       if (does === "refused") return;
-      const isOld = now.first !== null && went.has(now.id);
-      if (does !== "never") went.add(now.id);
+      const isOld = now.first !== null && went.has(now.id) && !now.isMine;
+      if (does !== "never" && !isOld) {
+        went.add(now.id);
+        now.isMine = true;
+      }
       if (does !== "ok") {
         if (unsaid?.id !== now.id) unsaid = { id: now.id, day };
         return;
       }
       unsaid = null;
-      if (isOld) now = { id: ++ids, first: null, more: now.first };
+      if (isOld) now = { id: ++ids, first: null, more: now.first, isMine: false };
       else {
         heard += 1;
         await open();

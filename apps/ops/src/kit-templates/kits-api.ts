@@ -21,6 +21,10 @@ export const kitsApi = {
   technician: (id: string) => client.get("/api/technicians/{id}/kit", { path: { id } }),
   /** Their kit, once, or items after. Sent again under the same ID, it is sent once. */
   send: (id: string, body: Delivery) => client.post("/api/technicians/{id}/kit/deliveries", { path: { id }, body }),
+  /** Lets go the key a sending under this ID went by, so the API is asked afresh whether it went. */
+  letGo: (id: string, sending: string) => {
+    client.letGo(`/api/technicians/${id}/kit/deliveries`, { id: sending });
+  },
   decline: (id: string, request: string, reason: string) =>
     client.post("/api/technicians/{id}/kit/requests/{request}/decline", { path: { id, request }, body: { reason } }),
   settle: (id: string, transfer: string, outcome: "back" | "lost") =>
