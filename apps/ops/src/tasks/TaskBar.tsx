@@ -63,7 +63,7 @@ const PressesOf = createContext<Presses | null>(null);
 /** Round what a task's drawer holds: one press at a time of all its bar has, and which was last refused. */
 export function TaskBarPlace(props: {
   readonly subject: string;
-  /** Whose the task is: a press refused is said all the same, and not offered again, once it is another's. */
+  /** Whose the task is: a press refused is not offered again once it is another's. */
   readonly owner?: string | null;
   readonly left?: readonly Act[];
   readonly children: ReactNode;
@@ -99,12 +99,8 @@ export function TaskBarPlace(props: {
   return (
     <PressesOf value={{ subject, left, sending: busy ? last : null, tell, send, begin }}>
       {props.children}
-      {refused !== null && (
-        <RefusedPress
-          row={subject}
-          said={refused.said}
-          again={isOffered(refused) ? () => void sendAgain(refused) : undefined}
-        />
+      {refused !== null && isOffered(refused) && (
+        <RefusedPress row={subject} said={refused.said} again={() => void sendAgain(refused)} />
       )}
     </PressesOf>
   );

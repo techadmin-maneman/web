@@ -204,35 +204,6 @@ it("a Take refused is not offered again once the task is someone else's", async 
   });
 });
 
-it("a press refused is said though the task changed hands while it was out, and is not offered again", async () => {
-  let answer: (said: string | null) => void = () => undefined;
-  const place = (owner: string | null) =>
-    createElement(TaskBarPlace, {
-      ...{ subject: SUBJECT, owner },
-      children: createElement(TaskBar, {
-        acts: [
-          { id: "send", label: "Send", icon: "", work: () => new Promise<string | null>((given) => (answer = given)) },
-        ],
-      }),
-    });
-  act(() => {
-    root.render(place(null));
-  });
-  await act(async () => {
-    [...page.querySelectorAll("button")].find((each) => each.textContent === "Send")?.click();
-    await answered();
-  });
-  act(() => {
-    root.render(place("priya@maneman.in"));
-  });
-  await act(async () => {
-    answer("Not now.");
-    await answered();
-  });
-  expect(saidNow()?.words).toBe(`${SUBJECT}: Not now.`);
-  expect(buttonOf(SAID.again)).toBeUndefined();
-});
-
 /** A bar with a press to send, a page to go to and a number to call. */
 const barOf = (key: number, work: () => Promise<string | null>) =>
   createElement(TaskBarPlace, {

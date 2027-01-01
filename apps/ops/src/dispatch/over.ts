@@ -3,15 +3,12 @@
 
 import { say } from "@maneman/ui/say";
 import { useMemo, useReducer } from "react";
-import type { Board } from "../api.ts";
 import type { Changing } from "./ChangePanel.tsx";
-import { blockOn, idOf, type Job } from "./job.ts";
+import type { Job } from "./job.ts";
 import type { Notice } from "./landing.ts";
 
 export interface Over {
   readonly opened: Job | null;
-  /** The visit opened is on no technician's day now, by the board read behind its drawer. */
-  readonly isGone: boolean;
   readonly changing: Changing | null;
   readonly routesOn: string | null;
   /** A call still to make. */
@@ -20,26 +17,16 @@ export interface Over {
 
 type Step =
   | { readonly kind: "open"; readonly job: Job | null }
-  | { readonly kind: "reread"; readonly board: Board }
   | { readonly kind: "change"; readonly changing: Changing | null }
   | { readonly kind: "routes"; readonly date: string | null }
   | { readonly kind: "notice"; readonly notice: Notice | null };
 
-const NOTHING: Over = { opened: null, isGone: false, changing: null, routesOn: null, notice: null };
-
-/** The visit opened, as the board has it now: one no longer there stays as it was, for the step over it to say why. */
-function reread(over: Over, board: Board): Over {
-  if (over.opened?.kind !== "block") return over;
-  const now = blockOn(board, idOf(over.opened));
-  return { ...over, opened: now ?? over.opened, isGone: now === null };
-}
+const NOTHING: Over = { opened: null, changing: null, routesOn: null, notice: null };
 
 function next(over: Over, step: Step): Over {
   switch (step.kind) {
     case "open":
-      return { ...over, opened: step.job, isGone: false, changing: null };
-    case "reread":
-      return reread(over, step.board);
+      return { ...over, opened: step.job, changing: null };
     case "change":
       return { ...over, changing: step.changing };
     case "routes":
@@ -56,9 +43,6 @@ export function useOver() {
     () => ({
       opened: (job: Job | null) => {
         dispatch({ kind: "open", job });
-      },
-      reread: (board: Board) => {
-        dispatch({ kind: "reread", board });
       },
       changing: (changing: Changing | null) => {
         dispatch({ kind: "change", changing });

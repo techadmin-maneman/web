@@ -87,7 +87,6 @@ function BoardOverlays(props: {
           }}
           onChange={set.changing}
           refresh={drawer.refresh}
-          onReread={set.reread}
           step={changing !== null && <ChangePanel changing={changing} onClose={(done) => void onChanged(done)} />}
         />
       )}
@@ -388,7 +387,7 @@ export function DispatchScreen() {
     restore();
   }, [restore, set]);
 
-  /** The step closed: Back leaves its drawer open; a visit cancelled, closed or gone closes both, the board read again. */
+  /** The step closed: Back leaves its drawer open, and a visit cancelled or closed closes both and reads the board again. */
   const changed = async (done: boolean) => {
     set.changing(null);
     if (!done) return;
@@ -452,7 +451,7 @@ export function DispatchScreen() {
         city={query.city}
         technicians={board?.technicians ?? []}
         drawer={{ close: closeDrawer, ...drawerMoves(take, land, opener), told, withdraw, restore, refresh }}
-        onChanged={(done) => changed(done || over.isGone)}
+        onChanged={changed}
         picking={picking}
         moving={{ rooms, unpick, send }}
       />
