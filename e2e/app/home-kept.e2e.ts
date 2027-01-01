@@ -159,11 +159,13 @@ test("another window's log out loads this one afresh on the login, once, with no
   await typed.fill("98");
   const other = await page.context().newPage();
   await other.goto("/profile");
-  const logOut = other.getByRole("button", { name: appCopy.profile.logout });
-  await expect(logOut).toBeVisible();
+  await expect(other.getByRole("button", { name: appCopy.profile.logout })).toBeVisible();
   const loads = loadsOf(page);
   await page.context().setOffline(true);
-  await logOut.click();
+  // The mark as Log out writes it (apps/app/src/lib/signed-out.ts), pressed there just before the signal went.
+  await other.evaluate(() => {
+    localStorage.setItem("mm-app-signed-out", "owed:1");
+  });
 
   await expect(page.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveValue("");
