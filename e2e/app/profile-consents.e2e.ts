@@ -110,7 +110,7 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await sheet.getByLabel(/^Code sent to \+91\s/).fill(CODE);
   await sheet.getByRole("button", { name: appCopy.profile.change.check }).click();
   await expect(sheet).toHaveCount(0);
-  const waiting = page.getByText(/^We’ll confirm \+91\s\d{2}xxx x\d{4}\swith you first\.$/);
+  const waiting = page.getByText(/^We’ll confirm \+91\s\d{2}xxx\sx\d{4}\swith you first\.$/);
   await expect(waiting).toBeVisible();
 
   // Until we decide it, the client can take it back, and start afresh.
