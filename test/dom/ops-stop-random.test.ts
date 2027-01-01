@@ -1,6 +1,7 @@
 // A technician's phones stopped, and sign-in allowed again here or elsewhere, by chance, the same for each seed, the
-// roster read after a stop answering at once, late or never (apps/ops/src/technicians/TechnicianPhones.tsx): the page
-// doubts the last phone stopped where the roster does not have it stopped, and no other. Every name is made up.
+// roster read after a stop answering at once, late, late with nothing, or never, and the page's own read after it or not
+// (apps/ops/src/technicians/TechnicianPhones.tsx): the page doubts each phone stopped here until a roster has it stopped,
+// and says one is revoked only as the last roster had it, or while its own is still to come. Every name is made up.
 
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -43,9 +44,12 @@ function numbers(seed: number): () => number {
 /** What the API holds: the phones revoked, and whether a code signs them in. */
 let revoked: Set<string>;
 let isStopped: boolean;
-/** How the roster answers, and the answers still to come where it is late. */
+/** How the roster answers the read a stop makes, whether it answers the page's own, and the answers still to come. */
 let answers: "now" | "late" | "never";
-let waiting: (() => void)[];
+let isOwnRead: boolean;
+let waiting: ((isAnswered: boolean) => void)[];
+/** Whether the next read is the one a stop makes. */
+let isStops: boolean;
 /** What a colleague does between a stop and the roster read after it. */
 let meanwhile: () => void;
 
@@ -69,6 +73,7 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   forgetKept();
   [revoked, isStopped, answers, waiting, meanwhile] = [new Set(), false, "now", [], () => undefined];
+  [isOwnRead, isStops] = [true, false];
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", async (url) => {
@@ -76,6 +81,7 @@ beforeEach(() => {
       if (device !== undefined) {
         revoked.add(device);
         isStopped = true;
+        isStops = true;
         meanwhile();
         return Response.json({ revoked_at: AT });
       }
@@ -83,9 +89,14 @@ beforeEach(() => {
         isStopped = false;
         return Response.json({ allowed: true });
       }
-      if (url !== "/api/technicians" || answers === "never") return notTheApi();
-      if (answers === "late") await new Promise<void>((resolve) => waiting.push(resolve));
-      return Response.json(roster());
+      if (url !== "/api/technicians") return notTheApi();
+      const how = isStops ? answers : isOwnRead ? "now" : "never";
+      isStops = false;
+      // As it stood when it was asked, however late it comes.
+      const body = roster();
+      const isAnswered =
+        how === "late" ? await new Promise<boolean>((resolve) => waiting.push(resolve)) : how === "now";
+      return isAnswered ? Response.json(body) : notTheApi();
     }),
   );
 });
@@ -109,7 +120,7 @@ async function drawn() {
       root.unmount();
     });
     // A roster still to come would be what the next page waits for.
-    for (const each of waiting) each();
+    for (const each of waiting) each(true);
     await vi.advanceTimersByTimeAsync(READ_WAITS_MS);
     await historySettled();
     page.remove();
@@ -126,27 +137,41 @@ async function drawn() {
   return page;
 }
 
-it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
-  "doubts only a stop that did not stand, seed %i",
+interface Held {
+  readonly isStopped: boolean;
+  readonly revoked: ReadonlySet<string>;
+}
+
+it.each(Array.from({ length: 60 }, (_, nth) => nth + 1))(
+  "doubts each stop no roster has standing, and no other, seed %i",
   async (seed) => {
     const next = numbers(seed);
     const page = await drawn();
     const steps: string[] = [];
-    /** The last phone stopped, while nothing else was done since; and the one the page should doubt. */
-    let last: string | null = null;
-    let isHeard = true;
-    let doubted: string | null = null;
-    const stands = (device: string) => isStopped && revoked.has(device);
+    /** The roster the page last read, and each phone stopped here since none had it stopped. */
+    let read: Held = { isStopped: false, revoked: new Set() };
+    const asked = new Map<string, "waiting" | "doubted">();
+    /** The late roster's phone and what it holds, while nothing was done or read since. */
+    let late: { readonly device: string; readonly held: Held; isNewest: boolean }[] = [];
+    const held = (): Held => ({ isStopped, revoked: new Set(revoked) });
+    const reads = (now: Held) => {
+      read = now;
+      for (const each of late) each.isNewest = false;
+      for (const device of [...asked.keys()]) {
+        if (now.isStopped && now.revoked.has(device)) asked.delete(device);
+        else asked.set(device, "doubted");
+      }
+    };
 
-    for (let step = 0; step < 9; step += 1) {
+    for (let step = 0; step < 10; step += 1) {
       const roll = next();
       const phone = PHONES[next() < 0.5 ? 0 : 1];
       if (phone === undefined) throw new Error("no phone");
       const revoke = copy.revokeLabel(phone.name, IMRAN.name);
-      if (roll < 0.5 && button(revoke) !== undefined) {
-        const chance = next();
-        answers = chance < 0.4 ? "now" : chance < 0.8 ? "late" : "never";
-        const other = next();
+      isOwnRead = next() < 0.4;
+      if (roll < 0.55 && button(revoke) !== undefined) {
+        const [chance, other] = [next(), next()];
+        answers = chance < 0.3 ? "now" : chance < 0.7 ? "late" : "never";
         // Sign-in allowed again elsewhere, and the phone perhaps signed in on again.
         meanwhile = () => {
           if (other < 0.5) isStopped = false;
@@ -155,29 +180,41 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))(
         await press(revoke);
         await press(copy.confirm);
         if (answers === "late") await passes(READ_WAITS_MS);
-        [last, isHeard] = [phone.device_id, answers !== "late"];
-        doubted = answers === "never" || (answers === "now" && !stands(phone.device_id)) ? phone.device_id : null;
-        steps.push(`stop ${phone.name}, the roster ${answers}, a colleague ${other < 0.5 ? "allows" : "does nothing"}`);
+        for (const each of late) each.isNewest = false;
+        asked.set(phone.device_id, answers === "late" ? "waiting" : "doubted");
+        if (answers === "now") reads(held());
+        if (answers === "late") late.push({ device: phone.device_id, held: held(), isNewest: true });
+        // The page's own read is the stop's while that is still out.
+        if (isOwnRead && answers !== "late") reads(held());
+        steps.push(`stop ${phone.name}, roster ${answers}, own ${String(isOwnRead)}, other ${other.toFixed(2)}`);
       } else if (roll < 0.7 && button(copy.allow) !== undefined) {
         await press(copy.allow);
-        [last, isHeard, doubted] = [null, true, null];
-        steps.push("allow");
+        asked.clear();
+        for (const each of late) each.isNewest = false;
+        read = { ...read, isStopped: false };
+        if (isOwnRead) reads(held());
+        steps.push(`allow, own ${String(isOwnRead)}`);
       } else if (waiting.length > 0) {
-        answers = "now";
-        const come = waiting.splice(0);
-        for (const each of come) each();
+        const isAnswered = next() < 0.5;
+        for (const each of waiting.splice(0)) each(isAnswered);
         await passes(600);
-        if (last !== null && !isHeard) doubted = stands(last) ? null : last;
-        isHeard = true;
-        steps.push("the late roster comes");
+        for (const each of late) {
+          if (isAnswered && each.isNewest) reads(each.held);
+          else if (asked.get(each.device) === "waiting") asked.set(each.device, "doubted");
+        }
+        late = [];
+        steps.push(`the late rosters come, answered ${String(isAnswered)}`);
       }
       // The page's own read, once a write settles.
       await passes(1500);
       for (const { device_id, name } of PHONES) {
         const row = [...page.querySelectorAll("li")].find((each) => each.textContent.includes(name));
         const where = `seed ${String(seed)}: ${steps.join("; ")}: ${name}`;
-        expect(row?.textContent.includes(copy.errors.unconfirmed), where).toBe(device_id === doubted);
-        if (device_id === doubted) expect(button(copy.revokeLabel(name, IMRAN.name)), where).toBeDefined();
+        const isDoubted = asked.get(device_id) === "doubted";
+        const isRevoked = read.revoked.has(device_id) || asked.get(device_id) === "waiting";
+        expect(row?.textContent.includes(copy.errors.unconfirmed), where).toBe(isDoubted);
+        expect(row?.textContent.includes(copy.revoked("22 Sep 2027")), where).toBe(isRevoked);
+        expect(button(copy.revokeLabel(name, IMRAN.name)) !== undefined, where).toBe(isDoubted || !isRevoked);
       }
       expect(document.querySelector("dialog"), steps.join("; ")).toBeNull();
     }

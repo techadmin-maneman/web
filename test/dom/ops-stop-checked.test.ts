@@ -22,10 +22,11 @@ const PHONE = IMRAN?.devices[0];
 if (IMRAN === undefined || PHONE === undefined) throw new Error("the fixture has no technician with a phone");
 const AT = "2027-09-22T06:00:00.000Z";
 
-/** The roster with Imran's first phone, and whether they may sign in, as given. */
-const rosterOf = (phone: Partial<Technician["devices"][number]>, sign_in_stopped_at: string | null) => ({
+type Devices = Technician["devices"];
+/** The roster with Imran's phones, the first as given, and whether they may sign in. */
+const rosterOf = (phone: Partial<Devices[number]>, sign_in_stopped_at: string | null, others: Devices = []) => ({
   ...TECHNICIANS,
-  technicians: [{ ...IMRAN, sign_in_stopped_at, devices: [{ ...PHONE, ...phone }] }, ...OTHERS],
+  technicians: [{ ...IMRAN, sign_in_stopped_at, devices: [{ ...PHONE, ...phone }, ...others] }, ...OTHERS],
 });
 const BEFORE = rosterOf({}, null);
 const STOPPED = rosterOf({ revoked_at: AT, signed_in: false }, AT);
@@ -39,6 +40,8 @@ let actions: HTMLElement;
 let root: Root;
 /** What the roster answers, null for no answer; a promise is one still to come. */
 let roster: object | null | Promise<object | null>;
+/** What the reads after the next of them find, where that is not the same. */
+let then: object | null | undefined;
 let stops: number;
 
 beforeEach(() => {
@@ -49,6 +52,7 @@ beforeEach(() => {
   hearSaid();
   forgetKept();
   roster = BEFORE;
+  then = undefined;
   stops = 0;
   vi.stubGlobal(
     "fetch",
@@ -59,7 +63,9 @@ beforeEach(() => {
       }
       if (url.endsWith("/allow-sign-in")) return Response.json({ allowed: true });
       if (url.endsWith("/deactivate")) return Response.json({ visits: [] });
-      const read = url === "/api/technicians" ? await roster : null;
+      const answer = url === "/api/technicians" ? roster : null;
+      if (url === "/api/technicians" && then !== undefined) [roster, then] = [then, undefined];
+      const read = await answer;
       return read === null ? notTheApi() : Response.json(read);
     }),
   );
@@ -72,6 +78,8 @@ afterEach(async () => {
   act(() => {
     root.unmount();
   });
+  // A read still to settle would be lost with this clock, and the next page's never made.
+  await vi.advanceTimersByTimeAsync(READ_WAITS_MS);
   await historySettled();
   page.remove();
   actions.remove();
@@ -175,7 +183,69 @@ it("says a slow roster that cannot be read in the end under the phone, with the 
   await comes(null);
   await passes(1500);
   expect(saysUnsure()).toBe(true);
+  expect(page.textContent).not.toContain(copy.stopped("22 Sep 2027"));
+  expect(page.textContent).not.toContain(copy.revoked("22 Sep 2027"));
   expect(button(REVOKE)).toBeDefined();
+});
+
+it("no longer doubts a stop once the page's own read has it stopped", async () => {
+  await drawn("phones");
+  [roster, then] = [null, STOPPED];
+  await revoke();
+  await passes(1500);
+  expect(saysUnsure()).toBe(false);
+  expect(page.textContent).toContain(copy.stopped("22 Sep 2027"));
+  expect(button(REVOKE)).toBeUndefined();
+});
+
+const OTHER = { ...PHONE, device_id: "0000-bb22", label: "Safari on iPhone" };
+const REVOKE_OTHER = copy.revokeLabel(copy.label(OTHER.label, "bb22"), IMRAN.name);
+const revokeOther = async () => {
+  await press(REVOKE_OTHER);
+  await press(copy.confirm);
+};
+const BOTH_STOPPED = rosterOf({ revoked_at: AT, signed_in: false }, AT, [
+  { ...OTHER, revoked_at: AT, signed_in: false },
+]);
+
+it.each([
+  { comes: "cannot be read", late: null },
+  { comes: "is from before it", late: rosterOf({}, null, [OTHER]) },
+])("keeps what a later stop's roster says where the slow one before it $comes", async ({ late }) => {
+  roster = rosterOf({}, null, [OTHER]);
+  await drawn("phones");
+  const comes = slow();
+  await revoke();
+  await passes(READ_WAITS_MS);
+  roster = BOTH_STOPPED;
+  await revokeOther();
+  await comes(late);
+  await passes(1500);
+  expect(saysUnsure()).toBe(false);
+  expect(page.textContent).toContain(copy.stopped("22 Sep 2027"));
+  expect([button(REVOKE), button(REVOKE_OTHER)]).toEqual([undefined, undefined]);
+});
+
+it.each([
+  { first: "cannot be read in the end", late: null, isOut: false },
+  { first: "is still out", late: ALLOWED, isOut: true },
+])("keeps the doubt of one phone as another is stopped, where the first one's roster $first", async (row) => {
+  roster = rosterOf({}, null, [OTHER]);
+  await drawn("phones");
+  const comes = slow();
+  then = null;
+  await revoke();
+  await passes(READ_WAITS_MS + 1500);
+  if (!row.isOut) await comes(row.late);
+  await revokeOther();
+  if (row.isOut) await comes(row.late);
+  await passes(1500);
+  expect(page.textContent.split(copy.errors.unconfirmed)).toHaveLength(3);
+  expect(page.textContent).not.toContain(copy.revoked("22 Sep 2027"));
+  expect([button(REVOKE), button(REVOKE_OTHER)]).not.toContain(undefined);
+  roster = BOTH_STOPPED;
+  await revokeOther();
+  expect(saysUnsure()).toBe(false);
 });
 
 it("says nothing of a slow roster once sign-in was allowed again here", async () => {

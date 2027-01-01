@@ -138,7 +138,7 @@ function TechnicianPage({
   const [switched, setSwitched] = useState<Switched | null>(null);
   const belowZero = useBelowZero(summary.id);
   const begin = useTurns();
-  const stops = useStops({ readAgain, begin, onTechnician });
+  const stops = useStops({ active, readAgain, begin, onTechnician });
 
   const switchedOff = async (visits: readonly ReturnedVisit[], close: () => void): Promise<boolean> => {
     const isLast = begin();

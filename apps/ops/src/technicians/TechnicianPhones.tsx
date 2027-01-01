@@ -13,7 +13,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { longDate } from "@maneman/web-kit/dates";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Device, type Technician } from "../api.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -55,31 +55,58 @@ export interface Reread {
 }
 
 /** Whether this phone is revoked and no code signs them in on it again. One switched off signs in on none. */
-function isStopped({ active }: Reread, device: string): boolean {
+function isStopped(active: Technician | null, device: string): boolean {
   if (active === null) return true;
   const phone = active.devices.find((each) => each.device_id === device);
   return active.sign_in_stopped_at !== null && phone !== undefined && phone.revoked_at !== null;
 }
 
-/** The phone whose stop was answered though the roster does not have it stopped, and what a stop here leads to. */
+/** A phone's stop, answered, that no roster has shown to stand: its roster is still to come, or it is in doubt. */
+interface Stop {
+  readonly at: string;
+  readonly isWaiting: boolean;
+}
+type StopsAsked = ReadonlyMap<string, Stop>;
+
+const inDoubt = (asked: StopsAsked, device: string): StopsAsked => {
+  const stop = asked.get(device);
+  return stop === undefined ? asked : new Map([...asked, [device, { ...stop, isWaiting: false }]]);
+};
+
+/** The stops a roster read since leaves in doubt: those it does not have standing. */
+const settledBy = (asked: StopsAsked, active: Technician | null): StopsAsked =>
+  new Map(
+    [...asked].flatMap(([device, stop]) =>
+      isStopped(active, device) ? [] : [[device, { ...stop, isWaiting: false }]],
+    ),
+  );
+
+/**
+ * The phones stopped here that no roster has shown to be stopped yet. `active` is as the roster last read has them, and
+ * only a roster puts a stop on it: whichever read brings the next one, it settles every stop.
+ */
 export function useStops({
+  active,
   readAgain,
   begin,
   onTechnician,
 }: {
+  readonly active: Technician | null;
   /** Null where the roster had no answer. */
   readonly readAgain: () => Promise<Reread | null>;
   readonly begin: Begin;
   readonly onTechnician: OnTechnician;
 }) {
-  const [unsure, setUnsure] = useState<string | null>(null);
-
-  const found = (read: Reread | null, device: string) => {
-    const stopped = read !== null && isStopped(read, device);
-    setUnsure(stopped ? null : device);
-    read?.show();
-    return stopped;
-  };
+  const [asked, setAsked] = useState<StopsAsked>(new Map());
+  const [seen, setSeen] = useState(active);
+  if (active !== seen) {
+    setSeen(active);
+    setAsked(settledBy(asked, active));
+  }
+  const latest = useRef(active);
+  useEffect(() => {
+    latest.current = active;
+  }, [active]);
 
   /** A phone's stop, answered: true where it stands, or while the roster has not said. One that cannot be read says no. */
   const stopped = async (device: string, at: string): Promise<boolean> => {
@@ -87,26 +114,41 @@ export function useStops({
     const reading = readAgain();
     // Null while it is still to come, which is not a roster that cannot be read.
     const come = await inTime(reading.then((read) => ({ read })));
-    if (come !== null) {
-      // Kept as it stands where there is no roster: the page's own read, unanswered too, would take the words with it.
-      if (come.read === null) onTechnician((was) => was);
-      return found(come.read, device);
+    const stop = { at, isWaiting: come === null };
+    setAsked((was) => new Map([...was, [device, stop]]));
+    if (come?.read) {
+      come.read.show();
+      return isStopped(come.read.active, device);
     }
-    setUnsure(null);
-    onTechnician((was) => withRevoked(was, device, at));
+    // Kept as it stands where there is no roster: the page's own read, unanswered too, would take the words with it.
+    onTechnician((was) => was);
+    if (come !== null) return false;
+    const before = latest.current;
     void reading.then((late) => {
-      if (isLast()) found(late, device);
+      // One older than what the page has by now, or than what was done since, is not drawn over it.
+      if (late !== null && isLast() && latest.current === before) late.show();
+      else setAsked((was) => (was.get(device) === stop ? inDoubt(was, device) : was));
     });
     return true;
   };
 
   const allowed = () => {
     begin();
-    setUnsure(null);
+    setAsked(new Map());
     onTechnician((was) => ({ ...was, sign_in_stopped_at: null, out_of_codes: false }));
   };
 
-  return { unsure, stopped, allowed };
+  return {
+    isUnsure: (device: string) => asked.get(device)?.isWaiting === false,
+    /** The technician with each stop whose roster is still to come taken as done. */
+    withStops: (technician: Technician) =>
+      [...asked].reduce(
+        (was, [device, { at, isWaiting }]) => (isWaiting ? withRevoked(was, device, at) : was),
+        technician,
+      ),
+    stopped,
+    allowed,
+  };
 }
 
 type Stops = ReturnType<typeof useStops>;
@@ -137,7 +179,7 @@ function Phone({ phone, technician, stops }: { phone: Device; technician: Techni
     return null;
   };
 
-  const isUnsure = stops.unsure === phone.device_id;
+  const isUnsure = stops.isUnsure(phone.device_id);
   const offered = mayRevoke && (phone.revoked_at === null || isUnsure);
 
   return (
@@ -252,7 +294,8 @@ function stoppedBy(technician: Technician): string | null {
   return technician.out_of_codes ? copy.outOfCodes : null;
 }
 
-export function Phones({ technician, stops }: { technician: Technician; stops: Stops }) {
+export function Phones({ technician: read, stops }: { technician: Technician; stops: Stops }) {
+  const technician = stops.withStops(read);
   const why = stoppedBy(technician);
   const [said, say] = useSaid();
   return (
