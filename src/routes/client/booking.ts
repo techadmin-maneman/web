@@ -199,7 +199,9 @@ const bookingRoute = selfServeRoute({
     201: { description: "Started", content: { "application/json": { schema: BookingSchema } } },
     400: errorResponse("invalid_request"),
     401: errorResponse("session_required"),
-    409: errorResponse("hold_expired: the hold lapsed, was let go, or is booked already; or ops_assisted"),
+    409: errorResponse(
+      "hold_expired: the hold lapsed, was let go, is for a pincode the client has left, or is booked already; or ops_assisted",
+    ),
   },
 });
 

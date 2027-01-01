@@ -11,7 +11,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { given, missingParts, type AddressPart } from "@maneman/web-kit/address";
 import { useState, type ReactNode } from "react";
-import { sessionNow, type Address } from "../api.ts";
+import { pressedBy, type Address } from "../api.ts";
 import { BOOKING_URL, messages, profile } from "../content.ts";
 import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
@@ -127,10 +127,11 @@ export function useAddressForm({
         return;
       }
       setProblem(null);
-      const mine = sessionNow();
+      const isTheirs = pressedBy();
+      if (!isTheirs()) return;
       const end = await saveAddress(draft, sessionToken);
       // Another is signed in by now: what came of it, and its Undo, are not theirs to be told.
-      if (sessionNow() !== mine) return;
+      if (!isTheirs()) return;
       if (!end.isAnswered) onUnanswered?.();
       if (end.saved !== null) {
         onSaved(end.saved);

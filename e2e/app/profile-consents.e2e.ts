@@ -1,9 +1,9 @@
 import { expect, randomMobile, test } from "../support.ts";
 import { holdOpen } from "./one-tap.ts";
 import { CODE } from "./signed-in.ts";
-import { loggedIn } from "./profile-fixtures.ts";
+import { loggedIn, typesNewNumber } from "./profile-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
-import { SAID } from "../../packages/ui/words.ts";
+import { EDITING, SAID } from "../../packages/ui/words.ts";
 import { CLIENT_WORDS } from "../../packages/web-kit/client-words.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../src/policy/grievances.ts";
 
@@ -96,13 +96,21 @@ test("shows the referral card’s line, which names the referrer, before that co
 
 test("changes the number: a code to each, then it waits for us", async ({ page }) => {
   await loggedIn(page, "account");
-  await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(randomMobile());
-  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
-  await expect(page.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
-  await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
-  await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
+  // Nothing to type in until a button is pressed.
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  const sheet = await typesNewNumber(page, randomMobile());
+  await sheet.getByRole("button", { name: appCopy.profile.change.start }).click();
+  await expect(sheet.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
+  // Left at its codes, the card says where they went, and opens on them again.
+  await sheet.getByRole("button", { name: EDITING.cancel }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText(appCopy.profile.change.oldCode)).toBeVisible();
   await page.getByRole("button", { name: appCopy.profile.change.check }).click();
-  const waiting = page.getByText(/^We’ll confirm \+91\s\d{2}xxx x\d{4}\swith you first\.$/);
+  await sheet.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
+  await sheet.getByLabel(/^Code sent to \+91\s/).fill(CODE);
+  await sheet.getByRole("button", { name: appCopy.profile.change.check }).click();
+  await expect(sheet).toHaveCount(0);
+  const waiting = page.getByText(/^We’ll confirm \+91\s\d{2}xxx\sx\d{4}\swith you first\.$/);
   await expect(waiting).toBeVisible();
 
   // Until we decide it, the client can take it back, and start afresh.
@@ -119,19 +127,20 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
 
 test("a wrong code of a number change is said beneath its own boxes, until it is typed again", async ({ page }) => {
   await loggedIn(page, "account");
-  await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(randomMobile());
-  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
-  const old = page.getByLabel(appCopy.profile.change.oldCode);
-  const fresh = page.getByLabel(/^Code sent to \+91\s/);
+  const sheet = await typesNewNumber(page, randomMobile());
+  await sheet.getByRole("button", { name: appCopy.profile.change.start }).click();
+  const old = sheet.getByLabel(appCopy.profile.change.oldCode);
+  const fresh = sheet.getByLabel(/^Code sent to \+91\s/);
   await old.fill("135791");
-  await page.getByRole("button", { name: appCopy.profile.change.check }).click();
+  const check = sheet.getByRole("button", { name: appCopy.profile.change.check });
+  await check.click();
 
   const wrong = appCopy.login.code.mismatch(4);
   await expect(page.getByRole("alert")).toHaveText(wrong);
   await expect(old).toHaveAccessibleDescription(wrong);
   await expect(old).toHaveAttribute("aria-invalid", "true");
   await expect(fresh).not.toHaveAttribute("aria-invalid", "true");
-  const label = page.getByText(appCopy.profile.change.oldCode, { exact: true });
+  const label = sheet.getByText(appCopy.profile.change.oldCode, { exact: true });
   const ink = await label.evaluate((words) => getComputedStyle(words).color);
 
   await old.click({ position: { x: 5, y: 20 } });
@@ -146,8 +155,9 @@ test("a wrong code of a number change is said beneath its own boxes, until it is
     await held;
     await route.continue();
   });
-  await page.getByRole("button", { name: appCopy.profile.change.check }).click();
-  await expect(page.getByRole("button", { name: appCopy.profile.change.withdraw })).toHaveAttribute("data-settling");
+  await check.click();
+  // No way out of the sheet meanwhile.
+  await expect(sheet.getByRole("button", { name: EDITING.cancel })).toHaveAttribute("data-settling");
   await expect(page.locator("button[aria-busy='true']")).toHaveCount(1);
   answer(undefined);
   await expect(page.getByText(appCopy.profile.change.proven)).toBeVisible();
@@ -201,22 +211,22 @@ test("a deletion request that did not go through says so, and asks again", async
 
 test("starts one number change, and checks the codes once, however often each is tapped", async ({ page }) => {
   await loggedIn(page, "account");
-  await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(randomMobile());
+  const sheet = await typesNewNumber(page, randomMobile());
 
   // Starting again withdraws the request just made and sends a fresh pair: four codes for one intent.
   const starts = await holdOpen(page, "**/api/number-change");
-  const start = page.getByRole("button", { name: appCopy.profile.change.start });
+  const start = sheet.getByRole("button", { name: appCopy.profile.change.start });
   await start.click();
   const startBusy = await start.getAttribute("aria-busy");
   // Forced, because the tap this guards against is one the client makes whether it is taken or not.
   await start.click({ force: true });
-  await expect(page.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
+  await expect(sheet.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
 
-  await page.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
-  await page.getByLabel(/^Code sent to \+91\s/).fill(CODE);
+  await sheet.getByLabel(appCopy.profile.change.oldCode).fill(CODE);
+  await sheet.getByLabel(/^Code sent to \+91\s/).fill(CODE);
   // One tap checks both numbers, one after the other, so two requests are one intent and four are two.
   const checks = await holdOpen(page, "**/api/number-change/verify");
-  const check = page.getByRole("button", { name: appCopy.profile.change.check });
+  const check = sheet.getByRole("button", { name: appCopy.profile.change.check });
   await check.click();
   const checkBusy = await check.getAttribute("aria-busy");
   await check.click({ force: true });
@@ -278,7 +288,7 @@ test("raises one grievance when Send is tapped twice", async ({ page }) => {
 
 test("refuses the client’s own number as the new one", async ({ page }) => {
   const mobile = await loggedIn(page, "account");
-  await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(mobile);
-  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
+  const sheet = await typesNewNumber(page, mobile);
+  await sheet.getByRole("button", { name: appCopy.profile.change.start }).click();
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.change.invalid);
 });

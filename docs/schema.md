@@ -152,7 +152,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [discount_codes](#discount_codes): The discount codes ops make: a percentage with an optional cap or an amount, the kinds of visit each covers, its last day and limits, and whether it is switched off (ADR 0108).
 - [dispatch_moves](#dispatch_moves): Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 - [drive_factors](#drive_factors): Each city's drive times learned from its technicians' drives, a row a weekday or the weekend and hour: the middle drive's time as a per cent of its estimate and how many drives stand behind it, written afresh each night (ADR 0294).
-- [dropped_orders](#dropped_orders): The Checkout orders a discount code let go, and a payment made on one since, given back once (ADR 0100).
+- [dropped_orders](#dropped_orders): The Checkout orders let go before they were paid, and a payment made on one since, given back once (ADR 0100).
 - [erasure_follow_ups](#erasure_follow_ups): Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 - [events](#events): What happened, for analysis, with no personal data in its payload.
 - [failure_reasons](#failure_reasons): Why a hair system failed, as ops set them, one they took off kept as retired; none means the committed list (ADR 0273).
@@ -2191,7 +2191,7 @@ Made by `0231_drive_factors.sql`.
 
 ## dropped_orders
 
-The Checkout orders a discount code let go, and a payment made on one since, given back once (ADR 0100).
+The Checkout orders let go before they were paid, and a payment made on one since, given back once (ADR 0100).
 
 Made by `0351_dropped_orders.sql`.
 

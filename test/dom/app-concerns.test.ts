@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Profile } from "../../apps/app/src/api.ts";
 import { DataCard } from "../../apps/app/src/profile/DataCard.tsx";
 import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -31,11 +32,10 @@ const OPEN: Profile["grievances"][number] = {
 
 let page: HTMLElement;
 let root: Root;
-let raised: number;
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
-  raised = 0;
+  openDialogsAsJsdomCan();
   forgetSaid();
   hearSaid();
   page = document.createElement("div");
@@ -57,9 +57,7 @@ function draw(grievances: Profile["grievances"]) {
       createElement(DataCard, {
         grievances,
         answerDays: 30,
-        onRaised: () => {
-          raised += 1;
-        },
+        read: () => Promise.resolve(null),
       }),
     );
   });
@@ -111,7 +109,7 @@ describe("the concerns a client raised", () => {
     expect(page.querySelector('ul[aria-label="Your concerns"]')).toBeNull();
   });
 
-  it("says a sent concern is received, and asks for the list again", async () => {
+  it("says a sent concern is received", async () => {
     vi.stubGlobal(
       "fetch",
       contractChecked("client", () => Promise.resolve(Response.json({ id: OPEN.id, state: "open" }, { status: 201 }))),
@@ -119,7 +117,6 @@ describe("the concerns a client raised", () => {
     draw([]);
     await sendConcern("Please stop the launch messages.");
     expect(plain(saidNow()?.words)).toBe("Received. We reply within 30 days, usually the same day.");
-    expect(raised).toBe(1);
   });
 
   it("says when the day’s concerns are spent, and keeps the words", async () => {
@@ -135,6 +132,5 @@ describe("the concerns a client raised", () => {
       "That’s today’s limit. Try tomorrow, or WhatsApp us.",
     );
     expect(page.querySelector("textarea")?.value).toBe("One more thing.");
-    expect(raised).toBe(0);
   });
 });

@@ -19,15 +19,18 @@ test("offers support on WhatsApp, with the design’s line", async ({ page }) =>
 
 test("Your data: a download of everything held, and a concern sent to ops", async ({ page }) => {
   await loggedIn(page, "account");
-  const download = page.getByRole("link", { name: appCopy.profile.data.download });
-  await expect(download).toHaveAttribute("href", "/api/me/export.html");
-  // Downloaded in place, never a new tab, where the app's session may not reach.
-  await expect(download).toHaveAttribute("download", "");
-  await expect(download).not.toHaveAttribute("target");
-  await page.getByRole("button", { name: appCopy.profile.data.raise }).click();
+  // Saved in place, never a new tab, where the app's session may not reach.
+  const arrives = page.waitForEvent("download");
+  await page.getByRole("button", { name: appCopy.profile.data.download }).click();
+  expect((await arrives).suggestedFilename()).toBe("maneman-my-data.html");
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.profilePages.account })).toBeVisible();
+  const raise = page.getByRole("button", { name: appCopy.profile.data.raise });
+  await raise.click();
   await page.getByRole("textbox", { name: appCopy.profile.data.field }).fill("Please explain who sees my photographs.");
   await page.getByRole("button", { name: appCopy.profile.data.send }).click();
   await expect(page.getByText(appCopy.profile.data.sent(GRIEVANCE_ANSWERED_WITHIN_DAYS))).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(raise).toBeFocused();
   const concerns = page.getByRole("list", { name: appCopy.profile.data.concerns });
   await expect(concerns).toContainText("Please explain who sees my photographs.");
   await expect(concerns).toContainText(appCopy.profile.data.waiting);
@@ -88,6 +91,8 @@ test("asks before requesting deletion, then says it is requested", async ({ page
   await expect(page.getByRole("status").filter({ hasText: "Deletion requested" })).toHaveText(
     /^Deletion requested on \d{1,2}\s[A-Z][a-z]{2}\s\d{4}\. We’ll confirm on WhatsApp\.$/,
   );
+  // The button that asked has gone: the keyboard goes to the card's heading.
+  await expect(page.getByRole("heading", { name: appCopy.profile.deletion.label })).toBeFocused();
 });
 
 test("says when ops kept the account, and why, and still lets the client ask again", async ({ page }) => {

@@ -18,28 +18,25 @@ import { DeletionCard } from "./DeletionCard.tsx";
 import { NumberChangeCard } from "./NumberChangeCard.tsx";
 import { SessionsCard } from "./SessionsCard.tsx";
 import { UsageLine } from "./UsageLine.tsx";
-import { useProfile } from "./useProfile.ts";
+import { readAndDraw, useProfile } from "./useProfile.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./profile-screen.module.css";
 
 /** A page under the profile: its title, Back to the list, and its body once the profile has answered. */
 function ProfilePage({
   title,
-  onGrey = false,
   children,
 }: {
   title: string;
-  /** Its blocks are cards on the page's grey. */
-  onGrey?: boolean;
   children: (now: Profile, refresh: () => void, answered: ReturnType<typeof useProfile>["answered"]) => ReactNode;
 }) {
   const { loaded, refresh, retry, answered } = useProfile();
   return (
-    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null} ground={onGrey ? "page" : "card"}>
+    <Shell header={{ kind: "back", title, to: "/profile" }} tab={null} ground="page">
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,
-        loaded: (now) => <div className={onGrey ? styles.cards : styles.page}>{children(now, refresh, answered)}</div>,
+        loaded: (now) => <div className={styles.cards}>{children(now, refresh, answered)}</div>,
       })}
     </Shell>
   );
@@ -48,7 +45,7 @@ function ProfilePage({
 export function AddressScreen() {
   const session = useSession();
   return (
-    <ProfilePage title={profilePages.address} onGrey>
+    <ProfilePage title={profilePages.address}>
       {(now, refresh, answered) => (
         <>
           <p className={typeLook("secondary", styles.lede)}>{profilePages.addressLede}</p>
@@ -76,11 +73,7 @@ export function AddressScreen() {
 }
 
 export function PrivacyScreen() {
-  return (
-    <ProfilePage title={profilePages.privacy} onGrey>
-      {(now) => <Consents consents={now.consents} />}
-    </ProfilePage>
-  );
+  return <ProfilePage title={profilePages.privacy}>{(now) => <Consents consents={now.consents} />}</ProfilePage>;
 }
 
 /** The consents, with a switch the API recorded shown until the profile is next read, which then holds it. */
@@ -106,19 +99,30 @@ export function AccountScreen() {
   const law = lawOf(useSession().me);
   return (
     <ProfilePage title={profilePages.account}>
-      {(now, refresh) => (
-        <>
-          <NumberChangeCard change={now.number_change} decided={now.number_change_decided} onChanged={refresh} />
-          <DataCard grievances={now.grievances} answerDays={law?.grievance_days ?? null} onRaised={refresh} />
-          <SessionsCard />
-          <DeletionCard
-            deletion={now.deletion}
-            rejected={now.deletion_rejected}
-            law={law === null ? null : { days: law.deletion_days, years: law.invoices_kept_years }}
-            onRequested={refresh}
-          />
-        </>
-      )}
+      {(now, _refresh, answered) => {
+        const read = () => readAndDraw(answered);
+        return (
+          <>
+            <NumberChangeCard
+              mobile={now.mobile}
+              change={now.number_change}
+              decided={now.number_change_decided}
+              read={read}
+            />
+            <DataCard grievances={now.grievances} answerDays={law?.grievance_days ?? null} read={read} />
+            <SessionsCard />
+            <DeletionCard
+              deletion={now.deletion}
+              rejected={now.deletion_rejected}
+              law={law === null ? null : { days: law.deletion_days, years: law.invoices_kept_years }}
+              read={read}
+              onRequested={(deletion) => {
+                answered((was) => ({ ...was, deletion, deletion_rejected: null }));
+              }}
+            />
+          </>
+        );
+      }}
     </ProfilePage>
   );
 }

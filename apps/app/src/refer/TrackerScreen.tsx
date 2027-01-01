@@ -52,6 +52,7 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
         return now.ok ? now.body.card.state !== "personal" : null;
       };
       const came = await became(api.revokeCard, isDown, true);
+      if (came === "left") return;
       if (came !== "done") {
         setRefused(came === "unknown" ? booking.notChecked : copy.failed);
         return;

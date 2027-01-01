@@ -343,9 +343,10 @@ test("edges fields and switches at 3:1 or more against the ground (WCAG 1.4.11)"
   );
   expect(hit).toEqual(["switch", "switch"]);
 
-  // A field on the Account page, against the white and against pure white.
+  // A field in a sheet of the Account page, against the white and against pure white.
   await page.getByRole("link", { name: appCopy.profile.back }).click();
   await page.getByRole("link", { name: appCopy.profileMenu.account }).click();
+  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
   const field = page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).locator("..");
   expect(contrast(rgbOf(await style(field, "border-top-color")), paper)).toBeGreaterThanOrEqual(3);
   expect(contrast(rgbOf(await style(field, "border-top-color")), rgbOf("rgb(255, 255, 255)"))).toBeGreaterThanOrEqual(

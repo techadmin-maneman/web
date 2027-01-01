@@ -6,8 +6,6 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, leaveHome } from "../../apps/app/src/api.ts";
-import { App } from "../../apps/app/src/App.tsx";
 import { states } from "../../apps/app/src/content.ts";
 import { login } from "../../apps/app/src/content/login.ts";
 import {
@@ -18,7 +16,7 @@ import {
   signedOutHere,
 } from "../../apps/app/src/lib/signed-out.ts";
 import type { LinkedLogin } from "../../apps/app/src/login/linked-mobile.ts";
-import { useSession } from "../../apps/app/src/session.ts";
+import { appAnew } from "./app-anew.ts";
 import { begin, locksOfTheBrowser, marksOfThePhone, me, net, randomOf } from "./app-home-network.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
@@ -32,8 +30,16 @@ let isHomeDrawn = false;
 vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
   HomeScreen: () => {
     isHomeDrawn = true;
-    const { me: whose, logOut } = useSession();
+    const { me: whose, logOut } = app.useSession();
     return createElement("button", { id: "log-out", onClick: logOut }, whose.name);
+  },
+}));
+let app = await appAnew();
+/** Loaded afresh, as another window changed who is in, the app is opened anew at "/". */
+vi.mock("../../apps/app/src/lib/load-afresh.ts", () => ({
+  loadAfresh: () => {
+    window.history.replaceState(null, "", "/");
+    root.render(createElement(app.App, { key: crypto.randomUUID(), linked: { mobile: "", signIn: null } }));
   },
 }));
 /** Done once, as the app draws a state and listens to no other window yet. */
@@ -216,7 +222,7 @@ afterEach(() => {
   });
   document.body.replaceChildren();
   // A try still waiting as the page goes stops there, and is not the next case's.
-  void leaveHome();
+  void app.leaveHome();
   Reflect.deleteProperty(navigator, "locks");
   vi.unstubAllGlobals();
 });
@@ -225,9 +231,10 @@ async function turns(): Promise<void> {
   for (let turn = 0; turn < 8; turn += 1) await answered();
 }
 async function open(linked = HANDED): Promise<void> {
+  app = await appAnew();
   root = createRoot(document.body.appendChild(document.createElement("div")));
   act(() => {
-    root.render(createElement(App, { linked }));
+    root.render(createElement(app.App, { linked }));
   });
   await turns();
 }
@@ -611,7 +618,7 @@ it("opens on nobody’s Home where another’s code, sent beside this one with n
   await opensWaiting("read");
   expect(net.held.word).toBe("Mine");
   [held, codeOf, isCodeLost, home] = [null, "Theirs", true, "in"];
-  expect(await api.verify(CHALLENGE, "135790")).toMatchObject({ ok: false, status: 0 });
+  expect(await app.api.verify(CHALLENGE, "135790")).toMatchObject({ ok: false, status: 0 });
   expect(net.held.word).toBe("Theirs");
   isCodeLost = false;
   await release();

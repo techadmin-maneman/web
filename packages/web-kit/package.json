@@ -23,6 +23,7 @@
     "./web-push": "./web-push.ts",
     "./whatsapp": "./whatsapp.ts",
     "./small-jpeg": "./small-jpeg.ts",
+    "./save-blob": "./save-blob.ts",
     "./script-origins": "./script-origins.ts",
     "./trusted-scripts": "./trusted-scripts.ts",
     "./turnstile": "./turnstile.ts",

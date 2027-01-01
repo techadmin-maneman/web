@@ -72,7 +72,7 @@ async function holdClosed(
  * Whether no payment on the order can still go through: none was made, or each one failed. One still being made, or
  * an order Razorpay cannot be asked about, keeps the order and its price.
  */
-async function nothingPaidOn(payments: PaymentsProvider, orderId: string): Promise<boolean> {
+export async function nothingPaidOn(payments: PaymentsProvider, orderId: string): Promise<boolean> {
   try {
     const made = await payments.orderPayments(orderId);
     return made.every((payment) => payment.status === "failed");
@@ -82,11 +82,16 @@ async function nothingPaidOn(payments: PaymentsProvider, orderId: string): Promi
 }
 
 /**
- * Lets the hold's Checkout order go, which nothing was paid on, so the next Pay makes one for the new price. It goes
- * first in the batch that changes the code, since a use is written only on a hold with no order. The order is
- * written down as let go, so a payment Checkout still takes on it in another window is given back.
+ * Lets the hold's Checkout order go, which nothing was paid on, so the next Pay makes one for the new price, or the hold
+ * itself can go (src/domain/booking/bookings.ts). It goes first in the batch that changes a code, since a use is written
+ * only on a hold with no order. The order is written down as let go, so a payment Checkout still takes on it in another
+ * window is given back.
  */
-function dropOrder(db: D1Database, hold: HoldRow, now: Date): D1PreparedStatement[] {
+export function dropOrder(
+  db: D1Database,
+  hold: Pick<HoldRow, "id" | "razorpay_order_id">,
+  now: Date,
+): D1PreparedStatement[] {
   if (hold.razorpay_order_id === null) return [];
   return [
     orderDropped(db, { id: hold.id, orderId: hold.razorpay_order_id }, now),

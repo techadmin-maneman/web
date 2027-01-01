@@ -13,7 +13,7 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState, type ReactNode } from "react";
-import { api, type ConsentPurpose, type Profile } from "../api.ts";
+import { api, pressedBy, type ConsentPurpose, type Profile } from "../api.ts";
 import { booking, profile } from "../content.ts";
 import { PhotoConsent } from "../frame/PhotoConsent.tsx";
 import { became } from "../lib/became.ts";
@@ -87,8 +87,9 @@ function useSwitches(onSwitched: (consent: Consent) => void) {
   const [sent, setSent] = useState<ConsentPurpose | null>(null);
 
   /** A consent as it is stored now, drawn as it is read; null where it could not be. */
-  const storedOf = async (purpose: ConsentPurpose): Promise<Consent | null> => {
+  const storedOf = async (purpose: ConsentPurpose, isTheirs: () => boolean): Promise<Consent | null> => {
     const read = await api.profile();
+    if (!isTheirs()) return null;
     const stored = read.ok ? read.body.consents.find((each) => each.purpose === purpose) : undefined;
     if (stored !== undefined) onSwitched(stored);
     return stored ?? null;
@@ -97,17 +98,19 @@ function useSwitches(onSwitched: (consent: Consent) => void) {
   const switchTo = (purpose: ConsentPurpose, granted: boolean) =>
     once(async () => {
       setSent(purpose);
+      const isTheirs = pressedBy();
       const send = async () => {
         const answer = await api.switchConsent(purpose, granted, "app_profile");
-        if (answer.ok) onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
+        if (answer.ok && isTheirs()) onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
         return answer;
       };
       const stands = async () => {
-        const stored = await storedOf(purpose);
+        const stored = await storedOf(purpose, isTheirs);
         return stored === null ? null : stored.granted === granted;
       };
       // Cards switched off take the card down with them, which no answer leaves to be asked again.
       const came = await became(send, stands, purpose === CARDS && !granted);
+      if (came === "left") return;
       if (came !== "done") {
         setFailed({ purpose, why: came === "unknown" ? booking.notChecked : profile.switchFailed });
         return;
@@ -122,7 +125,7 @@ function useSwitches(onSwitched: (consent: Consent) => void) {
   const readAgain = (purpose: ConsentPurpose) =>
     once(async () => {
       setSent(purpose);
-      await storedOf(purpose);
+      await storedOf(purpose, pressedBy());
     });
   return { confirming, failed, busy, sent, setConfirming, setFailed, readAgain, switchTo };
 }

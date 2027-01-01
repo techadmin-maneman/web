@@ -9,7 +9,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { say, type Undo } from "@maneman/ui/say";
 import { Sheet } from "@maneman/ui/Sheet";
 import { useId, useState } from "react";
-import { api } from "../api.ts";
+import { api, pressedBy } from "../api.ts";
 import { booking, missing, note as copy } from "../content.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
@@ -24,17 +24,22 @@ import { SAID } from "@maneman/ui/words";
 /** Why the note was not kept: this visit's go to ops, or anything else. */
 const refusal = (code: string): string => (code === "ops_assisted" ? copy.withOps : copy.failed);
 
-/** Puts the note before back, and tells its visit's card so. One tried again may have landed: it is the same note. */
+/**
+ * Puts the note before back, and tells its visit's card so. One tried again may have landed: it is the same note. Nothing
+ * is written or said once the page is no longer theirs who saved it.
+ */
 const putBack =
-  (visitId: string, before: string, onSaved: (note: string) => void): Undo =>
+  (visitId: string, before: string, onSaved: (note: string) => void, isTheirs: () => boolean): Undo =>
   async () => {
+    if (!isTheirs()) return null;
     const answer = await api.note(visitId, before);
+    if (!isTheirs()) return null;
     if (answer.ok) {
       onSaved(answer.body.note);
       return null;
     }
     if (answer.code === "ops_assisted") return copy.withOps;
-    return { words: copy.failed, undo: putBack(visitId, before, onSaved) };
+    return { words: copy.failed, undo: putBack(visitId, before, onSaved, isTheirs) };
   };
 
 /** The box for what they write. */
@@ -78,7 +83,9 @@ export function NoteSheet(props: {
 
   const save = () =>
     once(async () => {
+      const isTheirs = pressedBy();
       const answer = await api.note(props.visitId, text.trim());
+      if (!isTheirs()) return;
       if (!answer.ok) {
         setRefused(refusal(answer.code));
         return;
@@ -88,7 +95,7 @@ export function NoteSheet(props: {
       props.onSaved(answer.body.note);
       say({
         words: SAID.saved,
-        undo: props.initial === null ? undefined : putBack(props.visitId, props.initial, props.onSaved),
+        undo: props.initial === null ? undefined : putBack(props.visitId, props.initial, props.onSaved, isTheirs),
       });
     });
 

@@ -342,6 +342,14 @@ function BeforeTheDays(props: {
   }
 }
 
+/** What the sheet says. A step that changes under another sheet, as the time runs out, is said once that one has gone: it takes every tap. */
+function useSays(step: Step, isUnder: boolean): string {
+  const now = JSON.stringify(step);
+  const [says, setSays] = useState(now);
+  if (!isUnder && says !== now) setSays(now);
+  return says;
+}
+
 export function BookingSheet({ type, services = [], tier, recommended, moving, from, offer, onClose }: Props) {
   const movingId = moving?.visit_id;
   const offeredDate = offer?.date;
@@ -379,7 +387,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
       className={styles.dialog}
       labelledBy={TITLE_ID}
       held={leaving.held}
-      says={JSON.stringify(step)} // a second tap on Continue does not confirm the move that comes in its place
+      says={useSays(step, address.over !== false)} // a second tap on Continue does not confirm the move that comes in its place
       {...leaving.ways}
     >
       <SheetPanel whole ground="page" className={classes(styles.sheet, styles.screen)}>

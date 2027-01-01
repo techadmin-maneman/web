@@ -24,6 +24,13 @@ vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
   HomeScreen: () => createElement("button", { id: "log-out", onClick: useSession().logOut }, "Home"),
 }));
 
+/** Loaded afresh, as another window changed who is in, the app is opened anew. */
+vi.mock("../../apps/app/src/lib/load-afresh.ts", () => ({
+  loadAfresh: () => {
+    root.render(createElement(App, { key: crypto.randomUUID(), linked: NO_LINK }));
+  },
+}));
+
 const CODE = { challenge_id: "c4000000-0000-4000-8000-000000000001", expires_in_s: 600, resend_in_s: 0 };
 
 let root: Root;
