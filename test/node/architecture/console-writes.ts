@@ -85,7 +85,9 @@ const APART: Readonly<Record<string, Write>> = {
     },
   },
   "stockApi.receiveTransfer": { answers: { short: "stock.lost", whole: "told" } },
-  "stockApi.recordTransfer": { files: { "stock/movement-write.ts": "stock.record", "stock/send-run.ts": "stock.send" } },
+  "stockApi.recordTransfer": {
+    files: { "stock/movement-write.ts": "stock.record", "stock/send-run.ts": "stock.send" },
+  },
   "tasksApi.closeTask": { answers: { "a failed refund's": "refund.leave", rest: "repeats" } },
   "tasksApi.decideAsk": { answers: { call: "call.allow", dont_call: "silent" } },
 };
