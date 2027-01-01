@@ -67,7 +67,7 @@ function Document(props: { name: string; href: string | null; missing: Missing; 
       </DocumentButton>
       {asked && (
         <div className={styles.unavailable} role="status">
-          <p>{payments.unavailable[props.missing]}</p>
+          <p className={typeLook("body")}>{payments.unavailable[props.missing]}</p>
           <WhatsAppButton className={styles.notify} href={whatsappWith(messages.document(props.name, props.entry))}>
             {payments.unavailable.notify}
           </WhatsAppButton>
@@ -117,7 +117,7 @@ function Detail({ entry }: { entry: EntryDetail }) {
   return (
     <div className={styles.page}>
       <div className={cardLook("paper", styles.detail)} data-ground="card">
-        <p className={styles.bigAmount}>{entryAmount(entry)}</p>
+        <p className={typeLook("display", styles.bigAmount)}>{entryAmount(entry)}</p>
         {entry.kind === "payment" && split !== null && (
           <p className={typeLook("secondary", styles.including)}>{includingGst}</p>
         )}

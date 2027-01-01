@@ -25,6 +25,12 @@ const PAGES: Readonly<Record<string, () => string>> = {
   Photos: () => "/photos",
   Rewards: () => "/rewards",
   "who has been fitted": () => "/rewards/invited",
+  Payments: () => "/profile/payments",
+  "one payment": () => `/profile/payments/${fittedClient().servicePayment}`,
+  "an issue": () => "/visits/issues/MM-ISS-9999",
+  "reporting an issue": () => `/visits/issues/new?visit=${fittedClient().firstFit.id}`,
+  "the hair patch": () => "/hair-patch",
+  "the hair patches compared": () => "/hair-patches",
 };
 for (const [name, path] of Object.entries(PAGES)) {
   test(`nothing on ${name} is lost on its grey, loading, not loaded and loaded`, async ({ page }) => {
@@ -52,6 +58,21 @@ for (const [name, path] of Object.entries(PAGES)) {
     expect.soft(await lostOnGrey(page), "loaded, its photographs not").toEqual([]);
   });
 }
+
+test("nothing on an issue's page is lost on its grey, its photograph not uploaded", async ({ page }) => {
+  await logIn(page, fittedClient().mobile);
+  await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+  const at = "2030-09-19T04:30:00.000Z";
+  const issue = {
+    ...{ kind: "report", id: "00000000-0000-4000-8000-000000000001", reference: "MM-ISS-9999", category: "itching" },
+    ...{ state: "open", raised_at: at, visit_id: fittedClient().firstFit.id, text: "It itches.", photos: 1 },
+    events: [{ at, kind: "you", name: null, text: "It itches." }],
+  };
+  await page.route("**/api/me/problems", (route) => route.fulfill({ json: { issues: [issue] } }));
+  await page.goto("/visits/issues/MM-ISS-9999?photos=2");
+  await expect(page.getByText(appCopy.issues.raise.photoFailed)).toBeVisible();
+  expect(await lostOnGrey(page)).toEqual([]);
+});
 
 test("the room of each photograph is seen on Photos' grey while it is on its way", async ({ page }) => {
   await logIn(page, fittedClient().mobile);

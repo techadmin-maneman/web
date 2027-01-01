@@ -20,12 +20,10 @@
   font-size: var(--fs-40);
   line-height: var(--lh-100);
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: var(--weight-semibold);
 }
 
 .detail .including {
   margin-top: var(--sp-8);
-  color: var(--ui-text-muted);
 }
 
 .facts {
@@ -56,8 +54,7 @@
 }
 
 .unavailable p {
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
+  margin: 0;
 }
 
 .notify {

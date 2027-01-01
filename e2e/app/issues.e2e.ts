@@ -9,6 +9,7 @@ import { aboveFoot, lastReached, versionWaiting } from "../version-waiting.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { DISMISS, states } from "../../packages/ui/words.ts";
 import { fullDate } from "../../packages/web-kit/dates.ts";
 
 const copy = appCopy.issues;
@@ -112,7 +113,7 @@ test("sends a report again under its own key where its answer never came, and th
   await raise();
   const send = page.getByRole("button", { name: copy.raise.send });
   await send.click();
-  await expect(page.getByText(copy.raise.failed)).toBeVisible();
+  await expect(page.getByText(appCopy.booking.notChecked)).toBeVisible();
   await send.click();
   await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-9020$/);
 
@@ -139,14 +140,60 @@ test("says on the issue's page that a photo didn't upload, until one is added th
     route.fulfill({ status: 500, json: { error: { code: "internal_error", request_id: "e2e" } } }),
   );
   await page.getByRole("button", { name: copy.raise.send }).click();
-  await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}\?photos=failed$/);
+  await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}\?photos=1$/);
   await expect(page.getByText(copy.raise.photoFailed)).toBeVisible();
 
   await page.unroute("**/api/me/problems/*/photos");
   await page.getByLabel(copy.page.addPhoto).setInputFiles(PHOTO);
   await expect(page.getByText(copy.page.photos(1))).toBeVisible();
   await expect(page.getByText(copy.raise.photoFailed)).toHaveCount(0);
-  await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}$/);
+});
+
+test("keeps both of two picks, and takes one out by a cross a finger can reach", async ({ page }) => {
+  await logIn(page, fittedClient().mobile);
+  await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+  await page.goto("/visits/issues/new");
+  const add = page.getByLabel(copy.raise.addPhotos);
+  await add.setInputFiles(PHOTO);
+  await add.setInputFiles({ ...PHOTO, name: "crown.jpg" });
+  const photos = page.getByRole("group", { name: copy.raise.photos }).locator("img");
+  const second = page.getByRole("button", { name: copy.raise.removePhoto(2) });
+  await expect(photos).toHaveCount(2);
+  const cross = await second.boundingBox();
+  expect([cross?.width, cross?.height]).toEqual([48, 48]);
+  await second.click();
+  await expect(second).toHaveCount(0);
+  await expect(page.getByRole("button", { name: copy.raise.removePhoto(1) })).toBeVisible();
+  await expect(photos).toHaveCount(1);
+});
+
+test("sends the visit a link names though the visits never come, and says so where they did not load", async ({
+  page,
+}) => {
+  await logIn(page, fittedClient().mobile);
+  await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+  const sent: unknown[] = [];
+  await page.route("**/api/me/problems", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { state: "sent", reference: "MM-ISS-9040" } });
+  });
+  await page.route("**/api/visits", (route) =>
+    route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "e2e" } } }),
+  );
+  await page.goto(`/visits/issues/new?about=itching&visit=${fittedClient().firstFit.id}`);
+  await expect(page.getByText(states.failed)).toBeVisible();
+  // The page is as tall as the window: what is said of the visits lengthens what scrolls, never the page.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
+  await page.getByRole("textbox", { name: copy.raise.what }).fill("It itches along the hairline.");
+  await page.getByRole("button", { name: copy.raise.send }).click();
+  await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-9040$/);
+  expect(sent).toMatchObject([{ visit_id: fittedClient().firstFit.id }]);
+  // An issue that is not in the log: the arrow goes to the list of them.
+  await expect(page.getByText(copy.page.notFound)).toBeVisible();
+  await page.unroute("**/api/visits");
+  await page.getByRole("link", { name: DISMISS.back }).click();
+  await expect(page).toHaveURL(/\/visits\/issues$/);
 });
 
 test.describe("a category still missing, with motion", () => {

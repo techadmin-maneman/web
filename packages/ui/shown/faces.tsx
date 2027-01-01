@@ -5,16 +5,18 @@ import { cssToken } from "../cssToken.ts";
 import styles from "./library-page.module.css";
 
 /** A made-up face, with hair or without, as a picture the page can show. */
-const face = (hair: string) =>
-  URL.createObjectURL(
-    new Blob(
-      [
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100"><path fill="${cssToken("--cool-200")}" d="M0 0h80v100H0z"/>
+const faceFile = (hair: string) =>
+  new Blob(
+    [
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100"><path fill="${cssToken("--cool-200")}" d="M0 0h80v100H0z"/>
           <path fill="${cssToken("--navy-700")}" d="M8 100c0-18 14-24 32-24s32 6 32 24z"/><ellipse cx="40" cy="46" rx="19" ry="25" fill="${cssToken("--gilt")}"/>${hair}</svg>`,
-      ],
-      { type: "image/svg+xml" },
-    ),
+    ],
+    { type: "image/svg+xml" },
   );
+const face = (hair: string) => URL.createObjectURL(faceFile(hair));
+
+/** One as it is picked from a phone. */
+export const facePicked = (): Blob => faceFile("");
 
 export const faceWithout = (): string => face("");
 

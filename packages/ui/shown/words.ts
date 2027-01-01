@@ -168,6 +168,7 @@ export const FIELDS = {
   reportLongName: "Spends by campaign and by city, December 2026, second copy.csv",
   notReport: "This isn’t the ad account’s report.",
   photos: "Add photos",
+  removePhoto: (n: number) => keptWhole(`Remove photo ${String(n)}`),
   codeOf: "MM-2041",
   scan: {
     label: "Label",

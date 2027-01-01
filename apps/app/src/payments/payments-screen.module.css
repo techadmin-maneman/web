@@ -14,7 +14,6 @@
 
 .note {
   margin: var(--sp-20) 0 0;
-  color: var(--ui-text-muted);
 }
 
 /* A payment owed, above the payments made. */
@@ -43,7 +42,7 @@
 }
 
 .owed li > :nth-child(2) {
-  padding-bottom: var(--sp-12);
+  padding: 0 var(--row-pad-x) var(--sp-12);
 }
 
 .how {
@@ -51,7 +50,6 @@
   margin-top: var(--sp-8);
 }
 
-/* What is still to pay is the figure its row is read for, larger than a payment made. */
 /* With no arrow after it, its room is kept, so the amounts stand under one another, as far as a long one leaves it. */
 .unlinked {
   display: grid;
@@ -63,6 +61,7 @@
   grid-column: 1;
 }
 
+/* What is still to pay is the figure its row is read for, larger than a payment made. */
 .owedAmount {
   font-size: var(--fs-22);
   line-height: var(--lh-100);

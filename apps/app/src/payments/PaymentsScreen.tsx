@@ -66,6 +66,7 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
       <ListRow
         title={entryTitle(entry)}
         meta={entryMeta(entry, thisYear)}
+        metaWraps
         end={<Figure amount={entryAmount(entry)} status={entryStatus(entry)} tone={entryTone(entry)} />}
         endTone="plain"
         to={`/profile/payments/${entry.id}`}
@@ -79,6 +80,7 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
     <ListRow
       title={creditWhat(line)}
       meta={`${creditMeta(line, thisYear)} · ${count}`}
+      metaWraps
       end={<Figure amount={amount} status={creditStatus(line)} tone="neutral" />}
       endTone="plain"
       to={line.visit === null ? undefined : `/visits/${line.visit.id}`}
