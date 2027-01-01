@@ -118,6 +118,11 @@ td:has(.base) {
   margin: var(--sp-8) 0 0;
 }
 
+/* Under when a phone was last used, on a line of its own. */
+.unsure {
+  display: block;
+}
+
 /* ---- Leave, which the dispatch board and booking both read (ADR 0062) ----- */
 
 .leaveList {

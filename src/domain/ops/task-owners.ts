@@ -42,17 +42,10 @@ export async function staffSeenSince(db: D1Database, since: Date): Promise<strin
   return results.map((row) => row.email);
 }
 
-/** Whom ops gave the task to, by its row as it stands; null where there is none for this episode. */
-export const givenTo = (db: D1Database, task: TaskKey & { readonly episode: string }): Promise<string | null> =>
-  db
-    .prepare("SELECT owner FROM task_owners WHERE task_group = ?1 AND subject_id = ?2 AND episode = ?3")
-    .bind(task.group, task.id, task.episode)
-    .first<string>("owner");
-
 interface Change {
   readonly now: Date;
   readonly audit: AuditEntry;
-  /** Its row as it was looked at (givenTo), which the change holds to; left out, it replaces whatever stands. */
+  /** Its row as the board had it (`given`, ./tasks.ts), which the change holds to; left out, it replaces whatever stands. */
   readonly found?: string | null;
 }
 

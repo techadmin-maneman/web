@@ -87,7 +87,8 @@ export function Suggestions(props: {
               </ChoiceCard>
             ))}
             <Button
-              variant="primary"
+              words
+              variant="secondary"
               size="small"
               onClick={() => {
                 props.onAssign({

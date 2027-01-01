@@ -7,7 +7,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -269,7 +269,7 @@ function Body(props: ClosingProps) {
   return <Failed className={shared.unread} message={unreadable.said} retry={copy.retry} onRetry={readAgain} />;
 }
 
-/** The panel ops close one visit by hand in. It closes once the visit is, and the message says how. */
+/** Where ops close one visit by hand: a step of the drawer it stands in, else a drawer of its own. It closes once the visit is, and the message says how. */
 export function CloseVisit({
   visitId,
   name,
@@ -283,10 +283,10 @@ export function CloseVisit({
   onClose: (closed: boolean) => void;
 }) {
   return (
-    <Drawer
+    <DrawerStep
       titleId="close-visit-title"
       title={copy.title(name)}
-      onClose={() => {
+      onBack={() => {
         onClose(false);
       }}
     >
@@ -298,6 +298,6 @@ export function CloseVisit({
           onClose(true);
         }}
       />
-    </Drawer>
+    </DrawerStep>
   );
 }

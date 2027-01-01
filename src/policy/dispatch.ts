@@ -88,7 +88,9 @@ export type MoveRefusal =
   /** A first fit handed to a technician not trained to fit (ADR 0119). */
   | "not_trained"
   /** A visit handed to a technician still in training (ADR 0278). */
-  | "in_training";
+  | "in_training"
+  /** A visit handed to, or kept with, a technician who is switched off. */
+  | "switched_off";
 
 /**
  * How the client hears of a move ops made. The rule above ends "messages the

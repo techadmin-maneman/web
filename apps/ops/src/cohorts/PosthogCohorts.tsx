@@ -177,6 +177,9 @@ function OpenCohort(props: Joined & { cohort: Cohort; at: OpenAt; onClose: () =>
       templates: COHORT_TEMPLATES,
       question: copy.send.question,
       send: (template, asked) => cohortsApi.send(id, range, template, asked),
+      letGo: (sent) => {
+        cohortsApi.letSendGo(id, sent);
+      },
     }),
     [id, range],
   );

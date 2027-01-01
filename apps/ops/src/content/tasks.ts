@@ -598,6 +598,7 @@ export const tasks = {
     errors: {
       not_permitted: NOT_PERMITTED,
       superseded: changed("Already decided."),
+      not_changeable: "They’re switched off. Decline it instead.",
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

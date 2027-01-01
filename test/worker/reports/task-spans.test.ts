@@ -24,6 +24,7 @@ const task = (group: TaskGroup, id: string, person: string | null): Task => ({
   due: "2026-09-19T05:00:00.000Z",
   episode: "",
   owner: null,
+  given: null,
 });
 
 const board = (tasks: Task[], truncated = false) => ({ tasks, truncated });

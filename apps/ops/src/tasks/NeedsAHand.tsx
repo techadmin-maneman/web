@@ -3,11 +3,10 @@
 // mark one done, or send again the message, lead or CRM erasure it gave up on. Each person sees their departments' kinds.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { textLinkLook } from "@maneman/ui/TextLink";
-import { classes } from "@maneman/ui/classes";
+import { Button } from "@maneman/ui/Button";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { RefusedPress } from "@maneman/ui/Refusal";
-import { IconButton } from "@maneman/ui/IconButton";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -17,7 +16,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { useEffect, useRef, useState } from "react";
 import { type OpenAlert } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { needsAHand as copy } from "../content.ts";
 import { alertNeed, markDoneNeed, useAccess, type Access } from "../lib/access.ts";
 import { alertTitle } from "../lib/alert-title.ts";
@@ -64,53 +63,63 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   const [sending, closing] = [pressed("send", () => act("send")), pressed("done", () => act("done"))];
 
   return (
-    <li className={shared.alert}>
-      <div className={classes(shared.what, styles.what)}>
-        <span className={typeLook("body", styles.message)}>{alertDrawn(headlineOf(alert.message))}</span>
-        {alert.about !== null && <span className={typeLook("body", shared.sub)}>{alertDrawn(alert.about)}</span>}
-        {headlineOf(alert.message) !== alert.message && (
-          <Disclosure summary={copy.details}>
-            <span className={typeLook("body", shared.sub)}>{alertDrawn(alert.message)}</span>
-          </Disclosure>
-        )}
-      </div>
-      <span className={typeLook("body", styles.sla)}>{copy.seen(alert.count, plainDay(indiaDate(alert.told_at)))}</span>
-      {acts && (
-        <div className={styles.foot}>
-          <span className={classes(shared.acts, styles.acts)}>
+    <ListRow
+      wrap
+      metaWraps
+      title={<span className={styles.message}>{alertDrawn(headlineOf(alert.message))}</span>}
+      meta={
+        <>
+          {alert.about !== null && <span className={styles.message}>{alertDrawn(alert.about)}</span>}
+          {headlineOf(alert.message) !== alert.message && (
+            <Disclosure summary={copy.details}>
+              <span className={styles.message}>{alertDrawn(alert.message)}</span>
+            </Disclosure>
+          )}
+        </>
+      }
+      end={copy.seen(alert.count, plainDay(indiaDate(alert.told_at)))}
+      action={
+        acts ? (
+          <>
             {alert.link !== null && (
-              <OpsLink className={textLinkLook({ tone: "muted", tight: true })} to={alert.link}>
+              <OpsButtonLink words variant="secondary" size="small" to={alert.link}>
                 {copy.open}
                 <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
-              </OpsLink>
+              </OpsButtonLink>
             )}
             {resend && (
-              <IconButton
+              <Button
+                icon={VERBS.send}
+                variant="secondary"
                 size="small"
-                d={VERBS.send}
-                label={`${sending.busy ? copy.sending : copy.sendAgain} · ${title}`}
+                aria-label={`${sending.busy ? copy.sending : copy.sendAgain} · ${title}`}
                 {...sending}
-              />
+              >
+                {copy.sendAgain}
+              </Button>
             )}
             {mayMarkDone && (
-              <IconButton
+              <Button
+                icon={VERBS.done}
+                variant="secondary"
                 size="small"
-                d={VERBS.done}
-                label={`${closing.busy ? copy.closing : copy.done} · ${title}`}
+                aria-label={`${closing.busy ? copy.closing : copy.done} · ${title}`}
                 {...closing}
+              >
+                {copy.done}
+              </Button>
+            )}
+            {failed !== null && (
+              <RefusedPress
+                row={title}
+                said={errorText(copy.errors, { code: failed.code })}
+                again={() => void act(failed.action)}
               />
             )}
-          </span>
-          {failed !== null && (
-            <RefusedPress
-              row={title}
-              said={errorText(copy.errors, { code: failed.code })}
-              again={() => void act(failed.action)}
-            />
-          )}
-        </div>
-      )}
-    </li>
+          </>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -148,7 +157,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
       {[...groups].map(([title, kind]) => (
         <section key={title} className={styles.group} aria-label={title}>
           <h3 className={typeLook("body", styles.groupTitle)}>{copy.group(title, kind.length)}</h3>
-          <ul className={shared.tasks} data-roomed="">
+          <ListRows inPanel>
             {kind.map((alert) => (
               <AlertRow
                 key={alert.id}
@@ -160,7 +169,7 @@ function AlertList({ access, onCount }: { access: Access; onCount: (count: numbe
                 }}
               />
             ))}
-          </ul>
+          </ListRows>
         </section>
       ))}
       {waiting.count > alerts.length && (

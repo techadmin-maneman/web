@@ -78,3 +78,16 @@ it.each([0, 1, 30])(
     rendered.unmount();
   },
 );
+
+it("reads the deadline about once a second on a phone whose clock is set back by weeks", async () => {
+  const start = Date.now();
+  const hold = holdOf({ expires_at: new Date(start + 600_000).toISOString() });
+  vi.spyOn(Date, "now").mockImplementation(() => start - 60 * 86_400_000);
+  const set = vi.spyOn(window, "setTimeout");
+  const rendered = renderHook(() => {
+    useHoldLapse(hold, () => undefined);
+  });
+  await vi.advanceTimersByTimeAsync(3_000);
+  rendered.unmount();
+  expect(set.mock.calls.length).toBeLessThan(10);
+});

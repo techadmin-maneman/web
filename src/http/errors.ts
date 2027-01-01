@@ -124,6 +124,8 @@ export const ERROR_CODES = [
   "not_trained",
   // A visit handed to a technician still in training (ADR 0278).
   "in_training",
+  // A visit handed to, or kept with, a technician who is switched off.
+  "switched_off",
   // The technician has begun the visit, so a move would leave their work on another day or with another technician.
   "in_progress",
   // The no-show wait has not run out yet (src/policy/no-show.ts), or a visit ops would close by hand is still to come.
@@ -362,6 +364,7 @@ export const ERROR_STATUS = {
   other_city: 409,
   not_trained: 409,
   in_training: 409,
+  switched_off: 409,
   in_progress: 409,
   too_early_to_close: 409,
   no_check_in: 409,

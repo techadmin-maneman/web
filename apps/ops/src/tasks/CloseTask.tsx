@@ -1,4 +1,4 @@
-// A task closed without doing its thing, with why, in a drawer over the task's own, for the groups ops may close
+// A task closed without doing its thing, with why, as a step of the task's drawer, for the groups ops may close
 // (docs/decisions/0092-task-owners.md, docs/decisions/0434-task-exits.md).
 
 import { CancelButton } from "@maneman/ui/CancelButton";

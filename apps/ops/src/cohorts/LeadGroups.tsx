@@ -115,6 +115,9 @@ function OpenLeadGroup({ opened, range, joined, onClose }: Joined & { opened: Op
             templates: LEAD_TEMPLATES,
             question: id === NOT_CONTACTED ? cohorts.send.questionAcross : cohorts.send.question,
             send: (template, asked) => leadGroupsApi.send(id, range, template, asked),
+            letGo: (sent) => {
+              leadGroupsApi.letSendGo(id, sent);
+            },
           }
         : null,
     [id, range],

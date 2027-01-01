@@ -2,17 +2,12 @@
 
 /* One line over the board, as the bar over rows chosen is (@maneman/ui/selection-bar.module.css). */
 .bar {
-  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
-
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-12);
   margin: 0 var(--sp-32) var(--sp-12);
   padding: var(--sp-12) var(--sp-16);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
-  background: var(--ui-raised);
 }
 
 /* In line with the toolbar's chips and the board beneath (./toolbar.module.css). */

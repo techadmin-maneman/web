@@ -1,8 +1,10 @@
 // A day on the road, opened from a column's head (ADR 0120): the map of each technician's route in their colour, and
-// beneath it each one's visits in order with the drive between each two, a drive longer than the gap called out.
+// beneath it each one's visits in order, the drive to each under it, a drive longer than the gap called out.
 
 import { Drawer } from "@maneman/ui/Drawer";
+import { Photo } from "@maneman/ui/Photo";
 import { PanelFailed } from "@maneman/ui/States";
+import { Timeline } from "@maneman/ui/Timeline";
 import { clockOf } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
@@ -20,61 +22,76 @@ type Loaded =
 
 type Technician = DispatchDay["technicians"][number];
 
-/**
- * The day's picture, as an address the image can show; null until it comes, or when there is none. It is asked for
- * only once the day says drive times are on and someone is on the road, as the map is off whenever they are.
- */
-function useDayMap(date: string, city: string | null, wanted: boolean): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+/** Whether the day has a picture: drive times are on, and a visit of someone on the road has a pin to draw. */
+const hasMap = (day: DispatchDay): boolean =>
+  day.drive_times !== "off" && day.technicians.some(({ stops }) => stops.some((stop) => stop.located));
+
+/** The map of each technician's route, in its own room from the first, so nothing beneath it moves as it comes. */
+function DayMap({ date, city }: { date: string; city: string | null }) {
+  /** Its address once the API has answered, null where it did not come. */
+  const [answered, setAnswered] = useState<{ readonly url: string | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!wanted) return;
     let current = true;
     let made: string | null = null;
     void dispatchApi.dayMap(date, city).then((answer) => {
-      if (!current || !answer.ok) return;
-      made = URL.createObjectURL(answer.body);
-      setUrl(made);
+      if (!current) return;
+      made = answer.ok ? URL.createObjectURL(answer.body) : null;
+      setAnswered({ url: made });
     });
     return () => {
       current = false;
       if (made !== null) URL.revokeObjectURL(made);
     };
-  }, [date, city, wanted]);
-  return url;
+  }, [date, city, attempt]);
+  return (
+    <div className={styles.map}>
+      <Photo
+        src={answered?.url ?? null}
+        failed={answered?.url === null}
+        alt={dispatch.routes.mapAlt(plainDay(date))}
+        shape="own"
+        onRetry={() => {
+          setAnswered(null);
+          setAttempt((was) => was + 1);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Where the visit is, its kind and whose it is: "Sec 45 · service · Rohit M.". */
+const whatOf = ({ sector, type, client }: Technician["stops"][number]): string =>
+  [sector, type === null ? null : dispatch.types[type], client].filter((part) => typeof part === "string").join(" · ");
+
+/** The drive to a stop from the one before, said as too long where the gap before it is shorter. */
+function DriveTo({ leg }: { leg: Technician["legs"][number] }) {
+  const copy = dispatch.routes;
+  if (leg.fits) return copy.drive(leg.minutes, leg.km);
+  return <span className={shared.dayVisitTight}>{copy.tight(leg.minutes, leg.gap_minutes)}</span>;
 }
 
 function TechnicianRoute({ technician }: { technician: Technician }) {
-  const copy = dispatch.routes;
   return (
-    <section className={styles.route}>
-      <h3 className={typeLook("body", styles.routeName)}>
+    <section>
+      <h3 className={typeLook("body", styles.name)}>
         {/* Its colour as the map draws it, by an SVG's fill: the policy allows no inline style. */}
-        <svg className={styles.swatch} viewBox="0 0 10 10" aria-hidden="true">
+        <svg className={styles.swatch} viewBox="0 0 10 10" width="8" height="8" aria-hidden="true">
           <circle cx="5" cy="5" r="5" fill={`#${technician.colour}`} />
         </svg>
         {technician.name}
       </h3>
-      <ol className={styles.stops}>
-        {technician.stops.map((stop) => {
+      <Timeline
+        items={technician.stops.map((stop) => {
           const leg = technician.legs.find((each) => each.to === stop.appointment_id);
-          const what = [stop.sector, stop.type === null ? null : dispatch.types[stop.type], stop.client]
-            .filter((part): part is string => typeof part === "string")
-            .join(" · ");
-          return (
-            <li key={stop.appointment_id}>
-              {leg !== undefined && (
-                <p className={leg.fits ? typeLook("body", styles.leg) : typeLook("body", styles.legTight)}>
-                  {leg.fits ? copy.drive(leg.minutes, leg.km) : copy.tight(leg.minutes, leg.gap_minutes)}
-                </p>
-              )}
-              <p className={typeLook("body", styles.stop)}>
-                {clockOf(stop.starts_at)} {what}
-                {!stop.located && <span className={styles.noPin}> · {copy.noPin}</span>}
-              </p>
-            </li>
-          );
+          return {
+            key: stop.appointment_id,
+            when: clockOf(stop.starts_at),
+            who: stop.located ? whatOf(stop) : `${whatOf(stop)} · ${dispatch.routes.noPin}`,
+            ...(leg !== undefined && { text: <DriveTo leg={leg} /> }),
+          };
         })}
-      </ol>
+      />
     </section>
   );
 }
@@ -83,11 +100,6 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
   const copy = dispatch.routes;
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const map = useDayMap(
-    date,
-    city,
-    loaded.state === "loaded" && loaded.day.drive_times !== "off" && loaded.day.technicians.length > 0,
-  );
   const day = plainDay(date);
 
   useEffect(() => {
@@ -102,7 +114,6 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
 
   return (
     <Drawer titleId="day-routes-title" title={copy.title(day)} onClose={onClose}>
-      {map !== null && <img className={styles.routeMap} src={map} alt={copy.mapAlt(day)} width={640} height={400} />}
       {loaded.state === "loading" && <p className={typeLook("body", shared.untoldLine)}>{copy.loading}</p>}
       {loaded.state === "failed" && (
         <PanelFailed
@@ -114,7 +125,8 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
         />
       )}
       {loaded.state === "loaded" && (
-        <>
+        <div className={styles.routes}>
+          {hasMap(loaded.day) && <DayMap date={date} city={city} />}
           {loaded.day.drive_times !== "shown" && (
             <p className={typeLook("body", shared.untoldLine)}>{copy.driveTimes[loaded.day.drive_times]}</p>
           )}
@@ -122,7 +134,7 @@ export function DayRoutes({ date, city, onClose }: { date: string; city: string 
           {loaded.day.technicians.map((technician) => (
             <TechnicianRoute key={technician.technician_id} technician={technician} />
           ))}
-        </>
+        </div>
       )}
     </Drawer>
   );
