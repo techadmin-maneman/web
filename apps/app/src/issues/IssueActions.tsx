@@ -134,7 +134,7 @@ function AddPhoto(props: { busy: boolean; onPick: (file: File | undefined) => vo
   );
 }
 
-function Words(props: { label: string; error: string | undefined; value: string; onChange: (typed: string) => void }) {
+function Words(props: { label: string; error: string | null; value: string; onChange: (typed: string) => void }) {
   return (
     <Field label={props.label} error={props.error}>
       {(control) => (
