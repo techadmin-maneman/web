@@ -5,7 +5,7 @@
 
 import { text, type Doc } from "./frappe-docs.ts";
 import { dataOf, resource, type Site } from "./frappe-site.ts";
-import type { HrPayroll, HrPayrollPayment, HrPayslip, HrProvider } from "./types.ts";
+import { HrRefused, type HrPayroll, type HrPayrollPayment, type HrPayslip, type HrProvider } from "./types.ts";
 
 const paise = (rupees: unknown): number => Math.round(Number(rupees ?? 0) * 100);
 
@@ -110,6 +110,34 @@ export function recentPayroll(site: Site): Pick<HrProvider, "recentPayroll"> {
         ],
       });
       return { entries: entries.map((row) => String(row.name)), payments: payments.map((row) => String(row.name)) };
+    },
+  };
+}
+
+/** An employee's payslip for a month, which says what payroll pays them whatever has become of their lines since. */
+export function monthSlip(site: Site): Pick<HrProvider, "slip"> {
+  return {
+    async slip(employeeId, month) {
+      await site.existing(employeeId);
+      const slips = await site.list("month_slip", "Salary Slip", {
+        fields: ["name"],
+        filters: [
+          ["employee", "=", employeeId],
+          ["docstatus", "<", 2],
+          ["start_date", "=", `${month}-01`],
+        ],
+      });
+      const [only] = slips;
+      if (only === undefined) return null;
+      if (slips.length > 1) throw new HrRefused("unavailable", `${employeeId} has two payslips for ${month}`);
+      const slip = dataOf(
+        await site.call("month_slip", "GET", resource("Salary Slip", String(only.name))),
+      ) as Doc | null;
+      const earnings = byComponent(slip?.earnings);
+      if (slip === null || Object.values(earnings).some((sum) => !Number.isFinite(sum))) {
+        throw new HrRefused("unavailable", `${employeeId}'s payslip for ${month} can't be read`);
+      }
+      return { approved: Number(slip.docstatus) === 1, earnings };
     },
   };
 }

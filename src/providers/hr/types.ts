@@ -127,6 +127,12 @@ export interface HrAllowance {
   readonly until: string;
 }
 
+/** An employee's payslip for a month: what it pays by salary component, in paise, as the lines were when it was made. */
+export interface HrMonthSlip {
+  readonly approved: boolean;
+  readonly earnings: Readonly<Record<string, number>>;
+}
+
 export interface HrProvider {
   /** Null for no employee of that name. */
   employee(id: string): Promise<HrEmployee | null>;
@@ -169,6 +175,8 @@ export interface HrProvider {
   lineElsewhere(employeeId: string, marker: string): Promise<boolean>;
   /** Whether the employee's salary slip for the month is submitted: what it pays can no longer change. */
   slipSubmitted(employeeId: string, month: string): Promise<boolean>;
+  /** The employee's payslip for the month, a draft or approved; null for none. Refused where it can't be told. */
+  slip(employeeId: string, month: string): Promise<HrMonthSlip | null>;
   /** The amount of the employee's own submitted line under the marker, in rupees; null for none. */
   payLine(employeeId: string, marker: string): Promise<number | null>;
   /**

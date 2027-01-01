@@ -30,6 +30,7 @@ export function createStubHr(): HrProvider {
     cancelLeave: () => Promise.resolve(null),
     logCheckin: () => Promise.resolve("logged"),
     baseSalary: () => Promise.resolve(null),
+    slip: () => Promise.resolve(null),
     slipSubmitted: () => Promise.resolve(false),
     slipDrafted: () => Promise.resolve(false),
     lineElsewhere: () => Promise.resolve(false),

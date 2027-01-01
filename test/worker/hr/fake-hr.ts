@@ -249,6 +249,11 @@ export function fakeHr(): FakeHr {
       await record("baseSalary", [employeeId, on]);
       return bases.get(employeeId) ?? null;
     },
+    async slip(employeeId, month) {
+      await record("slip", [employeeId, month]);
+      const each = `${employeeId}:${month}`;
+      return submitted.has(each) || drafted.has(each) ? { approved: submitted.has(each), earnings: {} } : null;
+    },
     async slipSubmitted(employeeId, month) {
       await record("slipSubmitted", [employeeId, month]);
       return submitted.has(`${employeeId}:${month}`);
