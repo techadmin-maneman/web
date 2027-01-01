@@ -15,6 +15,7 @@ import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { seeded } from "./seeded.ts";
 
 openDialogsAsJsdomCan();
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -182,3 +183,57 @@ it("sends a second once whose own answer is lost", async () => {
   await answer(1);
   expect([written.length, told]).toEqual([2, 1]);
 });
+
+const DAYS = ["Mon 21 Sep", "Tue 22 Sep", "Wed 23 Sep"] as const;
+
+it.each(Array.from({ length: 40 }, (_, seed) => seed))(
+  "sends each once, and says only what went, whatever comes between: seed %i",
+  async (seed) => {
+    const one = seeded(seed);
+    let day = 0;
+    let ids = 0;
+    /** What should be so: the sendings that went, those the drawer was told of, and the one still unsaid, if any. */
+    const went = new Set<number>();
+    let heard = 0;
+    let unsaid: { readonly id: number; readonly day: number } | null = null;
+    let now = { id: ids, first: null as number | null, more: null as number | null };
+    const open = async () => {
+      now = { id: unsaid?.id ?? ++ids, first: unsaid?.day ?? null, more: null };
+      await ask();
+    };
+    const yes = async (does: (typeof how)[number]) => {
+      how = [does];
+      await answer(1);
+      if (does === "refused") return;
+      const isOld = now.first !== null && went.has(now.id);
+      if (does !== "never") went.add(now.id);
+      if (does !== "ok") {
+        if (unsaid?.id !== now.id) unsaid = { id: now.id, day };
+        return;
+      }
+      unsaid = null;
+      if (isOld) now = { id: ++ids, first: null, more: now.first };
+      else {
+        heard += 1;
+        await open();
+      }
+    };
+    await open();
+    for (let step = 0; step < 14; step += 1) {
+      const does = one(["ok", "landed", "landed", "never", "refused", "no", "again", "tomorrow"] as const);
+      if (does === "again") await open();
+      else if (does === "tomorrow") {
+        day = Math.min(day + 1, DAYS.length - 1);
+        vi.setSystemTime(MONDAY + day * 24 * 60 * 60 * 1000);
+        await open();
+      } else if (does === "no") await answer(0);
+      else await yes(does);
+      if (answersNow().length === 0) await press(copy.send);
+      const at = `step ${String(step)}, ${does}`;
+      expect([written.length, new Set(written).size, told], at).toEqual([went.size, went.size, heard]);
+      expect(said(), at).toContain(now.more === null ? copy.asked(1) : copy.askedMore(1));
+      const isToday = now.more === day;
+      if (now.more !== null) expect(said(), at).toContain(copy.already(isToday ? null : (DAYS[now.more] ?? "")));
+    }
+  },
+);

@@ -15,6 +15,7 @@ import { DISMISS, files } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { seeded } from "./seeded.ts";
 
 vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
 openDialogsAsJsdomCan();
@@ -269,3 +270,45 @@ it("sends nothing a day after the request that was lost, and lets the file go", 
   expect(button(words.submit(0))).toBeDefined();
   expect(says(words.unsure(26, 51))).toBe(true);
 });
+
+it.each(Array.from({ length: 40 }, (_, seed) => seed))(
+  "records each row of a file once, whatever is lost and however it goes on: seed %i",
+  async (seed) => {
+    const one = seeded(seed);
+    const all = one([1, 25, 26, 50, 60, 80] as const);
+    /** The file in the box: its first row, and how many of its rows are recorded for sure. */
+    let first = 1;
+    let sure = 0;
+    await press(words.title);
+    await choose(...counts(all));
+    for (let step = 0; step < 30 && recorded.length < all + 1; step += 1) {
+      const many = all - first + 1;
+      const left = many - sure;
+      const asked = Math.ceil(left / 25);
+      // Every request answered but the last of those planned; past the sixth press, all are.
+      const good = one([0, 0, 1, 2] as const);
+      const isLost = step < 6 && good < asked;
+      plan = [
+        ...Array.from({ length: good }, () => "ok" as const),
+        ...(isLost ? [one(["landed", "never", "unavailable"] as const)] : []),
+      ];
+      await record(left);
+      const at = `press ${String(step)} of ${String(all)}`;
+      expect(new Set(recorded).size, at).toBe(recorded.length);
+      if (!isLost) break;
+      sure += good * 25;
+      expect(says(words.unsure(sure === 0 ? null : sure + 1, Math.min(sure + 25, many) + 1)), at).toBe(true);
+      const then = one(["press again", "same file", "opened again"] as const);
+      if (then === "same file") await choose(...counts(many, first, "31/03/2027"));
+      if (then === "opened again") {
+        await closeDrawer();
+        await press(words.title);
+        // As the line says: the rows found in Latest movements are deleted from the file.
+        [first, sure] = [recorded.length + 1, 0];
+        if (first > all) break;
+        await choose(...counts(all - first + 1, first));
+      }
+    }
+    expect(each(all)).toBe(true);
+  },
+);

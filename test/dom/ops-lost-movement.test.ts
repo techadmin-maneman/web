@@ -15,9 +15,11 @@ import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { DISMISS, review } from "../../packages/ui/words.ts";
+import { clockOf } from "../../packages/web-kit/dates.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
+import { seeded } from "./seeded.ts";
 
 const ME = "asha.menon@example.test";
 vi.mock("../../apps/ops/src/lib/access.ts", () => ({
@@ -102,6 +104,11 @@ afterEach(() => {
 /** A form opened anew, on the stock as it is read then. */
 function open(kind: Kind): void {
   opened += 1;
+  draw(kind);
+}
+
+/** The form open now, on the stock as the page has read it since. */
+function draw(kind: Kind): void {
   const form = createElement(StockForm, { stock: stockNow(), kinds: [kind], onRecorded: () => undefined });
   const drawer = createElement(Drawer, {
     key: opened,
@@ -228,3 +235,48 @@ it("lets go no key of To send's, which goes to the same address", async () => {
   await stockApi.recordTransfer(listed);
   expect(keys.at(-1)).toBe(keys[1]);
 });
+
+it.each(Array.from({ length: 40 }, (_, seed) => seed))(
+  "writes each movement once, and says only what landed, whatever comes between: seed %i",
+  async (seed) => {
+    const one = seeded(seed);
+    const kind = one(["delivery", "transfer", "write_off"] as const);
+    /** What should be so: our rows written, the row a movement whose answer is lost became, and the row the form says. */
+    const so = { ours: 0, lost: null as Movement | null, already: null as Movement | null };
+    const reopen = async () => {
+      open(kind);
+      await check(kind, "4");
+      so.already = so.lost;
+    };
+    await reopen();
+    for (let step = 0; step < 12; step += 1) {
+      const does = one(["ok", "landed", "landed", "never", "back", "again", "theirs"] as const);
+      if (does === "again") await reopen();
+      else if (does === "theirs") {
+        const like = ledger.find(({ by }) => by === ME);
+        if (like !== undefined)
+          ledger.push({ ...like, at: new Date(FIRST + ledger.length * 60_000).toISOString(), by: "r@example.test" });
+      } else if (does === "back") {
+        await press(DISMISS.back);
+        await press(copy.record.check);
+      } else {
+        how = [does];
+        await press(review.send);
+        const before = so.already === null ? so.lost : null;
+        if (does !== "never" && before === null) so.ours += 1;
+        const row = before ?? (does === "never" ? null : (ledger.at(-1) ?? null));
+        [so.lost, so.already] = [does === "ok" ? null : row, null];
+        if (does === "ok") await reopen();
+        else await press(copy.record.check);
+      }
+      draw(kind);
+      const at = `step ${String(step)}, ${does}`;
+      expect(ledger.filter(({ by }) => by === ME).length, at).toBe(so.ours);
+      const says = so.already === null ? null : copy.confirm.already(clockOf(so.already.at));
+      if (says === null) expect(said(), at).not.toContain("Already recorded");
+      else expect(said(), at).toContain(says);
+    }
+    // Answered, so nothing of this run is remembered by the next.
+    await press(review.send);
+  },
+);
