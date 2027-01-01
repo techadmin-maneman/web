@@ -8214,7 +8214,7 @@ Request body:
 }
 ```
 
-**409**: hold_expired: the hold lapsed, was let go, or is booked already; or ops_assisted
+**409**: hold_expired: the hold lapsed, was let go, is for a pincode the client has left, or is booked already; or ops_assisted
 
 ```json
 {

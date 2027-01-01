@@ -10,7 +10,18 @@
 // with no Home kept, shows the error state, since a visit may still be booked.
 
 import { Suspense, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { api, endedElsewhere, leaveHome, onSessionEnded, putBack, sendOwedLogOut, sessionNow, type Me } from "./api.ts";
+import {
+  api,
+  codesAnswered,
+  endedElsewhere,
+  hadSomebody,
+  leaveHome,
+  onSessionEnded,
+  putBack,
+  sendOwedLogOut,
+  sessionNow,
+  type Me,
+} from "./api.ts";
 import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Messages } from "@maneman/ui/Messages";
@@ -18,7 +29,9 @@ import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { areReadsHeld } from "@maneman/ui/useLoad";
 import { lazyScreen, sayPartsIn } from "@maneman/ui/lazyScreen";
 import { oneUndo } from "@maneman/ui/one-undo";
+import { isPaying, whenFree } from "@maneman/web-kit/mid-act";
 import { titled } from "./lib/arrival.ts";
+import { loadAfresh } from "./lib/load-afresh.ts";
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
 import { phoneEntry, rememberOwed, rememberSignedOut, signedOutHere } from "./lib/signed-out.ts";
 import { pause, TRIES_MS } from "./lib/tries.ts";
@@ -72,16 +85,19 @@ type Session =
   /** `ended`: the session ended while the app was open, rather than never having begun here. */
   | { readonly kind: "out"; readonly ended: boolean }
   | { readonly kind: "failed"; readonly booked: boolean }
+  /** Another window changed who is in: the page is loaded afresh, and is no state after this one. */
+  | { readonly kind: "over" }
   | { readonly kind: "in"; readonly me: Me; readonly offline: boolean };
 
 const CHECKING: Session = { kind: "checking" };
 const OUT: Session = { kind: "out", ended: false };
+const OVER: Session = { kind: "over" };
 const NO_LINK: LinkedLogin = { mobile: "", signIn: null };
 
 /** The session as PostHog is told of it: nothing while it is being checked, or could not be. */
 function usageSessionOf(session: Session): UsageSession | null {
   if (session.kind === "in") return { kind: "in", key: session.me.person_key };
-  return session.kind === "out" ? { kind: "out" } : null;
+  return session.kind === "out" || session.kind === "over" ? { kind: "out" } : null;
 }
 
 function pageFor(route: Route) {
@@ -163,17 +179,21 @@ function useConnection(
 }
 
 /**
- * What another window did to the session, met as it does it and as this one comes to the front: signed out there, the
- * login; the next person signed in there, this one opens anew on their Home.
+ * What another window did to the session, met as it does it and as this one comes to the front. Where somebody has been in
+ * on this page it is over, as what they began may still be going on in it. Else signed out there, the login; the next
+ * person signed in there, their Home.
  */
 function useOtherWindows(kind: Session["kind"], setSession: Dispatch<SetStateAction<Session>>) {
   useEffect(() => {
     const look = () => {
-      const isOver = { checking: false, in: endedElsewhere(), out: !signedOutHere(), failed: signedOutHere() }[kind];
-      if (!isOver) return;
+      const isChanged = {
+        ...{ checking: false, over: false },
+        ...{ in: endedElsewhere(), out: !signedOutHere(), failed: signedOutHere() },
+      }[kind];
+      if (!isChanged) return;
       void leaveHome();
-      if (kind === "in") go("/");
-      setSession(signedOutHere() ? OUT : CHECKING);
+      if (hadSomebody()) setSession(OVER);
+      else setSession(signedOutHere() ? OUT : CHECKING);
     };
     // What came while the last state was being left was heard by nobody.
     look();
@@ -184,6 +204,28 @@ function useOtherWindows(kind: Session["kind"], setSession: Dispatch<SetStateAct
       document.removeEventListener("visibilitychange", look);
     };
   }, [kind, setSession]);
+}
+
+/** The session, which nothing changes once the page is over. */
+function useSessionState(): readonly [Session, Dispatch<SetStateAction<Session>>] {
+  const [session, setAny] = useState<Session>(CHECKING);
+  const setSession = useCallback((next: SetStateAction<Session>) => {
+    setAny((now) => {
+      if (now.kind === "over") return now;
+      return typeof next === "function" ? next(now) : next;
+    });
+  }, []);
+  return [session, setSession];
+}
+
+/** Over, the page is loaded afresh, once: not under a payment, nor before a code sent from it has marked the phone. */
+function useFreshLoad(isOver: boolean) {
+  useEffect(() => {
+    if (!isOver) return;
+    void codesAnswered().then(() => {
+      whenFree(loadAfresh, () => !isPaying());
+    });
+  }, [isOver]);
 }
 
 /**
@@ -212,9 +254,8 @@ function useSignedIn(kind: Session["kind"], setSession: Dispatch<SetStateAction<
   }, [kind]);
   return useCallback(() => {
     if (drawn.current === "checking") return;
-    // The page is that other person's, too.
-    if (endedElsewhere()) go("/");
-    setSession(CHECKING);
+    // Found in on this page, that other person has pages and acts of theirs here, too.
+    setSession(endedElsewhere() ? OVER : CHECKING);
   }, [setSession]);
 }
 
@@ -307,7 +348,7 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>, letLinkGo: () =>
 }
 
 export function App({ linked }: { linked: LinkedLogin }) {
-  const [session, setSession] = useState<Session>(CHECKING);
+  const [session, setSession] = useSessionState();
   const path = useAppPath();
   const { link, letLinkGo, openedOn } = useLink(linked);
   const { check, refresh, refreshSoon, logOut } = useHome(setSession, letLinkGo, openedOn);
@@ -322,6 +363,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   useSessionEnd(signedIn, setSession);
   useConnection(signedIn, setSession, refreshSoon);
   useOtherWindows(kind, setSession);
+  useFreshLoad(kind === "over");
   const onSignedIn = useSignedIn(kind, setSession);
   useOwedLogOut();
   useKeptPush(kind);
@@ -338,6 +380,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
 
   switch (session.kind) {
     case "checking":
+    case "over":
       return (
         <main className={styles.checking} data-ground={groundOf(routeOf(path))}>
           <Loading />

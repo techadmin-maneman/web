@@ -16,6 +16,19 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Syntheti
 import { booking } from "../content.ts";
 import styles from "./edit-sheet.module.css";
 
+/** The form of a sheet's boxes, which its Save submits: the sheet's own, or that of a step drawn in it. */
+export function SheetForm(props: {
+  readonly id: string;
+  readonly onSave: ((event: SyntheticEvent) => void) | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <form id={props.id} className={styles.form} noValidate onSubmit={props.onSave}>
+      {props.children}
+    </form>
+  );
+}
+
 export function EditSheet(props: {
   readonly title: string;
   /** What the one box changes, as it stands. */
@@ -31,6 +44,8 @@ export function EditSheet(props: {
   readonly form?: string;
   /** Where this is a further step: Back at its head, and a phone's Back. */
   readonly onBack?: (() => void) | undefined;
+  /** Which step this is, where one further step can give way to another. */
+  readonly step?: string | undefined;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }) {
@@ -42,7 +57,7 @@ export function EditSheet(props: {
   // After the sheet has opened, which takes the keyboard itself; and as each step comes.
   useLayoutEffect(() => {
     body.current?.querySelector<HTMLElement>("input, textarea")?.focus();
-  }, [isFurther]);
+  }, [isFurther, props.step]);
   return (
     <Sheet
       title={props.title}
@@ -76,9 +91,9 @@ export function EditSheet(props: {
         }}
       >
         {props.form === undefined ? (
-          <form id={ownForm} className={styles.form} noValidate onSubmit={props.onSave}>
+          <SheetForm id={ownForm} onSave={props.onSave}>
             {props.children}
-          </form>
+          </SheetForm>
         ) : (
           props.children
         )}

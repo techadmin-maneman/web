@@ -9,7 +9,7 @@ import { say } from "@maneman/ui/say";
 import { isRefused } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
-import { api, makeCard } from "../api.ts";
+import { api, makeCard, pressedBy } from "../api.ts";
 import { booking, refer } from "../content.ts";
 import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
@@ -32,34 +32,44 @@ interface End {
 }
 
 const NOT_KNOWN: End = { said: booking.notChecked };
+/** The page is no longer theirs who pressed: `act` draws and says nothing of it. */
+const LEFT = NOT_KNOWN;
 /** A write that was not taken: refused, or nobody can say. */
 const notTaken = (status: number): End => (isRefused(status) ? { said: refer.notChanged } : NOT_KNOWN);
 
+// Each act writes more than once, so it asks after every wait whether the page is still theirs who pressed: the next
+// person's card is never taken down, nor their photographs put on their link, by a press that was not theirs.
+
 /** The example, whatever stood before: the take-down also ends a card still being made. */
-async function example(said: string | null): Promise<End> {
+async function example(isTheirs: () => boolean, said: string | null): Promise<End> {
+  if (!isTheirs()) return LEFT;
   const down = await api.revokeCard();
+  if (!isTheirs()) return LEFT;
   if (!down.ok) return notTaken(down.status);
   const now = await readStands(null);
   return now?.own !== null ? NOT_KNOWN : { now, step: "share", said };
 }
 
 /** Their own card: the yes where it was just pressed, then the card that stands, or one made now. */
-async function theirs(saysYes: boolean, making: (isMaking: boolean) => void): Promise<End> {
+async function theirs(isTheirs: () => boolean, saysYes: boolean, making: (isMaking: boolean) => void): Promise<End> {
   if (saysYes) {
     const yes = await api.switchConsent("photos_referral_cards", true, "app_share_sheet");
+    if (!isTheirs()) return LEFT;
     if (!yes.ok) return notTaken(yes.status);
   }
   const found = await readStands(null);
+  if (!isTheirs()) return LEFT;
   if (found === null) return NOT_KNOWN;
   if (found.own !== null) return { now: found, step: "share", said: null };
   if (!found.invite.card.consented) return { step: "consent", said: saysYes ? refer.notChanged : null };
   making(true);
   const made = await makeCard();
   making(false);
-  if (!made.ok) return made.status === 0 ? NOT_KNOWN : example(refer.cardFailed);
+  if (!made.ok) return made.status === 0 ? NOT_KNOWN : example(isTheirs, refer.cardFailed);
+  if (!isTheirs()) return LEFT;
   const now = await readStands(null);
   if (now === null) return NOT_KNOWN;
-  return now.own === null ? example(refer.cardFailed) : { now, step: "share", said: null };
+  return now.own === null ? example(isTheirs, refer.cardFailed) : { now, step: "share", said: null };
 }
 
 /** The client's first fit's photographs, once the photos answer; known missing, so their own card is not offered. */
@@ -146,20 +156,23 @@ export function useShareFlow() {
   const message = refer.preview.message(invite?.link ?? "", rewardOf(useSession().me));
   const sending = useSending(canSend, invite?.link ?? "", file, message);
 
-  const act = (doing: () => Promise<End>) =>
+  const act = (doing: (isTheirs: () => boolean) => Promise<End>) =>
     once(async () => {
+      const isTheirs = pressedBy();
+      if (!isTheirs()) return;
       asked.current = true;
       setSaid(null);
       sending.setFailed(null);
-      const end = await doing();
+      const end = await doing(isTheirs);
+      if (!isTheirs()) return;
       setSaid(end.said);
       if (end.step !== undefined) setStep(end.step);
       if (end.now === undefined) return;
       setPicked(end.now.own === null ? "house" : "mine");
       settle(end.now);
     });
-  const takeTheExample = () => act(() => example(null));
-  const makeTheirOwn = (saysYes: boolean) => act(() => theirs(saysYes, setIsMaking));
+  const takeTheExample = () => act((isTheirs) => example(isTheirs, null));
+  const makeTheirOwn = (saysYes: boolean) => act((isTheirs) => theirs(isTheirs, saysYes, setIsMaking));
 
   /** The picture ticked: theirs where it stands, until one is picked; none before the invite is read. */
   const standing: Which = own === null ? "house" : "mine";

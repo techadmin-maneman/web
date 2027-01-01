@@ -7,5 +7,5 @@ export const REFUND_PURPOSES = {
   refunds_owed:
     "What the system owes back for an add-on taken off, a cancelled fit's advance or a visit closed with its work not done, once each, until it is sent or left to Finance (ADR 0100).",
   dropped_orders:
-    "The Checkout orders a discount code let go, and a payment made on one since, given back once (ADR 0100).",
+    "The Checkout orders let go before they were paid, and a payment made on one since, given back once (ADR 0100).",
 } as const;

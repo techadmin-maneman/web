@@ -2,7 +2,7 @@
 
 import type { Undo } from "@maneman/ui/say";
 import { isRefused } from "@maneman/ui/useLoad";
-import { api, sessionNow, type Address } from "../api.ts";
+import { api, pressedBy, type Address } from "../api.ts";
 import { booking, profile } from "../content.ts";
 
 /** What stands after a save; or why it is not the one sent: the API's code, or `unread` where nobody can say. */
@@ -43,8 +43,7 @@ export function whyNotSaved(why: string, address: Address): string {
  * whoever is signed in as it is made: once another window has signed them out, nothing is written and nothing is said.
  */
 export function putAddressBack(before: Address, saved: Address, onSaved: (address: Address) => void): Undo {
-  const mine = sessionNow();
-  const isTheirs = () => mine !== null && sessionNow() === mine;
+  const isTheirs = pressedBy();
   const undo: Undo = async () => {
     const again = (words: string) => ({ words, undo });
     const now = await api.profile();

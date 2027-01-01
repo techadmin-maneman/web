@@ -11607,6 +11607,34 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-hold-clocks.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M948",
+   "class": "security",
+   "triggers": [
+    "async",
+    "person"
+   ],
+   "check": "automated",
+   "text": "an act that waits and then writes again: at every wait, somebody else signed in from another window, so its next write would go as them",
+   "source": "#1278 round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-page-over.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M949",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a further step in a sheet drawn as another sheet: the dialog is the same node before and after the step, and after Back",
+   "source": "#1278 round 1",
+   "added": "2026-12-31",
+   "ref": "test/dom/app-number-change.test.ts",
+   "automate": "test"
   }
  ]
 }

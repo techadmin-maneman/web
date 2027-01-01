@@ -326,6 +326,17 @@ describe("a press that did not start the booking", () => {
 
   const [held, free, gone] = [holdOf(), holdOf(FREE), holdOf({ state: "released" })];
 
+  // The client left the pincode it was held at: the API has let the order go, so the time goes too.
+  it("refused as over with an order left on it by a press before: let go once, and said to be", async () => {
+    checkout.outcome = "dismissed";
+    const paying = await pay(holdOf());
+    expect([paying.hasOrder(holdOf()), events]).toEqual([true, []]);
+    answers.booked = expired;
+    read(held, gone);
+    await act(() => paying.payFor(holdOf()));
+    expect([events.map((event) => event.kind), problems.at(-1), releases]).toEqual([["lapsed"], null, 1]);
+  });
+
   it.each<[string, () => Response, (Hold | null)[], string[], string | null, number]>([
     ["refused as over, still held, then let go", expired, [held, gone], ["lapsed"], null, 1],
     ["refused as over, and an order keeps it", expired, [held, held], ["unbookable"], null, 1],

@@ -188,6 +188,11 @@ export interface ClientOptions {
    * shares the first's answer.
    */
   readonly keyWrites?: boolean;
+  /**
+   * Whether a write may still go, asked as it goes, after its wait for its turn: one that may not is never sent, and
+   * answers as no connection. A call that only looks is not asked about.
+   */
+  readonly mayWrite?: (url: string) => boolean;
   /** A write as it goes; what it gives back is called once it is answered, or given up on. */
   readonly onSending?: () => () => void;
   /** A write the API took, once answered: the apps tell whatever shows data, which reads it again (useLoad). */
@@ -572,6 +577,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
   }
 
   async function send<T>(method: string, url: string, init: Asking = {}): Promise<Answer<T, Code>> {
+    if (!onlyLooks(method, init) && options.mayWrite?.(url) === false) return OFFLINE;
     const askedIn = options.sessionNow?.();
     const told = tellingTo(options.onAsk?.(url));
     const headers = headersOf(init);
@@ -581,12 +587,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const heard = hearing(keys, sent, keyFor(keys, sent, headers));
     const reached = await reach(
       url,
-      {
-        method,
-        headers,
-        ...(body === undefined ? {} : { body }),
-        ...wayOf(redirect, init),
-      },
+      { method, headers, ...(body === undefined ? {} : { body }), ...wayOf(redirect, init) },
       init.patience ?? patienceFor(patience, method),
     );
     if (reached === null) {

@@ -64,7 +64,6 @@ const ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/ops/src/lib/clients-found.ts": "searches as words are typed",
   "apps/ops/src/lib/focus-head.ts": "notes that the person has gone on",
   "apps/ops/src/lib/may-be-in.ts": "waits only so long for a read",
-  "apps/ops/src/lib/save-file.ts": "lets go of a file saved",
   "apps/ops/src/purchasing/order-show.ts": "follows the address",
   "apps/ops/src/tasks/ClientChoice.tsx": "keeps Enter from sending a task not ready",
   "apps/ops/src/tasks/TaskTable.tsx": "moves between rows, and ticks one",

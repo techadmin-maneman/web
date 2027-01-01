@@ -120,6 +120,25 @@ let foundBy: string | null = null;
 export const sessionNow = () => (phoneEntry() === foundBy ? session : null);
 /** Whether another window did so; not where this page has left the session itself, and says why. */
 export const endedElsewhere = () => session !== null && sessionNow() === null;
+/** Whether somebody has been in on this page: what they began may still be going on in it. */
+export const hadSomebody = () => sessions > 0;
+
+/** The same, and where it did, the page is made to look who is in (useOtherWindows, App.tsx). */
+function foundOver(): boolean {
+  if (!endedElsewhere()) return false;
+  window.dispatchEvent(new Event("storage"));
+  return true;
+}
+
+/**
+ * Called at a press, it gives back what is asked after each wait of it: is the page still theirs who pressed? Not once
+ * another window has signed them out or somebody else in, before the press or since, nor once the page has left.
+ */
+export function pressedBy(): () => boolean {
+  const mine = sessionNow();
+  const wasOver = foundOver();
+  return () => !wasOver && sessionNow() === mine;
+}
 
 function readAfter(work: Promise<unknown>): void {
   first = Promise.all([first, work]).catch(() => undefined);
@@ -249,8 +268,8 @@ async function stillBooked(): Promise<boolean> {
  */
 const PATIENCE_MS = { read: 15_000, write: 20_000 } as const;
 
-/** The referral card, which the API draws from two photographs while the app waits. */
-const CARD_PATIENCE_MS = 60_000;
+/** What the API makes while the app waits: the referral card, from two photographs, and the copy of their data. */
+const MADE_PATIENCE_MS = 60_000;
 
 const turns = puttingBack();
 /** Runs an Undo, ahead of every other write (docs/decisions/0474-one-undo-at-a-time.md). */
@@ -267,6 +286,9 @@ const client = createClient<paths, ErrorCode>({
   },
   // Every screen showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
+  // What one person began never goes as the next: not before the page has heard of them, nor once it has left the one
+  // who was in. Signing in and out go always.
+  mayWrite: (url) => url.startsWith("/api/auth/") || !(foundOver() || (session === null && hadSomebody())),
   sessionNow,
 });
 // A session that ends forgets what its screens showed, so the next person on the device sees none of it.
@@ -355,6 +377,16 @@ async function signIn(challengeId: string, code: string) {
   return proved;
 }
 
+let codes: Promise<unknown> = Promise.resolve();
+/** Once every code sent from this page has had its answer, and the phone its mark. */
+export const codesAnswered = () => codes;
+
+function verify(challengeId: string, code: string) {
+  const answer = signIn(challengeId, code);
+  codes = Promise.allSettled([codes, answer]);
+  return answer;
+}
+
 /** Sends the log out this phone owes, if any, until the API has heard it or somebody signs in. */
 export async function sendOwedLogOut(): Promise<void> {
   if (!isLogOutOwed()) return;
@@ -378,7 +410,7 @@ export const api = {
     client.post("/api/auth/otp", { body: { mobile, turnstile_token: turnstileToken } }),
   resendCode: (challengeId: string) => client.post("/api/auth/otp/resend", { body: { challenge_id: challengeId } }),
   smsCode: (challengeId: string) => client.post("/api/auth/otp/sms", { body: { challenge_id: challengeId } }),
-  verify: signIn,
+  verify,
   me: () => readHome(),
   findHome,
   customOrders: () => client.get("/api/me/custom-orders"),
@@ -406,6 +438,8 @@ export const api = {
   signOutOthers: () => client.delete("/api/sessions/others"),
   requestDeletion: () => client.post("/api/deletion-request"),
   answerHairQuestions: (body: Schemas["HairAnswers"]) => changesHome(client.post("/api/me/hair-questions", { body })),
+  /** Everything held about the client, as a page the browser saves and they can read. */
+  myData: () => client.request<Blob>("GET", "/api/me/export.html", { file: true, patience: MADE_PATIENCE_MS }),
   raiseGrievance: (text: string) => client.post("/api/grievances", { body: { text } }),
   refer: () => client.get("/api/refer"),
   revokeCard: () => client.delete("/api/refer/card"),
@@ -536,7 +570,7 @@ export const documentUrl = (id: string) => `/api/documents/${id}`;
 export const receiptUrl = (paymentId: string) => `/api/payments/${paymentId}/receipt`;
 
 /** Asks the API to make the client's own referral card from their first fit's photographs, which takes a moment. */
-export const makeCard = () => client.post("/api/refer/card", { patience: CARD_PATIENCE_MS });
+export const makeCard = () => client.post("/api/refer/card", { patience: MADE_PATIENCE_MS });
 
 /** The client's card as stored: each client's, and each version of it, has a link of its own, and the phone keeps none. */
 export const cardUrl = (code: string, version: number) =>
@@ -545,6 +579,3 @@ export const cardUrl = (code: string, version: number) =>
 /** The same card as a file, for the share sheet to send. */
 export const storedCard = (code: string, version: number) =>
   client.request<Blob>("GET", cardUrl(code, version), { file: true });
-
-/** Everything held about the client, as a page the browser saves and they can read. */
-export const EXPORT_URL = "/api/me/export.html";

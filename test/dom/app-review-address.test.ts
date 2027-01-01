@@ -200,6 +200,9 @@ it.each([PAID, FREE].flatMap((hold) => (["left", "saved"] as const).map((way) =>
     await settle();
     expect(line1Box()?.value).toBe("Fern Court");
     expect(document.body.textContent).toContain(booking.expired.title);
+    // What changed is beneath the address's sheet, which takes a tap at once.
+    const beneath = form()?.closest("dialog")?.parentElement?.closest("dialog");
+    expect(beneath?.hasAttribute("data-unread")).toBe(false);
     if (way === "left") {
       await press(profile.form.cancel);
       expect(form()).toBeNull();

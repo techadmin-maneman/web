@@ -5,11 +5,13 @@
 import { bookedAsDraft, reminderHoursAt } from "./allotment-lock.ts";
 import { onPackageBooked } from "../clients/client-package.ts";
 import { bookedPatchStatements } from "../clients/current-patch.ts";
+import { currentAddress } from "../clients/profile.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { carePersonStatement } from "../care/care-people.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { advanceToFit } from "../money/advance-fits.ts";
+import { dropOrder, nothingPaidOn } from "../money/discount-code-holds.ts";
 import { creditRedeemedFor, redeemCreditForBooking, SPENDABLE_CREDITS } from "../money/credits.ts";
 import { takesCredit } from "../../policy/referral-reward.ts";
 import { graceEndOf } from "./hold-stages.ts";
@@ -52,7 +54,8 @@ const BOOKING_TRIES = 2;
 /**
  * Starts paying for the client's live hold: its Razorpay order, made once, or, for a free visit, the hold
  * confirmed. Null when the hold is not live, when it is paid for by the link ops sent, when a consultation or first
- * fit like it has been booked since, or when the advance its price is net of no longer counts for it.
+ * fit like it has been booked since, when the advance its price is net of no longer counts for it, or when the client's
+ * address is no longer in the pincode it is held at.
  */
 export async function startBooking(basis: BookingBasis, holdId: string, personId: string): Promise<Started | null> {
   const { db, payments, now } = basis;
@@ -61,6 +64,22 @@ export async function startBooking(basis: BookingBasis, holdId: string, personId
     if (started !== "price_changed") return started;
   }
   return null;
+}
+
+/**
+ * Whether the hold is for a pincode the client has left, and is to be let go. An order on it goes too, unless a payment
+ * on it was made or may still go through: that one books the visit it was made for.
+ */
+async function isLeftBehind(
+  { db, payments, now }: BookingBasis,
+  hold: HoldRow,
+  address: { readonly pincode: string } | null,
+): Promise<boolean> {
+  if (hold.confirmed_at !== null || hold.pincode === null || hold.pincode === address?.pincode) return false;
+  if (hold.razorpay_order_id === null) return true;
+  if (!(await nothingPaidOn(payments, hold.razorpay_order_id))) return false;
+  await db.batch(dropOrder(db, hold, now));
+  return true;
 }
 
 /** The order the hold names, for the price it has: a code that changes the price takes the order off with it. */
@@ -87,9 +106,9 @@ async function tryStartBooking({
   personId: string;
   now: Date;
 }): Promise<Started | null | "price_changed"> {
-  const hold = await bookingHoldRow(db, holdId);
+  const [hold, address] = await Promise.all([bookingHoldRow(db, holdId), currentAddress(db, personId)]);
   if (hold?.person_id !== personId || hold.state !== "held" || hold.expires_at <= now.toISOString()) return null;
-  if (hold.pay_by_link === 1) return null;
+  if (hold.pay_by_link === 1 || (await isLeftBehind({ db, payments, now }, hold, address))) return null;
   const isNewVisit = hold.moves_appointment_id === null;
   if (isNewVisit && (await liveVisitOf(db, personId, { type: hold.type, tier: hold.tier, now }, hold.id)) !== null)
     return null;

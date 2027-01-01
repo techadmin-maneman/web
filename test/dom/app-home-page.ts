@@ -94,6 +94,8 @@ vi.mock("@maneman/web-kit/usage", async (actual) => {
 });
 export const VISIT = "11111111-1111-4111-8111-111111111111";
 export let locks: ReturnType<typeof locksOfTheBrowser>;
+/** How often a window's page has been loaded afresh, as another changed who is in: the app is then opened anew at "/". */
+export let loads = 0;
 let root: Root;
 /** A second window's, open beside the first. */
 let beside: Root | null = null;
@@ -151,18 +153,26 @@ afterEach(() => {
 });
 
 /** The app's own code, anew. */
-async function loaded() {
+async function loaded(drawnIn: () => Root | null) {
   vi.resetModules();
+  const loadAfresh = () => {
+    loads += 1;
+    window.history.replaceState(null, "", "/");
+    drawnIn()?.render(drawn());
+  };
+  vi.doMock("../../apps/app/src/lib/load-afresh.ts", () => ({ loadAfresh }));
   [api, sessions, switches] = await Promise.all([
     import("../../apps/app/src/api.ts"),
     import("../../apps/app/src/session.ts"),
     import("../../apps/app/src/profile/UsageLine.tsx"),
   ]);
   const { App } = await import("../../apps/app/src/App.tsx");
-  return createElement(ItsCode, { value: { api, sessions, switches } }, createElement(App, { linked: null as never }));
+  const its = { api, sessions, switches };
+  const drawn = () => createElement(ItsCode, { value: its }, createElement(App, { key: loads, linked: null as never }));
+  return drawn();
 }
 export async function open(within = 500): Promise<void> {
-  const app = await loaded();
+  const app = await loaded(() => root);
   stopWithThePage();
   act(() => {
     root.render(app);
@@ -171,7 +181,7 @@ export async function open(within = 500): Promise<void> {
 }
 /** The app opened in a second window of the same phone, the first still open. Closing closes both. */
 export async function openBeside(within = 500): Promise<void> {
-  const app = await loaded();
+  const app = await loaded(() => beside);
   beside = createRoot(document.body.appendChild(document.createElement("div")));
   act(() => {
     beside?.render(app);
