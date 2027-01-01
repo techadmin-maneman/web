@@ -5,10 +5,9 @@
   overflow-wrap: anywhere;
 }
 
-/* A kind's alerts together, under its name and count: a line beneath the name, and between one kind and the next. */
-.groupTitle,
-.group:has(+ .group) {
-  border-bottom: var(--hairline) solid var(--ui-line);
+/* A kind's alerts together, under its name and count. */
+.group + .group {
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .groupTitle {

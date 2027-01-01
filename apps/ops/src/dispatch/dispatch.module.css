@@ -22,13 +22,6 @@
   margin-right: auto;
 }
 
-/* On a phone they keep their own width, and the main act has the rest of the line. */
-@media (max-width: 600px) {
-  .footIcons {
-    flex: none;
-  }
-}
-
 /* The ways to the client, beneath the panel's head. */
 .contacts {
   display: flex;

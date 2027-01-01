@@ -11,7 +11,6 @@ import { useEffect, useState } from "react";
 import { type DispatchDay } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
-import { states } from "@maneman/ui/words";
 import shared from "./dispatch.module.css";
 import styles from "./day-routes.module.css";
 import { dispatchApi } from "./dispatch-api.ts";
@@ -50,7 +49,6 @@ function DayMap({ date, city }: { date: string; city: string | null }) {
       <Photo
         src={answered?.url ?? null}
         failed={answered?.url === null}
-        failedWords={`${states.failed} ${states.retry}.`}
         alt={dispatch.routes.mapAlt(plainDay(date))}
         shape="own"
         onRetry={() => {
@@ -65,20 +63,6 @@ function DayMap({ date, city }: { date: string; city: string | null }) {
 /** Where the visit is, its kind and whose it is: "Sec 45 · service · Rohit M.". */
 const whatOf = ({ sector, type, client }: Technician["stops"][number]): string =>
   [sector, type === null ? null : dispatch.types[type], client].filter((part) => typeof part === "string").join(" · ");
-
-/** Under a stop: that it has no pin to draw, and the drive to it, where there are either. */
-function underStop(stop: Technician["stops"][number], leg: Technician["legs"][number] | undefined) {
-  const noPin = stop.located ? null : dispatch.routes.noPin;
-  if (leg === undefined) return noPin === null ? {} : { text: noPin };
-  return {
-    text: (
-      <>
-        {noPin !== null && `${noPin} · `}
-        <DriveTo leg={leg} />
-      </>
-    ),
-  };
-}
 
 /** The drive to a stop from the one before, said as too long where the gap before it is shorter. */
 function DriveTo({ leg }: { leg: Technician["legs"][number] }) {
@@ -103,8 +87,8 @@ function TechnicianRoute({ technician }: { technician: Technician }) {
           return {
             key: stop.appointment_id,
             when: clockOf(stop.starts_at),
-            who: whatOf(stop),
-            ...underStop(stop, leg),
+            who: stop.located ? whatOf(stop) : `${whatOf(stop)} · ${dispatch.routes.noPin}`,
+            ...(leg !== undefined && { text: <DriveTo leg={leg} /> }),
           };
         })}
       />
