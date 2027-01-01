@@ -110,6 +110,10 @@ const sendRoute = opsRoute({
             request_id: z.uuid().nullable().openapi({ description: "The request it answers." }),
             from: PlaceId,
             lines: KitLines,
+            unless_sent: z.boolean().optional().openapi({
+              description:
+                "Refused with already_sent where its ID was used before, and never answered as sent now: for a send whose first answer never came, tried again later, when another may be meant.",
+            }),
           })
           .strict()
           .openapi("KitDelivery"),
@@ -123,7 +127,7 @@ const sendRoute = opsRoute({
     ),
     404: MISSING,
     409: errorResponse(
-      "not_changeable: they have their kit, they are switched off, or the request was settled already",
+      "not_changeable: they have their kit, they are switched off, or the request was settled already; already_sent: unless_sent, and something was sent under this ID",
     ),
   },
 });
@@ -247,6 +251,7 @@ export function registerOpsTechnicianKit(app: App): void {
         requestId: body.request_id,
         from: body.from,
         lines: linesOf(body.lines),
+        unlessSent: body.unless_sent === true,
       },
       written(c),
     );

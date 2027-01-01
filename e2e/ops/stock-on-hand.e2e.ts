@@ -10,6 +10,7 @@ import { heldRow, onHand, openRow, posted } from "./stock-fixtures.ts";
 import { LOW_STOCK, openLow, REFILLS } from "./stock-on-hand-fixtures.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
+import { yesNow } from "./question.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockToSend as copy } from "../../apps/ops/src/content/stock-to-send.ts";
 import { states } from "../../packages/ui/words.ts";
@@ -80,6 +81,7 @@ test("sends what lifts a place above its level, once, and the button goes with i
   expect(await axeViolations(page)).toEqual([]);
   const asked = posted(page, "/api/stock/transfers");
   await send(page).dblclick();
+  await yesNow(page).dblclick();
   expect((await asked).postDataJSON()).toEqual({
     consumable_code: "solvent",
     quantity: 1000,
@@ -142,6 +144,7 @@ test("fills in the next place where the first ran out", async ({ page }) => {
   await openRow(page, "Solvent");
   await button(page, TO_DELHI).click();
   await send(page).click();
+  await yesNow(page).click();
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.ranOut("National warehouse", "Gurgaon stockroom"));
   await expect(drawer(page).getByRole("combobox", { name: copy.columns.from })).toHaveValue("gurgaon");
 });

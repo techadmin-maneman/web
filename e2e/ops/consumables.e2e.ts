@@ -7,6 +7,7 @@ import { expect, test } from "../support.ts";
 import { askedIn } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, CONSUMABLES, fails, json, type Answers } from "./fixtures.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
@@ -204,7 +205,7 @@ test.describe("a consumable's record", () => {
     await open(page, { "POST /api/consumables/{code}/retire": json(CONSUMABLES) });
     const record = await recordOf(page, "Bonding glue");
     await record.getByRole("button", { name: copy.retireLabel("Bonding glue") }).click();
-    const asking = record.getByRole("form", { name: copy.retireLabel("Bonding glue") });
+    const asking = page.getByRole("dialog", { name: copy.retireLabel("Bonding glue") });
     const from = asking.getByRole("combobox", { name: copy.retiring.from });
     // Words that name no day retire nothing: the press goes to their box, and the question stays.
     await from.fill("31 Feb");
@@ -358,8 +359,8 @@ test.describe("a tool", () => {
     await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
     await expect(record.getByRole("alert")).toHaveText(ITEM_KEPT.has_pieces);
     await record.getByRole("button", { name: copy.retireLabel(CLIPPER.name) }).click();
-    await record
-      .getByRole("form", { name: copy.retireLabel(CLIPPER.name) })
+    await page
+      .getByRole("dialog", { name: copy.retireLabel(CLIPPER.name) })
       .getByRole("button", { name: copy.retire, exact: true })
       .click();
     await expect(record.getByRole("button", { name: copy.restoreLabel(CLIPPER.name) })).toBeVisible();
@@ -370,7 +371,7 @@ test.describe("a tool", () => {
     await open(page, { "GET /api/consumables": json(withTool) });
     const record = await recordOf(page, CLIPPER.name);
     await record.getByRole("button", { name: copy.retireLabel(CLIPPER.name) }).click();
-    await expect(record.getByRole("form", { name: copy.retireLabel(CLIPPER.name) })).toContainText(
+    await expect(page.getByRole("dialog", { name: copy.retireLabel(CLIPPER.name) })).toContainText(
       copy.retiring.toolQuestion(CLIPPER.name, "21 Sep 2027"),
     );
   });
@@ -422,6 +423,16 @@ test.describe("what each service uses", () => {
       ],
     });
   });
+});
+
+test("shows an item and changes nothing, to those who may only look", async ({ page }) => {
+  await open(page, { "GET /api/whoami": allBut((call) => !call.startsWith("GET ")) });
+  await expect(page.getByRole("button", { name: copy.add })).toHaveCount(0);
+  const record = await recordOf(page, "Bonding glue");
+  await expect(record).toContainText("Rs.");
+  // Its cross alone: nothing to change, retire or delete, and no box.
+  await expect(record.getByRole("button")).toHaveCount(1);
+  await expect(record.getByRole("textbox")).toHaveCount(0);
 });
 
 test("keeps a column for an item no longer offered that a service still expects", async ({ page }) => {

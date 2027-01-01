@@ -43,10 +43,15 @@ interface Sending {
   readonly from: Place;
   /** Each item once, in SKUs; a tool's pieces as they come, or the one named. */
   readonly lines: readonly { readonly code: string; readonly quantity: number; readonly unit?: string }[];
+  /** Refused with already_sent where anything went under its ID before, received since or not. */
+  readonly unlessSent?: boolean;
 }
 
 export type Sent =
-  { readonly ok: true; readonly lowered: readonly Place[] } | Refusal<"invalid_request"> | Refusal<"not_changeable">;
+  | { readonly ok: true; readonly lowered: readonly Place[] }
+  | Refusal<"invalid_request">
+  | Refusal<"not_changeable">
+  | Refusal<"already_sent">;
 
 /** One transfer of a delivery: so much of a consumable, or one piece of a tool. */
 interface Parcel {
@@ -130,6 +135,7 @@ async function sentBefore(db: D1Database, sending: Sending): Promise<Sent | null
     .bind(sending.id, sending.technicianId)
     .all<{ code: string; quantity: number; from_place: string }>();
   if (results.length === 0) return null;
+  if (sending.unlessSent === true) return refusal("already_sent");
   const sent = new Map(results.map((row) => [row.code, row.quantity]));
   const same =
     results.every((row) => row.from_place === sending.from) &&
@@ -140,7 +146,7 @@ async function sentBefore(db: D1Database, sending: Sending): Promise<Sent | null
 
 /**
  * Sends a technician their kit, or items. Refused where they have their kit, the request it answers is settled, or
- * something else was sent under its ID (not_changeable); or, naming `lines.<code>`, where the place it is sent from has
+ * something else was sent under its ID (not_changeable), or anything was, for one that asks (already_sent); or, naming `lines.<code>`, where the place it is sent from has
  * not enough of an item.
  */
 export async function sendDelivery(db: D1Database, sending: Sending, written: Written, tries = 3): Promise<Sent> {

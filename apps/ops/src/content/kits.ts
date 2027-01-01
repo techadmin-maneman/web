@@ -89,6 +89,9 @@ export const kits = {
     noTemplates: "Add a kit template first.",
     /** Every active technician has a kit. */
     noJoiners: "Every technician has a kit.",
+    /** The question: to the one technician by name, to several by how many. */
+    asked: (names: readonly string[]) =>
+      keptWhole(`Send this kit to ${names.length === 1 ? names[0] : `${quantity(names.length)} technicians`}?`),
     issued: (count: number) => (count === 1 ? "Kit sent." : "Kits sent."),
     /** One of several refused: whose kits went before it, and whose did not. */
     partly: (sent: readonly string[], unsent: readonly string[]) => {
@@ -115,6 +118,11 @@ export const kits = {
       tool && count === 1 ? "Not received." : keptWhole(`${quantity(count)} not received.`),
     toSend: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "item" : "items"} to send`),
     send: "Send",
+    asked: (count: number) => keptWhole(`Send ${quantity(count)} ${count === 1 ? "item" : "items"}?`),
+    /** Asked where a sending before it, whose answer never came, was sent: on that day, null for today. */
+    askedMore: (count: number) => keptWhole(`Send ${quantity(count)} more ${count === 1 ? "item" : "items"}?`),
+    already: (day: string | null) =>
+      day === null ? "Items already sent today." : keptWhole(`Items already sent on ${day}.`),
     sent: "Items sent.",
     /** What Send waits for. */
     waits: { item: "Add an item", quantity: "Enter a quantity" },

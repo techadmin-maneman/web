@@ -39,6 +39,12 @@ vi.mock("../../apps/app/src/issues/small-photo.ts", () => ({ readable: (file: Fi
 const ANIL = "anil@maneman.in";
 const SUBJECT = "Manoj Iyer";
 const ID = (at: number) => `96000000-0000-4000-8000-00000000000${String(at)}`;
+let clients = 0;
+/**
+ * A client no other case reads: a write has the page read again a moment later, and that read, left unanswered as its
+ * case ends, would be shared by the next to ask for the same.
+ */
+const aClient = () => `22000000-0000-4000-8000-0000000001${String((clients += 1)).padStart(2, "0")}`;
 const REFUSED = () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
 
 /** Whose API a path is. */
@@ -259,7 +265,7 @@ it.each(["taken", "refused"])(
     const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
     const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
     act(() => {
-      root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+      root.render(createElement(StaffNotes, { clientId: aClient() }));
     });
     await answer("notes", Response.json({ notes }));
     await press(staffNotes.change);
@@ -298,7 +304,7 @@ it.each([
 ])("holds the box of a note's change $how, and never says somebody else made it", async ({ first }) => {
   const note = { id: ID(1), body: "Parks at the back", written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" };
   act(() => {
-    root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+    root.render(createElement(StaffNotes, { clientId: aClient() }));
   });
   await answer("notes", Response.json({ notes: [note] }));
   await press(staffNotes.change);

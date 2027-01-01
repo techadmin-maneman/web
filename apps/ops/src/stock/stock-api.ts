@@ -31,6 +31,10 @@ export const stockApi = {
   /** The ledger takes the difference from what it held. */
   recordCount: (counted: StockCount) => client.post("/api/stock/counts", { body: counted }),
   recordWriteOff: (lost: StockWriteOff) => client.post("/api/stock/write-offs", { body: lost }),
+  /** Lets go the key of a write of these fields whose answer was lost: the same again is then a new one. */
+  letGo: (url: string, fields: Readonly<Record<string, unknown>>) => {
+    client.letGo(url, fields);
+  },
   /** The movements of some days, either end left open. */
   movements: (query: NonNullable<paths["/api/stock/movements"]["get"]["parameters"]["query"]>) =>
     client.get("/api/stock/movements", { query }),

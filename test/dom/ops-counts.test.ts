@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CountsScreen } from "../../apps/ops/src/counts/CountsScreen.tsx";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
+import { QuestionPlace } from "../../packages/ui/question-place.ts";
+import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -131,9 +133,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The question's own answer, at the drawer's foot. */
+const yes = () => document.body.querySelector('[role="group"] [data-leaves] + button');
+const asked = () => document.body.querySelector("[data-question] h3")?.textContent;
+
 async function show() {
   act(() => {
-    root.render(createElement(CountsScreen));
+    root.render(createElement(QuestionPlace, { value: QuestionDrawer }, createElement(CountsScreen)));
   });
   await settle();
 }
@@ -156,6 +162,14 @@ describe("the Counts page", () => {
     ];
     type(labelled(copy.inSkus(PIECE)), "1");
     await press(button(copy.saveCount));
+    expect(asked()).toBe(copy.asked.saveCount);
+    // A box changed behind the question is No to it.
+    type(labelled(copy.inSkus(PIECE)), "2");
+    expect(asked()).toBeUndefined();
+    type(labelled(copy.inSkus(PIECE)), "1");
+    await press(button(copy.saveCount));
+    expect(posted).toEqual([]);
+    await press(yes());
     expect(posted[0]).toEqual({
       path: "/api/count-tasks/ct-1/counts",
       body: { lines: [{ consumable_code: "hs-1", counted: 1 }] },
@@ -163,6 +177,8 @@ describe("the Counts page", () => {
     expect(document.body.textContent).toContain(copy.countSaid(1));
     type(labelled(copy.inSkus(PIECE)), "1");
     await press(button(copy.saveRecount));
+    expect(asked()).toBe(copy.asked.saveRecount);
+    await press(yes());
     expect(posted[1]?.path).toBe("/api/count-tasks/ct-1/recounts");
     expect(document.body.textContent).toContain(copy.done);
   });
@@ -176,6 +192,9 @@ describe("the Counts page", () => {
     answers = [{ task: { ...ROOM, state: "done" }, items: [{ ...PIECE, state: "settled" }] }];
     type(labelled(copy.why), "One piece not found");
     await press(button(copy.signOff));
+    expect(asked()).toBe(copy.asked.signOff);
+    expect(posted).toEqual([]);
+    await press(yes());
     expect(posted[0]).toEqual({ path: "/api/count-tasks/ct-2/sign-off", body: { note: "One piece not found" } });
     expect(document.body.textContent).toContain(copy.signedSaid);
 

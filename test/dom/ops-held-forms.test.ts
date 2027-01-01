@@ -16,6 +16,10 @@ import { care } from "../../apps/ops/src/content/care.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { counts } from "../../apps/ops/src/content/counts.ts";
+import { CountTaskPanel } from "../../apps/ops/src/counts/CountTask.tsx";
+import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
+import { ReceivingDrawer } from "../../apps/ops/src/stock/ReceivingDrawer.tsx";
 import { StockForm } from "../../apps/ops/src/stock/StockForm.tsx";
 import { STOCK } from "../../e2e/ops/fixtures/stock.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
@@ -25,11 +29,33 @@ import { contractChecked, notTheApi, spoiltOnItsWay } from "./contract-fetch.ts"
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
-vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
+vi.mock("../../apps/ops/src/lib/access.ts", () => ({
+  useAccess: () => ({ mayCall: () => true }),
+  whoami: () => Promise.resolve({ ok: false, code: "offline" }),
+}));
 openDialogsAsJsdomCan();
 
 const ID = "96000000-0000-4000-8000-000000000072";
 const nothing = () => undefined;
+/** Five sachets on their way, of which two arrive. */
+const TRANSFER: Stock["in_transit"][number] = {
+  id: ID,
+  ...{ consumable_code: "shampoo_sachet", quantity: 5, from: "central", to: "central" },
+  ...{ sent_at: "2026-09-20T06:00:00.000Z", sent_by: "asha.menon@example.test" },
+};
+/** A count of one item, not counted yet. */
+const COUNT = {
+  task: {
+    ...{ id: "ct-1", place_id: "kit-1", place: "Imran Qureshi", item: null, count_class: "weekly" },
+    ...{ due_on: "2026-09-21", state: "open" },
+  },
+  items: [
+    {
+      ...{ consumable_code: "tape", name: "Tape strips", unit: "strip", sku: "strip", sku_size: 1 },
+      ...{ labelled: false, unknown_labels: [], state: "to_count" },
+    },
+  ],
+} as const;
 const NONE_SENT = { given_back: 0, sent: 0, failed: 0, asked: 0 };
 
 let page: HTMLElement;
@@ -136,6 +162,28 @@ const FORMS: Readonly<Record<string, Form>> = {
     box: care.remedy.note,
     says: care.remedy.errors.unconfirmed,
   },
+  "counts/CountTask.tsx": {
+    draws: createElement(CountTaskPanel, {
+      ...{ id: "ct-1", heading: "Imran Qureshi", panelId: "count", onChanged: nothing, onClose: nothing },
+    }),
+    fill: async () => {
+      await act(answered);
+      type(counts.inSkus(COUNT.items[0]), "2");
+    },
+    asks: counts.saveCount,
+    box: counts.inSkus(COUNT.items[0]),
+    says: counts.errors.unconfirmed,
+  },
+  "stock/ReceivingDrawer.tsx": {
+    draws: createElement(ReceivingDrawer, { stock: STOCK as unknown as Stock, transfer: TRANSFER, onDone: nothing }),
+    fill: () => {
+      type(stockTransit.arrived, "2");
+      return Promise.resolve();
+    },
+    asks: stockTransit.confirm,
+    box: stockTransit.arrived,
+    says: stockTransit.errors.unconfirmed,
+  },
   "stock/StockForm.tsx": {
     draws: createElement(Drawer, {
       title: stock.record.title,
@@ -159,8 +207,9 @@ beforeEach(() => {
   sent = [];
   answers = [];
   const fake = (url: string, init: RequestInit) => {
-    if ((init.method ?? "GET") === "GET") return notTheApi();
     const { pathname } = new URL(url, "https://ops.maneman.test");
+    if (pathname === "/api/count-tasks/ct-1") return Response.json(COUNT);
+    if ((init.method ?? "GET") === "GET") return notTheApi();
     const key = new Headers(init.headers).get("Idempotency-Key");
     sent.push({ path: pathname, key, body: JSON.parse(init.body as string) });
     const answer = answers.shift();
@@ -179,10 +228,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * Those that hold none: a row's button has no box, a sending of items or of a tool goes under its own ID, however often,
+ * and a tool is lost or retired once.
+ */
+const NO_BOXES = ["kit-templates/SendItems.tsx", "stock/ToSend.tsx", "tools/ToolDrawer.tsx"];
+
 it("has a row for every form that holds its boxes", () => {
   const holds = globSync("apps/ops/src/**/*.tsx").filter((file) => readFileSync(file, "utf8").includes("= useUnsure("));
   expect(holds.map((file) => file.replaceAll("\\", "/").replace("apps/ops/src/", "")).sort()).toEqual(
-    Object.keys(FORMS).sort(),
+    [...Object.keys(FORMS), ...NO_BOXES].sort(),
   );
 });
 

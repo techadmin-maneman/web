@@ -29,7 +29,6 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/ops/src/dispatch": 91,
   "apps/ops/src/frame": 16,
   "apps/ops/src/grievances": 6,
-  "apps/ops/src/items": 1,
   "apps/ops/src/kit-templates": 2,
   "apps/ops/src/lib": 19,
   "apps/ops/src/library": 5,

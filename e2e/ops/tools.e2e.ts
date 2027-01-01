@@ -12,6 +12,7 @@ import { tools as copy } from "../../apps/ops/src/content/tools.ts";
 import { DISMISS, EDITING, tables } from "../../packages/ui/words.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { drawerNamed } from "./form-drawer.ts";
+import { writes } from "./question.ts";
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, { "GET /api/tools": json(TOOLS), "GET /api/tools/{id}": json(TOOL_RECORD), ...extra });
@@ -209,18 +210,21 @@ test("moves a tool: at once to a place, and sent to a technician until they rece
   await open(page, { "GET /api/tools": tools.read, "POST /api/tools/{id}/move": tools.write });
   const record = await recordOf(page, "Cordless clipper", "T-0001");
   await record.getByRole("button", { name: copy.move.open }).click();
-  const to = record.getByLabel(copy.move.to);
-  await expect(to).toBeFocused();
+  const step = page.getByRole("dialog", { name: copy.move.asked("Cordless clipper") });
+  await expect(step.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
+  const to = step.getByLabel(copy.move.to);
   // Where it is now is no place to move it to.
   await expect(to.getByRole("option", { name: "Imran Qureshi" })).toHaveCount(0);
   await to.selectOption({ label: "Sandeep Yadav" });
   const sent = posted(page, "/api/tools/unit-1/move");
-  await record.getByRole("button", { name: copy.move.confirm }).click();
+  const all = writes(page);
+  await step.getByRole("button", { name: copy.move.confirm, exact: true }).dblclick();
   expect((await sent).postDataJSON()).toEqual({
     to: "88000000-0000-4000-8000-000000000002",
     delivery_id: expect.any(String),
   });
   await expect(page.getByRole("status").filter({ hasText: copy.move.sent })).toBeVisible();
+  expect(all).toHaveLength(1);
   // The button pressed is gone, so the keyboard is on the record.
   await expect(record.getByRole("group", { name: "Cordless clipper" })).toBeFocused();
   // Nothing more is done with it until they receive it.
@@ -232,20 +236,72 @@ test("marks a tool lost with what happened, and says so where it has moved since
   await open(page, { "POST /api/tools/{id}/lost": fails(409, "not_changeable") });
   const record = await recordOf(page, "Cordless clipper", "T-0001");
   const lost = record.getByRole("button", { name: copy.lost.open });
+  const step = page.getByRole("dialog", { name: copy.lost.asked("Cordless clipper") });
+  const yes = step.getByRole("button", { name: copy.lost.confirm, exact: true });
   await lost.click();
-  await expect(record.getByLabel(copy.lost.note)).toBeFocused();
   // Pressed with no note, nothing is lost and the box is marked.
-  await record.getByRole("button", { name: copy.lost.confirm }).click();
-  await expect(record.getByLabel(copy.lost.note)).toHaveAttribute("aria-invalid", "true");
-  await record.getByRole("button", { name: DISMISS.cancel }).click();
+  await yes.click();
+  await expect(step.getByLabel(copy.lost.note)).toHaveAttribute("aria-invalid", "true");
+  await step.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(lost).toBeFocused();
 
   await lost.click();
-  await record.getByLabel(copy.lost.note).fill("Left in a cab");
+  await step.getByLabel(copy.lost.note).fill("Left in a cab");
   const sent = posted(page, "/api/tools/unit-1/lost");
-  await record.getByRole("button", { name: copy.lost.confirm }).click();
+  await yes.click();
   expect((await sent).postDataJSON()).toEqual({ note: "Left in a cab" });
   await expect(page.getByText(copy.errors.not_changeable)).toBeVisible();
+});
+
+test("asks in the record's own drawer before a tool is moved, lost or retired, and No sends nothing", async ({
+  page,
+}) => {
+  await open(page);
+  const sent = writes(page);
+  const record = await recordOf(page, "Cordless clipper", "T-0001");
+  for (const act of [copy.move, copy.lost, copy.retire]) {
+    const opener = record.getByRole("button", { name: act.open });
+    await opener.click();
+    const step = page.getByRole("dialog", { name: act.asked("Cordless clipper") });
+    await expect(step.getByRole("button", { name: act.confirm, exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await step.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+    await expect(opener).toBeFocused();
+  }
+  expect(sent).toEqual([]);
+});
+
+test("marks a tool lost once, however its question is pressed", async ({ page }) => {
+  const tools = changedBy(TOOLS, toolsWith("T-0001", { status: "lost", place: null }));
+  await open(page, { "GET /api/tools": tools.read, "POST /api/tools/{id}/lost": tools.write });
+  const sent = writes(page);
+  const record = await recordOf(page, "Cordless clipper", "T-0001");
+  await record.getByRole("button", { name: copy.lost.open }).click();
+  const step = page.getByRole("dialog", { name: copy.lost.asked("Cordless clipper") });
+  await step.getByLabel(copy.lost.note).fill("Left in a cab");
+  await step.getByRole("button", { name: copy.lost.confirm, exact: true }).dblclick();
+  await expect(page.getByRole("status").filter({ hasText: copy.lost.done })).toBeVisible();
+  expect(sent).toHaveLength(1);
+});
+
+test("retires a tool once, with why, however its question is pressed", async ({ page }) => {
+  const tools = changedBy(TOOLS, toolsWith("T-0001", { status: "retired", place: null }));
+  const sent: unknown[] = [];
+  await open(page, {
+    "GET /api/tools": tools.read,
+    "POST /api/tools/{id}/retire": (route) => {
+      sent.push(route.request().postDataJSON());
+      return tools.write(route);
+    },
+  });
+  const record = await recordOf(page, "Cordless clipper", "T-0001");
+  await record.getByRole("button", { name: copy.retire.open }).click();
+  const step = page.getByRole("dialog", { name: copy.retire.asked("Cordless clipper") });
+  await step.getByLabel(copy.retire.note).fill("Worn out");
+  expect(sent).toEqual([]);
+  await step.getByRole("button", { name: copy.retire.confirm, exact: true }).dblclick();
+  await expect(page.getByRole("status").filter({ hasText: copy.retire.done })).toBeVisible();
+  expect(sent).toEqual([{ note: "Worn out" }]);
 });
 
 test("sends a tool to repair from its status, and finds one that was missing", async ({ page }) => {

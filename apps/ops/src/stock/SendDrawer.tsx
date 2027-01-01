@@ -6,6 +6,7 @@ import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -14,7 +15,7 @@ import { DrawerChanged } from "@maneman/ui/hold-open";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PanelFailed } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
-import { useLoad } from "@maneman/ui/useLoad";
+import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -26,6 +27,7 @@ import { stock as stockWords } from "../content/stock.ts";
 import { stockLabels } from "../content/stock-labels.ts";
 import { stockToSend } from "../content/stock-to-send.ts";
 import { useAccess } from "../lib/access.ts";
+import { useAsk } from "../lib/ask.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { notWhole } from "../lib/whole.ts";
 import { skuOf } from "./holdings.ts";
@@ -76,6 +78,14 @@ const cityApart = ({ move, key }: Line, parcel: readonly Line[]): string | null 
 function kindOf(lines: readonly Line[]): "transfer" | "order" | "both" {
   const kinds = new Set(lines.map(({ move }) => move.kind));
   return kinds.size === 2 ? "both" : ([...kinds][0] ?? "transfer");
+}
+
+/** What the lines are asked by: one by its amount, several by how many. */
+function askedOf(stock: Stock, lines: readonly Line[]): string {
+  const [first] = lines;
+  if (first === undefined || lines.length > 1) return copy.several[kindOf(lines)](lines.length);
+  const { kind, consumable_code: code } = first.move;
+  return stockToSend.asked(kind, stockToSend.amount(unitsOf(stock, first), skuOf(stock, code)));
 }
 
 /** Beneath a line's item: whom an order is for, or what is held there, of what visits need. */
@@ -301,6 +311,27 @@ function useFirstRefusal(form: RefObject<HTMLElement | null>, presses: number) {
   }, [form, presses]);
 }
 
+function SendQuestion(props: {
+  readonly stock: Stock;
+  readonly lines: readonly Line[];
+  readonly onYes: () => Promise<void>;
+  readonly onNo: () => void;
+}) {
+  const { stock, lines, onYes, onNo } = props;
+  return (
+    <ConfirmSheet
+      act="stock.send"
+      yes={copy.send[kindOf(lines)]}
+      title={`${askedOf(stock, lines)}?`}
+      onYes={async () => {
+        await onYes();
+        return null;
+      }}
+      onNo={onNo}
+    />
+  );
+}
+
 function SendForm(props: {
   readonly stock: Stock;
   readonly lines: readonly Line[];
@@ -310,6 +341,7 @@ function SendForm(props: {
 }) {
   const { stock, lines, onLines, onRan, onClose } = props;
   const [busy, once] = useOneAtATime();
+  const { asking, ask, close } = useAsk();
   const [stopped, setStopped] = useState<Failure | null>(null);
   const { read, retry, setPieces, readPieces } = usePieces(stock, lines);
   const [presses, setPresses] = useState(0);
@@ -323,8 +355,11 @@ function SendForm(props: {
   const send = async () => {
     setStopped(null);
     const ran = await sendLines(stock, asks, pieces, readPieces);
+    // What went before it was out of reach is not known for sure: the page reads for itself.
+    if (ran.stopped !== null) dataChanged();
     if (ran.pieces !== null) setPieces(ran.pieces);
     setStopped(ran.stopped);
+    close();
     onRan(ran);
     setPresses((before) => before + 1);
   };
@@ -362,15 +397,15 @@ function SendForm(props: {
           {asks.length > 0 && (
             <Button
               variant="primary"
-              busy={busy}
               // Until the pieces it chooses from are read.
               disabled={read.state !== "loaded"}
-              onClick={missing.press(() => once(send))}
+              onClick={missing.press(ask)}
             >
               {copy.send[kind]}
             </Button>
           )}
         </ActionBar>
+        {asking && <SendQuestion stock={stock} lines={asks} onYes={() => once(send)} onNo={close} />}
       </div>
     </div>
   );
