@@ -122,7 +122,7 @@ function useActs(issue: Issue, reference: string, onChanged: () => void) {
 function AddPhoto(props: { busy: boolean; onPick: (file: File | undefined) => void }) {
   return (
     <PhotoPick
-      look="words"
+      look="button"
       label={issues.page.addPhoto}
       disabled={props.busy}
       onPick={(files) => {

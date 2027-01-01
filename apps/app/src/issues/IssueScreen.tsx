@@ -4,11 +4,12 @@
 // or a dispute is answered by its own process, so its page only reads.
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { Card } from "@maneman/ui/Card";
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
 import { Timeline, type TimelineItem, type TimelineTone } from "@maneman/ui/Timeline";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLiveLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { api, type Issue } from "../api.ts";
@@ -56,20 +57,32 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
   const photosSent = Number(new URLSearchParams(window.location.search).get("photos") ?? 0);
   return (
     <div className={styles.page}>
-      <IssueState state={issue.state} />
-      <h2 className={typeLook("card", styles.title)}>{issueTitle(issue)}</h2>
-      <p className={typeLook("secondary", styles.raised)}>{issues.raised(issue.reference, dayTime(issue.raised_at))}</p>
-      {issue.visit_id !== null && (
-        <ListRows>
-          <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
-        </ListRows>
-      )}
+      <Card as="section" labelledBy="issue">
+        <IssueState state={issue.state} />
+        <h2 className={typeLook("card", styles.title)} id="issue">
+          {issueTitle(issue)}
+        </h2>
+        <p className={typeLook("secondary", styles.raised)}>
+          {issues.raised(issue.reference, dayTime(issue.raised_at))}
+        </p>
+        {issue.visit_id !== null && (
+          <ListRows inPanel>
+            <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
+          </ListRows>
+        )}
+      </Card>
       {issue.photos < photosSent && <InlineMessage tone="error">{issues.raise.photoFailed}</InlineMessage>}
-      <section aria-labelledby="log">
-        <SectionHead size="group" stands="plain" id="log" title={issues.page.log} />
+      <Card as="section" labelledBy="log">
+        <h2 className={typeLook("card", styles.title)} id="log">
+          {issues.page.log}
+        </h2>
         <Timeline items={logOf(issue, waiting)} />
-      </section>
-      {issue.reference !== null && <IssueActions issue={issue} reference={issue.reference} onChanged={onChanged} />}
+      </Card>
+      {issue.reference !== null && (
+        <Card>
+          <IssueActions issue={issue} reference={issue.reference} onChanged={onChanged} />
+        </Card>
+      )}
     </div>
   );
 }
@@ -82,14 +95,14 @@ export function IssueScreen({ id }: { id: string }) {
   const found = (log: readonly Issue[]) => log.find((issue) => issue.reference === id || issue.id === id);
   const title = loaded.state === "loaded" ? (found(loaded.value.issues)?.reference ?? titles.issue) : titles.issue;
   return (
-    <Shell header={{ kind: "back", title, to: "/visits/issues" }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/visits/issues" }} tab={null} ground="page">
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,
         loaded: ({ issues: log }) => {
           const issue = found(log);
           return issue === undefined ? (
-            <p className={typeLook("secondary", styles.none)}>{issues.page.notFound}</p>
+            <EmptyState look="page" lines={[issues.page.notFound]} />
           ) : (
             <IssueBody issue={issue} onChanged={refresh} />
           );
