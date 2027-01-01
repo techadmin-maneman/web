@@ -9,7 +9,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Timeline, type TimelineItem } from "@maneman/ui/Timeline";
-import { SectionHead } from "@maneman/ui/SectionHead";
+import { Card } from "@maneman/ui/Card";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, fullMonth, todayInIndia } from "@maneman/web-kit/dates";
@@ -38,13 +38,13 @@ interface Fact {
 /** The one worn now: its name, and what is known of it. */
 function WearingNow({ name, facts }: { name: string; facts: readonly Fact[] }) {
   return (
-    <section aria-labelledby="worn">
+    <Card as="section" labelledBy="worn">
       <p className={typeLook("secondary", styles.eyebrow)}>{hairSystems.wearing}</p>
       <h2 className={typeLook("card", styles.name)} id="worn">
         {name}
       </h2>
       <DescriptionList items={facts} />
-    </section>
+    </Card>
   );
 }
 
@@ -128,14 +128,16 @@ function WornBefore({ today, isComing }: { today: string; isComing: boolean }) {
       ? [...fittings(loaded.value.past, today), ...theirs(loaded.value.their_patches, today)]
       : [];
   const head = (
-    <SectionHead size="group" stands="plain" id="worn-before" title={hairSystems.worn} className={styles.section} />
+    <h2 className={typeLook("card", styles.title)} id="worn-before">
+      {hairSystems.worn}
+    </h2>
   );
-  if (items.length === 0) return isComing ? <HoldsPlace title={head} empty={loaded.state !== "loading"} /> : null;
+  if (items.length === 0) return isComing ? <HoldsPlace card title={head} empty={loaded.state !== "loading"} /> : null;
   return (
-    <section aria-labelledby="worn-before">
+    <Card as="section" labelledBy="worn-before">
       {head}
       <Timeline items={items} />
-    </section>
+    </Card>
   );
 }
 
@@ -156,22 +158,18 @@ export function HairSystemScreen() {
     />
   ) : undefined;
   return (
-    <Shell header={{ kind: "back", title: titles.hairSystem, to: "/" }} tab={null} footer={book}>
+    <Shell header={{ kind: "back", title: titles.hairSystem, to: "/" }} tab={null} footer={book} ground="page">
       <div className={styles.page}>
         {own !== null && <Theirs patch={own} />}
         {own === null && worn === null && <p className={styles.none}>{hairSystems.none}</p>}
         {own === null && worn !== null && <Worn worn={worn} open={open} />}
         {own === null && (
-          <section aria-labelledby="involves">
-            <SectionHead
-              size="group"
-              stands="plain"
-              id="involves"
-              title={replacement.title}
-              className={styles.section}
-            />
+          <Card as="section" labelledBy="involves">
+            <h2 className={typeLook("card", styles.title)} id="involves">
+              {replacement.title}
+            </h2>
             <NumberedSteps className={styles.steps} steps={replacement.lines} />
-          </section>
+          </Card>
         )}
         <WornBefore today={todayInIndia(apiNow())} isComing={own !== null || worn !== null} />
         <ListRows>

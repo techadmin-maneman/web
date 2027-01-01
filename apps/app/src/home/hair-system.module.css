@@ -4,7 +4,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-28);
+  gap: var(--sp-12);
   padding: var(--sp-8) var(--screen-gutter) var(--sp-28);
 }
 
@@ -17,14 +17,13 @@
   margin: var(--sp-2) 0 var(--sp-12);
 }
 
-/* The page's own gap is its room above. */
-.section {
-  padding-top: 0;
+.title {
+  margin: 0 0 var(--sp-8);
 }
 
 /* What a replacement involves, beneath its heading. */
 .steps {
-  margin-top: var(--sp-16);
+  margin-top: var(--sp-8);
 }
 
 .none {

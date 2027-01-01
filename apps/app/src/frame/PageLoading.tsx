@@ -27,6 +27,8 @@ const ON_GREY: ReadonlySet<Route["page"]> = new Set([
   "address",
   "alerts",
   "entry",
+  "hairSystem",
+  "hairSystems",
   "home",
   "invited",
   "issue",
