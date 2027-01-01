@@ -7,10 +7,15 @@ const FILE_KEPT_MS = 60_000;
 
 export type Opened = "opened" | "not_ready" | "failed";
 
-export async function openDocument(url: string): Promise<Opened> {
+/** `isWanted`, asked once the file has come: no longer, and its tab is closed with nothing opened in it. */
+export async function openDocument(url: string, isWanted: () => boolean = () => true): Promise<Opened> {
   const tab = window.open("", "_blank");
   const response = await fetch(url, { credentials: "same-origin" }).catch(() => null);
   const blob = response?.ok === true ? await response.blob().catch(() => null) : null;
+  if (!isWanted()) {
+    tab?.close();
+    return "failed";
+  }
   if (response === null || blob === null) {
     tab?.close();
     return response?.status === 409 ? "not_ready" : "failed";
