@@ -382,6 +382,80 @@ describe("the supply plan", () => {
       expect(await stateOf(held)).toBeUndefined();
     });
 
+    /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
+    const numbers = (seed: number) => {
+      let state = seed;
+      return () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+        mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+      };
+    };
+
+    it.each(Array.from({ length: 30 }, (_, nth) => nth + 1))(
+      "sends no need twice, and says what was sent, whatever is approved, lost, rejected or drafted again, seed %i",
+      async (seed) => {
+        const next = numbers(seed);
+        const pick = <Of>(from: readonly Of[]) => from[Math.floor(next() * from.length)];
+        // Every other time Delhi has more than Gurgaon is short of, so that only the plan keeps it from being sent twice.
+        if (seed % 2 === 0)
+          await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted: 90 });
+        const sent = async () =>
+          (await env.DB.prepare("SELECT id, quantity FROM stock_transfers").all<{ id: string; quantity: number }>())
+            .results;
+        const total = (amounts: readonly number[]) => amounts.reduce((sum, each) => sum + each, 0);
+        const open = async () => (await plan()).lines.filter((line) => line.state === "proposed");
+        await draftPlan(env.DB, "run-1", NOW, 7);
+        const loans = (lines: Plan["lines"]) => lines.filter((line) => line.kind === "transfer");
+        const needed = total(loans(await open()).map((line) => line.proposed));
+        expect(needed).toBeGreaterThan(0);
+        const steps: string[] = [];
+        let now = NOW;
+
+        for (let step = 0; step < 12; step += 1) {
+          now = new Date(now.getTime() + Math.floor(next() * 35) * 1000);
+          const by = { ...BY, now };
+          const line = pick((await plan()).lines);
+          const roll = next();
+          if (line === undefined || roll < 0.35) {
+            await draftPlan(env.DB, "run-1", now, 7);
+            steps.push("draft");
+          } else if (roll < 0.45) {
+            await rejectPlanLine(env.DB, line.id, "Not now.", by);
+            steps.push(`reject ${line.id.slice(0, 4)}`);
+          } else {
+            const asked = Array.from({ length: next() < 0.3 ? 2 : 1 }, () => ({
+              skus: line.kind === "order" ? line.proposed : 1 + Math.floor(next() * line.proposed),
+              // The first call, which holds the line, is lost as often as all the rest.
+              lost: next() < 0.7 ? (next() < 0.5 ? 1 : 2 + Math.floor(next() * 5)) : 99,
+              isMade: next() < 0.5,
+            }));
+            steps.push(`approve ${line.id.slice(0, 4)} ${JSON.stringify(asked)}`);
+            const answers = await Promise.allSettled(
+              asked.map(({ skus, lost, isMade }) => approvePlanLine(losing(lost, isMade).db, line.id, skus, by)),
+            );
+            const moved = (await sent()).find((each) => each.id === line.id)?.quantity;
+            for (const [nth, answer] of answers.entries()) {
+              if (answer.status !== "fulfilled" || !answer.value.ok || line.kind === "order") continue;
+              expect(moved, steps.join("; ")).toBe(asked[nth]?.skus);
+            }
+          }
+          const where = `seed ${String(seed)}: ${steps.join("; ")}`;
+          const transfers = await sent();
+          const { lines } = await plan();
+          for (const each of lines) {
+            expect(each.state === "approved", where).toBe((await made(each.id)) === 1);
+            const moved = transfers.find(({ id }) => id === each.id);
+            if (moved !== undefined) expect(each.quantity, where).toBe(moved.quantity);
+          }
+          const proposed = loans(lines).filter(({ state }) => state === "proposed");
+          const wanted = total([...transfers.map((each) => each.quantity), ...proposed.map((each) => each.proposed)]);
+          expect(wanted, where).toBeLessThanOrEqual(needed);
+        }
+      },
+    );
+
     it("leaves a line approved before its transfer had its ID as it is", async () => {
       const id = await (await proposals("transfer"))("older");
       await env.DB.prepare("UPDATE plan_lines SET state = 'approved', quantity = 1, decided_at = ?1 WHERE id = ?2")
