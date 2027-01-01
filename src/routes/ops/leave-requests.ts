@@ -41,7 +41,9 @@ const decisionRoute = opsRoute({
     204: { description: "Decided" },
     403: errorResponse("access_required: no Access token, or a service token, which names no member of staff"),
     404: errorResponse("not_found: no such ask in the caller's places"),
-    409: errorResponse("superseded: another member of staff decided it first"),
+    409: errorResponse(
+      "superseded: another member of staff decided it first; not_changeable: approved for a technician switched off since",
+    ),
   },
 });
 
@@ -69,6 +71,7 @@ export function registerOpsLeaveRequests(app: App): void {
       },
     });
     if (decided === "gone") return refuse(c, "superseded");
+    if (decided === "switched_off") return refuse(c, "not_changeable");
     const recorded = await recordedLeaveOf(c.env.DB, id);
     if (recorded !== null) await pushLeaveSoon(c, "technician", recorded);
     if (decision === "declined") {
