@@ -110,10 +110,13 @@
   color: var(--ui-text-muted);
 }
 
-/* The devices on their way: as tall as the row of two lines that takes its place. */
+/* The devices on their way: as tall as the one row of two lines that takes their place, whose foot is the card's. */
 .waiting {
+  --row-pad-y: 0;
   --row-min-height: calc(
-    2 * var(--sp-16) + var(--type-body-size) * var(--type-body-line) + var(--sp-4) + var(--type-secondary-size) *
+    var(--type-body-size) * var(--type-body-line) + var(--sp-4) + var(--type-secondary-size) *
       var(--type-secondary-line)
   );
+
+  padding-top: var(--sp-16);
 }
