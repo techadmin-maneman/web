@@ -26,21 +26,65 @@ async function slipIn(site: Site, employeeId: string, month: string, docstatus: 
   return slip !== undefined;
 }
 
+/** An employee has one holiday line a month, whatever marker an earlier one was sent under: they are read as one. */
+const underMarker = (marker: string): unknown[] =>
+  marker.startsWith("holiday-pay:")
+    ? ["mm_console_ref", "like", `holiday-pay:%:${marker.slice(-7)}`]
+    : ["mm_console_ref", "=", marker];
+
+const isSubmitted = (line: Doc): boolean => Number(line.docstatus) === 1;
+
 /**
- * The employee's line under the marker, submitted or a draft an earlier send left; null for none. Only ever the
- * employee's own, whom the guard has checked: another's line under the same marker is never read to be changed.
+ * Every line of the employee's under the marker, submitted or a draft that an earlier send left: a call given up on may
+ * have made one beside another. Only ever the employee's own, whom the guard has checked.
  */
-async function markedOn(site: Site, employeeId: string, marker: string): Promise<Doc | null> {
-  const [line] = await site.list("pay_line", "Additional Salary", {
+const linesUnder = (site: Site, employeeId: string, marker: string): Promise<Doc[]> =>
+  site.list("pay_line", "Additional Salary", {
     fields: ["name", "amount", "docstatus"],
-    filters: [
-      ["mm_console_ref", "=", marker],
-      ["employee", "=", employeeId],
-      ["docstatus", "<", 2],
-    ],
-    limit_page_length: 1,
+    filters: [underMarker(marker), ["employee", "=", employeeId], ["docstatus", "<", 2]],
   });
-  return line ?? null;
+
+/** What payroll holds of them, in paise: a draft pays nobody. */
+const standing = (lines: readonly Doc[]): number =>
+  lines.filter(isSubmitted).reduce((sum, line) => sum + paise(line.amount), 0);
+
+/** Takes each line back: cancelled where submitted, deleted where a draft. */
+async function clear(site: Site, lines: readonly Doc[], started: () => void): Promise<void> {
+  for (const line of lines) {
+    started();
+    const name = text(line.name) ?? "";
+    if (isSubmitted(line)) {
+      await site.method("cancel_pay_line", "frappe.client.cancel", { doctype: "Additional Salary", name });
+    } else {
+      await site.call("withdraw_pay_line", "DELETE", resource("Additional Salary", name));
+    }
+  }
+}
+
+/**
+ * Runs the writes that leave the employee `wanted` paise under the marker. Where one fails, Frappe is asked at once what
+ * stands: the sum wanted is an answer as good as the one lost, any other is the failure itself, and none to that either
+ * is "unconfirmed". `started` is called before each write, and refuses one that starts too late.
+ */
+async function writing(
+  site: Site,
+  line: { readonly employeeId: string; readonly marker: string; readonly wanted: number },
+  mayWrite: () => boolean,
+  writes: (started: () => void) => Promise<void>,
+): Promise<void> {
+  const count = { started: 0 };
+  const started = () => {
+    if (!mayWrite()) throw new HrRefused("unavailable", "held up too long to write to payroll");
+    count.started += 1;
+  };
+  try {
+    await writes(started);
+  } catch (error) {
+    if (count.started === 0) throw error;
+    const now = await linesUnder(site, line.employeeId, line.marker).catch(() => null);
+    if (now === null) throw new HrRefused("unconfirmed", "Frappe did not say whether the pay line went");
+    if (standing(now) !== line.wanted) throw error;
+  }
 }
 
 /** Whether a line under the marker stands on another employee, as after a technician is linked to a new one. */
@@ -64,16 +108,11 @@ function withdrawal(site: Site): Pick<HrProvider, "withdrawPayLine" | "lineElsew
       await site.existing(employeeId);
       return standsElsewhere(site, employeeId, marker);
     },
-    async withdrawPayLine(employeeId, marker) {
+    async withdrawPayLine(employeeId, marker, mayWrite = () => true) {
       await site.existing(employeeId);
-      const earlier = await markedOn(site, employeeId, marker);
-      const name = text(earlier?.name);
-      if (earlier === null || name === null) return "none";
-      if (Number(earlier.docstatus) === 1) {
-        await site.method("cancel_pay_line", "frappe.client.cancel", { doctype: "Additional Salary", name });
-      } else {
-        await site.call("withdraw_pay_line", "DELETE", resource("Additional Salary", name));
-      }
+      const lines = await linesUnder(site, employeeId, marker);
+      if (lines.length === 0) return "none";
+      await writing(site, { employeeId, marker, wanted: 0 }, mayWrite, (started) => clear(site, lines, started));
       return "withdrawn";
     },
   };
@@ -101,37 +140,37 @@ export function payroll(site: Site): Pick<HrProvider, PayrollInputs> {
     slipDrafted: (employeeId, month) => slipIn(site, employeeId, month, 0),
     async payLine(employeeId, marker) {
       await site.existing(employeeId);
-      const line = await markedOn(site, employeeId, marker);
-      return line === null || Number(line.docstatus) !== 1 ? null : paise(line.amount) / 100;
+      const lines = await linesUnder(site, employeeId, marker);
+      return lines.some(isSubmitted) ? standing(lines) / 100 : null;
     },
-    async sendPayLine(line: HrPayLine) {
-      const employee = await site.existing(line.employeeId);
-      const earlier = await markedOn(site, line.employeeId, line.marker);
-      if (earlier === null && (await standsElsewhere(site, line.employeeId, line.marker))) return "elsewhere";
-      if (earlier !== null && Number(earlier.docstatus) === 1) {
-        if (paise(earlier.amount) === paise(line.amount)) return "same";
-        await site.method("cancel_pay_line", "frappe.client.cancel", {
-          doctype: "Additional Salary",
-          name: earlier.name,
-        });
-      }
+    async sendPayLine(line: HrPayLine, mayWrite = () => true) {
+      const { employeeId, marker } = line;
+      const employee = await site.existing(employeeId);
+      if (await standsElsewhere(site, employeeId, marker)) return "elsewhere";
+      const lines = await linesUnder(site, employeeId, marker);
+      const wanted = paise(line.amount);
+      const isSame = lines.filter(isSubmitted).length === 1 && standing(lines) === wanted;
       const doc = {
-        employee: line.employeeId,
+        employee: employeeId,
         company: employee.company,
         salary_component: line.component,
         amount: line.amount,
         payroll_date: line.payrollDate,
         // Added to what the structure pays, never in place of it: none of these components is in the structure.
         overwrite_salary_structure_amount: 0,
-        mm_console_ref: line.marker,
+        mm_console_ref: marker,
       };
-      const draft = earlier !== null && Number(earlier.docstatus) === 0 ? text(earlier.name) : null;
-      const made =
-        draft ??
-        text((dataOf(await site.call("pay_line", "POST", resource("Additional Salary"), doc)) as Doc | null)?.name);
-      if (made === null) throw new HrRefused("validation", "Frappe made the pay line but gave no name for it");
-      await site.call("pay_line", "PUT", resource("Additional Salary", made), { ...doc, docstatus: 1 });
-      return "sent";
+      await writing(site, { employeeId, marker, wanted }, mayWrite, async (started) => {
+        await clear(site, isSame ? lines.filter((each) => !isSubmitted(each)) : lines, started);
+        if (isSame) return;
+        started();
+        const answer = await site.call("pay_line", "POST", resource("Additional Salary"), doc);
+        const made = text((dataOf(answer) as Doc | null)?.name);
+        if (made === null) throw new HrRefused("validation", "Frappe made the pay line but gave no name for it");
+        started();
+        await site.call("pay_line", "PUT", resource("Additional Salary", made), { ...doc, docstatus: 1 });
+      });
+      return isSame ? "same" : "sent";
     },
   };
 }

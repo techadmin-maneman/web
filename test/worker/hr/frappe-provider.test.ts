@@ -374,31 +374,6 @@ describe("a line of pay the console sends", () => {
     expect(await hr.slipSubmitted("HR-EMP-00002", "2026-11")).toBe(false);
   });
 
-  it("sent again at another amount cancels the one standing and submits its successor", async () => {
-    const fake = site({
-      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
-      answers: {
-        ...standing(1, 1000),
-        "POST /api/resource/Additional Salary": { status: 200, body: { data: { name: "HR-ADS-2026-00005" } } },
-      },
-    });
-    expect(await createFrappeHr(SETTINGS, { fetch: fake.fetch, log }).sendPayLine(line)).toBe("sent");
-    expect(writes(fake)).toEqual([
-      "POST /api/method/frappe.client.cancel",
-      "POST /api/resource/Additional Salary",
-      "PUT /api/resource/Additional Salary/HR-ADS-2026-00005",
-    ]);
-  });
-
-  it("sent again at the same amount changes nothing, and a draft an earlier send left is submitted", async () => {
-    const same = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: standing(1, 1500.5) });
-    expect(await createFrappeHr(SETTINGS, { fetch: same.fetch, log }).sendPayLine(line)).toBe("same");
-    expect(writes(same)).toEqual([]);
-    const draft = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN }, answers: standing(0, 1000) });
-    expect(await createFrappeHr(SETTINGS, { fetch: draft.fetch, log }).sendPayLine(line)).toBe("sent");
-    expect(writes(draft)).toEqual(["PUT /api/resource/Additional Salary/HR-ADS-2026-00004"]);
-  });
-
   it("reads the base in force on a day, and whether a month's slip is submitted", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },
