@@ -3,6 +3,7 @@
 // row opens the same in a drawer.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -93,9 +94,9 @@ function Unsnooze(props: {
   if (!useAccess().reaches(taskNeed(group, "act"))) return null;
   return (
     <Button
-      icon={VERBS.restore}
+      icon={props.primary === true ? undefined : VERBS.restore}
       variant={props.primary === true ? "primary" : "secondary"}
-      size="small"
+      size={props.primary === true ? undefined : "small"}
       busy={props.waking.busy}
       aria-label={copy.backLabel(tasks.groups[group], subjectOf(group, task))}
       onClick={() => void props.waking.unsnooze()}
@@ -125,10 +126,9 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
       sub={subOf(snoozed.task, now)}
       onClose={onDismiss}
       foot={
-        <div className={styles.snoozedFoot}>
+        <ActionBar>
           <Unsnooze snoozed={snoozed} primary waking={waking} />
-          {waking.refusal}
-        </div>
+        </ActionBar>
       }
     >
       <DescriptionList
@@ -139,6 +139,7 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
           { term: copy.by, details: byWords(snoozed.snoozed_by, me) },
         ]}
       />
+      {waking.refusal}
     </Drawer>,
     document.body,
   );

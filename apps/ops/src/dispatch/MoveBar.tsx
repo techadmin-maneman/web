@@ -5,6 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Field, Select } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
+import { cardLook } from "@maneman/ui/Card";
 import { clockOf } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type Ref } from "react";
@@ -86,7 +87,7 @@ export function MoveBar({ inHand, checking, rows, dates, onLand, onStop, ref }: 
     </Button>
   );
   return (
-    <div className={styles.bar} ref={ref} tabIndex={-1}>
+    <div className={cardLook("paper", styles.bar)} data-ground="card" ref={ref} tabIndex={-1}>
       <p className={typeLook("body", styles.barText)}>{copy.moving(nameOf(inHand.job), sizeOf(inHand))}</p>
       {checking && <p className={typeLook("secondary", styles.barNote)}>{copy.checking}</p>}
       {!checking && destinations.length === 0 && (

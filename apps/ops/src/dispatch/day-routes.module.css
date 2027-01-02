@@ -1,56 +1,22 @@
-/* What ./DayRoutes.tsx alone draws; what it shares is in ./dispatch.module.css. */
+/* A day on the road (./DayRoutes.tsx): the map, then each technician's visits. */
 
-/* A day on the road (./DayRoutes.tsx): the map, then each technician's visits with the drive between each two. */
-.routeMap {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: var(--sp-16);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
+.routes {
+  display: grid;
+  gap: var(--sp-24);
 }
 
-.route {
-  padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
+/* The picture's room, as the API draws it. */
+.map {
+  aspect-ratio: 8 / 5;
 }
 
-.routeName {
+.name {
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  margin: 0 0 var(--sp-8);
+  margin: 0 0 var(--sp-12);
 }
 
 .swatch {
   flex-shrink: 0;
-  width: var(--sp-8);
-  height: var(--sp-8);
-}
-
-.stops {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.stop,
-.leg,
-.legTight {
-  margin: 0;
-}
-
-.leg,
-.noPin {
-  color: var(--ui-text-muted);
-}
-
-.leg,
-.legTight {
-  padding-left: var(--sp-16);
-}
-
-/* A drive longer than the gap the board left: ops move a visit, or call ahead. */
-.legTight {
-  color: var(--status-warning);
 }

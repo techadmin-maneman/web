@@ -378,6 +378,26 @@ test("asks ops to call a client who has not agreed to WhatsApp, and records the 
   expect(VIKRAM_JOB?.person?.whatsapp_visits).toBe(false);
 });
 
+test("keeps the call to make where recording it is refused, with why, to press again", async ({ page }) => {
+  const told = sentTo(page, TOLD);
+  await open(page, {
+    [MOVE_IT]: json({ ...MOVED, client_notice: "call" }),
+    [TOLD_IT]: fails(503, "unavailable"),
+  });
+  await press(page, "Vikram S., Fri 19 Sep, 12:00 pm, DLF 4, Service visit");
+  await press(page, "Move visit");
+  await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
+  await reason(page, "Client asked");
+  await press(page, "Move");
+
+  const record = page.getByRole("button", { name: opsCopy.dispatch.landing.told });
+  await record.click();
+  await expect(page.getByRole("alert")).toContainText(`${VIKRAM.name}: `);
+  await expect(page.getByText(opsCopy.dispatch.landing.toldDone(VIKRAM.name))).toHaveCount(0);
+  await record.click();
+  await expect.poll(() => told.length).toBe(2);
+});
+
 test("tells ops a change of technician alone messages nobody", async ({ page }) => {
   await open(page, { [MOVE_IT]: json({ ...MOVED, client_notice: "unchanged" }) });
   await press(page, ROHIT_BLOCK);

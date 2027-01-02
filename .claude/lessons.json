@@ -11635,6 +11635,19 @@
    "added": "2026-12-31",
    "ref": "test/dom/app-number-change.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M950",
+   "class": "ui-state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "doubt about a write is kept for each thing written, never one for the page, settled by any later read whoever made it; a guess is drawn over what was read, never written into it",
+   "source": "#1279 round 2, security and UI FAIL",
+   "added": "2027-01-01",
+   "ref": "test/dom/ops-stop-random.test.ts",
+   "automate": "test"
   }
  ]
 }

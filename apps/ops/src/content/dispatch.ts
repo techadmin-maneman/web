@@ -28,13 +28,13 @@ export const dispatch = {
   peakDay: "peak day",
   /** A block's second line, as the board writes it: "Sec 65 · service". */
   types: {
-    consultation: "consult",
+    consultation: "demo",
     first_fit: "first fit",
     service: "service",
     replacement: "replace",
   },
   /** A consultation and fit in one visit, in short, on a block's second line. */
-  oneVisitShort: "consult and first fit",
+  oneVisitShort: "demo and first fit",
   /** The same four, named in full, as the drawer and the tray head a job. */
   typeNames: {
     consultation: "Demo",
@@ -152,7 +152,7 @@ export const dispatch = {
       ),
   },
   tray: {
-    title: "Unassigned",
+    title: "No technician",
     /**
      * The window the client picked. The day is not recorded with it, so none is
      * written: "Asked · Sat, morning" would pair the offered day with the asked
@@ -492,6 +492,7 @@ export const dispatch = {
     /** A first fit or a replacement goes only to a technician trained to fit (ADR 0119). */
     notTrained: (technician: string) => keptWhole(`${technician} isn’t trained to fit.`),
     inTraining: (technician: string) => keptWhole(`${technician} is still in training.`),
+    switchedOff: (technician: string) => keptWhole(`${technician} is switched off.`),
     errors: {
       not_permitted: NOT_PERMITTED,
       invalid_request: "That move isn’t possible. Choose another technician or time.",

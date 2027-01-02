@@ -2,10 +2,10 @@ import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { dispatch } from "../content.ts";
 import type { Notice as Said } from "./landing.ts";
-import styles from "./notice-line.module.css";
+import styles from "./dispatch-screen.module.css";
 
 /** A call a move left ops to make, kept over the board, and the button that records it where it is of a move. */
-export function NoticeLine({
+export function CallToMake({
   notice,
   onTold,
 }: {
@@ -16,7 +16,7 @@ export function NoticeLine({
   const { call } = notice;
   return (
     <Notice
-      className={styles.line}
+      className={styles.overBoard}
       tone={notice.tone === "done" ? "warning" : "bad"}
       icon={notice.tone === "done" ? "info" : undefined}
       live

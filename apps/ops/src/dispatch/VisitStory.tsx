@@ -6,82 +6,73 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { PanelFailed } from "@maneman/ui/States";
 import { clockOf } from "@maneman/web-kit/dates";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Timeline, type TimelineTone } from "@maneman/ui/Timeline";
 import { Button } from "@maneman/ui/Button";
-import { useCallback, useState } from "react";
+import { classes } from "@maneman/ui/classes";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { OpsLink } from "../frame/Shell.tsx";
 import { dispatch } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { rowPath } from "@maneman/ui/target";
 import { clientPath, sectionOf } from "../route.ts";
-import { typeLook } from "@maneman/ui/type";
+import { strong, typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
 import { dispatchApi, type SentBackKind } from "./dispatch-api.ts";
-import { SendBackForm } from "./SendBack.tsx";
+import { SendBack } from "./SendBack.tsx";
 import type { components } from "../api-schema.ts";
 
 const copy = dispatch.drawer.story;
 
 type Step = components["schemas"]["VisitStory"]["steps"][number];
 
-/** A step's line: when, what, by whom, and, on its last landing, why it was sent back or the way to send it back. */
-function StepLine(props: {
-  visitId: string;
-  step: Step;
-  last: boolean;
-  sentBack: string | null;
-  mayCall: boolean;
-  onSent: () => void;
+/** What the step was, and on the last how the visit ended: "Arrived", "Closed, done". */
+const wordsOf = ({ kind, outcome }: Step): string =>
+  copy.step(copy.steps[kind] ?? kind, outcome === null ? undefined : copy.outcomes[outcome]);
+
+/** One sent back waits on the technician; the one that closed the visit ends the story. */
+function toneOf(step: Step, sentBack: string | null): TimelineTone {
+  if (sentBack !== null) return "waiting";
+  return step.outcome === null ? "ours" : "done";
+}
+
+/** Beneath a step: by whom, what they left at the door, and why it was sent back or the way to send it back. */
+function StepText(props: {
+  readonly step: Step;
+  readonly sentBack: string | null;
+  readonly onSendBack: (() => void) | null;
 }) {
-  const { step } = props;
-  const [asking, setAsking] = useState(false);
-  const kind = step.kind as SentBackKind;
+  const { technician, door } = props.step;
+  const parts: [string, ReactNode][] = [];
+  if (technician !== null) parts.push(["by", technician]);
+  if (door?.note !== undefined && door.note !== null) parts.push(["note", copy.doorNote(door.note)]);
+  if (door?.photo === true) {
+    const to = rowPath(sectionOf("payments").path, "case", door.case_id);
+    parts.push([
+      "photo",
+      <OpsLink key="photo" to={to}>
+        {copy.doorPhoto}
+      </OpsLink>,
+    ]);
+  }
   return (
-    <li className={typeLook("body", styles.storyStep)}>
-      <span className={styles.storyTime}>{clockOf(step.at)}</span>
-      <span className={styles.storyWhat}>
+    <div className={styles.storyWhat}>
+      {parts.length > 0 && (
         <span>
-          {copy.step(
-            copy.steps[step.kind] ?? step.kind,
-            step.outcome === null ? undefined : copy.outcomes[step.outcome],
-          )}
-          {step.technician !== null && <span className={styles.storyBy}> · {step.technician}</span>}
-          {step.door?.note !== undefined && step.door.note !== null && (
-            <span className={styles.storyBy}> · {copy.doorNote(step.door.note)}</span>
-          )}
-          {step.door?.photo === true && (
-            <>
-              {" · "}
-              <OpsLink to={rowPath(sectionOf("payments").path, "case", step.door.case_id)}>{copy.doorPhoto}</OpsLink>
-            </>
-          )}
+          {parts.map(([key, part], at) => (
+            <Fragment key={key}>
+              {at > 0 && " · "}
+              {part}
+            </Fragment>
+          ))}
         </span>
-        {props.last && props.sentBack !== null && (
-          <InlineMessage tone="note">{copy.sendBack.sent(props.sentBack)}</InlineMessage>
-        )}
-        {props.last && props.mayCall && !asking && (
-          <Button
-            words
-            variant="secondary"
-            size="small"
-            onClick={() => {
-              setAsking(true);
-            }}
-          >
-            {copy.sendBack.action}
-          </Button>
-        )}
-        {asking && (
-          <SendBackForm
-            visitId={props.visitId}
-            kind={kind}
-            onSent={props.onSent}
-            onCancel={() => {
-              setAsking(false);
-            }}
-          />
-        )}
-      </span>
-    </li>
+      )}
+      {props.sentBack !== null && <InlineMessage tone="note">{copy.sendBack.sent(props.sentBack)}</InlineMessage>}
+      {props.onSendBack !== null && (
+        <Button words variant="secondary" size="small" onClick={props.onSendBack}>
+          {copy.sendBack.action}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -130,6 +121,7 @@ function approvalLine(approval: Approval): string {
 export function VisitStory({ visitId, clientId }: { visitId: string; clientId: string | null }) {
   const read = useCallback(() => dispatchApi.story(visitId), [visitId]);
   const [loaded, retry] = useLoad(read);
+  const [sending, setSending] = useState<Step | null>(null);
   const access = useAccess();
   const mayRead = access.mayCall("GET /api/visits/{id}/story");
   const maySendBack = access.mayCall("POST /api/visits/{id}/send-back");
@@ -145,25 +137,38 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
   const lastOf = (kind: string) => steps.findLastIndex((one) => one.kind === kind);
   return (
     <section className={styles.story} aria-labelledby={`story-${visitId}`}>
-      <h3 id={`story-${visitId}`} className={typeLook("body", styles.storyTitle)}>
+      <h3 id={`story-${visitId}`} className={typeLook("body", classes(strong, styles.storyTitle))}>
         {copy.title}
       </h3>
       {steps.length === 0 ? (
         <p className={typeLook("body", styles.storyNone)}>{copy.none}</p>
       ) : (
-        <ol className={styles.storySteps}>
-          {steps.map((step, at) => (
-            <StepLine
-              key={`${step.kind}-${String(at)}`}
-              visitId={visitId}
-              step={step}
-              last={lastOf(step.kind) === at}
-              sentBack={sentBack.find((one) => one.kind === step.kind)?.reason ?? null}
-              mayCall={maySendBack && mayBack.some((kind) => kind === step.kind)}
-              onSent={retry}
-            />
-          ))}
-        </ol>
+        <Timeline
+          items={steps.map((step, at) => {
+            const isLast = lastOf(step.kind) === at;
+            const why = isLast ? (sentBack.find((one) => one.kind === step.kind)?.reason ?? null) : null;
+            const maySend = isLast && maySendBack && mayBack.some((kind) => kind === step.kind);
+            return {
+              key: `${step.kind}-${String(at)}`,
+              when: clockOf(step.at),
+              who: wordsOf(step),
+              tone: toneOf(step, why),
+              text: (
+                <StepText
+                  step={step}
+                  sentBack={why}
+                  onSendBack={
+                    maySend
+                      ? () => {
+                          setSending(step);
+                        }
+                      : null
+                  }
+                />
+              ),
+            };
+          })}
+        />
       )}
       {approval !== null && <InlineMessage tone="note">{approvalLine(approval)}</InlineMessage>}
       {signOff !== null && (
@@ -171,6 +176,20 @@ export function VisitStory({ visitId, clientId }: { visitId: string; clientId: s
       )}
       {clientId !== null && steps.some((step) => step.kind.endsWith("photos")) && (
         <OpsLink to={clientPath(clientId, "photos")}>{copy.photos}</OpsLink>
+      )}
+      {sending !== null && (
+        <SendBack
+          visitId={visitId}
+          kind={sending.kind as SentBackKind}
+          what={wordsOf(sending)}
+          onSent={() => {
+            setSending(null);
+            retry();
+          }}
+          onBack={() => {
+            setSending(null);
+          }}
+        />
       )}
     </section>
   );

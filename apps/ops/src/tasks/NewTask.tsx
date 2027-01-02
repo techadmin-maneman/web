@@ -2,6 +2,7 @@
 // for, a client if it is about one, when it is due, and whose it is. Written, it is on that department's board; one
 // about no client is in the city chosen in the header, or here where the header names none.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -9,6 +10,7 @@ import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { Refused } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaInstant, todayInIndia } from "@maneman/web-kit/dates";
@@ -19,7 +21,6 @@ import { tasks } from "../content.ts";
 import { staffName } from "../lib/who.ts";
 import { ClientChoice, type Found } from "./ClientChoice.tsx";
 import { tasksApi } from "./tasks-api.ts";
-import styles from "./task-actions.module.css";
 import form from "@maneman/ui/forms.module.css";
 
 const copy = tasks.write;
@@ -87,9 +88,9 @@ const shownBoxes = (mayFind: boolean, asksCity: boolean): string[] => [
 ];
 
 /** What needs doing, in the writer's words. */
-function WhatBox(props: { value: string; busy: boolean; failure: Failure | null; onWhat: (what: string) => void }) {
+function WhatBox(props: { value: string; busy: boolean; error: string | null; onWhat: (what: string) => void }) {
   return (
-    <Field label={copy.what} className={form.wide} error={boxError(copy.errors, props.failure, "what")}>
+    <Field label={copy.what} className={form.wide} error={props.error}>
       {(control) => (
         <TextInput
           {...control}
@@ -110,11 +111,11 @@ function CityChoice(props: {
   cities: readonly string[];
   value: string;
   busy: boolean;
-  failure: Failure | null;
+  error: string | null;
   onChoose: (city: string) => void;
 }) {
   return (
-    <Field label={copy.city} error={boxError(copy.errors, props.failure, "city")}>
+    <Field label={copy.city} error={props.error}>
       {(control) => (
         <Select
           {...control}
@@ -197,7 +198,7 @@ function OwnerChoice(props: {
   );
 }
 
-export function NewTask(props: {
+interface Props {
   /** The department it is for at first: the writer's own. */
   readonly department: Department;
   /** The header's city, where a task about no client is; null for every city. */
@@ -210,7 +211,9 @@ export function NewTask(props: {
   readonly staff: readonly string[];
   readonly onAdded: () => void;
   readonly onDismiss: () => void;
-}) {
+}
+
+export function NewTask(props: Props) {
   const [what, setWhat] = useState("");
   const [department, setDepartment] = useState<Department>(props.department);
   const [client, setClient] = useState<Found | null>(null);
@@ -220,6 +223,13 @@ export function NewTask(props: {
   const asksCity = client === null && props.city === null && props.cities !== null;
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing(
+    {
+      what: what.trim() === "" ? copy.errors.what : null,
+      city: asksCity && chosenCity === "" ? copy.errors.city : null,
+    },
+    (box) => boxError(copy.errors, failure, box),
+  );
   const choose = (found: Found | null) => {
     setClient(found);
     // A task about a client is where they are: a city it was refused for is asked for no more.
@@ -245,21 +255,17 @@ export function NewTask(props: {
       title={copy.title}
       busy={busy}
       onClose={props.onDismiss}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
-      }}
+      onSubmit={missing.press(add)}
       foot={
-        <div className={styles.footEnd}>
-          <CancelButton />
+        <ActionBar cancel={<CancelButton />}>
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding}>
             {copy.add}
           </Button>
-        </div>
+        </ActionBar>
       }
     >
       <div className={form.fields}>
-        <WhatBox value={what} busy={busy} failure={failure} onWhat={setWhat} />
+        <WhatBox value={what} busy={busy} error={missing.at("what")} onWhat={setWhat} />
         {props.mayFind && <ClientChoice chosen={client} busy={busy} failure={failure} onChoose={choose} />}
         <DepartmentChoice value={department} busy={busy} onChoose={setDepartment} />
         <OwnerChoice
@@ -272,7 +278,13 @@ export function NewTask(props: {
         />
         <DueChoice due={due} busy={busy} failure={failure} onDue={setDue} />
         {asksCity && (
-          <CityChoice cities={props.cities} value={chosenCity} busy={busy} failure={failure} onChoose={setChosenCity} />
+          <CityChoice
+            cities={props.cities}
+            value={chosenCity}
+            busy={busy}
+            error={missing.at("city")}
+            onChoose={setChosenCity}
+          />
         )}
       </div>
       <Refused failed={failure} errors={copy.errors} boxes={shownBoxes(props.mayFind, asksCity)} />
