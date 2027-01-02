@@ -32,6 +32,7 @@ function razorpay(...answers: ("made" | "made before" | "refused" | "silent")[])
     createPaymentLink: notAsked,
     findPaymentLink: notAsked,
     resendPaymentLink: notAsked,
+    linksUnder: notAsked,
     paymentLink: notAsked,
     cancelPaymentLink: notAsked,
     refund: (_paymentId, refund) => {

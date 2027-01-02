@@ -23,6 +23,7 @@ import {
   transferStock,
   unitWritten,
   type Moved,
+  type Answered,
   type Moving,
   type Written,
 } from "./stock.ts";
@@ -96,6 +97,12 @@ const stillOpen = (place: string) => `EXISTS (SELECT 1 FROM stock_places WHERE i
 /** Where a unit a transfer carries is until it arrives. */
 const IN_TRANSIT = ["in_transit"] as const;
 
+/** What a move answers, as one more condition of its first write, and that condition's bind; neither where it answers nothing. */
+const answering = (answers: Answered | undefined) => ({
+  answered: answers === undefined ? [] : [answers.id],
+  stands: (id: string) => (answers === undefined ? "" : ` AND ${answers.stands(id)}`),
+});
+
 /**
  * Stock moved from one place to another: handed over at once to a kit, or sent to any other place, or to a kit that
  * waits for its technician's scan, leaving its own now and arriving when received, always at a place still open. Sent
@@ -119,8 +126,7 @@ export async function sendStock(
   if (!(await consumableExists(db, input.code))) return refusal("invalid_request", ["consumable_code"]);
   const fromKind = await kindOf(db, input.from);
   if (fromKind === null) return refusal("invalid_request", ["from"]);
-  const transferId = crypto.randomUUID();
-  const out = crypto.randomUUID();
+  const [transferId, out] = [crypto.randomUUID(), crypto.randomUUID()];
   const detail = { quantity: input.quantity, from: input.from, to: input.to, transfer: transferId };
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
   const since =
@@ -129,9 +135,7 @@ export async function sendStock(
   const goodOn = input.goodOn ?? today;
   const freeOn = goodOn < today ? today : goodOn;
   const leaves = { ...input, place: input.from, freeOn: since === null ? null : freeOn };
-  const { answers } = input;
-  const answered = answers === undefined ? [] : [answers.id];
-  const stands = (id: string) => (answers === undefined ? "" : ` AND ${answers.stands(id)}`);
+  const { answered, stands } = answering(input.answers);
   const left = await takeOut(db, leaves, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
@@ -178,7 +182,7 @@ export async function sendStock(
       from: { states: ["held"], place: input.from },
       ...unitWritten(written),
     }),
-    ...(answers?.settle(transferId) ?? []),
+    ...(input.answers?.settle(transferId) ?? []),
   ]);
   if (left.ok) return { ok: true, lowered: [input.from] };
   if ((await placeById(db, input.to))?.active !== true) return refusal("invalid_request", ["place_id"]);

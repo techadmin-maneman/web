@@ -101,7 +101,12 @@ async function close(deps: ClosingDeps, link: Link, budget: CallBudget): Promise
   return { is: link.status === "partially_paid" ? "paid" : "shut", orderId: link.orderId };
 }
 
-async function settle(db: D1Database, deps: ClosingDeps, row: Row, budget: CallBudget, now: Date): Promise<Settled> {
+async function settle(
+  db: D1Database,
+  deps: ClosingDeps,
+  row: Row,
+  { budget, now }: { readonly budget: CallBudget; readonly now: Date },
+): Promise<Settled> {
   const open: Unclosed[] = [];
   let reason = "";
   const links: Link[] = [];
@@ -156,7 +161,7 @@ export async function settleVisitLink(
   if (!takesPaymentsOnline(deps.payments)) return;
   try {
     const row = await db.prepare(`${UNSETTLED} AND l.appointment_id = ?1`).bind(appointmentId).first<Row>();
-    if (row !== null) await settle(db, deps, row, createCallBudget(CALLS_PER_PRESS), now);
+    if (row !== null) await settle(db, deps, row, { budget: createCallBudget(CALLS_PER_PRESS), now });
   } catch (error) {
     deps.log.warn("payment_link_not_settled", { appointment_id: appointmentId, reason: failureReason(error) });
   }
@@ -182,9 +187,9 @@ export async function settlePaidAnotherWay(
         .prepare("UPDATE payment_links SET payment_checked_at = ?2 WHERE id = ?1")
         .bind(row.id, now.toISOString())
         .run();
-      const settled = await settle(db, deps, row, budget, now);
+      const settled = await settle(db, deps, row, { budget, now });
       if (settled === "settled") count += 1;
-      else if (settled !== "waits") await tellUnclosed(db, deps, row, settled, now);
+      else if (settled !== "waits") await tellUnclosed(db, deps, row, { ...settled, now });
     } catch (error) {
       deps.log.warn("payment_link_not_settled", { appointment_id: row.appointment_id, reason: failureReason(error) });
     }
@@ -197,8 +202,7 @@ async function tellUnclosed(
   db: D1Database,
   deps: ClosingDeps,
   row: Row,
-  { open, reason }: Exclude<Settled, string>,
-  now: Date,
+  { open, reason, now }: Exclude<Settled, string> & { readonly now: Date },
 ): Promise<void> {
   const still = await db.prepare(`${UNSETTLED} AND l.id = ?1`).bind(row.id).first();
   if (still === null) return;

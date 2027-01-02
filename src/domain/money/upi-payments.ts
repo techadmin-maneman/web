@@ -56,6 +56,15 @@ async function dueAt(
   };
 }
 
+/** What asks ops to send the client the visit's link, over where this payment was written. */
+const endLinkAlerts = (db: D1Database, visitId: string, paymentId: string, now: Date): D1PreparedStatement =>
+  resolveAlertsWhen(
+    db,
+    [failedKey(visitId), refusedKey(visitId)],
+    { sql: "EXISTS (SELECT 1 FROM payments WHERE id = ?3)", binds: [paymentId] },
+    now,
+  );
+
 /**
  * Records the client's UPI payment for a visit paid at the visit: its whole price, under the UPI transaction's
  * reference (`utr`), as captured, with the next receipt reference and the client's receipt queued, in one batch.
@@ -105,20 +114,14 @@ export async function recordUpiPayment(
           byHand,
         ),
       referencePayment(db, paymentId, written.now),
-      // A one visit's link it settles is paid, so neither ops nor the client is asked for it again, nor are ops asked to
-      // send one; Razorpay closes it after (./paid-another-way.ts).
+      // A one visit's link it settles is paid, so nobody is asked for it, or to send one, again (./paid-another-way.ts).
       db
         .prepare(
           `UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL
              AND EXISTS (SELECT 1 FROM payments WHERE id = ?3)`,
         )
         .bind(asked.visitId, at, paymentId),
-      resolveAlertsWhen(
-        db,
-        [failedKey(asked.visitId), refusedKey(asked.visitId)],
-        { sql: "EXISTS (SELECT 1 FROM payments WHERE id = ?3)", binds: [paymentId] },
-        written.now,
-      ),
+      endLinkAlerts(db, asked.visitId, paymentId, written.now),
       queueMessageWhere(
         db,
         {

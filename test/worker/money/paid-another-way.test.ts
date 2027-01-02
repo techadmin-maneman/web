@@ -58,24 +58,21 @@ beforeEach(async () => {
 const later = (minutes: number) => {
   clock = new Date(clock.getTime() + minutes * MINUTE);
 };
-const heldAt = (reference: string, over: Partial<Held> = {}) => {
-  const link = { id: `plink_${String(links.length + 1)}`, reference_id: reference, amount: AMOUNT, status: "created" };
-  links.push({ ...link, order_id: null, ...over });
-  return links.at(-1) as Held;
+const heldAt = (reference: string, over: Partial<Held> = {}): Held => {
+  const id = `plink_${String(links.length + 1)}`;
+  const link = { id, reference_id: reference, amount: AMOUNT, status: "created", order_id: null, ...over };
+  links.push(link);
+  return link;
 };
 
 /** Razorpay, holding `links`: each call is lost, before it is done or after, as `falls` says. */
 function razorpay() {
-  const call = <Answer>(name: string, work: () => Answer): Promise<Answer> => {
+  const call = async <Answer>(name: string, work: () => Answer): Promise<Answer> => {
     asked.push(name);
-    const ends = falls(name);
-    if (ends === "unmade") return Promise.reject(new Error("no answer"));
-    try {
-      const answer = work();
-      return ends === "answered" ? Promise.resolve(answer) : Promise.reject(new Error("no answer"));
-    } catch (error) {
-      return Promise.reject(error as Error);
-    }
+    const ends = await Promise.resolve(falls(name));
+    const answer = ends === "unmade" ? null : work();
+    if (ends === "answered") return answer as Answer;
+    throw new Error("no answer");
   };
   const byId = (id: string) => {
     const link = links.find((each) => each.id === id);
@@ -138,7 +135,7 @@ const byUpi = (db: D1Database = env.DB) =>
     { visitId: visit, utr: "412345678911" },
     { actor: { kind: "staff", id: "asha" }, requestId: "request-1", now: clock },
   );
-const ourLink = (over: Partial<Parameters<typeof aPaymentLink>[0]> = {}) =>
+const ourLink = (over: { razorpay_link_id: string | null; refused_at?: string }) =>
   aPaymentLink({ appointment_id: visit, reference: OURS, sent_at: NOW.toISOString(), ...over });
 const neverMade = { razorpay_link_id: null, short_url: null, sent_at: null };
 const addOnLink = () =>

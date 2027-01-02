@@ -155,7 +155,12 @@ type ProposedRow = {
 };
 
 /** The line as the move it makes answers it: approved with the move, by who made it, at what was moved. */
-function approvalOf(db: D1Database, id: string, line: ProposedRow, skus: number, written: Written): Answered {
+function approvalOf(
+  db: D1Database,
+  id: string,
+  { skus, ...line }: ProposedRow & { readonly skus: number },
+  written: Written,
+): Answered {
   const isOrder = line.kind === "order";
   const moves = isOrder ? "purchase_orders" : "stock_transfers";
   return {
@@ -188,7 +193,7 @@ export async function approvePlanLine(db: D1Database, id: string, skus: number, 
     .bind(id)
     .first<ProposedRow>();
   if (line === null) return notProposed(db, id);
-  const answers = approvalOf(db, id, line, skus, written);
+  const answers = approvalOf(db, id, { ...line, skus }, written);
   const moved =
     line.kind === "transfer"
       ? await sendStock(
