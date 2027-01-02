@@ -43,14 +43,13 @@ A consultation and fit in one visit is paid by the link its close makes (ADR 010
 
 A one visit's link takes payment until midnight in India at the end of the day it was sent (half an hour at least), since the one visit is paid the same day, or of the days after it ops allow in Settings (Payment links); a console booking's closes with its hold. A one visit's link that closed unpaid stays on Tasks as "link closed unpaid", and reads "Closed unpaid" on the client's Payments tab.
 
-The Worker cancels a link at Razorpay when the client is erased, when the visit is paid by another link, such as one you made by hand, when it is recorded as paid by UPI, and when a visit changed from a demo can't be serviced. One Razorpay will not cancel raises an alert with the link's ID (`erased_link:<link>`, `paid_elsewhere_link:<link>` or `unserviced_link:<link>`), or, for a visit that can't be serviced whose link Razorpay could not say it had made, with its reference (`unserviced_link:<reference>`). For a visit paid by UPI it closes every link under the visit, those made by hand too, tries again every 5 minutes, and closes its own alert (`paid_elsewhere_link:<visit>`) once they are shut. A link that can't be serviced and shows as paid needs nothing: its payment goes back by itself.
+The Worker cancels a link at Razorpay when the client is erased, when the visit is paid by another link, such as one you made by hand, and when a visit changed from a demo can't be serviced. One Razorpay will not cancel raises an alert with the link's ID (`erased_link:<link>`, `paid_elsewhere_link:<link>` or `unserviced_link:<link>`), or, for a visit that can't be serviced whose link Razorpay could not say it had made, with its reference (`unserviced_link:<reference>`). A link that can't be serviced and shows as paid needs nothing: its payment goes back by itself.
 
 By hand, in Razorpay's dashboard, under Payment Links:
 
 - **A new link** for a one visit whose link closed unpaid or was never made: create a payment link for the amount on the Tasks line, with the visit's ID as its reference. Its payment finds the visit.
 - **Cancel a link** that should no longer take payment, for a wrong price or a visit settled another way: find it by its reference (`MM-…`) and cancel it. For a one visit, then send the right one as above.
-- **Paid twice:** if the client paid two links for one visit, or a link and by UPI, refund one of the payments. Look first whether one has gone back: what you send back by UPI is not recorded here.
-- **Paid in part:** a link made by hand may allow it. Razorpay does not cancel a link paid in part, so if the visit was then paid by UPI, refund the part and ask the client not to pay the rest. You are told again if they do.
+- **Paid twice:** if the client paid two links for one visit, refund one of the payments.
 
 ## A refund that failed
 
