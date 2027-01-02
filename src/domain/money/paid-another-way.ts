@@ -10,6 +10,8 @@ import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { failureReason } from "../../log.ts";
 import { UPI_MARK } from "../../policy/upi.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
+import type { RazorpayPaymentLink } from "../../providers/payments/razorpay.ts";
+import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
 import { paymentsTab, resolveAlertsWhen } from "../platform/alerts.ts";
 import { failedKey, paidAnotherWay, refusedKey } from "./link-row.ts";
 import type { ClosingDeps } from "./payment-link-close.ts";
@@ -34,16 +36,12 @@ interface Row {
   reference: string;
   razorpay_link_id: string | null;
   paid_at: string;
-  /** Whether ops were ever asked to make one by hand, under the visit's ID. */
-  by_hand: number;
   /** The amounts of the visit's add-ons' links, as JSON: one by hand for an add-on carries the visit's ID too. */
   add_ons: string;
 }
 
 const UNSETTLED = `SELECT l.id, l.appointment_id, a.person_id, l.amount, COALESCE(l.reference, l.appointment_id) AS reference,
     l.razorpay_link_id, l.paid_at,
-    EXISTS (SELECT 1 FROM alerts w
-      WHERE w.key IN ('${refusedKey("")}' || l.appointment_id, '${failedKey("")}' || l.appointment_id)) AS by_hand,
     (SELECT json_group_array(o.amount) FROM payment_links o WHERE o.add_on_appointment_id = l.appointment_id) AS add_ons
   FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
   WHERE ${paidAnotherWay("l")} AND l.razorpay_cancelled_at IS NULL`;
@@ -51,8 +49,7 @@ const UNSETTLED = `SELECT l.id, l.appointment_id, a.person_id, l.amount, COALESC
 interface Link {
   readonly id: string;
   /** As Razorpay lists it; null where it was not asked. */
-  readonly status: string | null;
-  readonly orderId: string | null;
+  readonly seen: RazorpayPaymentLink | null;
 }
 
 /** A link Razorpay would not close, or a reference it would not look under. */
@@ -73,32 +70,34 @@ async function linksUnder(deps: ClosingDeps, row: Row, reference: string): Promi
     reference !== row.appointment_id || addOns.length === 0 || (amount === row.amount && !addOns.includes(amount));
   return (await deps.payments.linksUnder(reference))
     .filter((each) => each.reference_id === reference && each.id !== row.razorpay_link_id && isVisits(each.amount))
-    .map((each) => ({ id: each.id, status: each.status, orderId: each.order_id ?? null }));
+    .map((each) => ({ id: each.id, seen: each }));
 }
 
-type Ended = { readonly is: "shut" | "paid"; readonly orderId: string | null };
+/** How a link ended: shut with nothing paid on it, paid, or paid in part, which Razorpay then refuses to cancel. */
+type Ended = { readonly is: "shut" | "paid" | "part"; readonly orderId: string | null };
 
-const endedAs = ({ status, orderId }: Link): Ended | null => {
-  if (status === "paid") return { is: "paid", orderId };
-  return status === "cancelled" || status === "expired" ? { is: "shut", orderId } : null;
+const endedAs = (seen: RazorpayPaymentLink): Ended | null => {
+  const orderId = seen.order_id ?? null;
+  if (seen.status === "paid") return { is: "paid", orderId };
+  if (seen.status === "partially_paid" || (seen.amount_paid ?? 0) > 0) return { is: "part", orderId };
+  return seen.status === "cancelled" || seen.status === "expired" ? { is: "shut", orderId } : null;
 };
 
 /** Closes one link; where Razorpay will not, what it holds it as now. Throws why where it cannot say. */
-async function close(deps: ClosingDeps, link: Link, budget: CallBudget): Promise<Ended | "waits"> {
-  const ended = endedAs(link);
+async function close(deps: ClosingDeps, { id, seen }: Link, budget: CallBudget): Promise<Ended | "waits"> {
+  const ended = seen === null ? null : endedAs(seen);
   if (ended !== null) return ended;
   if (!budget.spend(1)) return "waits";
   try {
-    await deps.payments.cancelPaymentLink(link.id);
+    await deps.payments.cancelPaymentLink(id);
   } catch (error) {
     if (!budget.spend(1)) return "waits";
-    const now = await deps.payments.paymentLink(link.id).catch(() => null);
-    const held = now === null ? null : endedAs({ id: link.id, status: now.status, orderId: now.order_id ?? null });
+    const now = await deps.payments.paymentLink(id).catch(() => null);
+    const held = now === null ? null : endedAs(now);
     if (held === null) throw error;
     return held;
   }
-  // One made by hand may be paid in part: what was paid is told of, and the rest is closed.
-  return { is: link.status === "partially_paid" ? "paid" : "shut", orderId: link.orderId };
+  return { is: "shut", orderId: null };
 }
 
 async function settle(
@@ -110,11 +109,9 @@ async function settle(
   const open: Unclosed[] = [];
   let reason = "";
   const links: Link[] = [];
-  if (row.razorpay_link_id !== null) links.push({ id: row.razorpay_link_id, status: null, orderId: null });
-  const references = new Set([
-    ...(row.razorpay_link_id === null ? [row.reference] : []),
-    ...(row.by_hand === 1 ? [row.appointment_id] : []),
-  ]);
+  if (row.razorpay_link_id !== null) links.push({ id: row.razorpay_link_id, seen: null });
+  // Ops make one by hand whenever the client needs it, a run-out link's among them, so it is always looked for.
+  const references = new Set([...(row.razorpay_link_id === null ? [row.reference] : []), row.appointment_id]);
   for (const reference of references) {
     if (!budget.spend(1)) return "waits";
     try {
@@ -125,15 +122,15 @@ async function settle(
     }
   }
   for (const link of links) {
-    try {
-      const ended = await close(deps, link, budget);
-      if (ended === "waits") return "waits";
-      const paid = { appointmentId: row.appointment_id, linkId: link.id, orderId: ended.orderId };
-      if (ended.is === "paid") await tellPaidTwice(db, deps, paid);
-    } catch (error) {
+    const ended = await close(deps, link, budget).catch((error: unknown) => {
       reason = failureReason(error);
       open.push({ id: link.id });
-    }
+      return null;
+    });
+    if (ended === "waits") return "waits";
+    if (ended === null || ended.is === "shut") continue;
+    const paid = { appointmentId: row.appointment_id, linkId: link.id, orderId: ended.orderId };
+    await tellPaidTwice(db, deps, { ...paid, isPart: ended.is === "part" });
   }
   if (open.length > 0) return { open, reason };
   if (row.razorpay_link_id === null && now.getTime() - Date.parse(row.paid_at) < MAKING_MS) return "waits";
@@ -218,9 +215,9 @@ async function tellUnclosed(
 }
 
 /**
- * Ops told, once ever for a link, that the client paid it as well as by UPI; not where the link's payment has gone back.
- * What ops send back by UPI is written down nowhere, so the words ask them to look first. `byHand` is what was paid on a
- * link made by hand, which is an add-on's where that is an add-on's amount.
+ * Ops told, once ever for a link, that the client paid it as well as by UPI, and once that they paid part of it; not
+ * where all that was paid on it has gone back. What ops send back by UPI is written down nowhere, so the words ask them
+ * to look first. `byHand` is what a link made by hand asked for, which is an add-on's where that is an add-on's amount.
  */
 export async function tellPaidTwice(
   db: D1Database,
@@ -230,24 +227,27 @@ export async function tellPaidTwice(
     readonly linkId: string;
     readonly orderId: string | null;
     readonly byHand?: number | null;
+    readonly isPart?: boolean;
   },
 ): Promise<void> {
-  const key = `paid_elsewhere_link:${paid.linkId}`;
+  const isPart = paid.isPart === true;
+  const key = `paid_elsewhere_link:${paid.linkId}${isPart ? ":part" : ""}`;
   const personId = await db
     .prepare(
       `SELECT a.person_id FROM appointments a WHERE a.id = ?1
          AND EXISTS (SELECT 1 FROM payments u WHERE u.appointment_id = a.id AND u.razorpay_payment_id LIKE '${UPI_MARK}%')
-         AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.razorpay_order_id = ?2 AND ${GIVEN_BACK} >= p.amount)
+         AND (NOT EXISTS (SELECT 1 FROM payments p WHERE p.razorpay_order_id = ?2 AND ${GIVEN_BACK} >= p.amount)
+           OR EXISTS (SELECT 1 FROM payments p WHERE p.razorpay_order_id = ?2 AND ${statusIn("p.status", PAYMENT_HELD)}
+             AND ${GIVEN_BACK} < p.amount))
          AND NOT EXISTS (SELECT 1 FROM payment_links o WHERE o.add_on_appointment_id = a.id AND o.amount = ?3)
          AND NOT EXISTS (SELECT 1 FROM alerts w WHERE w.key = ?4 AND w.told_at IS NOT NULL)`,
     )
     .bind(paid.appointmentId, paid.orderId, paid.byHand ?? null, key)
     .first<string>("person_id");
   if (personId === null) return;
-  const reason = "it is paid";
   await deps.alertOnce({
     key,
-    message: ALERT_WORDS.paid_elsewhere_link({ visit: paid.appointmentId, links: [{ id: paid.linkId }], reason }),
+    message: ALERT_WORDS.paid_link_too({ visit: paid.appointmentId, link: paid.linkId, isPart }),
     link: paymentsTab(personId),
   });
 }

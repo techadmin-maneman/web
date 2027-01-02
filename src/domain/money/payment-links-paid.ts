@@ -144,7 +144,8 @@ export async function tellIfPaidByUpiToo(
     appointmentId: visit.appointmentId,
     linkId: link.id,
     orderId: payment.order_id ?? link.order_id ?? null,
-    byHand: isByHand ? payment.amount : null,
+    // What the link asked for: its last payment may be a part of it.
+    byHand: isByHand ? (link.amount ?? payment.amount) : null,
   });
 }
 

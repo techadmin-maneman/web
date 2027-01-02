@@ -6,15 +6,18 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
 import { composePaymentLink, openPayLink, queuePayLink } from "../../../src/domain/money/pay-links.ts";
+import { settlePaidAnotherWay } from "../../../src/domain/money/paid-another-way.ts";
 import { resendLink } from "../../../src/domain/money/payment-links.ts";
 import { recordUpiPayment } from "../../../src/domain/money/upi-payments.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { MANUAL_MARK } from "../../../src/policy/upi.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
+import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { aPayment, aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
+import { aPayment, aPaymentLink, aPerson, aRefund, aVisit } from "../fixtures/index.ts";
 import {
   appFor,
   captureLogs,
@@ -37,6 +40,7 @@ interface Held {
   id: string;
   reference_id: string;
   amount: number;
+  amount_paid: number;
   status: string;
   order_id: string | null;
 }
@@ -65,7 +69,8 @@ const later = (minutes: number) => {
 };
 const heldAt = (reference: string, over: Partial<Held> = {}): Held => {
   const id = `plink_${String(links.length + 1)}`;
-  const link = { id, reference_id: reference, amount: AMOUNT, status: "created", order_id: null, ...over };
+  const unpaid = { amount_paid: 0, status: "created", order_id: null };
+  const link = { id, reference_id: reference, amount: AMOUNT, ...unpaid, ...over };
   links.push(link);
   return link;
 };
@@ -104,8 +109,8 @@ function razorpay() {
     cancelPaymentLink: (id: string) =>
       call("cancel", () => {
         const link = byId(id);
-        if (!["created", "partially_paid"].includes(link.status))
-          throw new ProviderError(400, "BAD_REQUEST_ERROR", `link is ${link.status}`);
+        // As Razorpay's documents say: one paid in part is refused too.
+        if (link.status !== "created") throw new ProviderError(400, "BAD_REQUEST_ERROR", `link is ${link.status}`);
         link.status = "cancelled";
       }),
   };
@@ -200,9 +205,14 @@ const openAlerts = async () =>
       "SELECT key FROM alerts WHERE resolved_at IS NULL AND (key LIKE 'payment_link%' OR key LIKE 'paid_elsewhere%') ORDER BY key",
     ).all<{ key: string }>()
   ).results.map(({ key }) => key);
-/** The client pays the link; its payment as Razorpay tells of it. */
-const pay = (link: Held) => {
+/** The client pays part of the link, as one made by hand may allow. */
+const payPart = (link: Held) => {
+  Object.assign(link, { status: "partially_paid", amount_paid: 10_000, order_id: `order_${link.id}` });
+};
+/** The client pays the link, or the `last` of it; its payment as Razorpay tells of it. */
+const pay = (link: Held, last = link.amount) => {
   link.status = "paid";
+  link.amount_paid = link.amount;
   link.order_id = `order_${link.id}`;
   return () =>
     deliverRazorpay(
@@ -212,7 +222,7 @@ const pay = (link: Held) => {
           payment_link: { entity: { ...link } },
           payment: {
             entity: {
-              ...{ id: `pay_${link.id}`, entity: "payment", amount: link.amount, currency: "INR", status: "captured" },
+              ...{ id: `pay_${link.id}`, entity: "payment", amount: last, currency: "INR", status: "captured" },
               ...{
                 order_id: link.order_id,
                 method: "upi",
@@ -228,6 +238,7 @@ const pay = (link: Held) => {
     );
 };
 const twice = (link: Held) => `paid_elsewhere_link:${link.id}`;
+const inPart = (link: Held) => `${twice(link)}:part`;
 
 describe("a visit recorded as paid by UPI", () => {
   it("has its open link closed, and nobody told", async () => {
@@ -265,7 +276,7 @@ describe("a visit recorded as paid by UPI", () => {
     expect([recorded.status, link.status]).toEqual([200, "created"]);
     razorpayAnswers.resolve("answered");
     await Promise.all(after);
-    expect([link.status, asked, await openAlerts()]).toEqual(["cancelled", ["cancel"], []]);
+    expect([link.status, asked, await openAlerts()]).toEqual(["cancelled", ["list", "cancel"], []]);
   });
 
   it.each(["expired", "cancelled"])("says nothing of a link already %s", async (status) => {
@@ -517,13 +528,92 @@ describe("a visit recorded as paid by UPI", () => {
     expect([links.map(({ status }) => status), await openAlerts()]).toEqual([["cancelled"], []]);
   });
 
-  it("is told of where one made by hand was paid in part, and the rest is closed", async () => {
-    await ourLink({ ...neverMade, refused_at: NOW.toISOString() });
-    await askedForOne();
-    const part = heldAt(visit, { status: "partially_paid", order_id: "order_part" });
+  it("has one made by hand closed though no alert asked for it, its own having run out", async () => {
+    await ourLink({ razorpay_link_id: heldAt(OURS, { status: "expired" }).id });
+    const byHand = heldAt(visit);
     await byUpi();
     await cron();
-    expect([part.status, await openAlerts()]).toEqual(["cancelled", [twice(part)]]);
+    expect([byHand.status, await openAlerts()]).toEqual(["cancelled", []]);
+  });
+
+  describe("with a link made by hand that was paid in part", () => {
+    let link: Held;
+
+    beforeEach(async () => {
+      await ourLink({ razorpay_link_id: heldAt(OURS).id });
+      link = heldAt(visit);
+    });
+
+    it("is told of once, and again once the rest is paid", async () => {
+      payPart(link);
+      await byUpi();
+      await cron();
+      later(5);
+      await cron();
+      expect([await openAlerts(), told.length]).toEqual([[inPart(link)], 1]);
+      await pay(link, AMOUNT - 10_000)();
+      expect([await openAlerts(), told.length]).toEqual([[twice(link), inPart(link)], 2]);
+    });
+
+    it("is not told of a part that has gone back, and is once the rest is paid", async () => {
+      payPart(link);
+      await byUpi();
+      const part = { razorpay_order_id: link.order_id, appointment_id: visit, amount: 10_000 };
+      const { id = "" } = await aPayment({ ...part, status: "refunded", refunded_amount: 10_000 });
+      await aRefund({ payment_id: id, amount: 10_000, status: "processed" });
+      await aPayment({ ...part, status: "failed" });
+      await cron();
+      expect(told).toEqual([]);
+      await pay(link, AMOUNT - 10_000)();
+      expect(await openAlerts()).toEqual([twice(link)]);
+    });
+
+    it.each(["expired", "cancelled"])("is told of where the link is %s since", async (status) => {
+      payPart(link);
+      link.status = status;
+      await byUpi();
+      await cron();
+      expect(await openAlerts()).toEqual([inPart(link)]);
+    });
+
+    it("is told of where the part is paid just before the link would be cancelled", async () => {
+      falls = (call) => {
+        if (call === "cancel" && links[0]?.status === "cancelled") payPart(link);
+        return "answered";
+      };
+      await byUpi();
+      await cron();
+      expect([link.status, await openAlerts()]).toEqual(["partially_paid", [inPart(link)]]);
+    });
+
+    it("is told of by the next run, where the first was cut off before it told", async () => {
+      payPart(link);
+      await byUpi();
+      await cron(justAfter("cancel", () => Promise.reject(new Error("D1_ERROR: network connection lost"))));
+      expect([await settledAt(), told]).toEqual([null, []]);
+      later(5);
+      await cron();
+      expect(await openAlerts()).toEqual([inPart(link)]);
+    });
+  });
+
+  it("is told of nothing where an add-on's link made by hand is paid off in parts", async () => {
+    await ourLink({ razorpay_link_id: heldAt(OURS).id });
+    await addOnLink(ADD_ON);
+    const link = heldAt(visit, { amount: ADD_ON });
+    await byUpi();
+    await cron();
+    await pay(link, ADD_ON - 10_000)();
+    expect(told).toEqual([]);
+  });
+
+  it("is left as it is where no payment is taken online", async () => {
+    await ourLink({ razorpay_link_id: heldAt(OURS).id });
+    await byUpi();
+    const payments = createPaymentsProvider("none", null, { fetch, log: createLogger() });
+    const deps = { ...dependencies(), payments, log: createLogger() };
+    expect(await settlePaidAnotherWay(env.DB, deps, clock, createCallBudget(40))).toBe(0);
+    expect([await settledAt(), told]).toEqual([null, []]);
   });
 
   it("is not told of where the link's payment has gone back already", async () => {
@@ -561,7 +651,7 @@ describe("a visit recorded as paid by UPI", () => {
         await ourLink(chance(0.7) ? { razorpay_link_id: link.id } : neverMade);
       } else await ourLink(neverMade);
       if (byHand) {
-        await askedForOne();
+        if (chance(0.5)) await askedForOne();
         heldAt(visit);
       }
       const words: (() => Promise<unknown>)[] = [];
@@ -579,7 +669,8 @@ describe("a visit recorded as paid by UPI", () => {
         } else if (roll < 0.5) {
           const open = links.find((each) => each.status === "created");
           steps.push(`pay ${open?.id ?? "none"}`);
-          if (open !== undefined && isRecorded) words.push(pay(open));
+          if (open?.reference_id === visit && chance(0.5)) payPart(open);
+          else if (open !== undefined && isRecorded) words.push(pay(open));
         } else {
           steps.push("cron");
           await Promise.allSettled([cron(lossy)]);
@@ -600,7 +691,8 @@ describe("a visit recorded as paid by UPI", () => {
         where,
       ).toEqual([]);
       const paid = links.filter((each) => each.status === "paid").map(twice);
-      expect(await openAlerts(), where).toEqual(paid.sort());
+      const parts = links.filter((each) => each.status === "partially_paid").map(inPart);
+      expect(await openAlerts(), where).toEqual([...paid, ...parts].sort());
     },
   );
 });
