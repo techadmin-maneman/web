@@ -11678,6 +11678,35 @@
    "added": "2027-01-02",
    "ref": "test/worker/purchasing/supply-plan.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M953",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "money",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a vendor's thing in each state its documents name, one paid in part among them: the test's stand-in refuses what the documents say is refused, and what is held is read from the amount, never from the state alone",
+   "source": "#1283 round 1, logic and security FAIL",
+   "added": "2027-01-02",
+   "ref": "test/worker/money/paid-another-way.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M954",
+   "class": "copy",
+   "triggers": [
+    "alert-words",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "an alert's words, new or changed, read as Tasks draws them: its first sentence with every ID taken out, in each form it can take, and true in each",
+   "source": "#1283 round 1, UI FAIL",
+   "added": "2027-01-02",
+   "ref": "test/node/front-ends/ops-alert-headline.test.ts",
+   "automate": "test"
   }
  ]
 }
