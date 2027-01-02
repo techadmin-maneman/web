@@ -526,7 +526,7 @@ Indexes:
 
 One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
 
-Made by `0038_alerts.sql`; changed by `0087_alerts_told.sql`, `0088_alerts_retold.sql`, `0172_retention_reaches_every_table.sql`, `0323_alerts_unanswered.sql`.
+Made by `0038_alerts.sql`; changed by `0087_alerts_told.sql`, `0088_alerts_retold.sql`, `0172_retention_reaches_every_table.sql`, `0323_alerts_unanswered.sql`, `0353_links_paid_another_way.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -544,6 +544,7 @@ Made by `0038_alerts.sql`; changed by `0087_alerts_told.sql`, `0088_alerts_retol
 
 Indexes:
 
+- `alerts_by_key`: on (`key`)
 - `alerts_open_by_key`: unique on (`key`), where `resolved_at IS NULL`
 - `alerts_open_told`: on (`told_at`), where `resolved_at IS NULL AND told_at IS NOT NULL`
 - `alerts_resolved`: on (`resolved_at`), where `resolved_at IS NOT NULL`
@@ -3703,7 +3704,7 @@ Indexes:
 
 The Razorpay payment link a consultation and fit in one visit is paid by once the client is fitted: one a visit, the product and its price, when Razorpay made and texted it, and the payment that paid it (ADR 0105).
 
-Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`, `0303_add_on_links.sql`.
+Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`, `0303_add_on_links.sql`, `0353_links_paid_another_way.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3737,6 +3738,7 @@ Indexes:
 - `payment_links_reference_number`: unique on (`reference_year`, `reference_number`)
 - `payment_links_unpaid`: on (`created_at`), where `paid_at IS NULL`
 - `payment_links_unsent`: on (`created_at`), where `sent_at IS NULL AND refused_at IS NULL`
+- `payment_links_unsettled`: on (`payment_checked_at`), where `add_on IS NULL AND paid_at IS NOT NULL AND razorpay_payment_id IS NULL AND razorpay_cancelled_at IS NULL`
 - A `UNIQUE` constraint: unique on (`appointment_id`)
 - A `UNIQUE` constraint: unique on (`razorpay_link_id`)
 - A `UNIQUE` constraint: unique on (`add_on_appointment_id`, `add_on`)
