@@ -57,6 +57,31 @@ describe("an alert's headline", () => {
     for (const each of words) expect(each).toContain(`Use the visit's reference, ${visit}.`);
   });
 
+  it("reads whole for a visit paid another way, its links open or not found, and for a link paid too", () => {
+    const visit = "b1f78e74-4c55-4fac-b8b1-eff9ebbb6af6";
+    const [id, reason] = ["plink_TnFaWt08eJm3cD", "Razorpay 502"];
+    const { paid_elsewhere_link, paid_link_too } = ALERT_WORDS;
+    const open = [[{ id }], [{ reference: visit }], [{ reference: "MM-2026-0841" }, { id }]].map((links) =>
+      paid_elsewhere_link({ visit, links, reason }),
+    );
+    expect(open.map((each) => headlineOf(each))).toEqual(
+      open.map(
+        () =>
+          "Cancel any payment link still open for the visit in Razorpay's dashboard, and refund one payment if the " +
+          "client paid twice, unless one has gone back already: the visit was paid another way, and Razorpay did not " +
+          "confirm that its links are closed (Razorpay 502).",
+      ),
+    );
+    expect(open[2]).toContain(`Links: reference MM-2026-0841, ${id}. Visit ${visit}.`);
+    const too = [false, true].map((isPart) => paid_link_too({ visit, link: id, isPart }));
+    expect(too.map((each) => headlineOf(each))).toEqual([
+      "Refund one payment, unless one has gone back already: the client paid a payment link as well as by UPI.",
+      "Refund what the client paid on a payment link, unless it has gone back already: they paid part of the link, and " +
+        "the whole price by UPI.",
+    ]);
+    for (const each of too) expect(each).toContain(`Payment link ${id}. Visit ${visit}.`);
+  });
+
   it("reads whole for a refund that failed, with a client and with none", () => {
     const failed = { refund: "rfnd_TnFaWt08eJm3cD", payment: "pay_TnFaWt08eJm3cE", amount: 50_000 };
     const words = [true, false].map((hasClient) => ALERT_WORDS.refund_failed({ ...failed, hasClient }));

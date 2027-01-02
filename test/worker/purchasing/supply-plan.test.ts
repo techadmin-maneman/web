@@ -7,8 +7,10 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { approvePlanLine, rejectPlanLine } from "../../../src/domain/purchasing/supply-plan-lines.ts";
 import { draftPlan } from "../../../src/domain/purchasing/supply-plan.ts";
 import { A_NUMBER, NOW, markDatabase, request } from "../helpers.ts";
+import { interruptedDb, seeded, type CallEnds } from "../interrupted-db.ts";
 import { working, type Working } from "../job-fixtures.ts";
 
 interface Plan {
@@ -22,6 +24,7 @@ interface Plan {
     unit_price: number | null;
     currency: string | null;
     proposed: number;
+    quantity: number | null;
     state: string;
     po_number: number | null;
   }[];
@@ -186,6 +189,196 @@ describe("the supply plan", () => {
     const refused = await job.opsPost(`/api/supply-plan/lines/${order?.id ?? ""}/approve`, { quantity: 24 });
     expect(refused.status).toBe(400);
     expect((await plan()).lines.find((line) => line.id === order?.id)?.state).toBe("proposed");
+  });
+
+  describe("approved, or drafted again, while something else happens", () => {
+    const by = (id: string, now = NOW) => ({ actor: { kind: "staff", id }, requestId: `request-${id}`, now }) as const;
+    const losing = (lost: number, ends: CallEnds) => interruptedDb((nth) => (nth === lost ? ends : "answered"));
+    const open = async () => (await plan()).lines.filter((line) => line.state === "proposed");
+    const firstOf = async (kind: string) => {
+      const line = (await open()).find((each) => each.kind === kind);
+      if (line === undefined) throw new Error(`the plan proposes no ${kind}`);
+      return line;
+    };
+    /** Each line approved, by whom and at how much; and each transfer or order made, the same way. */
+    const approved = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT kind, decided_by AS by, quantity FROM plan_lines WHERE state = 'approved' ORDER BY 1, 2, 3",
+        ).all()
+      ).results;
+    const made = async () =>
+      (
+        await env.DB.prepare(
+          `SELECT 'transfer' AS kind, sent_by AS by, quantity FROM stock_transfers
+           UNION ALL SELECT 'order', o.drafted_by, l.quantity * l.sku_size FROM purchase_orders o
+             JOIN po_lines l ON l.po_id = o.id
+           ORDER BY 1, 2, 3`,
+        ).all()
+      ).results;
+    const recorded = async () =>
+      (
+        await env.DB.prepare(
+          `SELECT json_extract(detail, '$.kind') AS kind, actor AS by, json_extract(detail, '$.quantity') AS quantity
+           FROM audit_log WHERE action = 'plan_line.approve' ORDER BY 1, 2, 3`,
+        ).all()
+      ).results;
+    const unitsOf = (lines: readonly { proposed: number }[]) => lines.reduce((sum, line) => sum + line.proposed, 0);
+    /** What is sent between the stockrooms, and what is still proposed to be. */
+    const wanted = async () => {
+      const sent = await env.DB.prepare("SELECT COALESCE(SUM(quantity), 0) AS sent FROM stock_transfers").first<number>(
+        "sent",
+      );
+      return (sent ?? 0) + unitsOf((await open()).filter((line) => line.kind === "transfer"));
+    };
+
+    it.each(
+      ["transfer", "order"].flatMap((kind) => (["unmade", "unanswered"] as const).map((ends) => ({ kind, ends }))),
+    )("says a $kind is approved only where it is made, and makes it once, whichever call is $ends", async (lost) => {
+      const { kind, ends } = lost;
+      let isReached = true;
+      for (let nth = 1; isReached; nth += 1) {
+        isReached = false;
+        await env.DB.prepare("DELETE FROM plan_lines WHERE state = 'proposed'").run();
+        await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted: 8 });
+        await env.DB.prepare("UPDATE stock_transfers SET to_place = 'central' WHERE state = 'in_transit'").run();
+        await draftPlan(env.DB, "run-1", NOW, 7);
+        const line = await firstOf(kind);
+        const before = (await made()).length;
+        const db = interruptedDb((call) => {
+          isReached ||= call === nth;
+          return call === nth ? ends : "answered";
+        });
+        await Promise.allSettled([approvePlanLine(db, line.id, line.proposed, by("asha"))]);
+        expect(await approved(), `call ${String(nth)}`).toEqual(await made());
+        await approvePlanLine(env.DB, line.id, line.proposed, by("asha"));
+        expect((await made()).length, `call ${String(nth)}`).toBe(before + 1);
+        expect(await approved(), `call ${String(nth)}`).toEqual(await made());
+        expect(await recorded(), `call ${String(nth)}`).toHaveLength(before + 1);
+      }
+    });
+
+    it.each(["transfer", "order"])("makes one %s of two approvals at once, and names who made it", async (kind) => {
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const line = await firstOf(kind);
+      const asked = [
+        { who: "asha", skus: line.proposed },
+        { who: "bela", skus: kind === "order" ? line.proposed + 12 : 2 },
+      ];
+      const answers = await Promise.all(asked.map(({ who, skus }) => approvePlanLine(env.DB, line.id, skus, by(who))));
+      const won = asked.filter((_, nth) => answers[nth]?.ok);
+      expect(won).toHaveLength(1);
+      expect(answers).toContainEqual(expect.objectContaining({ ok: false, code: "order_state" }));
+      const theirs = won.map(({ who, skus }) => ({ kind, by: who, quantity: skus }));
+      expect([await approved(), await made(), await recorded()]).toEqual([theirs, theirs, theirs]);
+    });
+
+    it("writes one of an approval and a rejection at once, and one record", async () => {
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const line = await firstOf("transfer");
+      const answers = await Promise.all([
+        approvePlanLine(env.DB, line.id, line.proposed, by("asha")),
+        rejectPlanLine(env.DB, line.id, "Not now.", by("bela")),
+      ]);
+      expect(answers.filter((each) => each.ok)).toHaveLength(1);
+      expect(await approved()).toEqual(await made());
+      const records = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE 'plan_line.%'").first(
+        "n",
+      );
+      expect(records).toBe(1);
+    });
+
+    it("keeps no rejection without its record", async () => {
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const line = await firstOf("transfer");
+      for (const nth of [1, 2]) {
+        await Promise.allSettled([rejectPlanLine(losing(nth, "unanswered"), line.id, "Not now.", by("asha"))]);
+      }
+      const counts = await env.DB.prepare(
+        `SELECT (SELECT COUNT(*) FROM plan_lines WHERE state = 'rejected') AS rejected,
+           (SELECT COUNT(*) FROM audit_log WHERE action = 'plan_line.reject') AS recorded`,
+      ).first();
+      expect(counts).toEqual({ rejected: 1, recorded: 1 });
+    });
+
+    it("proposes what is left where a line is approved between a draft's reading and its writing", async () => {
+      await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted: 90 });
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const needed = await wanted();
+      const line = await firstOf("transfer");
+      let isApproved = false;
+      const db = interruptedDb(async (nth) => {
+        if (nth === 3 && !isApproved) {
+          isApproved = true;
+          expect(await approvePlanLine(env.DB, line.id, 4, by("asha"))).toEqual({ ok: true });
+        }
+        return "answered" as const;
+      });
+      await draftPlan(db, "run-1", NOW, 7);
+      expect(isApproved).toBe(true);
+      expect(await wanted()).toBe(needed);
+    });
+
+    it("leaves the plan as it was where stock never stands still", async () => {
+      await draftPlan(env.DB, "run-1", NOW, 7);
+      const before = await open();
+      let counted = 20;
+      const db = interruptedDb(async () => {
+        counted += 1;
+        await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted });
+        return "answered" as const;
+      });
+      await expect(draftPlan(db, "run-1", NOW, 7)).rejects.toThrow("stock kept moving");
+      expect((await open()).map(({ id }) => id)).toEqual(before.map(({ id }) => id));
+    });
+
+    it.each(Array.from({ length: 30 }, (_, nth) => nth + 1))(
+      "sends no need twice, and says what was sent and by whom, whatever is approved, lost, rejected or drafted, seed %i",
+      async (seed) => {
+        const next = seeded(seed);
+        const upTo = (most: number) => 1 + Math.floor(next() * most);
+        // Every other time Delhi has more than Gurgaon is short of, so that only the plan keeps it from being sent twice.
+        if (seed % 2 === 0)
+          await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted: 90 });
+        await draftPlan(env.DB, "run-1", NOW, 7);
+        const needed = await wanted();
+        expect(needed).toBeGreaterThan(0);
+        const steps: string[] = [];
+        const approve = async (who: string) => {
+          const { lines } = await plan();
+          const line = lines[Math.floor(next() * lines.length)];
+          if (line === undefined) return;
+          const skus = line.kind === "order" ? line.proposed : upTo(line.proposed);
+          const [lost, ends] = [upTo(20), next() < 0.5 ? "unmade" : "unanswered"] as const;
+          steps.push(`${who} approves ${line.id.slice(0, 4)} at ${String(skus)}, call ${String(lost)} ${ends}`);
+          await Promise.allSettled([approvePlanLine(losing(lost, ends), line.id, skus, by(who))]);
+        };
+        for (let step = 0; step < 10; step += 1) {
+          const roll = next();
+          if (roll < 0.15) {
+            const line = (await plan()).lines[0];
+            steps.push("reject");
+            if (line !== undefined) await rejectPlanLine(env.DB, line.id, "Not now.", by("carol"));
+          } else if (roll < 0.55) {
+            // A draft, with an approval made whole before one of its calls, and perhaps a call lost.
+            const [beside, lost] = [upTo(4), upTo(8)];
+            steps.push(`draft, an approval before call ${String(beside)}, call ${String(lost)} lost`);
+            const db = interruptedDb(async (nth) => {
+              if (nth === beside) await approve("asha");
+              return nth === lost ? "unanswered" : "answered";
+            });
+            await Promise.allSettled([draftPlan(db, "run-1", NOW, 7)]);
+          } else if (roll < 0.75) {
+            await Promise.all([approve("asha"), approve("bela")]);
+          } else if (roll < 0.85) {
+            await Promise.allSettled([approve("asha"), draftPlan(env.DB, "run-1", NOW, 7)]);
+          } else await approve("bela");
+          const where = `seed ${String(seed)}: ${steps.join("; ")}`;
+          expect(await approved(), where).toEqual(await made());
+          expect(await wanted(), where).toBeLessThanOrEqual(needed);
+        }
+      },
+    );
   });
 
   it("is drafted again on request from the latest forecast, and refused before any forecast has run", async () => {

@@ -7,6 +7,7 @@ import type { RazorpaySettings } from "../../config/settings.ts";
 import type { Logger } from "../../log.ts";
 import {
   createRazorpay,
+  type RazorpayListedLink,
   type RazorpayPayment,
   type RazorpayPaymentLink,
   type RazorpaySettlement,
@@ -57,6 +58,8 @@ export interface PaymentsProvider {
   createPaymentLink(link: PaymentLinkRequest): Promise<MadeLink>;
   /** The link made under our reference, if there is one: what a try whose answer never came made. */
   findPaymentLink(reference: string): Promise<MadeLink | null>;
+  /** Every link under a reference, as Razorpay holds each now: ours, and any made by hand in its dashboard. */
+  linksUnder(reference: string): Promise<readonly RazorpayListedLink[]>;
   /** Razorpay texts a link it made to the customer again, by its ID. */
   resendPaymentLink(linkId: string): Promise<void>;
   /** A payment link as Razorpay holds it now: "paid" once paid, with the order its payment was made on. */
@@ -93,6 +96,7 @@ export function createPaymentsProvider(
     refund: off,
     createPaymentLink: off,
     findPaymentLink: off,
+    linksUnder: off,
     resendPaymentLink: off,
     paymentLink: off,
     cancelPaymentLink: off,

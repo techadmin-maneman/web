@@ -64,9 +64,16 @@ export const RazorpayPaymentLinkSchema = z.object({
   reference_id: z.string().nullish(),
   /** The order Razorpay made for the link, which its payment names too. */
   order_id: z.string().nullish(),
+  /** What it asks for, and what has been paid on it, in paise: one made by hand may be paid in part. */
+  amount: z.number().int().nullish(),
+  amount_paid: z.number().int().nullish(),
 });
 
 export type RazorpayPaymentLink = z.infer<typeof RazorpayPaymentLinkSchema>;
+
+/** A link as Razorpay lists it, which always says what it asks for. */
+const ListedLinkSchema = RazorpayPaymentLinkSchema.extend({ amount: z.number().int() });
+export type RazorpayListedLink = z.infer<typeof ListedLinkSchema>;
 
 /**
  * Razorpay's payout of what it holds for us to the bank (docs/decisions/0261-razorpay-money-in-books.md): what it paid
@@ -128,6 +135,7 @@ const DUPLICATE_RECEIPT = "Duplicate receipt found for this refund request.";
 const Created = z.object({ id: z.string() });
 const OrderPayments = z.object({ items: z.array(RazorpayPaymentSchema) });
 const LinkMade = z.object({ id: z.string(), short_url: z.string() });
+const LinksListed = z.object({ payment_links: z.array(ListedLinkSchema) });
 const LinksFound = z.object({ payment_links: z.array(LinkMade) });
 const Notified = z.object({ success: z.literal(true) });
 
@@ -255,6 +263,10 @@ export function createRazorpay(
       const path = `/payment_links?reference_id=${encodeURIComponent(reference)}`;
       const [found] = (await call("find_payment_link", path, null, LinksFound)).payment_links;
       return found === undefined ? null : { id: found.id, shortUrl: found.short_url };
+    },
+    linksUnder: async (reference) => {
+      const path = `/payment_links?reference_id=${encodeURIComponent(reference)}`;
+      return (await call("links_under", path, null, LinksListed)).payment_links;
     },
     resendPaymentLink: async (linkId) => {
       const path = `/payment_links/${encodeURIComponent(linkId)}/notify_by/sms`;

@@ -30,6 +30,7 @@ import { dayBefore, putBackPrice } from "../../../src/domain/money/price-book.ts
 import { dayPutBack } from "../../../src/domain/platform/put-back.ts";
 import { heardFailedSince, oweAdvances } from "../../../src/domain/money/advance-links.ts";
 import { fittedOn } from "../../../src/domain/money/custom-order-invoice.ts";
+import { paidAnotherWay } from "../../../src/domain/money/link-row.ts";
 import { owed, unsettled } from "../../../src/domain/money/refunds-owed.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
@@ -396,6 +397,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   onlyWroteSql,
   oweAdvances,
   owed,
+  paidAnotherWay,
   ownUnpaid,
   paidAtVisit: STATUSES.paidAtVisit,
   paidNotBooked,

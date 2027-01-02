@@ -32,6 +32,7 @@ import { jobsLastWell } from "../domain/platform/cron-runs.ts";
 import { alertAgedDeletions } from "../domain/privacy/deletion.ts";
 import { recordUtilisation } from "../domain/dispatch/dispatch-utilisation.ts";
 import { tellOfNewGrievances } from "../domain/ops/grievances.ts";
+import { settlePaidAnotherWay } from "../domain/money/paid-another-way.ts";
 import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
@@ -338,6 +339,8 @@ async function creditRemindersJob(context: CronContext): Promise<void> {
 async function paymentLinksJob({ env, deps, config, log, budget }: CronContext): Promise<void> {
   const sendNow = (id: string) => notifyMessage(env.MESSAGE_QUEUE, { id, requestId: "payment-links" }, log);
   const linkDeps = { ...deps, log, messagingSettings: config.settings.messaging, sendNow };
+  const settled = await settlePaidAnotherWay(env.DB, linkDeps, deps.now(), budget);
+  if (settled > 0) log.info("payment_links_settled", { count: settled });
   const sent = await sendUnsentLinks(env.DB, linkDeps, deps.now(), budget);
   if (sent > 0) log.info("payment_links_sent", { count: sent });
 }

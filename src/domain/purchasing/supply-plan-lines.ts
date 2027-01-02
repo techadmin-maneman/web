@@ -1,10 +1,11 @@
 // The supply plan's lines, decided (docs/decisions/0180-supply-plan.md): each proposal read with its names and the
 // figures behind it; approved, at the whole SKUs ops leave it at, which sends its transfer or drafts its order; or
-// rejected with why. A line is claimed before its move is made, so two approvals make one; one whose move is refused,
-// as stock moved since, goes back to proposed.
+// rejected with why. A line is approved in the batch that makes its move, so it reads approved exactly where one was made,
+// whatever answer is lost; one whose move is refused, as stock moved since, stays proposed.
 
-import { auditStatement, type AuditAction } from "../platform/audit.ts";
+import { auditStatementWhen, type AuditAction } from "../platform/audit.ts";
 import { draftOrder } from "./order-drafts.ts";
+import type { Answered } from "../inventory/stock.ts";
 import { sendStock } from "../inventory/stock-transit.ts";
 import { WAREHOUSE } from "../inventory/stock-places.ts";
 import type { Written } from "../platform/audit.ts";
@@ -118,12 +119,14 @@ export async function planLines(db: D1Database, now: Date): Promise<PlanLine[]> 
 export type Decided =
   { readonly ok: true } | Refusal<"not_found"> | Refusal<"order_state"> | Refusal<"invalid_request">;
 
-const audited = (
+/** The record of a line decided, written only where `condition` holds (../platform/audit.ts auditStatementWhen). */
+const recorded = (
   db: D1Database,
   entry: { readonly action: AuditAction; readonly id: string; readonly detail: Record<string, string | number> },
   written: Written,
+  condition: Parameters<typeof auditStatementWhen>[3],
 ) =>
-  auditStatement(
+  auditStatementWhen(
     db,
     {
       surface: "ops",
@@ -134,6 +137,7 @@ const audited = (
       detail: entry.detail,
     },
     written.now,
+    condition,
   );
 
 async function notProposed(db: D1Database, id: string): Promise<Decided> {
@@ -141,7 +145,7 @@ async function notProposed(db: D1Database, id: string): Promise<Decided> {
   return exists === null ? refusal("not_found") : refusal("order_state");
 }
 
-type ClaimedRow = {
+type ProposedRow = {
   kind: PlanLine["kind"];
   consumable_code: string;
   from_place: string | null;
@@ -150,73 +154,76 @@ type ClaimedRow = {
   sku_size: number;
 };
 
-/** The move an approved line makes: its SKUs sent, or ordered; the order's ID, or the fields refused. */
-async function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: Written) {
-  if (line.kind === "transfer") {
-    const moved = await sendStock(
-      db,
-      {
-        code: line.consumable_code,
-        quantity: skus * line.sku_size,
-        from: line.from_place ?? "",
-        to: line.to_place ?? "",
-        waitForScan: true,
-      },
-      written,
-    );
-    return moved.ok ? { ok: true as const, poId: null } : { ok: false as const, fields: moved.fields };
-  }
-  const drafted = await draftOrder(
-    db,
-    {
-      supplierId: line.supplier_id ?? "",
-      lines: [{ code: line.consumable_code, quantity: skus }],
-      expectedOn: null,
-      note: "Drafted by the supply plan",
-      deliveryPlaceId: WAREHOUSE,
-    },
-    written,
-  );
-  return drafted.ok ? { ok: true as const, poId: drafted.id } : { ok: false as const, fields: drafted.fields };
+/** The line as the move it makes answers it: approved with the move, by who made it, at what was moved. */
+function approvalOf(
+  db: D1Database,
+  id: string,
+  { skus, ...line }: ProposedRow & { readonly skus: number },
+  written: Written,
+): Answered {
+  const isOrder = line.kind === "order";
+  const moves = isOrder ? "purchase_orders" : "stock_transfers";
+  return {
+    id,
+    stands: (bound) => `EXISTS (SELECT 1 FROM plan_lines WHERE id = ${bound} AND state = 'proposed')`,
+    settle: (moveId) => [
+      db
+        .prepare(
+          `UPDATE plan_lines SET state = 'approved', decided_by = ?2, decided_at = ?3, quantity = ?4, po_id = ?5
+           WHERE id = ?1 AND EXISTS (SELECT 1 FROM ${moves} WHERE id = ?6)`,
+        )
+        .bind(id, written.actor.id, written.now.toISOString(), skus * line.sku_size, isOrder ? moveId : null, moveId),
+      recorded(
+        db,
+        { action: "plan_line.approve", id, detail: { kind: line.kind, code: line.consumable_code, quantity: skus } },
+        written,
+        { sql: `EXISTS (SELECT 1 FROM ${moves} WHERE id = ?10)`, binds: [moveId] },
+      ),
+    ],
+  };
 }
 
-/** A proposal approved at so many SKUs: claimed, then its move made, or given back where the move is refused. */
+/** A proposal approved at so many SKUs, in the batch that sends its transfer or drafts its order; or why it was not. */
 export async function approvePlanLine(db: D1Database, id: string, skus: number, written: Written): Promise<Decided> {
-  const at = written.now.toISOString();
-  const claimed = await db
+  const line = await db
     .prepare(
-      `UPDATE plan_lines SET state = 'approved', decided_by = ?3, decided_at = ?4,
-         quantity = ?2 * (SELECT sku_size FROM consumables WHERE code = plan_lines.consumable_code)
-       WHERE id = ?1 AND state = 'proposed'
-       RETURNING kind, consumable_code, from_place, to_place, supplier_id,
-         (SELECT sku_size FROM consumables WHERE code = plan_lines.consumable_code) AS sku_size`,
+      `SELECT l.kind, l.consumable_code, l.from_place, l.to_place, l.supplier_id, c.sku_size
+       FROM plan_lines l JOIN consumables c ON c.code = l.consumable_code WHERE l.id = ?1 AND l.state = 'proposed'`,
     )
-    .bind(id, skus, written.actor.id, at)
-    .first<ClaimedRow>();
-  if (claimed === null) return notProposed(db, id);
-  const moved = await moveOf(db, claimed, skus, written);
-  if (!moved.ok) {
-    await db
-      .prepare(
-        "UPDATE plan_lines SET state = 'proposed', quantity = NULL, decided_by = NULL, decided_at = NULL WHERE id = ?1",
-      )
-      .bind(id)
-      .run();
-    return refusal("invalid_request", moved.fields);
-  }
-  await db.batch([
-    db.prepare("UPDATE plan_lines SET po_id = ?2 WHERE id = ?1").bind(id, moved.poId),
-    audited(
-      db,
-      {
-        action: "plan_line.approve",
-        id,
-        detail: { kind: claimed.kind, code: claimed.consumable_code, quantity: skus },
-      },
-      written,
-    ),
-  ]);
-  return { ok: true };
+    .bind(id)
+    .first<ProposedRow>();
+  if (line === null) return notProposed(db, id);
+  const answers = approvalOf(db, id, { ...line, skus }, written);
+  const moved =
+    line.kind === "transfer"
+      ? await sendStock(
+          db,
+          {
+            answers,
+            code: line.consumable_code,
+            quantity: skus * line.sku_size,
+            from: line.from_place ?? "",
+            to: line.to_place ?? "",
+            waitForScan: true,
+          },
+          written,
+        )
+      : await draftOrder(
+          db,
+          {
+            answers,
+            supplierId: line.supplier_id ?? "",
+            lines: [{ code: line.consumable_code, quantity: skus }],
+            expectedOn: null,
+            note: "Drafted by the supply plan",
+            deliveryPlaceId: WAREHOUSE,
+          },
+          written,
+        );
+  if (moved.ok) return { ok: true };
+  // Approved, rejected or replaced since it was read: the stock it found gone may be what the other approval sent.
+  const still = await db.prepare("SELECT 1 FROM plan_lines WHERE id = ?1 AND state = 'proposed'").bind(id).first();
+  return still === null ? notProposed(db, id) : refusal("invalid_request", moved.fields);
 }
 
 /** A proposal rejected, with why, which the plan keeps to learn from. */
@@ -228,8 +235,10 @@ export async function rejectPlanLine(db: D1Database, id: string, reason: string,
          WHERE id = ?1 AND state = 'proposed'`,
       )
       .bind(id, reason, written.actor.id, written.now.toISOString()),
+    recorded(db, { action: "plan_line.reject", id, detail: { reason: reason.slice(0, 40) } }, written, {
+      sql: "changes() = 1",
+      binds: [],
+    }),
   ]);
-  if (rejected?.meta.changes !== 1) return notProposed(db, id);
-  await audited(db, { action: "plan_line.reject", id, detail: { reason: reason.slice(0, 40) } }, written).run();
-  return { ok: true };
+  return rejected?.meta.changes === 1 ? { ok: true } : notProposed(db, id);
 }

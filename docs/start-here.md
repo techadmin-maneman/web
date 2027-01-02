@@ -105,7 +105,7 @@ this map, or when the map names something that no longer exists.
 
 ### Inventory: what we hold, where, and what it is
 
-- **Database work** (`src/domain/inventory/`): `stock`, `kit-requests` (a technician's ask for items), `kit-templates`, `kit-deliveries` (a kit or items sent), `kit-issued`, `kit-units`, `kit-tasks`, `not-received`, `tools`, `tool-changes`, `free-stock` (what of it may be sent to a visit), `stock-places`, `stock-lots`, `stock-leaving` (what ops move out of a place), `stock-units`, `held-pieces` (the labelled pieces at a place), `stock-transit`,
+- **Database work** (`src/domain/inventory/`): `stock`, `kit-requests` (a technician's ask for items), `kit-templates`, `kit-deliveries` (a kit or items sent), `kit-issued`, `kit-units`, `kit-tasks`, `not-received`, `tools`, `tool-changes`, `free-stock` (what of it may be sent to a visit), `stock-places`, `stock-lots`, `stock-leaving` (what ops move out of a place), `stock-read` (what is written only on the stock it was worked out from), `stock-units`, `held-pieces` (the labelled pieces at a place), `stock-transit`,
   `stock-view`, `stock-movements` (the latest, or a period's), `stock-photos`, `stock-match`, `stock-risks`, `stock-usage`, `stock-quality`, `stock-watch`,
   `stock-gap`, `low-stock`, `pieces`, `piece-use`, `made-labels` (the label a piece fitted with none is recorded under), `piece-failures`, `piece-returns`, `returned-pieces`, `kit`, `kit-check`, `kit-week`,
   `cycle-counts`, `count-tasks`, `count-labels`, `recalls`, `recall-notice`, `consumables`, `expected-use`, `hair-systems`,
@@ -156,7 +156,7 @@ this map, or when the map names something that no longer exists.
 
 ### Money
 
-- **Database work** (`src/domain/money/`): `payments`, `payment-links`, `one-visit-owed` (a one visit's price owed with no link), `payment-links-paid`, `client-payments`,
+- **Database work** (`src/domain/money/`): `payments`, `payment-links`, `one-visit-owed` (a one visit's price owed with no link), `payment-links-paid`, `paid-another-way` (the links of a visit ops recorded as paid by UPI, closed), `client-payments`,
   `client-billing`, `refunds`, `checkout-alerts` (Checkout failing to load), `auto-refunds`, `cancel-refunds`, `credits`, `credit-reminders`, `discount-codes`,
   `discount-code-holds`, `discount-code-uses`, `discount-uses-list`, `discount-code-visits`, `discount-code-figures`,
   `requested-codes`,

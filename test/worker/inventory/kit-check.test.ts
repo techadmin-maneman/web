@@ -9,8 +9,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { checkTomorrowsKits } from "../../../src/domain/inventory/kit-check.ts";
+import { approvePlanLine } from "../../../src/domain/purchasing/supply-plan-lines.ts";
 import { draftPlan } from "../../../src/domain/purchasing/supply-plan.ts";
 import { NOW, markDatabase, request } from "../helpers.ts";
+import { interruptedDb } from "../interrupted-db.ts";
 import { IMRAN, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { KIT_CHECK } from "../../../src/policy/kit-check.ts";
 
@@ -223,6 +225,99 @@ describe("tomorrow's kits", () => {
       { to_place: SAMEER, consumable_code: "solvent", proposed: 5, usable: 0, need: 0, safety: 5 },
     ]);
     expect(told).toContainEqual(expect.stringContaining(`technician ${IMRAN}'s kit is short for the week of `));
+  });
+
+  describe("with its top-up approved as the next hour's check runs", () => {
+    const NEXT = new Date(EVENING.getTime() + 60 * 60 * 1000);
+    const by = { actor: { kind: "staff", id: "asha" }, requestId: "request-1", now: NEXT } as const;
+    const proposed = async () =>
+      env.DB.prepare(
+        "SELECT id, proposed FROM plan_lines WHERE consumable_code = 'solvent' AND state = 'proposed'",
+      ).first<{ id: string; proposed: number }>();
+    const approve = async () => {
+      const line = await proposed();
+      return line === null ? null : approvePlanLine(env.DB, line.id, line.proposed, by);
+    };
+    const sent = () =>
+      env.DB.prepare(
+        "SELECT COALESCE(SUM(quantity), 0) AS units FROM stock_transfers WHERE consumable_code = 'solvent'",
+      ).first<number>("units");
+
+    it("sends it once where the approval comes as ops are told of the kits", async () => {
+      await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
+      const line = await proposed();
+      let answer: unknown = null;
+      const telling = async (raised: Parameters<typeof alertOnce>[0]) => {
+        answer ??= await approvePlanLine(env.DB, line?.id ?? "", 6, by);
+        await alertOnce(raised);
+      };
+      await checkTomorrowsKits(env.DB, NEXT, telling, KIT_CHECK);
+      expect(answer).not.toBeNull();
+      await approve();
+      expect(await sent()).toBe(6);
+    });
+
+    it("sends it once, before whichever of the check's calls it comes", async () => {
+      await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
+      let calls = 0;
+      const counting = interruptedDb((nth) => {
+        calls = nth;
+        return "answered" as const;
+      });
+      await checkTomorrowsKits(counting, NEXT, alertOnce, KIT_CHECK);
+      for (let before = 1; before <= calls; before += 1) {
+        await env.DB.prepare(
+          `UPDATE stock_transfers SET state = 'cancelled', settled_at = ?1, settled_by = 'test', settlement_id = id
+           WHERE state = 'in_transit'`,
+        )
+          .bind(NOW.toISOString())
+          .run();
+        const earlier = (await sent()) ?? 0;
+        await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
+        const db = interruptedDb(async (nth) => {
+          if (nth === before) await approve();
+          return "answered" as const;
+        });
+        await checkTomorrowsKits(db, NEXT, alertOnce, KIT_CHECK);
+        await approve();
+        expect(((await sent()) ?? 0) - earlier, `before call ${String(before)}`).toBe(6);
+      }
+    });
+
+    it("leaves the top-ups as they were, and tells nobody, where stock never stands still", async () => {
+      await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
+      const before = (await env.DB.prepare("SELECT id FROM plan_lines ORDER BY id").all()).results;
+      expect(before).not.toEqual([]);
+      const tellings = told.length;
+      const moving = interruptedDb(async (nth) => {
+        await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: IMRAN, counted: 1 + (nth % 2) });
+        return "answered" as const;
+      });
+      await expect(checkTomorrowsKits(moving, NEXT, alertOnce, KIT_CHECK)).rejects.toThrow("stock kept moving");
+      expect((await env.DB.prepare("SELECT id FROM plan_lines ORDER BY id").all()).results).toEqual(before);
+      expect(told).toHaveLength(tellings);
+    });
+
+    it("proposes no more where the kit was handed it as the check ran", async () => {
+      let calls = 0;
+      await checkTomorrowsKits(
+        interruptedDb((nth) => {
+          calls = nth;
+          return "answered";
+        }),
+        EVENING,
+        alertOnce,
+        KIT_CHECK,
+      );
+      await env.DB.prepare("DELETE FROM plan_lines").run();
+      const handing = interruptedDb(async (nth) => {
+        if (nth === calls)
+          await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: IMRAN, counted: 10 });
+        return "answered" as const;
+      });
+      await checkTomorrowsKits(handing, NEXT, alertOnce, KIT_CHECK);
+      expect(await proposed()).toBeNull();
+    });
   });
 
   it("sends an approved top-up to wait for the technician's scan, and outlasts the plan's own redraft", async () => {

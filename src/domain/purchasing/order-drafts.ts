@@ -7,6 +7,7 @@ import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { chargesGst } from "../../policy/suppliers.ts";
+import type { Answered } from "../inventory/stock.ts";
 import type { Place } from "../inventory/stock-places.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
 import { deliverable, stillDeliverable } from "./purchase-orders.ts";
@@ -24,6 +25,8 @@ const orderedSince = (codes: string, place: string, since: string, own: string) 
 const codesOf = (lines: readonly { readonly code: string }[]) => JSON.stringify(lines.map((line) => line.code));
 
 interface Draft {
+  /** What it answers, as a line of the supply plan. */
+  readonly answers?: Answered;
   readonly supplierId: string;
   readonly lines: readonly { readonly code: string; readonly quantity: number }[];
   readonly expectedOn: string | null;
@@ -85,7 +88,8 @@ export async function draftOrder(
   try {
     await db.batch(draftStatements(db, { id, at, draft, supplier, priced }, written));
   } catch (error) {
-    // It has been ordered since, or the place was closed or emptied of its address after `deliverable` read it: the
+    // What it answers no longer stands, it has been ordered since, or the place was closed or emptied of its address
+    // after `deliverable` read it: the
     // order's supplier was left unset, which fails the batch whole, and nothing is written.
     if (!failedNotNullOn(error, "purchase_orders.supplier_id")) throw error;
     return (await orderedAlready(db, draft))
@@ -131,7 +135,8 @@ function draftStatements(
         `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at,
            updated_at, delivery_place_id)
          SELECT ?1, ${freshNumber("purchase_orders", "?8")}, CASE WHEN ${stillDeliverable("?9")}
-           AND (?10 IS NULL OR NOT ${orderedSince("?11", "?9", "?10", "?12")}) THEN ?2 END, ?3,
+           AND (?10 IS NULL OR NOT ${orderedSince("?11", "?9", "?10", "?12")})
+           ${draft.answers === undefined ? "" : `AND ${draft.answers.stands("?13")}`} THEN ?2 END, ?3,
            'drafted', ?4, ?5, ?6, ?7, ?7, ?9`,
       )
       .bind(
@@ -147,6 +152,7 @@ function draftStatements(
         draft.listedAt ?? null,
         codesOf(draft.lines),
         draft.sentWith ?? 0,
+        ...(draft.answers === undefined ? [] : [draft.answers.id]),
       ),
     ...priced.map(({ line, item }) =>
       db
@@ -164,5 +170,6 @@ function draftStatements(
           chargesGst(supplier) ? (item?.gst_percent ?? 0) : 0,
         ),
     ),
+    ...(draft.answers?.settle(id) ?? []),
   ];
 }

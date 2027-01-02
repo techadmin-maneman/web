@@ -29,7 +29,7 @@ import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
 import { fitOfNotes, fitOfOrder, fitPaid } from "./fit-approvals.ts";
 import { refundIfTakenOff } from "./add-on-taken-off.ts";
 import { giveBackIfDropped } from "./dropped-orders.ts";
-import { cancelLinkPaidElsewhere, linkPaid, personOfLink } from "./payment-links-paid.ts";
+import { cancelLinkPaidElsewhere, linkPaid, personOfLink, tellIfPaidByUpiToo } from "./payment-links-paid.ts";
 import {
   keptRefund,
   otherCaptureOf,
@@ -160,6 +160,7 @@ async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: 
   await recordExits();
   log.info("razorpay_hook_link_paid", { ours: visit !== null });
   if (visit === null) return;
+  await tellIfPaidByUpiToo(db, basis, { visit, link, payment });
   await cancelLinkPaidElsewhere(basis, { visit, razorpayLinkId: link.id }, now);
   await refundIfTakenOff(db, basis, visit.addOn === null ? null : visit.linkId, now);
   await refundIfUnserviced(db, basis, visit.appointmentId, now);

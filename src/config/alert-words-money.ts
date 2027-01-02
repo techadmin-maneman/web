@@ -193,9 +193,23 @@ export const MONEY_ALERT_WORDS = {
   payment_link_failed: (a: { readonly visit: string; readonly times: number; readonly reason: string }) =>
     `Send the client a payment link from Razorpay's dashboard if they are waiting: Razorpay could not be asked for ` +
     `theirs ${String(a.times)} times (${a.reason}). Use the visit's reference, ${a.visit}.`,
-  paid_elsewhere_link: (a: { readonly visit: string; readonly link: string; readonly reason: string }) =>
-    `Cancel payment link ${a.link} in Razorpay's dashboard, and refund one payment if the client paid both: visit ` +
-    `${a.visit} was paid by another link, and this one would not cancel (${a.reason}).`,
+  /** The links left open, or that Razorpay could not look for, of a visit paid by UPI or by another link. */
+  paid_elsewhere_link: (a: {
+    readonly visit: string;
+    readonly links: readonly ({ readonly id: string } | { readonly reference: string })[];
+    readonly reason: string;
+  }) =>
+    `Cancel any payment link still open for the visit in Razorpay's dashboard, and refund one payment if the client ` +
+    `paid twice, unless one has gone back already: the visit was paid another way, and Razorpay did not confirm that ` +
+    `its links are closed (${a.reason}). ` +
+    `Links: ${a.links.map((each) => ("id" in each ? each.id : `reference ${each.reference}`)).join(", ")}. ` +
+    `Visit ${a.visit}.`,
+  paid_link_too: (a: { readonly visit: string; readonly link: string; readonly isPart: boolean }) =>
+    (a.isPart
+      ? `Refund what the client paid on a payment link, unless it has gone back already: they paid part of the link, ` +
+        `and the whole price by UPI. Ask them not to pay the rest, as Razorpay does not cancel a link paid in part. `
+      : `Refund one payment, unless one has gone back already: the client paid a payment link as well as by UPI. `) +
+    `Payment link ${a.link}. Visit ${a.visit}.`,
   unserviced_link: (a: {
     readonly visit: string;
     readonly link: { readonly id: string } | { readonly reference: string };

@@ -13,6 +13,7 @@ import type { Logger } from "../../log.ts";
 import { minuteOf } from "../../policy/day-plan.ts";
 import { hindiDate, hindiTime } from "../../policy/hindi-dates.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+import { paidAnotherWay } from "./link-row.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
 
 /** Puts a message already in the outbox on the messaging queue now; one the queue refuses, the sweeper sends later. */
@@ -130,9 +131,9 @@ export async function payLinkSentAgain(
   return true;
 }
 
-/** Whether the link `l` of `pay_links` is for a visit's payment link closed unpaid with its visit, whatever its time. */
+/** Whether the link `l` of `pay_links` is for a visit's link closed unpaid, or whose visit was paid another way. */
 const CLOSED_WITH_VISIT = `(l.subject_kind = 'payment_link' AND EXISTS (
-  SELECT 1 FROM payment_links v WHERE v.id = l.subject_id AND v.cancelled_at IS NOT NULL))`;
+  SELECT 1 FROM payment_links v WHERE v.id = l.subject_id AND (v.cancelled_at IS NOT NULL OR ${paidAnotherWay("v")})))`;
 
 /** Razorpay's address a token sends the client on to, while its link is open; null for a token closed or never made. */
 export async function openPayLink(db: D1Database, token: string, now: Date): Promise<string | null> {

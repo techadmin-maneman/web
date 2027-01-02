@@ -15,7 +15,8 @@ import { addDays, indiaDate, indiaHour, indiaInstant, weekdayOf } from "../../li
 import { latestFits } from "../clients/hair-profiles.ts";
 import type { KitCheck } from "../../policy/kit-check.ts";
 import { downToSkus, upToSkus } from "../../policy/supply-plan.ts";
-import type { AlertOnce } from "../platform/alerts.ts";
+import type { AlertOnce, RaisedAlert } from "../platform/alerts.ts";
+import { NEWEST_MOVEMENT, writeOnStockRead } from "./stock-read.ts";
 import { bookedProduct, hairSystemSpecs, matchingCode } from "./hair-systems.ts";
 import { addTheWeek } from "./kit-week.ts";
 import { tierOf } from "../../config/visit-types.ts";
@@ -162,7 +163,8 @@ async function kitsAndHoldings(db: D1Database, needs: ReadonlyMap<string, Readon
   const pairs = JSON.stringify(
     [...needs].flatMap(([kit, kitNeeds]) => [...kitNeeds.keys()].map((code) => [code, kit])),
   );
-  const { held, places, items } = await readAll(db, {
+  const { newest, held, places, items } = await readAll(db, {
+    newest: read<{ row: number }>(db.prepare(`SELECT ${NEWEST_MOVEMENT} AS row`)),
     items: read<Item>(db.prepare("SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size FROM consumables")),
     held: read<HeldRow>(
       db
@@ -196,7 +198,13 @@ async function kitsAndHoldings(db: D1Database, needs: ReadonlyMap<string, Readon
     placeRows.flatMap((row) => row.source ?? []),
     [...needs.values()].flatMap((kitNeeds) => [...kitNeeds.keys()]),
   );
-  return { held, places: placeRows, atSources, items: new Map(items.map((item) => [item.code, item])) };
+  return {
+    newest: newest[0]?.row ?? 0,
+    held,
+    places: placeRows,
+    atSources,
+    items: new Map(items.map((item) => [item.code, item])),
+  };
 }
 
 const sumOf = (rows: readonly HeldRow[], place: string, code: string) =>
@@ -220,11 +228,28 @@ export async function checkTomorrowsKits(
   const forTheWeek = weekdayOf(today) === kitCheck.top_up_weekday;
   const levels = forTheWeek ? await addTheWeek(db, needs, tomorrow) : new Map<string, number>();
   if (needs.size === 0) return 0;
-  const { held, places, atSources, items } = await kitsAndHoldings(db, needs);
+  const short = await writeOnStockRead(db, () => topUps(db, { needs, levels, tomorrow, forTheWeek }, now));
+  for (const alert of short) await alertOnce(alert);
+  return short.length;
+}
+
+/** The top-ups of each kit short, in place of the evening's last, and what ops are told of each once they are written. */
+async function topUps(
+  db: D1Database,
+  asked: {
+    readonly needs: ReadonlyMap<string, ReadonlyMap<string, number>>;
+    readonly levels: ReadonlyMap<string, number>;
+    readonly tomorrow: string;
+    readonly forTheWeek: boolean;
+  },
+  now: Date,
+) {
+  const { needs, levels, tomorrow, forTheWeek } = asked;
+  const { newest, held, places, atSources, items } = await kitsAndHoldings(db, needs);
   const run = `kit-check:${tomorrow}`;
   const at = now.toISOString();
   const lines: D1PreparedStatement[] = [];
-  let short = 0;
+  const short: RaisedAlert[] = [];
   for (const [kit, kitNeeds] of needs) {
     const place = places.find((row) => row.kit === kit);
     const source = place?.source ?? null;
@@ -237,7 +262,6 @@ export async function checkTomorrowsKits(
         : [];
     });
     if (gaps.length === 0) continue;
-    short += 1;
     for (const { item, ...gap } of gaps) {
       const level = levels.get(`${kit} ${item.code}`) ?? 0;
       const proposed = upToSkus(gap.gap, item.sku_size);
@@ -246,17 +270,23 @@ export async function checkTomorrowsKits(
           .prepare(
             `INSERT INTO plan_lines (id, run_id, kind, consumable_code, city, from_place, to_place, proposed, usable, need,
                safety, state, drafted_at)
-             SELECT ?1, ?2, 'transfer', ?3, t.city, ?4, ?5, ?6, ?7, ?8, ?10, 'proposed', ?9 FROM technicians t WHERE t.id = ?5`,
+             SELECT ?1, ?2, 'transfer', ?3, t.city, ?4, ?5, ?6, ?7, ?8, ?10, 'proposed', ?9 FROM technicians t
+             WHERE t.id = ?5 AND ${NEWEST_MOVEMENT} = ?11`,
           )
-          .bind(crypto.randomUUID(), run, item.code, source, kit, proposed, gap.have, gap.needed - level, at, level),
+          .bind(
+            ...[crypto.randomUUID(), run, item.code, source, kit, proposed, gap.have, gap.needed - level, at, level],
+            newest,
+          ),
       );
     }
-    await alertOnce({
+    short.push({
       key: `kit_short:${kit}:${tomorrow}`,
       message: shortLine({ id: kit, sourceName: place.source_name, forTheWeek }, gaps),
       link: "/supply-plan",
     });
   }
-  await db.batch([db.prepare("DELETE FROM plan_lines WHERE state = 'proposed' AND run_id = ?1").bind(run), ...lines]);
-  return short;
+  const last = db
+    .prepare(`DELETE FROM plan_lines WHERE state = 'proposed' AND run_id = ?1 AND ${NEWEST_MOVEMENT} = ?2`)
+    .bind(run, newest);
+  return { newest, writes: [last, ...lines], made: short };
 }
