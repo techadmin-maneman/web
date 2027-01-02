@@ -1,0 +1,50 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`says the same of a hair patch's price, before the consultation, after it and once fitted 1`] = `
+[
+  "All fitted and serviced at home. Your technician quotes the price at your demo. | Mane Man Natural | Fine mono | Lasts | 6 months | Service | Every 30 days",
+  "All fitted and serviced at home. Prices include GST. | Mane Man Natural | Fine mono | First fit | Rs. 29,500 | Lasts | 6 months | Service | Rs. 2,360 | every 30 days | Hair patch Rs. 27,140 + service visit Rs. 2,360",
+  "All fitted and serviced at home. Prices include GST. | Mane Man Natural | Fine mono | Replacement | Rs. 23,600 | Lasts | 6 months | Service | Rs. 2,360 | every 30 days",
+]
+`;
+
+exports[`says the same of a hair patch's price, before the consultation, after it and once fitted 2`] = `"Wearing now | Mane Man Natural | Fitted | 1 Jun 2030 | Replacement due | 1 Dec 2030 | Last service | None yet | Next due | 25 Sep 2030 | Replacement | Opens 1 Nov 2030 | What a replacement involves | 1 | We swap the old one for a new one at home. | 2 | Cut in and styled to match. | Compare the four hair patches | You can change at each replacement"`;
+
+exports[`says the same of one payment or refund, whatever is so of it 1`] = `
+{
+  "a booking let go": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Receipt | Your receipt will be here shortly. | Ask us for it",
+  "a booking under way": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | Your invoice comes after the visit. | Ask us for it | Receipt | Your receipt will be here shortly. | Ask us for it",
+  "a code": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Discount code | SEPTEMBER: Rs. 118 off | Reference | MM-4182 | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+  "a late fee": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "a refund delayed": "+ Rs. 1,000 | Rs. 847 + Rs. 153 GST | Date | 14 Sep 2030 | For | First fit | Refunded to | Card | Status | Refund delayed: we’re on it",
+  "a refund landed": "+ Rs. 1,000 | Rs. 847 + Rs. 153 GST | Date | 14 Sep 2030 | For | First fit | Refunded to | Card | Status | Refunded",
+  "a refund of an unknown booking": "+ Rs. 1,000 | Rs. 847 + Rs. 153 GST | Date | 14 Sep 2030 | For | Payment | Status | Refunded",
+  "a refund on its way": "+ Rs. 1,000 | Rs. 847 + Rs. 153 GST | Date | 14 Sep 2030 | For | First fit | Refunded to | Card | Status | Refund processing · 5 to 7 working days",
+  "a refund past ten days": "+ Rs. 1,000 | Rs. 847 + Rs. 153 GST | Date | 9 Sep 2030 | For | First fit | Refunded to | Card | Status | Refund late | Message us",
+  "a refund sent again": "+ Rs. 1,000 | Rs. 847 + Rs. 153 GST | Date | 14 Sep 2030 | For | First fit | Refunded to | Card | Status | Refund sent again",
+  "an advance": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "being taken, no method or reference": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Status | Processing | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+  "charged late": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Charged | Late cancellation | You cancelled at 9:14 am, for a visit at 10:00 am | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "invoice after the visit": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | Your invoice comes after the visit. | Ask us for it | Receipt | Your receipt will be here shortly. | Ask us for it",
+  "invoice late": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | Your invoice is late. | Ask us for it | Receipt | Your receipt will be here shortly. | Ask us for it",
+  "invoice within the hour": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | Your invoice will be ready within the hour. | Ask us for it | Receipt | Your receipt will be here shortly. | Ask us for it",
+  "made to order": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+  "missed, charged": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Charged | Missed visit | We waited 16 minutes · charged | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "missed, not charged": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid · not charged | Missed visit | We waited 16 minutes · not charged | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "missed, under review": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid · under review | Missed visit | We waited 16 minutes · under review | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "no GST yet": "Rs. 2,360 | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+  "paid": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Reference | MM-4182 | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+  "refunded in full": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Refunded | Reference | MM-4182 | Tax documents | Receipt | PDF, opens in a new tab",
+  "refunded in part": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Partly refunded | Reference | MM-4182 | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+  "refunds on their way": "Rs. 2,360 | Including GST | Rs. 2,000 + Rs. 360 GST | Date | 10 Sep 2030 | Method | UPI | Status | Paid | Refund | Rs. 500 processing · 5 to 7 working days | Refund | Rs. 500 processing · late | Refund | Rs. 500 delayed: we’re on it | Reference | MM-4182 | Tax documents | Tax invoice | PDF, opens in a new tab | Receipt | PDF, opens in a new tab",
+}
+`;
+
+exports[`says the same of them all in the list, with what is owed and the free visits 1`] = `"Payment owed | Mane Man Natural hair patch | Fitted 18 Sep | Rs. 29,500 | Including GST | Pay Rs. 29,500 | , opens in a new tab | Advance for Mane Man Skin | Sent 17 Sep | We’ll message you how to pay. | Rs. 5,000 | September 2030 | Refund | 14 Sep · First fit | + Rs. 1,000 | Refunded | Refund | 14 Sep · First fit | + Rs. 1,000 | Refund processing | Refund | 14 Sep · First fit | + Rs. 1,000 | Refund delayed: we’re on it | Refund | 14 Sep · First fit | + Rs. 1,000 | Refund sent again | Refund | 14 Sep · Payment | + Rs. 1,000 | Refunded | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Paid | Service visit | 10 Sep · for 19 Sep | Rs. 2,360 | Processing | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Paid | Advance | 10 Sep · Mane Man Natural · UPI | Rs. 2,360 | Paid | Hair patch | 10 Sep · UPI | Rs. 2,360 | Paid | Service visit · late fee | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Charged | Service visit | 10 Sep · missed visit, we waited 16 minutes | Rs. 2,360 | Paid · under review | Service visit | 10 Sep · missed visit, we waited 16 minutes | Rs. 2,360 | Charged | Service visit | 10 Sep · missed visit, we waited 16 minutes | Rs. 2,360 | Paid · not charged | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Partly refunded | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Refunded | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI · for 20 Sep | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI · for 19 Sep | Rs. 2,360 | Paid | Service visit | 10 Sep · UPI | Rs. 2,360 | Paid | Refund | 9 Sep · First fit | + Rs. 1,000 | Refund processing | August 2030 | Service visit | 20 Aug · free service visit · 1 visit | Rs. 0 | Covered | Service visit | 20 Aug · cancelled late · 1 visit | Rs. 0 | Not returned | Service visit | 20 Aug · cancelled in time · 1 visit | Rs. 0 | Returned | Free service visits | 20 Aug · past their date · 2 visits | Expired | Free service visits | 20 Aug · from your invite · 2 visits | Added | Service visit | 20 Aug · missed visit, we waited 16 minutes · 1 visit | Rs. 0 | Covered | Prices include GST. Pay Mane Man, never a technician."`;
+
+exports[`says the same of them all in the list, with what is owed and the free visits 2`] = `
+[
+  "Nothing to pay yet.",
+  "No payments yet.",
+]
+`;
