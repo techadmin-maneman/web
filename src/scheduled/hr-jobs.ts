@@ -2,7 +2,7 @@
 // what Frappe changed that a webhook missed, and switching off the technicians Frappe says have left.
 
 import { sendAttendance } from "../domain/hr/attendance.ts";
-import { switchOffRelieved } from "../domain/hr/employees.ts";
+import { switchOffRelieved, type PayContext } from "../domain/hr/employees.ts";
 import { sendPayrollInputs } from "../domain/hr/payroll-inputs.ts";
 import { taskOnce } from "../domain/hr/tasks.ts";
 import { postRecentPayroll } from "../domain/hr/payroll-post.ts";
@@ -18,7 +18,7 @@ export const hrRelievingJob = async ({ env, deps, slot }: CronContext) => ({
 });
 
 /** What the sync works with; null where HR_PROVIDER is "none". */
-async function syncContext({ env, deps, config, inputs }: CronContext): Promise<PushContext | null> {
+async function syncContext({ env, deps, config, inputs }: CronContext): Promise<(PushContext & PayContext) | null> {
   const hr = deps.hr;
   if (hr === null) return null;
   const { workingHours, halfDayLeaveHours } = await inputs();
@@ -28,6 +28,7 @@ async function syncContext({ env, deps, config, inputs }: CronContext): Promise<
     hr,
     environment: config.environment,
     now,
+    clock: deps.now,
     hours: workingHours,
     halfDayMinutes: halfDayLeaveHours * 60,
   };
@@ -68,10 +69,15 @@ export async function hrPayrollInputsJob(cron: CronContext) {
   if (context === null || !today.endsWith("-01")) return { sent: 0, refused: 0 };
   const month = monthOf(addDays(today, -1));
   const sent = await sendPayrollInputs(context, month, { by: "cron", expense: cron.deps.expense });
-  // Finance pressed Send as the 1st's run began: theirs stands.
-  if (sent === "busy") return { sent: 0, refused: 0 };
+  if (sent === "busy") {
+    // Finance pressed Send as the 1st's run began.
+    const about = `${month}'s pay was already being sent on the 1st`;
+    const what = `${about}. Open Technician pay and check that it went.`;
+    await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
+    return { sent: 0, refused: 0 };
+  }
   if (sent.refused > 0) {
-    const about = `Payroll refused ${String(sent.refused)} of ${month}'s people`;
+    const about = `Payroll has not confirmed ${String(sent.refused)} of ${month}'s people`;
     const what = `${about}. Open Technician pay and send ${month} again.`;
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });
   }

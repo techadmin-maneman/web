@@ -10,8 +10,9 @@ import type { BooksProvider, NewBooksJournal } from "../../providers/books/index
 import type { ExpenseProvider } from "../../providers/expense/index.ts";
 import { HrRefused, type HrPayrollPayment } from "../../providers/hr/index.ts";
 import { claimed } from "./claims.ts";
-import type { HrContext } from "./employees.ts";
+import type { HrContext, PayContext } from "./employees.ts";
 import { payrollJournal, type PayrollAccount } from "./payroll-books.ts";
+import { EXPENSES } from "./reimbursement-months.ts";
 import { markReimbursed } from "./reimbursements.ts";
 import { taskOnce } from "./tasks.ts";
 
@@ -88,9 +89,9 @@ const finance = (context: HrContext, what: string) =>
   taskOnce(context.db, context.now, { what, city: null, department: "finance" });
 
 /** Once every payslip of the Payroll Entry is submitted: its one journal in Books, made once. */
-export async function postPayroll(context: HrContext, books: BooksProvider, entryId: string): Promise<PostOutcome> {
+export async function postPayroll(context: PayContext, books: BooksProvider, entryId: string): Promise<PostOutcome> {
   if (!booksHere(context)) return "not_here";
-  return claimed(context.db, `post:${entryId}`, context.now, () => postEntry(context, books, entryId));
+  return claimed(context.db, `post:${entryId}`, context.clock, () => postEntry(context, books, entryId));
 }
 
 async function postEntry(context: HrContext, books: BooksProvider, entryId: string): Promise<PostOutcome> {
@@ -153,7 +154,7 @@ async function postEntry(context: HrContext, books: BooksProvider, entryId: stri
  * is told to take the Test employee out. The hourly pass cannot tell such a run from staging's own and passes it over.
  */
 export async function postHeardPayroll(
-  context: HrContext,
+  context: PayContext,
   books: BooksProvider,
   entryId: string,
 ): Promise<PostOutcome> {
@@ -172,7 +173,7 @@ export async function postHeardPayroll(
  * the day paid, once; then its people's expense reports marked paid in Zoho Expense, those not yet each time it runs.
  */
 export async function postPayout(
-  context: HrContext,
+  context: PayContext,
   books: BooksProvider,
   payout: Payout,
   journalEntryId: string,
@@ -181,7 +182,7 @@ export async function postPayout(
   const payment = await context.hr.payrollPayment(journalEntryId);
   if (payment === null) return "not_here";
   const work = () => payOut(context, books, payout, payment);
-  return claimed(context.db, `payout:${payment.payrollEntry}`, context.now, work);
+  return claimed(context.db, `payout:${payment.payrollEntry}`, context.clock, work);
 }
 
 async function payOut(
@@ -233,8 +234,11 @@ async function reimburseWithSalary(
     .bind(month)
     .first();
   if (waiting === null) return;
-  const employees = (await context.hr.payroll(payment.payrollEntry))?.slips.map((slip) => slip.employeeId) ?? [];
-  await markReimbursed(context, expense, { month, on: payment.date, employees });
+  const payroll = await context.hr.payroll(payment.payrollEntry);
+  // A payslip made again and not yet approved has paid nobody: the entry waits for the next hour.
+  if (payroll?.allSubmitted !== true) return;
+  const slips = payroll.slips.map(({ employeeId, earnings }) => ({ employeeId, paise: earnings[EXPENSES] ?? 0 }));
+  await markReimbursed(context, expense, { month, on: payment.date, slips });
 }
 
 /**
@@ -243,7 +247,7 @@ async function reimburseWithSalary(
  * on the shared site are passed over, and one that fails holds up no other. How many were posted, and failed.
  */
 export async function postRecentPayroll(
-  context: HrContext,
+  context: PayContext,
   books: BooksProvider,
   payout: Payout,
 ): Promise<{ posted: number; failed: number }> {

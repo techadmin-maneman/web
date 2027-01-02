@@ -327,12 +327,14 @@ Days without visits get nothing, and nothing is deducted for them.
 
 - **When:** on the 1st of each month, and whenever Finance presses _Send to payroll_ on the Technician pay page.
 - **Visit pay:** mm-api sends each technician's total from the month's statement as one Visit pay Additional Salary.
-  Sending again replaces the month's figure until the month's payroll is submitted.
+  Sending again replaces the month's figure until the month's payroll is submitted. After every line the console asks
+  whether the payslip carries it, and tells Finance where it does not.
 - **Holiday pay:** a day's pay for each national holiday the person worked. Worked means a check-in that day for
   technicians, and a working day not off or on leave for Care. The amount is the person's base from Frappe ÷ days in the
   month.
 - **Lines with no rate in force** are not sent. The page names them for Finance to set.
-- **A statement that changes after the payroll is submitted** sends the difference with the next month, as Arrear.
+- **A statement that changes after the payroll is submitted** sends the difference with the next month, as Arrear. The
+  difference is from what the payslip pays, whatever its lines say since.
 
 ### 5. Expense reimbursements (Zoho Expense to Frappe, then back)
 
@@ -340,10 +342,12 @@ Days without visits get nothing, and nothing is deducted for them.
    - reports approved in Zoho Expense by the last day of the month and not yet reimbursed
    - each matched to an employee by the Zoho Expense user on their Frappe record, or by email
    - summed per person into one Expense reimbursement line, with the report numbers in its remarks
-2. **Unmatched submitters** become a Task for Finance.
-3. **Marked reimbursed:** once the salary payout is recorded, each report is marked reimbursed in Zoho Expense, against
-   that month's payroll.
-4. **In Books:** Zoho Expense has already posted each report as an expense owed to the employee, so the payroll journal
+2. **One month each.** A report is held to a month before its line is sent, and goes in another only once Frappe answers
+   that the first does not hold it.
+3. **Unmatched submitters** become a Task for Finance.
+4. **Marked reimbursed:** once the salary payout is recorded, each report that the paid payslips carried is marked
+   reimbursed in Zoho Expense, against that month's payroll.
+5. **In Books:** Zoho Expense has already posted each report as an expense owed to the employee, so the payroll journal
    clears what is owed rather than booking the expense a second time.
 
 ### 6. Payroll to Books

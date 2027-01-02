@@ -40697,7 +40697,7 @@ Request body:
 }
 ```
 
-**200**: The month as it now stands in payroll, and how many people Frappe refused
+**200**: The month as it now stands in payroll, and how many people Frappe has not confirmed
 
 ```json
 {
@@ -106377,7 +106377,7 @@ Request body:
     },
     "refused": {
       "type": "integer",
-      "description": "People whose lines Frappe refused, sent again with the next send."
+      "description": "People not all of whose pay Frappe has confirmed, sent again with the next send."
     }
   },
   "required": [

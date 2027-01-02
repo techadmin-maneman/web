@@ -24,7 +24,13 @@ const expense: ExpenseProvider = {
     return Promise.resolve();
   },
 };
-const context = (environment: "production" | "staging" = "production") => ({ db: env.DB, hr, environment, now: NOW });
+const context = (environment: "production" | "staging" = "production") => ({
+  db: env.DB,
+  hr,
+  environment,
+  now: NOW,
+  clock: () => NOW,
+});
 const BANK = "4242595000001689024";
 
 const SLIP = {

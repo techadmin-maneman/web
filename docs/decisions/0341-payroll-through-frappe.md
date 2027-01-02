@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-11-30
 - Topic: Money and Books
+- Amended by [0482](0482-pay-goes-by-the-payslip.md): points 1, 2 and 4, on what is read as paid, and which month a
+  report belongs to.
 
 ## Context
 

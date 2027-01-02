@@ -39,9 +39,9 @@ export interface FakeHr extends HrProvider {
   /** Each employee's base salary, in rupees; none where not set. */
   readonly bases: Map<string, number>;
   /** "HR-EMP-00002:2026-11" for each slip submitted. */
-  readonly submitted: Set<string>;
+  readonly submitted: MadeSlips;
   /** "HR-EMP-00002:2026-11" for each slip HR has drafted and not approved. */
-  readonly drafted: Set<string>;
+  readonly drafted: MadeSlips;
   /** The next calls of this method fail so, in turn; null lets that call through. */
   failNext(method: keyof HrProvider, error: HrRefused | null): void;
   /** Runs `work` when this method is next called, before Frappe answers: something done meanwhile in the console. */
@@ -75,6 +75,38 @@ function daysBetween(from: string, to: string): string[] {
   return days;
 }
 
+/** Payslips by "HR-EMP-00002:2026-11", each keeping what the month's lines came to as it was made. */
+class MadeSlips extends Set<string> {
+  readonly earnings = new Map<string, Record<string, number>>();
+  readonly #lines: ReadonlyMap<string, HrPayLine>;
+
+  constructor(lines: ReadonlyMap<string, HrPayLine>) {
+    super();
+    this.#lines = lines;
+  }
+
+  override add(slip: string): this {
+    const made: Record<string, number> = {};
+    for (const line of this.#lines.values()) {
+      if (`${line.employeeId}:${line.payrollDate.slice(0, 7)}` !== slip) continue;
+      made[line.component] = (made[line.component] ?? 0) + Math.round(line.amount * 100);
+    }
+    this.earnings.set(slip, made);
+    return super.add(slip);
+  }
+
+  /** One that pays what is given, whatever the lines are. */
+  approve(slip: string, earnings: Record<string, number>): void {
+    this.earnings.set(slip, earnings);
+    super.add(slip);
+  }
+
+  override delete(slip: string): boolean {
+    this.earnings.delete(slip);
+    return super.delete(slip);
+  }
+}
+
 export function fakeHr(): FakeHr {
   const employees = new Map<string, HrEmployee>();
   const applications: FakeHr["applications"] = new Map();
@@ -90,8 +122,8 @@ export function fakeHr(): FakeHr {
   const payslips = new Map<string, HrPayslip[]>();
   const slipEntries = new Map<string, string>();
   const payments = new Map<string, HrPayrollPayment>();
-  const submitted = new Set<string>();
-  const drafted = new Set<string>();
+  const submitted = new MadeSlips(payLines);
+  const drafted = new MadeSlips(payLines);
   const failures = new Map<string, (HrRefused | null)[]>();
   const meanwhile = new Map<string, (() => Promise<unknown>)[]>();
   let made = 0;
@@ -249,9 +281,11 @@ export function fakeHr(): FakeHr {
       await record("baseSalary", [employeeId, on]);
       return bases.get(employeeId) ?? null;
     },
-    async slipSubmitted(employeeId, month) {
-      await record("slipSubmitted", [employeeId, month]);
-      return submitted.has(`${employeeId}:${month}`);
+    async slip(employeeId, month) {
+      await record("slip", [employeeId, month]);
+      const each = `${employeeId}:${month}`;
+      const made = submitted.earnings.get(each) ?? drafted.earnings.get(each);
+      return made === undefined ? null : { approved: submitted.has(each), earnings: made };
     },
     async payLine(employeeId, marker) {
       await record("payLine", [employeeId, marker]);
@@ -266,10 +300,6 @@ export function fakeHr(): FakeHr {
       if (standing?.amount === line.amount) return "same";
       payLines.set(line.marker, line);
       return "sent";
-    },
-    async slipDrafted(employeeId, month) {
-      await record("slipDrafted", [employeeId, month]);
-      return drafted.has(`${employeeId}:${month}`);
     },
     async lineElsewhere(employeeId, marker) {
       await record("lineElsewhere", [employeeId, marker]);

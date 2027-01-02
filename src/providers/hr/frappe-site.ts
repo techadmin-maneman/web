@@ -75,6 +75,8 @@ export function frappeSite(
     return new Uint8Array(await response.arrayBuffer());
   }
 
+  /** Read once by this site, which one request or one scheduled run makes for itself. */
+  const known = new Map<string, Doc>();
   const site: Site = {
     call,
     file,
@@ -106,8 +108,9 @@ export function frappeSite(
       return doc;
     },
     async existing(id) {
-      const doc = await site.employeeDoc(id);
+      const doc = known.get(id) ?? (await site.employeeDoc(id));
       if (doc === null) throw new HrRefused("validation", `Frappe has no employee ${id}`);
+      known.set(id, doc);
       return doc;
     },
   };

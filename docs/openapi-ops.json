@@ -41958,7 +41958,7 @@
           },
           "refused": {
             "type": "integer",
-            "description": "People whose lines Frappe refused, sent again with the next send."
+            "description": "People not all of whose pay Frappe has confirmed, sent again with the next send."
           }
         },
         "required": [
@@ -102238,7 +102238,7 @@
         },
         "responses": {
           "200": {
-            "description": "The month as it now stands in payroll, and how many people Frappe refused",
+            "description": "The month as it now stands in payroll, and how many people Frappe has not confirmed",
             "content": {
               "application/json": {
                 "schema": {

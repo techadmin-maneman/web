@@ -133,7 +133,7 @@ export const technicianPay = {
       withoutRate: (names: readonly string[]) => keptWhole(`Not sent, no rate: ${names.join(", ")}.`),
       notInFrappe: (names: readonly string[]) => keptWhole(`Not sent, not in payroll: ${names.join(", ")}.`),
       refused: (count: number) =>
-        keptWhole(`Payroll refused ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`),
+        keptWhole(`Payroll hasn’t confirmed ${String(count)} ${count === 1 ? "person" : "people"}. Send again.`),
       off: "Payroll isn’t connected here.",
     },
   },

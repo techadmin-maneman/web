@@ -53,9 +53,26 @@ export async function taskOnce(
   );
 }
 
-/** Closes Operations' open tasks whose words begin with `about`: what they asked for has happened. */
-export async function closeTasks(db: D1Database, now: Date, about: string): Promise<void> {
-  for (const { id } of (await openTasks(db, about, "operations")).results) {
+/** What Finance is to settle: `about`, which one open task holds, then what to do. */
+export interface Tell {
+  readonly about: string;
+  readonly what: string;
+}
+
+export async function tellFinance(db: D1Database, now: Date, tell: readonly Tell[]): Promise<void> {
+  for (const { about, what } of tell) {
+    await taskOnce(db, now, { what: `${about}. ${what}`, city: null, about, department: "finance" });
+  }
+}
+
+/** Closes the department's open tasks whose words begin with `about`: what they asked for has happened. */
+export async function closeTasks(
+  db: D1Database,
+  now: Date,
+  about: string,
+  department: Department = "operations",
+): Promise<void> {
+  for (const { id } of (await openTasks(db, about, department)).results) {
     await markStaffTaskDone(db, id, {
       by: FRAPPE.id,
       now,
@@ -65,7 +82,7 @@ export async function closeTasks(db: D1Database, now: Date, about: string): Prom
         action: "task.done",
         subject: { kind: "task", id },
         requestId: null,
-        detail: { group: staffTaskGroup("operations") },
+        detail: { group: staffTaskGroup(department) },
       },
     });
   }

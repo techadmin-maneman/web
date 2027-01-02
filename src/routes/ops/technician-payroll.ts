@@ -1,6 +1,6 @@
 // A month's visit pay and holiday pay sent to Frappe HR's payroll from the Technician pay page (Finance;
 // docs/hr/frappe-hr-design.md, "Visit pay and holiday pay"). Sending again replaces the month's figures while its
-// slips are drafts; the 1st's cron sends the month before on its own.
+// slips are not approved; the 1st's cron sends the month before on its own.
 
 import { z } from "@hono/zod-openapi";
 import { payrollSent, sendPayrollInputs } from "../../domain/hr/payroll-inputs.ts";
@@ -24,7 +24,7 @@ const sendRoute = opsRoute({
   },
   responses: {
     200: {
-      description: "The month as it now stands in payroll, and how many people Frappe refused",
+      description: "The month as it now stands in payroll, and how many people Frappe has not confirmed",
       ...json(PayrollSendSchema),
     },
     400: errorResponse("invalid_request: month is YYYY-MM"),

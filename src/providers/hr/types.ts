@@ -127,6 +127,12 @@ export interface HrAllowance {
   readonly until: string;
 }
 
+/** An employee's payslip for a month: what it pays by salary component, in paise, as the lines were when it was made. */
+export interface HrMonthSlip {
+  readonly approved: boolean;
+  readonly earnings: Readonly<Record<string, number>>;
+}
+
 export interface HrProvider {
   /** Null for no employee of that name. */
   employee(id: string): Promise<HrEmployee | null>;
@@ -163,21 +169,21 @@ export interface HrProvider {
   logCheckin(checkin: HrCheckin): Promise<"logged" | "already">;
   /** The employee's base salary in force on the day, in rupees; null where none is assigned. */
   baseSalary(employeeId: string, on: string): Promise<number | null>;
-  /** Whether the employee's salary slip for the month is a draft: HR has made it, and it is not yet approved. */
-  slipDrafted(employeeId: string, month: string): Promise<boolean>;
   /** Whether a line under the marker stands on another employee than this one, as after a technician is linked anew. */
   lineElsewhere(employeeId: string, marker: string): Promise<boolean>;
-  /** Whether the employee's salary slip for the month is submitted: what it pays can no longer change. */
-  slipSubmitted(employeeId: string, month: string): Promise<boolean>;
+  /** The employee's payslip for the month, a draft or approved; null for none. Refused where it can't be told. */
+  slip(employeeId: string, month: string): Promise<HrMonthSlip | null>;
   /** The amount of the employee's own submitted line under the marker, in rupees; null for none. */
   payLine(employeeId: string, marker: string): Promise<number | null>;
   /**
    * Sends the line in place of the employee's own under its marker; "same" where that one stands at the amount already;
-   * "elsewhere", and nothing sent, where a line under the marker stands on another employee.
+   * "elsewhere", and nothing sent, where a line under the marker stands on another employee. Where a write gets no
+   * answer Frappe is asked what stands, and "unconfirmed" is refused where it does not say. `mayWrite`, asked before
+   * each write, stops a run held up too long.
    */
-  sendPayLine(line: HrPayLine): Promise<"sent" | "same" | "elsewhere">;
+  sendPayLine(line: HrPayLine, mayWrite?: () => boolean): Promise<"sent" | "same" | "elsewhere">;
   /** Takes back the employee's own line under the marker, submitted or a draft; "none" where they have none. */
-  withdrawPayLine(employeeId: string, marker: string): Promise<"withdrawn" | "none">;
+  withdrawPayLine(employeeId: string, marker: string, mayWrite?: () => boolean): Promise<"withdrawn" | "none">;
   /** The employee's submitted payslips, the latest first, two years of them at most. */
   payslipsOf(employeeId: string): Promise<HrPayslip[]>;
   /** The payslip's PDF, where it is the employee's and submitted; null otherwise. */
@@ -194,13 +200,16 @@ export interface HrProvider {
   assignHolidayList(employeeId: string, list: string, from: string): Promise<void>;
 }
 
-/** Why Frappe's side did not happen: staging's guard, Frappe refusing the record, or Frappe not answering. */
+/**
+ * Why Frappe's side did not happen: staging's guard, Frappe refusing the record, or Frappe not answering; or that it
+ * can't be told whether a pay line went, its answer and the asking after it both lost.
+ */
 export class HrRefused extends ProviderError {
   override readonly name = "HrRefused";
-  readonly reason: "not_test" | "validation" | "unavailable";
+  readonly reason: "not_test" | "validation" | "unavailable" | "unconfirmed";
 
   constructor(reason: HrRefused["reason"], message: string, status = 0) {
-    super(status, reason, message, { refusal: reason !== "unavailable" });
+    super(status, reason, message, { refusal: reason !== "unavailable" && reason !== "unconfirmed" });
     this.reason = reason;
   }
 }

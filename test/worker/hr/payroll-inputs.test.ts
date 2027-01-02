@@ -19,7 +19,7 @@ const ASHA = "asha@maneman.test";
 const RITU = "ritu@maneman.test";
 
 let hr: FakeHr;
-const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW });
+const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: NOW, clock: () => NOW });
 const sendOf = (month: string) => sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense: null });
 async function send(month: string) {
   const sent = await sendOf(month);
@@ -137,6 +137,9 @@ describe("visit pay", () => {
     await closed(IMRAN, "2026-11-11T05:00:00.000Z");
     expect((await send("2026-11")).sent).toBe(1);
     expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-11`)?.amount).toBe(500);
+    expect(await financeTasks()).toEqual([
+      "Imran Qureshi (HR-EMP-00002): visit pay for 2026-11: an arrear goes with 2026-12, as its payslip is approved. If that payslip is cancelled, send 2026-11 again before the new one is approved.",
+    ]);
     expect(hr.payLines.get(`visit-pay-arrear:${IMRAN}:2026-11`)).toEqual({
       employeeId: "HR-EMP-00002",
       component: "Visit pay arrear",
@@ -155,7 +158,7 @@ describe("visit pay", () => {
     expect((await send("2026-11")).sent).toBe(0);
     await send("2026-11");
     expect(await financeTasks()).toEqual([
-      "Imran Qureshi's visit pay for 2026-11 fell after its payroll was submitted, by Rs 500. Recover it in Frappe.",
+      "Imran Qureshi (HR-EMP-00002): visit pay for 2026-11 fell after its payroll was approved. Recover Rs 500 in Frappe.",
     ]);
     expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
   });
@@ -195,7 +198,7 @@ describe("visit pay", () => {
     expect((await send("2026-11")).sent).toBe(0);
     expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
     expect(await financeTasks()).toEqual([
-      `Imran Qureshi left before 2026-12, so visit-pay-arrear:${IMRAN}:2026-11 was not sent to payroll: add its Rs 500 to their full and final settlement.`,
+      "Imran Qureshi (HR-EMP-00002): visit pay arrear for 2026-12: they left before it, so it was not sent. Add its Rs 500 to their full and final settlement.",
     ]);
   });
 
@@ -207,7 +210,7 @@ describe("visit pay", () => {
     expect((await send("2026-11")).sent).toBe(0);
     expect(hr.payLines.get(`visit-pay:${IMRAN}:2026-11`)?.employeeId).toBe("HR-EMP-00002");
     expect(await financeTasks()).toEqual([
-      `visit-pay:${IMRAN}:2026-11 stands on another Frappe employee than Imran Qureshi's: take it back there in Frappe, then send the month again.`,
+      "Imran Qureshi (HR-EMP-00011): visit pay for 2026-11: it stands on another Frappe employee. Take it back there, then send the month again; where its payslip is approved, settle it there.",
     ]);
   });
 
@@ -220,7 +223,7 @@ describe("visit pay", () => {
     await closed(IMRAN, "2026-11-11T05:00:00.000Z");
     await send("2026-11");
     expect(await financeTasks()).toEqual([
-      "Imran Qureshi's draft payslip for 2026-11 no longer matches the console's pay lines: delete the draft and create it again from the Payroll Entry before approving it.",
+      "Imran Qureshi (HR-EMP-00002): visit pay for 2026-11: its payslip may not carry it. It should pay Rs 1000. Make the draft again before it is approved.",
     ]);
   });
 
@@ -234,9 +237,9 @@ describe("visit pay", () => {
     await closed(IMRAN, "2026-11-12T05:00:00.000Z");
     expect((await send("2026-11")).sent).toBe(0);
     expect(hr.payLines.get(`visit-pay-arrear:${IMRAN}:2026-11`)?.amount).toBe(500);
-    expect(await financeTasks()).toEqual([
-      "Imran Qureshi's visit pay arrear for 2026-11 changed after 2026-12's payroll was approved: it is now Rs 1000, Rs 500 was paid. Settle it in Frappe.",
-    ]);
+    expect(await financeTasks()).toContain(
+      "Imran Qureshi (HR-EMP-00002): visit pay for 2026-11: its arrear changed after it was paid. It should be Rs 1000, and Rs 500 was paid. Settle it in Frappe.",
+    );
   });
 
   it("of a month paid to an employee the technician is no longer linked to is never sent again as arrear", async () => {
@@ -248,8 +251,65 @@ describe("visit pay", () => {
     expect((await send("2026-11")).sent).toBe(0);
     expect(hr.payLines.has(`visit-pay-arrear:${IMRAN}:2026-11`)).toBe(false);
     expect(await financeTasks()).toEqual([
-      `visit-pay:${IMRAN}:2026-11 stands on another Frappe employee than Imran Qureshi's: settle 2026-11's visit pay with that employee's payroll in Frappe.`,
+      "Imran Qureshi (HR-EMP-00011): visit pay for 2026-11: it stands on another Frappe employee. Take it back there, then send the month again; where its payslip is approved, settle it there.",
     ]);
+  });
+
+  const own = () => hr.payLines.get(`visit-pay:${IMRAN}:2026-11`)?.amount;
+  /** The month's slip approved, paying this much visit pay whatever the line is. */
+  const approvedAt = (rupees: number) => {
+    hr.submitted.approve("HR-EMP-00002:2026-11", rupees === 0 ? {} : { "Visit pay": rupees * 100 });
+  };
+  const arrear = () => hr.payLines.get(`visit-pay-arrear:${IMRAN}:2026-11`)?.amount;
+
+  it("that an approved slip paid is not sent again, though its line has been cancelled since", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    approvedAt(500);
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([undefined, undefined]);
+    expect(await financeTasks()).toEqual([]);
+  });
+
+  it("that an approved slip was made without goes whole as arrear, its own line taken back", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    approvedAt(0);
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([undefined, 500]);
+  });
+
+  it("of a month whose slip is cancelled with an arrear out is what is owed less that arrear", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-11");
+    await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.delete("HR-EMP-00002:2026-11");
+    await closed(IMRAN, "2026-11-12T05:00:00.000Z");
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([1000, 500]);
+  });
+
+  it("of such a month fallen below its arrear takes the arrear back, and is the month's own line whole", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    const fallen = await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    approvedAt(0);
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([undefined, 1000]);
+    hr.submitted.delete("HR-EMP-00002:2026-11");
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(fallen, NOW.toISOString()).run();
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([500, undefined]);
+  });
+
+  it("keeps the other line where taking one back is refused", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    approvedAt(0);
+    hr.failNext("withdrawPayLine", new HrRefused("unavailable", "Frappe answered 502"));
+    hr.during("sendPayLine", () => Promise.reject(new Error("the arrear went beside the line")));
+    expect(await send("2026-11")).toMatchObject({ refused: 1 });
+    expect([own(), arrear()]).toEqual([500, undefined]);
   });
 
   it("of a technician whose Frappe employee is gone is named with those not in Frappe, not refused", async () => {
@@ -297,7 +357,7 @@ describe("holiday pay", () => {
         component: "Holiday pay",
         amount: 800,
         payrollDate: "2027-01-31",
-        marker: `holiday-pay:HR-EMP-00007:2027-01`,
+        marker: `holiday-pay:care:staging:${ASHA}:2027-01`,
       },
     ]);
   });
@@ -308,7 +368,7 @@ describe("holiday pay", () => {
     await send("2027-01");
     expect([...hr.payLines.values()].filter((line) => line.component === "Holiday pay")).toEqual([]);
     expect(await financeTasks()).toContain(
-      "Imran Qureshi has no base salary in Frappe, so 2027-01's holiday pay was not sent.",
+      "Imran Qureshi (HR-EMP-00002): holiday pay for 2027-01: no base salary in Frappe, so none was sent. Add it there.",
     );
   });
 
@@ -322,6 +382,37 @@ describe("holiday pay", () => {
     expect(await send("2027-01")).toMatchObject({ refused: 0 });
     const holiday = [...hr.payLines.values()].filter((line) => line.component === "Holiday pay");
     expect(holiday.map((line) => line.employeeId)).toEqual(["HR-EMP-00007"]);
+    expect(await financeTasks()).toContain(
+      "Imran Qureshi (HR-EMP-00002): holiday pay for 2027-01: its approved payslip has another sum. It should be Rs 1000, and it pays Rs 0. Settle it in Frappe.",
+    );
+  });
+
+  it("of a Care member who is a technician too is the technician's alone, and Finance is told", async () => {
+    const visit = await closed(IMRAN, "2027-01-26T05:00:00.000Z");
+    await aCheckin({ id: visit, technicianId: IMRAN }, { at: "2027-01-26T04:55:00.000Z" });
+    hr.employees.set("HR-EMP-00002", anEmployee({ name: "Imran Qureshi", technicianId: IMRAN, email: ASHA }));
+    hr.employees.delete("HR-EMP-00007");
+    hr.bases.set("HR-EMP-00002", 31_000);
+    await send("2027-01");
+    const holiday = [...hr.payLines.values()].filter((line) => line.component === "Holiday pay");
+    expect(holiday.map((line) => line.marker)).toEqual([`holiday-pay:${IMRAN}:2027-01`]);
+    expect(await financeTasks()).toContain(
+      "Imran Qureshi (HR-EMP-00002): holiday pay for 2027-01 went as a technician's alone. They are on Care too: add any more it owes in Frappe.",
+    );
+  });
+
+  it("of a Care member moved to another employee is left on the first, and Finance is told", async () => {
+    hr.bases.set("HR-EMP-00007", 24_800);
+    hr.bases.set("HR-EMP-00011", 24_800);
+    await send("2027-01");
+    hr.employees.set("HR-EMP-00007", anEmployee({ id: "HR-EMP-00007", name: "Asha Rao", role: "care", email: null }));
+    hr.employees.set("HR-EMP-00011", anEmployee({ id: "HR-EMP-00011", name: "Asha Rao", role: "care", email: ASHA }));
+    await send("2027-01");
+    const holiday = [...hr.payLines.values()].filter((line) => line.component === "Holiday pay");
+    expect(holiday.map((line) => line.employeeId)).toEqual(["HR-EMP-00007"]);
+    expect((await financeTasks()).join()).toContain(
+      "Asha Rao (HR-EMP-00011): holiday pay for 2027-01: it stands on another Frappe employee.",
+    );
   });
 
   it("is not sent in a month with no national holiday", async () => {
