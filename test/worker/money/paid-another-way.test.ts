@@ -15,6 +15,7 @@ import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
 import { aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
 import {
+  appFor,
   captureLogs,
   deliverRazorpay,
   fakeDependencies,
@@ -22,6 +23,7 @@ import {
   LOCAL_CONFIG,
   markDatabase,
   NOW,
+  request,
 } from "../helpers.ts";
 import { interruptedDb, seeded, type CallEnds } from "../interrupted-db.ts";
 
@@ -40,7 +42,7 @@ interface Held {
 
 let clock: Date;
 let links: Held[];
-let falls: (call: string) => CallEnds;
+let falls: (call: string) => CallEnds | Promise<CallEnds>;
 let asked: string[];
 let visit: string;
 let told: string[];
@@ -71,7 +73,7 @@ const heldAt = (reference: string, over: Partial<Held> = {}): Held => {
 function razorpay() {
   const call = async <Answer>(name: string, work: () => Answer): Promise<Answer> => {
     asked.push(name);
-    const ends = await Promise.resolve(falls(name));
+    const ends = await falls(name);
     const answer = ends === "unmade" ? null : work();
     if (ends === "answered") return answer as Answer;
     throw new Error("no answer");
@@ -202,6 +204,33 @@ describe("a visit recorded as paid by UPI", () => {
     asked = [];
     await cron();
     expect(asked).toEqual([]);
+  });
+
+  it("has its open link closed by the request, which answers before Razorpay does", async () => {
+    const link = heldAt(OURS);
+    await ourLink({ razorpay_link_id: link.id });
+    const razorpayAnswers = Promise.withResolvers<CallEnds>();
+    falls = () => razorpayAnswers.promise;
+    const after: Promise<unknown>[] = [];
+    const recorded = await request(
+      appFor("local", dependencies(), {}, "ops"),
+      `/api/visits/${visit}/upi-payment`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        body: JSON.stringify({ utr: "412345678911" }),
+      },
+      { MESSAGE_QUEUE: fakeQueue() },
+      {
+        waitUntil: (work: Promise<unknown>) => void after.push(work),
+        passThroughOnException: () => undefined,
+        props: {},
+      },
+    );
+    expect([recorded.status, link.status]).toEqual([200, "created"]);
+    razorpayAnswers.resolve("answered");
+    await Promise.all(after);
+    expect([link.status, asked, await openAlerts()]).toEqual(["cancelled", ["cancel"], []]);
   });
 
   it.each(["expired", "cancelled"])("says nothing of a link already %s", async (status) => {
