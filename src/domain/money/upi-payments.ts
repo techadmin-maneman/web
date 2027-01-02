@@ -10,6 +10,8 @@ import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.t
 import { conversionUpkeep } from "../attribution/conversion-upkeep.ts";
 import { usageEventUpkeep } from "../attribution/usage-events.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import { resolveAlertsWhen } from "../platform/alerts.ts";
+import { failedKey, refusedKey } from "./link-row.ts";
 import { referencePayment } from "./payments.ts";
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { MANUAL_MARK, UPI_MARK } from "../../policy/upi.ts";
@@ -103,13 +105,20 @@ export async function recordUpiPayment(
           byHand,
         ),
       referencePayment(db, paymentId, written.now),
-      // A one visit's link it settles is paid, so neither ops nor the client is asked for it again.
+      // A one visit's link it settles is paid, so neither ops nor the client is asked for it again, nor are ops asked to
+      // send one; Razorpay closes it after (./paid-another-way.ts).
       db
         .prepare(
           `UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL
              AND EXISTS (SELECT 1 FROM payments WHERE id = ?3)`,
         )
         .bind(asked.visitId, at, paymentId),
+      resolveAlertsWhen(
+        db,
+        [failedKey(asked.visitId), refusedKey(asked.visitId)],
+        { sql: "EXISTS (SELECT 1 FROM payments WHERE id = ?3)", binds: [paymentId] },
+        written.now,
+      ),
       queueMessageWhere(
         db,
         {

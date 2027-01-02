@@ -81,6 +81,13 @@ export function createStubPayments(): StubPayments {
       return Promise.resolve(madeLink);
     },
     findPaymentLink: (reference) => Promise.resolve(linksByReference.get(reference) ?? null),
+    linksUnder: (reference) => {
+      const link = linksByReference.get(reference);
+      const amount = made.links.find((each) => each.reference === reference)?.amount;
+      if (link === undefined || amount === undefined) return Promise.resolve([]);
+      const now = linksNow.get(link.id) ?? { id: link.id, status: "created", reference_id: reference, order_id: null };
+      return Promise.resolve([{ ...now, amount }]);
+    },
     resendPaymentLink: (linkId) => {
       made.resent.push(linkId);
       return Promise.resolve();

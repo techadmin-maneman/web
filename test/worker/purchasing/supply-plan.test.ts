@@ -312,7 +312,7 @@ describe("the supply plan", () => {
           isApproved = true;
           expect(await approvePlanLine(env.DB, line.id, 4, by("asha"))).toEqual({ ok: true });
         }
-        return "answered";
+        return "answered" as const;
       });
       await draftPlan(db, "run-1", NOW, 7);
       expect(isApproved).toBe(true);
@@ -326,7 +326,7 @@ describe("the supply plan", () => {
       const db = interruptedDb(async () => {
         counted += 1;
         await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: "delhi-room", counted });
-        return "answered";
+        return "answered" as const;
       });
       await expect(draftPlan(db, "run-1", NOW, 7)).rejects.toThrow("stock kept moving");
       expect((await open()).map(({ id }) => id)).toEqual(before.map(({ id }) => id));

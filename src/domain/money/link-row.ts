@@ -16,6 +16,10 @@ export interface LinkRow {
   add_on_name?: string | null;
 }
 
+/** In SQL, that the visit of the link `l` was paid, and not by this link: ops recorded the client's UPI payment. */
+export const paidAnotherWay = (l: string): string =>
+  `(${l}.add_on IS NULL AND ${l}.paid_at IS NOT NULL AND ${l}.razorpay_payment_id IS NULL)`;
+
 /** Whose link an alert is about: the visit's own, or one of its add-ons'. */
 function linkKey(appointmentId: string, link?: LinkRow): string {
   const addOn = link?.add_on ?? null;

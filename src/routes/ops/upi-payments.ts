@@ -3,8 +3,10 @@
 
 import { z } from "@hono/zod-openapi";
 import { recordUpiPayment } from "../../domain/money/upi-payments.ts";
+import { settleVisitLink } from "../../domain/money/paid-another-way.ts";
 import { personOfVisit } from "../../domain/visits/hand-close.ts";
 import { actorOf } from "../../http/audit.ts";
+import { afterResponse } from "../../http/after-response.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -54,6 +56,8 @@ export function registerOpsUpiPayments(app: App): void {
     );
     if (recorded.kind !== "recorded") return refuse(c, recorded.kind);
     c.var.log.info("upi_payment_recorded", { appointment_id: visitId, payment_id: recorded.paymentId });
+    const { deps, log } = c.var;
+    await afterResponse(c, settleVisitLink(c.env.DB, { ...deps, log }, visitId, deps.now()));
     return c.json({ payment_id: recorded.paymentId }, 200);
   });
 }

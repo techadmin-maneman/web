@@ -240,6 +240,20 @@ export function createResolveAlert(deps: { db: D1Database; now: () => Date }): R
 export const resolveAlertStatement = (db: D1Database, key: string, now: Date): D1PreparedStatement =>
   db.prepare("UPDATE alerts SET resolved_at = ?2 WHERE key = ?1 AND resolved_at IS NULL").bind(key, now.toISOString());
 
+/** Resolves the keys' open alerts where `when` holds, an SQL test whose placeholders start at ?3 and take `binds`. */
+export const resolveAlertsWhen = (
+  db: D1Database,
+  keys: readonly string[],
+  when: { readonly sql: string; readonly binds: readonly string[] },
+  now: Date,
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE alerts SET resolved_at = ?2
+       WHERE resolved_at IS NULL AND key IN (SELECT value FROM json_each(?1)) AND ${when.sql}`,
+    )
+    .bind(JSON.stringify(keys), now.toISOString(), ...when.binds);
+
 /** Opens the key's alert, or counts one more sighting of the open one. */
 async function countSighting(
   db: D1Database,

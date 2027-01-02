@@ -32,7 +32,8 @@ import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/aler
 import { codeAsRead } from "./discount-code-uses.ts";
 import { referenceLink } from "./payments.ts";
 import { advanceStillFor, lessVisitAdvance } from "./advance-links.ts";
-import { failedKey, LINK_COLUMNS_NAMED, paidForOf, refusedKey, type LinkRow } from "./link-row.ts";
+import { failedKey, LINK_COLUMNS_NAMED, paidAnotherWay, paidForOf, refusedKey, type LinkRow } from "./link-row.ts";
+import { settleVisitLink } from "./paid-another-way.ts";
 import { cancelAtRazorpay } from "./payment-link-close.ts";
 import { fittedPrice } from "./fitted-price.ts";
 import { serviceOf } from "../booking/services.ts";
@@ -214,7 +215,7 @@ export async function sendUnsentLinks(db: D1Database, deps: LinkDeps, now: Date,
          a.person_id, a.window_start
        FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
          LEFT JOIN add_ons o ON o.code = l.add_on
-       WHERE l.sent_at IS NULL AND l.refused_at IS NULL AND l.cancelled_at IS NULL
+       WHERE l.sent_at IS NULL AND l.refused_at IS NULL AND l.cancelled_at IS NULL AND l.paid_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM people p WHERE p.id = a.person_id AND p.erased_at IS NOT NULL)
        ORDER BY l.created_at LIMIT ?1`,
     )
@@ -361,9 +362,15 @@ async function askRazorpay({
   now: Date;
 }): Promise<Extract<LinkSent, "sent" | "refused" | "unavailable">> {
   const client = await db
-    .prepare("SELECT name, mobile_e164 FROM people WHERE id = ?1")
-    .bind(visit.personId)
-    .first<{ name: string; mobile_e164: string }>();
+    .prepare(
+      `SELECT name, mobile_e164,
+         EXISTS (SELECT 1 FROM payment_links WHERE id = ?2 AND (paid_at IS NOT NULL OR cancelled_at IS NOT NULL)) AS closed
+       FROM people WHERE id = ?1`,
+    )
+    .bind(visit.personId, link.id)
+    .first<{ name: string; mobile_e164: string; closed: number }>();
+  // Paid by UPI, or closed with its visit, since it was read: the client is asked for nothing more.
+  if (client?.closed === 1) return "unavailable";
   const contact = client?.mobile_e164 ?? "";
   const notify = onAllowlist(deps.messagingSettings, contact) && !(await bookedInApp(db, visit.appointmentId));
   // The one visit is paid the same day, or within the days ops allow after it.
@@ -440,12 +447,19 @@ async function keepLink(
 ): Promise<void> {
   const row = await db
     .prepare(
-      `UPDATE payment_links SET razorpay_link_id = ?2, short_url = ?3, sent_at = ?4, updated_at = ?4, closes_at = ?5
-       WHERE id = ?1 RETURNING cancelled_at, razorpay_cancelled_at`,
+      `UPDATE payment_links SET razorpay_link_id = ?2, short_url = ?3, sent_at = ?4, updated_at = ?4, closes_at = ?5,
+         razorpay_cancelled_at = CASE WHEN ${paidAnotherWay("payment_links")} THEN NULL ELSE razorpay_cancelled_at END
+       WHERE id = ?1
+       RETURNING cancelled_at, razorpay_cancelled_at, ${paidAnotherWay("payment_links")} AS paid_another_way`,
     )
     .bind(kept.link.id, kept.made.id, kept.made.shortUrl, now.toISOString(), kept.closesAt.toISOString())
-    .first<{ cancelled_at: string | null; razorpay_cancelled_at: string | null }>();
+    .first<{ cancelled_at: string | null; razorpay_cancelled_at: string | null; paid_another_way: number }>();
   await deps.resolveAlert(failedKey(kept.visit.appointmentId, kept.link));
+  // Paid by UPI while Razorpay was making it: closed, and by the cron where that fails, as its mark was just cleared.
+  if (row?.paid_another_way === 1) {
+    await settleVisitLink(db, deps, kept.visit.appointmentId, now);
+    return;
+  }
   // Its visit closed, nothing to pay, while Razorpay was making it; the close found it by its reference and cancelled
   // it there already, or did not.
   if (row !== null && row.cancelled_at !== null) {

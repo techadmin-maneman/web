@@ -24,7 +24,7 @@ import type { RazorpayPayment, RazorpayPaymentLink } from "../../providers/payme
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderNumber, customOrderPaid } from "./custom-order-links.ts";
-import { linkPaid } from "./payment-links-paid.ts";
+import { linkPaid, tellIfPaidByUpiToo } from "./payment-links-paid.ts";
 import { refundIfUnserviced } from "./visit-given-back.ts";
 import { refundIfTakenOff } from "./add-on-taken-off.ts";
 import { recordPayment } from "./payments.ts";
@@ -417,7 +417,8 @@ async function askAboutLink(db: D1Database, deps: CatchUpDeps, link: LinkToAsk, 
   const paid = await paidLink(deps.payments, link.razorpay_link_id);
   if (paid === null) return false;
   const heard = await heardCaptured(db, paid.payment.id);
-  await linkPaid(db, { link: paid.link, payment: paid.payment }, deps.hashSalt, now);
+  const visit = await linkPaid(db, { link: paid.link, payment: paid.payment }, deps.hashSalt, now);
+  if (visit !== null) await tellIfPaidByUpiToo(db, deps, { visit, link: paid.link, payment: paid.payment });
   await refundIfTakenOff(db, deps, link.id, now);
   await refundIfUnserviced(db, deps, link.appointment_id, now);
   if (!heard) {

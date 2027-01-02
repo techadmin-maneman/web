@@ -262,7 +262,7 @@ describe("tomorrow's kits", () => {
       let calls = 0;
       const counting = interruptedDb((nth) => {
         calls = nth;
-        return "answered";
+        return "answered" as const;
       });
       await checkTomorrowsKits(counting, NEXT, alertOnce, KIT_CHECK);
       for (let before = 1; before <= calls; before += 1) {
@@ -276,7 +276,7 @@ describe("tomorrow's kits", () => {
         await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
         const db = interruptedDb(async (nth) => {
           if (nth === before) await approve();
-          return "answered";
+          return "answered" as const;
         });
         await checkTomorrowsKits(db, NEXT, alertOnce, KIT_CHECK);
         await approve();
@@ -299,7 +299,7 @@ describe("tomorrow's kits", () => {
       const handing = interruptedDb(async (nth) => {
         if (nth === calls)
           await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: IMRAN, counted: 10 });
-        return "answered";
+        return "answered" as const;
       });
       await checkTomorrowsKits(handing, NEXT, alertOnce, KIT_CHECK);
       expect(await proposed()).toBeNull();

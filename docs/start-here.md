@@ -156,7 +156,7 @@ this map, or when the map names something that no longer exists.
 
 ### Money
 
-- **Database work** (`src/domain/money/`): `payments`, `payment-links`, `one-visit-owed` (a one visit's price owed with no link), `payment-links-paid`, `client-payments`,
+- **Database work** (`src/domain/money/`): `payments`, `payment-links`, `one-visit-owed` (a one visit's price owed with no link), `payment-links-paid`, `paid-another-way` (the links of a visit ops recorded as paid by UPI, closed), `client-payments`,
   `client-billing`, `refunds`, `checkout-alerts` (Checkout failing to load), `auto-refunds`, `cancel-refunds`, `credits`, `credit-reminders`, `discount-codes`,
   `discount-code-holds`, `discount-code-uses`, `discount-uses-list`, `discount-code-visits`, `discount-code-figures`,
   `requested-codes`,

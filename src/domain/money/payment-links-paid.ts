@@ -12,6 +12,8 @@ import { serviceOf } from "../booking/services.ts";
 import { DESTINATIONS, unlessSaidNo, type Composed } from "../messages/visit-message-text.ts";
 import { hindiPaidFor, hindiRefundTo } from "../../policy/hindi-messages.ts";
 import { paymentsTab } from "../platform/alerts.ts";
+import { paidAnotherWay } from "./link-row.ts";
+import { tellPaidTwice } from "./paid-another-way.ts";
 import { type LinkDeps, hairSystemName } from "./payment-links.ts";
 import { recordPayment } from "./payments.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -35,6 +37,8 @@ interface PaidVisit {
     readonly sentAt: string;
     readonly closesAt: string | null;
   } | null;
+  /** Ops recorded the client's UPI payment, so its links are closed apart (./paid-another-way.ts). */
+  readonly isPaidAnotherWay: boolean;
 }
 
 /**
@@ -54,7 +58,8 @@ async function visitOfLink(db: D1Database, link: PaidLink): Promise<PaidVisit | 
   if (appointmentId === null) return null;
   const visit = await db
     .prepare(
-      `SELECT a.id, a.person_id, l.id AS link_id, l.razorpay_link_id, l.sent_at, l.closes_at FROM appointments a
+      `SELECT a.id, a.person_id, l.id AS link_id, l.razorpay_link_id, l.sent_at, l.closes_at,
+         ${paidAnotherWay("l")} AS paid_another_way FROM appointments a
        LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.add_on IS NULL
        WHERE a.id = ?1`,
     )
@@ -62,7 +67,13 @@ async function visitOfLink(db: D1Database, link: PaidLink): Promise<PaidVisit | 
     .first<VisitOfLinkRow>();
   if (visit === null) return null;
   const paidLink = { linkId: made?.id ?? visit.link_id, addOn: made?.add_on ?? null };
-  return { ...paidLink, appointmentId: visit.id, personId: visit.person_id, ownLink: ownLinkOf(visit) };
+  return {
+    ...paidLink,
+    appointmentId: visit.id,
+    personId: visit.person_id,
+    ownLink: ownLinkOf(visit),
+    isPaidAnotherWay: visit.paid_another_way === 1,
+  };
 }
 
 /** The client a visit's link was for; null for a link that names no visit of ours. */
@@ -78,6 +89,7 @@ interface VisitOfLinkRow {
   razorpay_link_id: string | null;
   sent_at: string | null;
   closes_at: string | null;
+  paid_another_way: number | null;
 }
 
 function ownLinkOf(row: VisitOfLinkRow): PaidVisit["ownLink"] {
@@ -97,7 +109,7 @@ export async function cancelLinkPaidElsewhere(
 ): Promise<void> {
   const { visit } = paid;
   // An add-on's link pays for the add-on alone: the visit's own link still stands.
-  if (visit.addOn !== null) return;
+  if (visit.addOn !== null || visit.isPaidAnotherWay) return;
   const own = visit.ownLink;
   if (own === null || own.razorpayLinkId === paid.razorpayLinkId) return;
   if (linkClosed(own, now)) return;
@@ -109,10 +121,31 @@ export async function cancelLinkPaidElsewhere(
     deps.log.warn("payment_link_not_cancelled", { appointment_id: visit.appointmentId, reason });
     await deps.alertOnce({
       key: `paid_elsewhere_link:${own.razorpayLinkId}`,
-      message: ALERT_WORDS.paid_elsewhere_link({ visit: visit.appointmentId, link: own.razorpayLinkId, reason }),
+      message: ALERT_WORDS.paid_elsewhere_link({
+        visit: visit.appointmentId,
+        links: [{ id: own.razorpayLinkId }],
+        reason,
+      }),
       link: paymentsTab(visit.personId),
     });
   }
+}
+
+/** Ops told where a link just recorded paid was for a visit the client paid by UPI as well; never of an add-on's own. */
+export async function tellIfPaidByUpiToo(
+  db: D1Database,
+  deps: Pick<LinkDeps, "alertOnce">,
+  paid: { readonly visit: PaidVisit; readonly link: RazorpayPaymentLink; readonly payment: RazorpayPayment },
+): Promise<void> {
+  const { visit, link, payment } = paid;
+  if (visit.addOn !== null) return;
+  const isByHand = link.reference_id === visit.appointmentId && link.id !== visit.ownLink?.razorpayLinkId;
+  await tellPaidTwice(db, deps, {
+    appointmentId: visit.appointmentId,
+    linkId: link.id,
+    orderId: payment.order_id ?? link.order_id ?? null,
+    byHand: isByHand ? payment.amount : null,
+  });
 }
 
 /**
