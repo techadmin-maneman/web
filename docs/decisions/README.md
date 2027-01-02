@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0482. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0483. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -256,6 +256,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0427](0427-free-and-hand-recorded-custom-orders.md) Free custom orders, and their payments and refunds recorded by hand
 - [0428](0428-where-books-stands-and-why.md) Where Books stands, and why, on payments, receipts and claims
 - [0432](0432-an-advance-on-the-fit.md) An advance on the fit
+- [0482](0482-pay-goes-by-the-payslip.md) Pay goes by what the payslip says
 
 ### Privacy and accounts
 
@@ -852,7 +853,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0338](0338-every-use.md) | Discount codes: every use | 2026-11-30 | accepted | [0392](0392-rows-deleted-together-totals-and-periods.md), [0393](0393-fit-revenue-and-total-revenue.md) |
 | [0339](0339-frappe-hr-sync.md) | Frappe HR: people and leave kept in step with the console | 2026-11-30 | accepted |  |
 | [0340](0340-grants-dropped.md) | Grants dropped: roles decide alone | 2026-11-30 | accepted | [0342](0342-grants-dropped-before-launch.md) |
-| [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted |  |
+| [0341](0341-payroll-through-frappe.md) | Payroll through Frappe HR: visit pay, expenses, Books and payslips | 2026-11-30 | accepted | [0482](0482-pay-goes-by-the-payslip.md) |
 | [0342](0342-grants-dropped-before-launch.md) | Grants dropped before launch | 2026-11-30 | accepted |  |
 | [0343](0343-each-route-names-its-area.md) | Each route names its area alone | 2026-11-30 | accepted |  |
 | [0344](0344-call-beside-whatsapp-and-careers.md) | Call beside WhatsApp, and Careers in the footer | 2026-11-30 | accepted | [0386](0386-the-sites-header-menu-and-footer.md) |
@@ -988,3 +989,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0479](0479-told-of-their-own-visit.md) | A client is told about their own visit unless they have said no | 2026-12-29 | accepted, on the owner's ruling of 29 December 2026 |  |
 | [0480](0480-every-call-as-the-owners-agent.md) | Every call speaks as the owner's own agent does | 2026-12-30 | accepted | [0481](0481-an-agent-books-and-moves.md) |
 | [0481](0481-an-agent-books-and-moves.md) | An agent books and moves a visit by tools of its own | 2026-12-30 | accepted |  |
+| [0482](0482-pay-goes-by-the-payslip.md) | Pay goes by what the payslip says | 2027-01-03 | accepted |  |

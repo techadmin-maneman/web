@@ -95,7 +95,7 @@ function monthsSince(report: ExpenseReport, month: string, now: Date): string[] 
  * Which of the person's reports would go in the month, asked of payroll and written nowhere: each stays in the month it
  * belongs to until payroll holds it no more. Refused, all of them, where that can't be told of one.
  */
-export async function expensesFor(context: PayContext, month: string, { person, reports }: Claimant) {
+async function expensesFor(context: PayContext, month: string, { person, reports }: Claimant) {
   const none = { going: [] as Going[], tell: [] as Tell[], paise: 0 };
   // Once their payslip is approved nothing more goes with it: what it did not pay goes with the next month.
   const slip = await context.hr.slip(person.employeeId, month);
@@ -168,16 +168,16 @@ async function sendTheirs(
       return worked.paise === 0 ? 0 : sendLine(writing, person, { ...line, paise: worked.paise });
     }
     const going = await freed(writing, month, worked.going);
-    if (going.length < worked.going.length) tally.note(who, "left_out");
+    if (going.length < worked.going.length) tally.leftOut(who);
     const paise = going.reduce((sum, { report }) => sum + report.paise, 0);
-    if (!tally.mayGo(who, "expenses", paise) || worked.isClosed) return 0;
+    if (worked.isClosed) return 0;
     if (going.length === 0) {
       // Owed nothing in the month now: the line sent for reports that have since left it is taken back.
       const { rows } = await lastAsked(context.db, who, month);
       return rows.some((row) => row.reimbursed_at === null) ? sendLine(writing, person, { ...line, paise }) : 0;
     }
     const isHeld = await tally.read(who, () => hold(context, claim, { employeeId: who, month }, going));
-    if (isHeld === false) tally.note(who, "left_out");
+    if (isHeld === false) tally.leftOut(who);
     return isHeld === true ? sendLine(writing, person, { ...line, paise }) : 0;
   });
 }
@@ -208,9 +208,7 @@ export async function sendExpenses(
     const what = `${about}: set their Zoho Expense user on their Frappe record (${report.number}).`;
     await taskOnce(db, now, { what, city: null, about, department: "finance" });
   }
-  for (const [who, theirs] of owed) {
-    if (tally.wasRead(who, "expenses")) await sendTheirs(context, month, theirs, sending);
-  }
+  for (const theirs of owed.values()) await sendTheirs(context, month, theirs, sending);
   for (const employeeId of await sentBefore(context, month)) {
     if (owed.has(employeeId)) continue;
     const employee = await tally.read(employeeId, () => hr.employee(employeeId));

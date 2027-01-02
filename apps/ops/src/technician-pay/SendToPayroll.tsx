@@ -28,14 +28,14 @@ interface SendProps {
   readonly month: string;
   /** The month as the question read it, for the page to show too. */
   readonly onRead: (statement: Statement) => void;
-  /** The API has taken the send, `whole` where payroll refused nobody. */
+  /** The API has taken the send, `whole` where payroll confirmed everybody. */
   readonly onSent: (whole: boolean) => void;
 }
 
 /**
  * Asked before the month is sent: who it pays and how much, read as it opens, as the month may have moved since the
  * page was; it cannot be sent until those are in. A refusal is said here, the question left open: so are the people
- * payroll refused, who are sent again from it over the same figures until newer ones come.
+ * payroll has not confirmed, who are sent again from it over the same figures until newer ones come.
  */
 function SendQuestion({ month, onRead, onSent, onClose }: SendProps & { readonly onClose: () => void }) {
   const load = useCallback(async () => {

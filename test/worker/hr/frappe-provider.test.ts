@@ -359,6 +359,15 @@ describe("a line of pay the console sends", () => {
     expect(lookups.every((c) => decodeURIComponent(c.path).includes('"employee"'))).toBe(true);
   });
 
+  it("reads an employee once for all the lines of a run", async () => {
+    const fake = site({ employees: { "HR-EMP-00002": TEST_TECHNICIAN } });
+    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
+    await hr.slip("HR-EMP-00002", "2026-11");
+    await hr.payLine("HR-EMP-00002", line.marker);
+    await hr.lineElsewhere("HR-EMP-00002", line.marker);
+    expect(fake.calls.filter((c) => c.path.startsWith("/api/resource/Employee/"))).toHaveLength(1);
+  });
+
   it("reads the base in force on a day", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },

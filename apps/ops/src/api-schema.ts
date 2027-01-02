@@ -29473,7 +29473,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The month as it now stands in payroll, and how many people Frappe refused */
+                /** @description The month as it now stands in payroll, and how many people Frappe has not confirmed */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -53971,7 +53971,7 @@ export interface components {
             without_rate: string[];
             /** @description Technicians with pay and no Frappe employee, whose pay was held back. */
             not_in_frappe: string[];
-            /** @description People whose lines Frappe refused, sent again with the next send. */
+            /** @description People not all of whose pay Frappe has confirmed, sent again with the next send. */
             refused: number;
         };
         PayGradeAdd: {

@@ -23,7 +23,7 @@ const context = () => ({ db: env.DB, hr, environment: "staging" as const, now: N
 const sendOf = (month: string) => sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense: null });
 async function send(month: string) {
   const sent = await sendOf(month);
-  if (typeof sent === "string") throw new Error(`the month did not go: ${sent}`);
+  if (sent === "busy") throw new Error("another send held the month");
   return sent;
 }
 
@@ -100,11 +100,6 @@ describe("visit pay", () => {
     expect(await send("2026-11")).toEqual({
       sent: 1,
       refused: 0,
-      refusedOnly: 0,
-      unconfirmed: 0,
-      leftOut: 0,
-      unread: 0,
-      expensesUnread: false,
       withoutRate: ["Sameer Bhatt"],
       notInFrappe: ["Anil Kumar"],
     });
@@ -260,6 +255,63 @@ describe("visit pay", () => {
     ]);
   });
 
+  const own = () => hr.payLines.get(`visit-pay:${IMRAN}:2026-11`)?.amount;
+  /** The month's slip approved, paying this much visit pay whatever the line is. */
+  const approvedAt = (rupees: number) => {
+    hr.submitted.approve("HR-EMP-00002:2026-11", rupees === 0 ? {} : { "Visit pay": rupees * 100 });
+  };
+  const arrear = () => hr.payLines.get(`visit-pay-arrear:${IMRAN}:2026-11`)?.amount;
+
+  it("that an approved slip paid is not sent again, though its line has been cancelled since", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    approvedAt(500);
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([undefined, undefined]);
+    expect(await financeTasks()).toEqual([]);
+  });
+
+  it("that an approved slip was made without goes whole as arrear, its own line taken back", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    approvedAt(0);
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([undefined, 500]);
+  });
+
+  it("of a month whose slip is cancelled with an arrear out is what is owed less that arrear", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.add("HR-EMP-00002:2026-11");
+    await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    await send("2026-11");
+    hr.submitted.delete("HR-EMP-00002:2026-11");
+    await closed(IMRAN, "2026-11-12T05:00:00.000Z");
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([1000, 500]);
+  });
+
+  it("of such a month fallen below its arrear takes the arrear back, and is the month's own line whole", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    const fallen = await closed(IMRAN, "2026-11-11T05:00:00.000Z");
+    approvedAt(0);
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([undefined, 1000]);
+    hr.submitted.delete("HR-EMP-00002:2026-11");
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(fallen, NOW.toISOString()).run();
+    await send("2026-11");
+    expect([own(), arrear()]).toEqual([500, undefined]);
+  });
+
+  it("keeps the other line where taking one back is refused", async () => {
+    await closed(IMRAN, "2026-11-10T05:00:00.000Z");
+    await send("2026-11");
+    approvedAt(0);
+    hr.failNext("withdrawPayLine", new HrRefused("unavailable", "Frappe answered 502"));
+    hr.during("sendPayLine", () => Promise.reject(new Error("the arrear went beside the line")));
+    expect(await send("2026-11")).toMatchObject({ refused: 1 });
+    expect([own(), arrear()]).toEqual([500, undefined]);
+  });
+
   it("of a technician whose Frappe employee is gone is named with those not in Frappe, not refused", async () => {
     await closed(IMRAN, "2026-11-10T05:00:00.000Z");
     hr.employees.delete("HR-EMP-00002");
@@ -332,6 +384,34 @@ describe("holiday pay", () => {
     expect(holiday.map((line) => line.employeeId)).toEqual(["HR-EMP-00007"]);
     expect(await financeTasks()).toContain(
       "Imran Qureshi (HR-EMP-00002): holiday pay for 2027-01: its approved payslip has another sum. It should be Rs 1000, and it pays Rs 0. Settle it in Frappe.",
+    );
+  });
+
+  it("of a Care member who is a technician too is the technician's alone, and Finance is told", async () => {
+    const visit = await closed(IMRAN, "2027-01-26T05:00:00.000Z");
+    await aCheckin({ id: visit, technicianId: IMRAN }, { at: "2027-01-26T04:55:00.000Z" });
+    hr.employees.set("HR-EMP-00002", anEmployee({ name: "Imran Qureshi", technicianId: IMRAN, email: ASHA }));
+    hr.employees.delete("HR-EMP-00007");
+    hr.bases.set("HR-EMP-00002", 31_000);
+    await send("2027-01");
+    const holiday = [...hr.payLines.values()].filter((line) => line.component === "Holiday pay");
+    expect(holiday.map((line) => line.marker)).toEqual([`holiday-pay:${IMRAN}:2027-01`]);
+    expect(await financeTasks()).toContain(
+      "Imran Qureshi (HR-EMP-00002): holiday pay for 2027-01 went as a technician's alone. They are on Care too: add any more it owes in Frappe.",
+    );
+  });
+
+  it("of a Care member moved to another employee is left on the first, and Finance is told", async () => {
+    hr.bases.set("HR-EMP-00007", 24_800);
+    hr.bases.set("HR-EMP-00011", 24_800);
+    await send("2027-01");
+    hr.employees.set("HR-EMP-00007", anEmployee({ id: "HR-EMP-00007", name: "Asha Rao", role: "care", email: null }));
+    hr.employees.set("HR-EMP-00011", anEmployee({ id: "HR-EMP-00011", name: "Asha Rao", role: "care", email: ASHA }));
+    await send("2027-01");
+    const holiday = [...hr.payLines.values()].filter((line) => line.component === "Holiday pay");
+    expect(holiday.map((line) => line.employeeId)).toEqual(["HR-EMP-00007"]);
+    expect((await financeTasks()).join()).toContain(
+      "Asha Rao (HR-EMP-00011): holiday pay for 2027-01: it stands on another Frappe employee.",
     );
   });
 

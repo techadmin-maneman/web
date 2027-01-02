@@ -258,7 +258,7 @@ function Ungraded({ pay }: { pay: Pay }) {
 
 /**
  * When the month last went to payroll, by whom (none for the monthly run), whose pay was held back, and how many people
- * payroll refused.
+ * payroll has not confirmed.
  */
 function PayrollState({ payroll }: { payroll: Payroll | null }) {
   if (payroll === null) return null;

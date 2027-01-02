@@ -17,7 +17,7 @@ export const PayrollSendSchema = z
     refused: z
       .number()
       .int()
-      .openapi({ description: "People whose lines Frappe refused, sent again with the next send." }),
+      .openapi({ description: "People not all of whose pay Frappe has confirmed, sent again with the next send." }),
   })
   .strict()
   .openapi("PayrollSend");

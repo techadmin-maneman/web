@@ -253,7 +253,7 @@ async function sendMonth(page: Page) {
   await asking.getByRole("button", { name: copy.statement.payroll.sendMonth(AUGUST), exact: true }).click();
 }
 
-test("asks before a month's pay is sent, and keeps the question open for the people payroll refused", async ({
+test("asks before a month's pay is sent, and keeps the question open for the people payroll has not confirmed", async ({
   page,
 }) => {
   let sent = 0;
@@ -379,7 +379,7 @@ test("sends last month to payroll, then says when it went and whose pay was held
   }
 });
 
-test("says the month's last send had people payroll refused, though a later press fails another way", async ({
+test("says the month's last send had people payroll has not confirmed, though a later press fails another way", async ({
   page,
 }) => {
   const refused = {

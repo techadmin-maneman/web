@@ -209,3 +209,5 @@ export function frappePayrollSite() {
     },
   };
 }
+
+export type PayrollSite = ReturnType<typeof frappePayrollSite>;

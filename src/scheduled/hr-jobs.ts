@@ -69,8 +69,8 @@ export async function hrPayrollInputsJob(cron: CronContext) {
   if (context === null || !today.endsWith("-01")) return { sent: 0, refused: 0 };
   const month = monthOf(addDays(today, -1));
   const sent = await sendPayrollInputs(context, month, { by: "cron", expense: cron.deps.expense });
-  if (typeof sent === "string") {
-    // Finance pressed Send as the 1st's run began, and theirs may have sent nothing, where the figures had moved.
+  if (sent === "busy") {
+    // Finance pressed Send as the 1st's run began.
     const about = `${month}'s pay was already being sent on the 1st`;
     const what = `${about}. Open Technician pay and check that it went.`;
     await taskOnce(context.db, context.now, { what, city: null, about, department: "finance" });

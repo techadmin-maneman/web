@@ -36,7 +36,7 @@ const later = (minutes: number) => {
 /** The month sent: there is no technician here, so the expenses are all of it. */
 async function collect(month: string) {
   const sent = await sendPayrollInputs(context(), month, { by: "finance@maneman.test", expense });
-  if (typeof sent === "string") throw new Error(`the month did not go: ${sent}`);
+  if (sent === "busy") throw new Error("another send held the month");
   return sent;
 }
 const amount = (employee: string, month: string) => hr.payLines.get(`reimbursement:${employee}:${month}`)?.amount;
@@ -139,7 +139,7 @@ describe("approved expense reports", () => {
       "Imran Qureshi (HR-EMP-00002): expense reimbursement for 2026-11: its payslip may not carry it. It should pay Rs 1500. Make the draft again before it is approved.",
     );
     hr.submitted.approve(`${IMRAN}:2026-11`, {});
-    expect(await collect("2026-12")).toMatchObject({ unread: 1 });
+    expect(await collect("2026-12")).toMatchObject({ refused: 1 });
     expect(amount(IMRAN, "2026-12")).toBeUndefined();
     later(11);
     await collect("2026-12");
@@ -190,13 +190,13 @@ describe("approved expense reports", () => {
 
   it("of one person Frappe refuses hold up no one else's", async () => {
     hr.failNext("sendPayLine", new HrRefused("validation", "No salary structure assigned"));
-    expect(await collect("2026-11")).toMatchObject({ sent: 1, refused: 1, refusedOnly: 1 });
+    expect(await collect("2026-11")).toMatchObject({ sent: 1, refused: 1 });
     expect(amount(ASHA, "2026-11")).toBe(500);
   });
 
   it("that payroll has not confirmed are a task, not a refusal, closed once the line is found standing", async () => {
     hr.failNext("sendPayLine", new HrRefused("unconfirmed", "Frappe did not say"));
-    expect(await collect("2026-11")).toMatchObject({ refused: 1, refusedOnly: 0, unconfirmed: 1 });
+    expect(await collect("2026-11")).toMatchObject({ refused: 1 });
     const task =
       "Imran Qureshi (HR-EMP-00002): expense reimbursement for 2026-11: payroll has not confirmed it. Send the month again.";
     expect(await financeTasks()).toContain(task);
