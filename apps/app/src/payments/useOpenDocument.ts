@@ -4,6 +4,7 @@
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { openDocument, type Opened } from "@maneman/web-kit/documents";
 import { useState } from "react";
+import { pressedBy } from "../api.ts";
 import { payments } from "../content.ts";
 
 /** `notReady`: what the page says of this document while it is not yet raised. */
@@ -13,7 +14,10 @@ export function useOpenDocument(url: string, notReady: string) {
   const words: Record<Opened, string | null> = { opened: null, not_ready: notReady, failed: payments.notOpened };
   const open = () =>
     void once(async () => {
-      setSaid(await openDocument(url));
+      const isTheirs = pressedBy();
+      if (!isTheirs()) return;
+      const came = await openDocument(url, isTheirs);
+      if (isTheirs()) setSaid(came);
     });
   return { open, busy, refusal: words[said] };
 }
