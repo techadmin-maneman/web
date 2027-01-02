@@ -129,18 +129,24 @@ export async function sendStock(
   const goodOn = input.goodOn ?? today;
   const freeOn = goodOn < today ? today : goodOn;
   const leaves = { ...input, place: input.from, freeOn: since === null ? null : freeOn };
+  const { answers } = input;
+  const answered = answers === undefined ? [] : [answers.id];
+  const stands = (id: string) => (answers === undefined ? "" : ` AND ${answers.stands(id)}`);
   const left = await takeOut(db, leaves, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
       { movement: { ...movement, place: input.from, kind: fromKind, quantity: -input.quantity }, id: out },
       written,
       since === null
-        ? { sql: `${leaving.sql} AND ${stillOpen("?19")}`, binds: [...leaving.binds, input.to] }
+        ? {
+            sql: `${leaving.sql} AND ${stillOpen("?19")}${stands("?20")}`,
+            binds: [...leaving.binds, input.to, ...answered],
+          }
         : {
             sql: `${leaving.sql} AND ${stillOpen("?19")} AND NOT ${sentSince("?13", "?19", "?20", "?21")}
               AND (SELECT quantity FROM stock_balances WHERE consumable_code = ?13 AND place = ?14)
-                - ${notFree("?13", "?14", "?22")} >= ?15`,
-            binds: [...leaving.binds, ...since, freeOn],
+                - ${notFree("?13", "?14", "?22")} >= ?15${stands("?23")}`,
+            binds: [...leaving.binds, ...since, freeOn, ...answered],
           },
     ),
     db
@@ -172,6 +178,7 @@ export async function sendStock(
       from: { states: ["held"], place: input.from },
       ...unitWritten(written),
     }),
+    ...(answers?.settle(transferId) ?? []),
   ]);
   if (left.ok) return { ok: true, lowered: [input.from] };
   if ((await placeById(db, input.to))?.active !== true) return refusal("invalid_request", ["place_id"]);

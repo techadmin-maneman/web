@@ -220,8 +220,22 @@ export async function receiveStock(db: D1Database, input: Delivered, written: Wr
 /** When and by whom a unit's change is written. */
 export const unitWritten = (written: Written) => ({ at: written.now.toISOString(), actor: written.actor.id });
 
+/**
+ * What a move answers, as a line of the supply plan: the move is written only while it stands, and it is settled in the
+ * same batch, so neither is ever written without the other.
+ */
+export interface Answered {
+  readonly id: string;
+  /** Whether it still stands, in SQL, where `id` binds its ID. */
+  readonly stands: (id: string) => string;
+  /** Its own writes, each holding only where the move of this ID was written. */
+  readonly settle: (moveId: string) => readonly D1PreparedStatement[];
+}
+
 /** What a movement out of a place moves: `quantity` of a stock code, or of a hair system the units named. */
 export interface Moving {
+  /** What it answers; only for a transfer that waits to be received (./stock-transit.ts). */
+  readonly answers?: Answered;
   readonly code: string;
   readonly quantity: number;
   readonly from: Place;

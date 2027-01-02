@@ -21,6 +21,7 @@ import {
 } from "../../policy/supply-plan.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { read, readAll } from "../../lib/read-all.ts";
+import { NEWEST_MOVEMENT, writeOnStockRead } from "../inventory/stock-read.ts";
 
 type ForecastRow = { consumable_code: string; city: string; period: number; expected: number; high: number };
 type TermsRow = {
@@ -56,7 +57,8 @@ async function standing(db: D1Database, runId: string) {
     .bind(runId)
     .all<ForecastRow>();
   const codes = JSON.stringify([...new Set(forecast.map((row) => row.consumable_code))]);
-  const { terms, held, moving, reserved, coming, rooms, sizes } = await readAll(db, {
+  const { newest, terms, held, moving, reserved, coming, rooms, sizes } = await readAll(db, {
+    newest: read<{ row: number }>(db.prepare(`SELECT ${NEWEST_MOVEMENT} AS row`)),
     terms: read<TermsRow>(
       db
         .prepare(
@@ -106,7 +108,7 @@ async function standing(db: D1Database, runId: string) {
       db.prepare("SELECT id, kind, city FROM stock_places WHERE kind IN ('warehouse', 'stockroom')"),
     ),
   });
-  return { forecast, terms, held, moving, reserved, coming, rooms, sizes };
+  return { newest: newest[0]?.row ?? 0, forecast, terms, held, moving, reserved, coming, rooms, sizes };
 }
 
 type Standing = Awaited<ReturnType<typeof standing>>;
@@ -200,24 +202,44 @@ function linesFor(code: string, read: Standing, periodDays: number): Line[] {
   return lines;
 }
 
-/** The plan drafted from a forecast run, replacing the last one's proposals. How many lines it proposes. */
-export async function draftPlan(db: D1Database, runId: string, now: Date, periodDays: number): Promise<number> {
-  const read = await standing(db, runId);
-  const codes = [...new Set(read.forecast.map((row) => row.consumable_code))];
-  const lines = codes.flatMap((code) => linesFor(code, read, periodDays));
-  const at = now.toISOString();
-  await db.batch([
-    db.prepare("DELETE FROM plan_lines WHERE state = 'proposed' AND run_id NOT LIKE 'kit-check:%'"),
-    ...lines.map((line) =>
+/**
+ * The plan drafted from a forecast run, replacing the last one's proposals, and written only on the stock it read: a
+ * line approved meanwhile has sent what would be proposed again. How many lines it proposes.
+ */
+export function draftPlan(db: D1Database, runId: string, now: Date, periodDays: number): Promise<number> {
+  return writeOnStockRead(db, async () => {
+    const read = await standing(db, runId);
+    const codes = [...new Set(read.forecast.map((row) => row.consumable_code))];
+    const lines = codes.flatMap((code) => linesFor(code, read, periodDays));
+    return {
+      newest: read.newest,
+      writes: planWrites(db, { runId, lines, newest: read.newest }, now),
+      made: lines.length,
+    };
+  });
+}
+
+function planWrites(
+  db: D1Database,
+  plan: { readonly runId: string; readonly lines: readonly Line[]; readonly newest: number },
+  now: Date,
+): D1PreparedStatement[] {
+  return [
+    db
+      .prepare(
+        `DELETE FROM plan_lines WHERE state = 'proposed' AND run_id NOT LIKE 'kit-check:%' AND ${NEWEST_MOVEMENT} = ?1`,
+      )
+      .bind(plan.newest),
+    ...plan.lines.map((line) =>
       db
         .prepare(
           `INSERT INTO plan_lines (id, run_id, kind, consumable_code, city, from_place, to_place, supplier_id, proposed,
              usable, need, safety, state, drafted_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'proposed', ?13)`,
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'proposed', ?13 WHERE ${NEWEST_MOVEMENT} = ?14`,
         )
         .bind(
           crypto.randomUUID(),
-          runId,
+          plan.runId,
           line.kind,
           line.code,
           line.city,
@@ -228,9 +250,9 @@ export async function draftPlan(db: D1Database, runId: string, now: Date, period
           line.usable,
           line.need,
           line.safety,
-          at,
+          now.toISOString(),
+          plan.newest,
         ),
     ),
-  ]);
-  return lines.length;
+  ];
 }
