@@ -18,7 +18,7 @@ import { PRODUCTION } from "./fake-frappe-site.ts";
 import { frappePayrollSite, type Fate } from "./frappe-payroll-site.ts";
 
 /** As many as one file may run: each call to Frappe sets a timer, and a Worker holds ten thousand. */
-const SEEDS = 40;
+const SEEDS = 36;
 const STEPS = 24;
 /** No national holiday in any: the last takes what the others left. */
 const MONTHS = ["2026-11", "2026-12", "2027-02", "2027-03"] as const;

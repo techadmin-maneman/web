@@ -169,12 +169,8 @@ export interface HrProvider {
   logCheckin(checkin: HrCheckin): Promise<"logged" | "already">;
   /** The employee's base salary in force on the day, in rupees; null where none is assigned. */
   baseSalary(employeeId: string, on: string): Promise<number | null>;
-  /** Whether the employee's salary slip for the month is a draft: HR has made it, and it is not yet approved. */
-  slipDrafted(employeeId: string, month: string): Promise<boolean>;
   /** Whether a line under the marker stands on another employee than this one, as after a technician is linked anew. */
   lineElsewhere(employeeId: string, marker: string): Promise<boolean>;
-  /** Whether the employee's salary slip for the month is submitted: what it pays can no longer change. */
-  slipSubmitted(employeeId: string, month: string): Promise<boolean>;
   /** The employee's payslip for the month, a draft or approved; null for none. Refused where it can't be told. */
   slip(employeeId: string, month: string): Promise<HrMonthSlip | null>;
   /** The amount of the employee's own submitted line under the marker, in rupees; null for none. */

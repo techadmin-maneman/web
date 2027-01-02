@@ -359,38 +359,13 @@ describe("a line of pay the console sends", () => {
     expect(lookups.every((c) => decodeURIComponent(c.path).includes('"employee"'))).toBe(true);
   });
 
-  it("finds the employee's draft slip of a month apart from a submitted one", async () => {
+  it("reads the base in force on a day", async () => {
     const fake = site({
       employees: { "HR-EMP-00002": TEST_TECHNICIAN },
-      answers: {
-        "GET /api/resource/Salary Slip": (url) => ({
-          status: 200,
-          body: { data: filtersOf(url).some((f) => f[0] === "docstatus" && f[2] === 0) ? [{ name: "SAL-0007" }] : [] },
-        }),
-      },
-    });
-    const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
-    expect(await hr.slipDrafted("HR-EMP-00002", "2026-11")).toBe(true);
-    expect(await hr.slipSubmitted("HR-EMP-00002", "2026-11")).toBe(false);
-  });
-
-  it("reads the base in force on a day, and whether a month's slip is submitted", async () => {
-    const fake = site({
-      employees: { "HR-EMP-00002": TEST_TECHNICIAN },
-      answers: {
-        "GET /api/resource/Salary Structure Assignment": { status: 200, body: { data: [{ base: 31000 }] } },
-        "GET /api/resource/Salary Slip": { status: 200, body: { data: [{ name: "Sal Slip/HR-EMP-00002/00001" }] } },
-      },
+      answers: { "GET /api/resource/Salary Structure Assignment": { status: 200, body: { data: [{ base: 31000 }] } } },
     });
     const hr = createFrappeHr(SETTINGS, { fetch: fake.fetch, log });
     expect(await hr.baseSalary("HR-EMP-00002", "2027-01-31")).toBe(31000);
-    expect(await hr.slipSubmitted("HR-EMP-00002", "2026-11")).toBe(true);
-    const slips = fake.calls.find((c) => c.path.startsWith("/api/resource/Salary Slip?"));
-    expect(JSON.parse(new URLSearchParams(slips?.path.split("?")[1]).get("filters") ?? "null")).toEqual([
-      ["employee", "=", "HR-EMP-00002"],
-      ["docstatus", "=", 1],
-      ["start_date", "=", "2026-11-01"],
-    ]);
   });
 
   it("of a real employee is refused on staging before anything is written", async () => {

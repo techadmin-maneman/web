@@ -14,6 +14,9 @@ class ClaimLost extends Error {
 }
 
 export interface Claim {
+  /** What is claimed, and the time its holder last wrote, for a statement that writes only while the claim stands. */
+  readonly what: string;
+  heldUntil(): string;
   /** Holds it for ten minutes more, and says whether a write may still start; another's by now ends the run as busy. */
   keep(): Promise<() => boolean>;
 }
@@ -52,7 +55,7 @@ export async function claimed<T>(
     return () => clock().getTime() < at.getTime() + WRITES_MS;
   };
   try {
-    return await work({ keep });
+    return await work({ what, heldUntil: () => until, keep });
   } catch (error) {
     if (error instanceof ClaimLost) return "busy";
     throw error;

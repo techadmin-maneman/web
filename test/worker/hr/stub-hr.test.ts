@@ -57,7 +57,7 @@ describe("the HR stand-in", () => {
       ]),
     ).toEqual([[], [], [], []]);
     expect(await hr.recentPayroll("2026-10-01")).toEqual({ entries: [], payments: [] });
-    expect(await hr.slipSubmitted("x", "2026-12")).toBe(false);
+    expect(await hr.slip("x", "2026-12")).toBeNull();
     const line = {
       employeeId: "x",
       component: "Visit pay" as const,

@@ -1,5 +1,5 @@
 // Payroll's inputs in Frappe HR (docs/hr/frappe-hr-design.md, "Visit pay and holiday pay"): the base a day's holiday
-// pay is worked from, whether a month's slip is submitted, and the lines the console sends as Additional Salaries, each
+// pay is worked from, and the lines the console sends as Additional Salaries, each
 // carrying the console's name for it (mm_console_ref) so a second send replaces the first rather than adding to it.
 
 import { text, type Doc } from "./frappe-docs.ts";
@@ -8,23 +8,7 @@ import { HrRefused, type HrPayLine, type HrProvider } from "./types.ts";
 
 const paise = (rupees: unknown): number => Math.round(Number(rupees) * 100);
 
-type PayrollInputs =
-  "baseSalary" | "slipSubmitted" | "slipDrafted" | "lineElsewhere" | "payLine" | "sendPayLine" | "withdrawPayLine";
-
-/** Whether the employee has a salary slip for the month in that state: 0 a draft, 1 submitted. */
-async function slipIn(site: Site, employeeId: string, month: string, docstatus: 0 | 1): Promise<boolean> {
-  await site.existing(employeeId);
-  const [slip] = await site.list("salary_slip", "Salary Slip", {
-    fields: ["name"],
-    filters: [
-      ["employee", "=", employeeId],
-      ["docstatus", "=", docstatus],
-      ["start_date", "=", `${month}-01`],
-    ],
-    limit_page_length: 1,
-  });
-  return slip !== undefined;
-}
+type PayrollInputs = "baseSalary" | "lineElsewhere" | "payLine" | "sendPayLine" | "withdrawPayLine";
 
 /** An employee has one holiday line a month, whatever marker an earlier one was sent under: they are read as one. */
 const underMarker = (marker: string): unknown[] =>
@@ -136,8 +120,6 @@ export function payroll(site: Site): Pick<HrProvider, PayrollInputs> {
       const base = Number(assignment?.base);
       return assignment === undefined || !Number.isFinite(base) || base <= 0 ? null : base;
     },
-    slipSubmitted: (employeeId, month) => slipIn(site, employeeId, month, 1),
-    slipDrafted: (employeeId, month) => slipIn(site, employeeId, month, 0),
     async payLine(employeeId, marker) {
       await site.existing(employeeId);
       const lines = await linesUnder(site, employeeId, marker);

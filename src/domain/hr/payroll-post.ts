@@ -12,6 +12,7 @@ import { HrRefused, type HrPayrollPayment } from "../../providers/hr/index.ts";
 import { claimed } from "./claims.ts";
 import type { HrContext, PayContext } from "./employees.ts";
 import { payrollJournal, type PayrollAccount } from "./payroll-books.ts";
+import { EXPENSES } from "./reimbursement-months.ts";
 import { markReimbursed } from "./reimbursements.ts";
 import { taskOnce } from "./tasks.ts";
 
@@ -233,8 +234,11 @@ async function reimburseWithSalary(
     .bind(month)
     .first();
   if (waiting === null) return;
-  const employees = (await context.hr.payroll(payment.payrollEntry))?.slips.map((slip) => slip.employeeId) ?? [];
-  await markReimbursed(context, expense, { month, on: payment.date, employees });
+  const payroll = await context.hr.payroll(payment.payrollEntry);
+  // A payslip made again and not yet approved has paid nobody: the entry waits for the next hour.
+  if (payroll?.allSubmitted !== true) return;
+  const slips = payroll.slips.map(({ employeeId, earnings }) => ({ employeeId, paise: earnings[EXPENSES] ?? 0 }));
+  await markReimbursed(context, expense, { month, on: payment.date, slips });
 }
 
 /**
