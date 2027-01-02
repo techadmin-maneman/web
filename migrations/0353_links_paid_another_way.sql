@@ -1,6 +1,6 @@
 -- Migration number: 0353
--- contract: docs/decisions/0209-paid-at-the-visit-by-upi.md
--- What closing the links of a visit paid by UPI reads (src/domain/money/paid-another-way.ts). No row changes.
+-- What closing the links of a visit paid by UPI reads (src/domain/money/paid-another-way.ts;
+-- docs/decisions/0209-paid-at-the-visit-by-upi.md). No row changes.
 
 -- The cron asks Razorpay to close these, the least lately asked about first, and reads only those not yet closed.
 CREATE INDEX payment_links_unsettled ON payment_links (payment_checked_at)
