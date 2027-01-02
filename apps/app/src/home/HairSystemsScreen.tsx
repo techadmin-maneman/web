@@ -5,6 +5,7 @@
 // prices include GST, under the four (docs/decisions/0361-prices-after-the-consultation.md).
 
 import { Badge } from "@maneman/ui/Badge";
+import { Card } from "@maneman/ui/Card";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { Loading } from "@maneman/ui/States";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
@@ -33,26 +34,28 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
   const facts = rangeFactsOf(offered.code);
   const wearing = me.hair_system?.package === offered.code;
   return (
-    <article className={styles.package} aria-labelledby={`package-${offered.code}`}>
-      <div className={styles.head}>
-        <h2 className={typeLook("card", styles.name)} id={`package-${offered.code}`}>
-          {offered.name}
-        </h2>
-        {wearing && <Badge>{copy.wearing}</Badge>}
+    <Card as="article" labelledBy={`package-${offered.code}`}>
+      <div className={styles.package}>
+        <div className={styles.head}>
+          <h2 className={typeLook("card", styles.name)} id={`package-${offered.code}`}>
+            {offered.name}
+          </h2>
+          {wearing && <Badge>{copy.wearing}</Badge>}
+        </div>
+        {offered.description !== null && (
+          <p className={typeLook("secondary", styles.description)}>{offered.description}</p>
+        )}
+        {facts !== null && <NumberedSteps className={styles.points} mark="dot" steps={copy.points(facts)} />}
+        <PackageFacts
+          priceTerm={fitted ? copy.replacementPrice : copy.firstFit}
+          price={price}
+          parts={parts}
+          months={offered.replace_after_months}
+          service={offered.service}
+          everyDays={offered.service_every_days}
+        />
       </div>
-      {offered.description !== null && (
-        <p className={typeLook("secondary", styles.description)}>{offered.description}</p>
-      )}
-      {facts !== null && <NumberedSteps className={styles.points} mark="dot" steps={copy.points(facts)} />}
-      <PackageFacts
-        priceTerm={fitted ? copy.replacementPrice : copy.firstFit}
-        price={price}
-        parts={parts}
-        months={offered.replace_after_months}
-        service={offered.service}
-        everyDays={offered.service_every_days}
-      />
-    </article>
+    </Card>
   );
 }
 
@@ -72,7 +75,7 @@ export function HairSystemsScreen() {
   const { me } = useSession();
   const [loaded, retry] = useLoad(api.packages);
   return (
-    <Shell header={{ kind: "back", title: titles.hairSystems, to: "/hair-patch" }} tab={null}>
+    <Shell header={{ kind: "back", title: titles.hairSystems, to: "/hair-patch" }} tab={null} ground="page">
       <div className={styles.page}>
         {whenLoaded(loaded, {
           loading: <Loading />,

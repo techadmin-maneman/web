@@ -4,7 +4,6 @@
   padding: 0 var(--screen-gutter) var(--sp-28);
 }
 
-/* A month's name over its rows, which run between hairlines. */
 /* The amount over its state, at the row's right. */
 .figure {
   display: flex;
@@ -15,7 +14,6 @@
 
 .note {
   margin: var(--sp-20) 0 0;
-  color: var(--ui-text-muted);
 }
 
 /* A payment owed, above the payments made. */
@@ -44,7 +42,7 @@
 }
 
 .owed li > :nth-child(2) {
-  padding-bottom: var(--sp-12);
+  padding: 0 var(--row-pad-x) var(--sp-12);
 }
 
 .how {
@@ -52,16 +50,18 @@
   margin-top: var(--sp-8);
 }
 
-.amount {
-  font-weight: var(--weight-semibold);
+/* With no arrow after it, its room is kept, so the amounts stand under one another, as far as a long one leaves it. */
+.unlinked {
+  display: grid;
+  grid-template-columns: auto minmax(0, calc(var(--icon-sm) + var(--sp-12)));
+  justify-items: end;
+}
+
+.unlinked > * {
+  grid-column: 1;
 }
 
 /* What is still to pay is the figure its row is read for, larger than a payment made. */
-/* With no arrow after it, its room is kept, so the amounts stand under one another. */
-.unlinked {
-  margin-right: calc(var(--icon-sm) + var(--sp-12));
-}
-
 .owedAmount {
   font-size: var(--fs-22);
   line-height: var(--lh-100);

@@ -1,8 +1,15 @@
 /* What ./EntryScreen.tsx alone draws; what it shares is in ./payments.module.css. */
 
-/* An entry's page. */
+/* An entry's page: the amount and its facts in one card, its documents in another. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--screen-gutter) var(--sp-28);
+}
+
 .detail {
-  padding: var(--sp-24) var(--sp-20);
+  padding: var(--sp-16) var(--card-room-x) var(--sp-4);
 }
 
 .detail p {
@@ -13,26 +20,28 @@
   font-size: var(--fs-40);
   line-height: var(--lh-100);
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: var(--weight-semibold);
 }
 
 .detail .including {
   margin-top: var(--sp-8);
-  color: var(--ui-text-muted);
 }
 
 .facts {
   margin: var(--sp-24) 0 0;
-  border-top: var(--hairline) solid var(--ui-text);
+  border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* The documents as a list, as the visit's are: a hairline over the first, each row on the one before, so each name
-   stands midway between its rules. */
+/* The documents as rows, as a past visit's are. */
 .documents {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--sp-12);
-  border-top: var(--hairline) solid var(--ui-line);
+  padding: var(--sp-16) var(--card-room-x) 0;
+}
+
+.title {
+  margin: 0;
+}
+
+.documents > button:last-child {
+  border-bottom: 0;
 }
 
 /* The document is not ready, and Notify me. */
@@ -41,12 +50,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sp-12);
-  padding: var(--sp-8) 0 var(--sp-8);
+  padding: var(--sp-8) 0 var(--sp-16);
 }
 
 .unavailable p {
-  font-size: var(--fs-16);
-  line-height: var(--lh-160);
+  margin: 0;
 }
 
 .notify {
@@ -55,5 +63,5 @@
 
 /* A refund past its working days, and the way to ask about it, beneath its facts. */
 .detail > .notify {
-  margin-top: var(--sp-16);
+  margin-block: var(--sp-16) var(--sp-12);
 }

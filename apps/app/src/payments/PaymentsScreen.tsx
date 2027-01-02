@@ -53,7 +53,7 @@ function Figure({
 }) {
   return (
     <span className={styles.figure}>
-      {amount !== null && <span className={typeLook("body", styles.amount)}>{amount}</span>}
+      {amount !== null && <span>{amount}</span>}
       <Badge tone={tone}>{status}</Badge>
     </span>
   );
@@ -66,6 +66,7 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
       <ListRow
         title={entryTitle(entry)}
         meta={entryMeta(entry, thisYear)}
+        metaWraps
         end={<Figure amount={entryAmount(entry)} status={entryStatus(entry)} tone={entryTone(entry)} />}
         endTone="plain"
         to={`/profile/payments/${entry.id}`}
@@ -79,6 +80,7 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
     <ListRow
       title={creditWhat(line)}
       meta={`${creditMeta(line, thisYear)} · ${count}`}
+      metaWraps
       end={<Figure amount={amount} status={creditStatus(line)} tone="neutral" />}
       endTone="plain"
       to={line.visit === null ? undefined : `/visits/${line.visit.id}`}
@@ -158,14 +160,14 @@ export function PaymentsScreen() {
   const thisYear = yearInIndia(apiNow());
   if (loaded.state === "loading") {
     return (
-      <Shell header={HEADER} tab={null}>
+      <Shell header={HEADER} tab={null} ground="page">
         <Loading shape="rows" />
       </Shell>
     );
   }
   if (loaded.state === "failed") {
     return (
-      <Shell header={HEADER} tab={null}>
+      <Shell header={HEADER} tab={null} ground="page">
         <PageFailed onRetry={retry} />
       </Shell>
     );
@@ -173,7 +175,7 @@ export function PaymentsScreen() {
   const rows = paymentsAndCredits(loaded.value.entries, loaded.value.credits);
   const { owed } = loaded.value;
   return (
-    <Shell header={HEADER} tab={null}>
+    <Shell header={HEADER} tab={null} ground="page">
       {owed.length > 0 && <Owed owed={owed} thisYear={thisYear} />}
       {rows.length === 0 && owed.length === 0 && <EmptyState look="page" lines={emptyLines(me)} />}
       {rows.length > 0 && (

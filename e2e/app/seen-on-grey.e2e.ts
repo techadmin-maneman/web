@@ -25,6 +25,10 @@ const PAGES: Readonly<Record<string, () => string>> = {
   Photos: () => "/photos",
   Rewards: () => "/rewards",
   "who has been fitted": () => "/rewards/invited",
+  Payments: () => "/profile/payments",
+  "one payment": () => `/profile/payments/${fittedClient().servicePayment}`,
+  "the hair patch": () => "/hair-patch",
+  "the hair patches compared": () => "/hair-patches",
 };
 for (const [name, path] of Object.entries(PAGES)) {
   test(`nothing on ${name} is lost on its grey, loading, not loaded and loaded`, async ({ page }) => {
