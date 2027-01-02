@@ -17,7 +17,7 @@ import type { Tell } from "./tasks.ts";
 
 export interface Person extends PaidPerson {
   /** What the line's marker names: the technician's ID, or the Care member's e-mail, and the console it is from. */
-  readonly key: string;
+  readonly named: string;
 }
 
 /** One kind of pay as it stands: the lines to write in turn, and what Finance is told. */
@@ -35,12 +35,12 @@ const paiseOf = (rupees: number | null): number => Math.round((rupees ?? 0) * 10
 export async function visitPay({ hr }: HrContext, person: Person, month: string, owed: number): Promise<WorkedOut> {
   const { employeeId } = person;
   const next = nextMonth(month);
-  const own = { component: "Visit pay", paise: owed, month, marker: `visit-pay:${person.key}:${month}` } as const;
+  const own = { component: "Visit pay", paise: owed, month, marker: `visit-pay:${person.named}:${month}` } as const;
   const arrear = {
     component: "Visit pay arrear",
     paise: 0,
     month: next,
-    marker: `visit-pay-arrear:${person.key}:${month}`,
+    marker: `visit-pay-arrear:${person.named}:${month}`,
   } as const;
   for (const line of [own, arrear]) {
     if (await hr.lineElsewhere(employeeId, line.marker)) {
@@ -105,7 +105,7 @@ export async function holidayPay(
   month: string,
   { days, base: baseOf }: Worked,
 ): Promise<WorkedOut> {
-  const line = { component: "Holiday pay", month, marker: `holiday-pay:${person.key}:${month}` } as const;
+  const line = { component: "Holiday pay", month, marker: `holiday-pay:${person.named}:${month}` } as const;
   const none = { lines: [] };
   const about = `${whoIs(person)}: holiday pay for ${month}`;
   if (await hr.lineElsewhere(person.employeeId, line.marker)) {

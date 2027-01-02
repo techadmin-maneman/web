@@ -154,7 +154,7 @@ async function sendMonth(
       gone.push(name);
       continue;
     }
-    const person = { key: id, name, employeeId, relievingDate: known.relievingDate };
+    const person = { named: id, name, employeeId, relievingDate: known.relievingDate };
     // Every linked technician, so a figure come to nothing takes back the line sent before it.
     await pay(person, () => visitPay(context, person, month, totals.get(id)?.paise ?? 0));
     if (holidays.length === 0) continue;
@@ -168,7 +168,7 @@ async function sendMonth(
     if (employee === "skipped" || employee === null) continue;
     const { id: employeeId, name, relievingDate } = employee;
     // With the console's own name: staging's Test employee on the shared site may have the same e-mail.
-    const person = { key: `care:${environment}:${email}`, name, employeeId, relievingDate };
+    const person = { named: `care:${environment}:${email}`, name, employeeId, relievingDate };
     await pay(person, async () => {
       const worked = holidaysOf(person, await careWorked(db, email, holidays));
       if (!technicians.some((each) => each.hr_employee === employeeId)) {
