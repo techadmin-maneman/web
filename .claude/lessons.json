@@ -11648,6 +11648,36 @@
    "added": "2027-01-01",
    "ref": "test/dom/ops-stop-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M951",
+   "class": "money",
+   "triggers": [
+    "money",
+    "vendor",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a thing at a vendor that can still be acted on once ours is settled another way: every one known under each reference, one still being made, one made by hand; a refused close is asked about before anybody is told, and each paid one is told of once",
+   "source": "93c, its design's three looks",
+   "added": "2027-01-02",
+   "ref": "test/worker/money/paid-another-way.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M952",
+   "class": "data",
+   "triggers": [
+    "async",
+    "write",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a decision and the act it allows are written in one batch, the act only where the decision still stands; a plan is written only on the state it was read from, known by a row every change writes, never by a hold on the clock",
+   "source": "93c, its design's three looks",
+   "added": "2027-01-02",
+   "ref": "test/worker/purchasing/supply-plan.test.ts",
+   "automate": "test"
   }
  ]
 }
