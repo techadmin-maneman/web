@@ -298,6 +298,21 @@ describe("Razorpay: payment links", () => {
     expect(await payments.findPaymentLink("visit-2")).toBeNull();
   });
 
+  it("lists every link under a reference, with what each asks and how it stands", async () => {
+    const two = [
+      { id: "plink_9", status: "created", reference_id: "visit-1", amount: 80_000, order_id: null },
+      { id: "plink_10", status: "paid", reference_id: "visit-1", amount: 3_200_000, order_id: "order_10" },
+    ];
+    const { payments, calls } = razorpay({
+      [`${API}/payment_links?reference_id=visit-1`]: () => json({ payment_links: two }),
+      [`${API}/payment_links?reference_id=visit-2`]: () => json({ payment_links: [{ id: "plink_11" }] }),
+    });
+
+    expect(await payments.linksUnder("visit-1")).toEqual(two);
+    expect(calls[0]?.method).toBe("GET");
+    await expect(payments.linksUnder("visit-2")).rejects.toThrow();
+  });
+
   it("fails loudly on a link it cannot read, rather than keeping one with no address", async () => {
     const { payments } = razorpay({ [`${API}/payment_links`]: () => json({ id: "plink_9" }) });
     await expect(payments.createPaymentLink(LINK)).rejects.toThrow();

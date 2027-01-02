@@ -5,6 +5,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
+import { composePaymentLink, openPayLink, queuePayLink } from "../../../src/domain/money/pay-links.ts";
+import { resendLink } from "../../../src/domain/money/payment-links.ts";
 import { recordUpiPayment } from "../../../src/domain/money/upi-payments.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
@@ -289,6 +291,85 @@ describe("a visit recorded as paid by UPI", () => {
     const late = heldAt(visit);
     await pay(late)();
     expect(await openAlerts()).toEqual([twice(late)]);
+  });
+
+  it("has our own address for its link closed, and its link not sent again", async () => {
+    const { id = "" } = await ourLink({ razorpay_link_id: heldAt(OURS).id });
+    const owner = env.DB.prepare("SELECT person_id FROM appointments WHERE id = ?1").bind(visit);
+    const person = (await owner.first<string>("person_id")) ?? "";
+    const made = { personId: person, subject: { kind: "payment_link", id }, amount: AMOUNT, what: "visit" } as const;
+    const openUntil = new Date(NOW.getTime() + 60 * MINUTE);
+    const sendNow = () => Promise.resolve();
+    await queuePayLink(env.DB, { ...made, url: "https://rzp.io/i/x", openUntil }, NOW, {
+      log: createLogger(),
+      sendNow,
+    });
+    const token = (await env.DB.prepare("SELECT id FROM pay_links").first<string>("id")) ?? "";
+    expect(await openPayLink(env.DB, token, NOW)).toBe("https://rzp.io/i/x");
+    await byUpi();
+    expect(await openPayLink(env.DB, token, NOW)).toBeNull();
+    const message = await composePaymentLink(env.DB, { token, personId: person, origin: "https://maneman.test" }, NOW);
+    expect(message).toEqual({ skip: "the payment link has closed" });
+    const deps = { ...dependencies(), log: createLogger(), sendNow };
+    const messagingSettings = LOCAL_CONFIG.settings.messaging;
+    expect(await resendLink(env.DB, { ...deps, messagingSettings }, id, NOW)).toBe("paid");
+  });
+
+  it("has a link that lands as it is recorded closed by the cron, where the first cancel is lost", async () => {
+    await ourLink(neverMade);
+    falls = (call) => (call === "cancel" || call === "read" ? "unmade" : "answered");
+    let isRecorded = false;
+    const create = falls;
+    falls = (call) => {
+      if (call === "create") isRecorded = true;
+      return create(call);
+    };
+    // The payment is recorded while Razorpay makes the link: the row is paid as the link is kept.
+    const beside = interruptedDb(async () => {
+      if (isRecorded) {
+        isRecorded = false;
+        await byUpi();
+      }
+      return "answered" as const;
+    });
+    await cron(beside);
+    expect(links.map(({ status }) => status)).toEqual(["created"]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM pay_links").first("n")).toBe(0);
+    falls = () => "answered";
+    later(5);
+    await cron();
+    expect([links.map(({ status }) => status), await openAlerts()]).toEqual([["cancelled"], []]);
+  });
+
+  it("is told of where one made by hand was paid in part, and the rest is closed", async () => {
+    await ourLink({ ...neverMade, refused_at: NOW.toISOString() });
+    await askedForOne();
+    const part = heldAt(visit, { status: "partially_paid", order_id: "order_part" });
+    await byUpi();
+    await cron();
+    expect([part.status, await openAlerts()]).toEqual(["cancelled", [twice(part)]]);
+  });
+
+  it("is not told of where the link's payment has gone back already", async () => {
+    const link = heldAt(OURS);
+    await ourLink({ razorpay_link_id: link.id });
+    await byUpi();
+    const word = pay(link);
+    falls = () => "unmade";
+    await word();
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE payments SET status = 'refunded', refunded_amount = amount WHERE razorpay_order_id = ?1",
+      ).bind(link.order_id),
+      env.DB.prepare(
+        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
+         SELECT 'refund-1', id, 'rfnd_1', amount, 'processed', ?1, ?1 FROM payments WHERE razorpay_order_id = ?2`,
+      ).bind(NOW.toISOString(), link.order_id),
+      env.DB.prepare("DELETE FROM alerts"),
+    ]);
+    falls = () => "answered";
+    await cron();
+    expect(await openAlerts()).toEqual([]);
   });
 
   it.each(Array.from({ length: 30 }, (_, nth) => nth + 1))(
