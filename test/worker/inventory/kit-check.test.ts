@@ -284,6 +284,20 @@ describe("tomorrow's kits", () => {
       }
     });
 
+    it("leaves the top-ups as they were, and tells nobody, where stock never stands still", async () => {
+      await checkTomorrowsKits(env.DB, EVENING, alertOnce, KIT_CHECK);
+      const before = (await env.DB.prepare("SELECT id FROM plan_lines ORDER BY id").all()).results;
+      expect(before).not.toEqual([]);
+      const tellings = told.length;
+      const moving = interruptedDb(async (nth) => {
+        await job.opsPost("/api/stock/counts", { consumable_code: "solvent", place_id: IMRAN, counted: 1 + (nth % 2) });
+        return "answered" as const;
+      });
+      await expect(checkTomorrowsKits(moving, NEXT, alertOnce, KIT_CHECK)).rejects.toThrow("stock kept moving");
+      expect((await env.DB.prepare("SELECT id FROM plan_lines ORDER BY id").all()).results).toEqual(before);
+      expect(told).toHaveLength(tellings);
+    });
+
     it("proposes no more where the kit was handed it as the check ran", async () => {
       let calls = 0;
       await checkTomorrowsKits(

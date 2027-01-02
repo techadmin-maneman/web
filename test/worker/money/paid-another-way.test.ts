@@ -9,11 +9,12 @@ import { composePaymentLink, openPayLink, queuePayLink } from "../../../src/doma
 import { resendLink } from "../../../src/domain/money/payment-links.ts";
 import { recordUpiPayment } from "../../../src/domain/money/upi-payments.ts";
 import { createLogger } from "../../../src/log.ts";
+import { MANUAL_MARK } from "../../../src/policy/upi.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
+import { aPayment, aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
 import {
   appFor,
   captureLogs,
@@ -96,8 +97,9 @@ function razorpay() {
         const found = links.find((each) => each.reference_id === reference);
         return found === undefined ? null : { id: found.id, shortUrl: "https://rzp.io/i/found" };
       }),
+    // As loosely as a search may: one whose reference only begins the same is listed too.
     linksUnder: (reference: string) =>
-      call("list", () => links.filter((each) => each.reference_id === reference).map((each) => ({ ...each }))),
+      call("list", () => links.filter((each) => each.reference_id.startsWith(reference)).map((each) => ({ ...each }))),
     paymentLink: (id: string) => call("read", () => ({ ...byId(id) })),
     cancelPaymentLink: (id: string) =>
       call("cancel", () => {
@@ -142,21 +144,54 @@ const byUpi = (db: D1Database = env.DB) =>
 const ourLink = (over: { razorpay_link_id: string | null; refused_at?: string }) =>
   aPaymentLink({ appointment_id: visit, reference: OURS, sent_at: NOW.toISOString(), ...over });
 const neverMade = { razorpay_link_id: null, short_url: null, sent_at: null };
-const addOnLink = () =>
+const addOnLink = (amount: number) =>
   aPaymentLink({
     add_on_appointment_id: visit,
     add_on: "dye",
-    amount: ADD_ON,
+    amount,
     refused_at: NOW.toISOString(),
     ...neverMade,
   });
-/** An alert that asked ops to make the visit's link by hand. */
-const askedForOne = () =>
+/** Another client's fitted visit, with its link's row, older than the one under test. */
+const another = async (over: { razorpay_link_id: string | null; paid_at?: string }) => {
+  const person = (await aPerson({ name: "Neel Bose" })).id ?? "";
+  const other =
+    (await aVisit({ person_id: person, type: "first_fit", status: "completed", one_visit: "fitted" })).id ?? "";
+  const before = new Date(NOW.getTime() - MINUTE).toISOString();
+  await aPaymentLink({ appointment_id: other, reference: null, sent_at: null, created_at: before, ...over });
+};
+const settledAt = () =>
+  env.DB.prepare("SELECT razorpay_cancelled_at FROM payment_links WHERE appointment_id = ?1")
+    .bind(visit)
+    .first<string>("razorpay_cancelled_at");
+const settleNow = () =>
+  env.DB.prepare("UPDATE payment_links SET razorpay_cancelled_at = ?2 WHERE appointment_id = ?1")
+    .bind(visit, clock.toISOString())
+    .run();
+/** The database, with `work` done before the first call to it after Razorpay is asked `name`; that call ends as `falls` says. */
+const justAfter = (name: string, work: () => Promise<unknown>) => {
+  const ends = falls;
+  let isNext = false;
+  let isDone = false;
+  falls = (call) => {
+    isNext ||= call === name;
+    return ends(call);
+  };
+  return interruptedDb(async () => {
+    if (isNext && !isDone) {
+      isDone = true;
+      await work();
+    }
+    return "answered" as const;
+  });
+};
+/** An alert that asked ops to make the visit's link by hand: refused, or failed as often as it is tried. */
+const askedForOne = (key = "payment_link") =>
   env.DB.prepare(
     `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at, told_at, last_told_at)
      VALUES (?1, ?2, 'Send the client a payment link', 1, ?3, ?3, ?3, ?3)`,
   )
-    .bind(crypto.randomUUID(), `payment_link:${visit}`, NOW.toISOString())
+    .bind(crypto.randomUUID(), `${key}:${visit}`, NOW.toISOString())
     .run();
 /** The open alerts about payment links; a lost call may leave the cron one of its own. */
 const openAlerts = async () =>
@@ -291,9 +326,12 @@ describe("a visit recorded as paid by UPI", () => {
     expect(told).toHaveLength(1);
   });
 
-  it.each([AMOUNT, AMOUNT - 50_000])("has one made by hand for %i closed, or told of once paid", async (amount) => {
+  it.each([
+    [AMOUNT, "payment_link"],
+    [AMOUNT - 50_000, "payment_link_failed"],
+  ])("has one made by hand for %i, as %s asked, closed, or told of once paid", async (amount, key) => {
     await ourLink({ ...neverMade, refused_at: NOW.toISOString() });
-    await askedForOne();
+    await askedForOne(key);
     const [open, paid] = [heldAt(visit, { amount }), heldAt(visit, { amount })];
     pay(paid);
     await byUpi();
@@ -301,16 +339,135 @@ describe("a visit recorded as paid by UPI", () => {
     expect([open.status, await openAlerts()]).toEqual(["cancelled", [twice(paid)]]);
   });
 
-  it("leaves an add-on's link made by hand alone, open or paid", async () => {
+  it.each([ADD_ON, AMOUNT])("leaves an add-on's link for %i, made by hand, alone, open or paid", async (amount) => {
     await ourLink({ ...neverMade, refused_at: NOW.toISOString() });
-    await addOnLink();
+    await addOnLink(amount);
     await askedForOne();
-    const [open, paid] = [heldAt(visit, { amount: ADD_ON }), heldAt(visit, { amount: ADD_ON })];
+    const [open, paid] = [heldAt(visit, { amount }), heldAt(visit, { amount })];
     const word = pay(paid);
     await byUpi();
     await cron();
     await word();
     expect([open.status, await openAlerts()]).toEqual(["created", []]);
+  });
+
+  it("has one by hand for neither's amount left open beside an add-on, and told of once paid", async () => {
+    await ourLink({ ...neverMade, refused_at: NOW.toISOString() });
+    await addOnLink(ADD_ON);
+    await askedForOne();
+    const link = heldAt(visit, { amount: AMOUNT - 50_000 });
+    await byUpi();
+    await cron();
+    expect([link.status, await openAlerts()]).toEqual(["created", []]);
+    await pay(link)();
+    expect(await openAlerts()).toEqual([twice(link)]);
+  });
+
+  it("leaves a link alone that Razorpay lists under a reference like its own", async () => {
+    await ourLink(neverMade);
+    const other = heldAt(`${OURS}-2`);
+    await byUpi();
+    await cron();
+    expect(other.status).toBe("created");
+  });
+
+  it("is not one whose own link paid it: nothing is closed, and nobody told", async () => {
+    const link = heldAt(OURS);
+    await ourLink({ razorpay_link_id: link.id });
+    await pay(link)();
+    asked = [];
+    await cron();
+    expect([asked, told]).toEqual([[], []]);
+  });
+
+  it("is asked about for as long as its link may be open, and no longer", async () => {
+    await ourLink({ razorpay_link_id: heldAt(OURS).id });
+    await byUpi();
+    later(32 * 24 * 60);
+    await cron();
+    expect(asked).toEqual([]);
+  });
+
+  it("is asked about in its turn, however many wait that Razorpay cannot say of", async () => {
+    for (let nth = 0; nth < 3; nth += 1)
+      await another({ razorpay_link_id: `plink_lost_${String(nth)}`, paid_at: NOW.toISOString() });
+    const link = heldAt(OURS);
+    await ourLink({ razorpay_link_id: link.id });
+    await byUpi();
+    await cron();
+    later(5);
+    await cron();
+    expect(link.status).toBe("cancelled");
+  });
+
+  it("keeps no other client waiting for a link, where its own was never made", async () => {
+    for (let nth = 0; nth < 5; nth += 1) await another({ razorpay_link_id: null, paid_at: NOW.toISOString() });
+    await ourLink(neverMade);
+    await cron();
+    expect(links.map(({ reference_id }) => reference_id)).toEqual([OURS]);
+  });
+
+  it.each([
+    ["is paid", () => byUpi()],
+    [
+      "is closed with its visit",
+      () =>
+        env.DB.prepare("UPDATE payment_links SET cancelled_at = '2026-09-22' WHERE appointment_id = ?1")
+          .bind(visit)
+          .run(),
+    ],
+  ])("has no link made where it %s as Razorpay makes another client's", async (_, ends) => {
+    await another({ razorpay_link_id: null });
+    await ourLink(neverMade);
+    await cron(justAfter("create", ends));
+    expect(asked.filter((each) => each === "create")).toHaveLength(1);
+  });
+
+  it("keeps an alert from a try still under way open no longer than that try", async () => {
+    await ourLink(neverMade);
+    await byUpi();
+    await cron();
+    expect(await settledAt()).toBeNull();
+    await askedForOne();
+    later(5);
+    await cron();
+    expect([await settledAt(), await openAlerts()]).toEqual([clock.toISOString(), []]);
+  });
+
+  it("has a link closed that lands just as its row is settled", async () => {
+    await ourLink(neverMade);
+    await byUpi();
+    later(5);
+    const landing = justAfter("list", () =>
+      env.DB.prepare("UPDATE payment_links SET razorpay_link_id = ?2 WHERE appointment_id = ?1")
+        .bind(visit, heldAt(OURS).id)
+        .run(),
+    );
+    await cron(landing);
+    expect(await settledAt()).toBeNull();
+    later(5);
+    await cron();
+    expect(links.map(({ status }) => status)).toEqual(["cancelled"]);
+  });
+
+  it("is told of to nobody where it was settled as Razorpay could not say", async () => {
+    await ourLink({ razorpay_link_id: heldAt(OURS).id });
+    await byUpi();
+    falls = () => "unmade";
+    await cron(justAfter("read", settleNow));
+    expect(told).toEqual([]);
+  });
+
+  it("leaves ops asked for its link where the payment was not written", async () => {
+    await ourLink(neverMade);
+    await askedForOne();
+    // The same reference, recorded by hand for an order after this one looked for it.
+    const beside = interruptedDb(async (nth) => {
+      if (nth === 3) await aPayment({ razorpay_payment_id: `${MANUAL_MARK}412345678911`, appointment_id: null });
+      return "answered" as const;
+    });
+    expect(await byUpi(beside)).toEqual({ kind: "reference_used" });
+    expect(await openAlerts()).toEqual([`payment_link:${visit}`]);
   });
 
   it("is told of where a link made by hand after it was settled is paid", async () => {
@@ -344,24 +501,14 @@ describe("a visit recorded as paid by UPI", () => {
     expect(await resendLink(env.DB, { ...deps, messagingSettings }, id, NOW)).toBe("paid");
   });
 
-  it("has a link that lands as it is recorded closed by the cron, where the first cancel is lost", async () => {
+  it.each([
+    ["it is recorded", () => byUpi()],
+    ["its row is settled", () => byUpi().then(settleNow)],
+  ])("has a link that lands as %s closed by the cron, where the first cancel is lost", async (_, recorded) => {
     await ourLink(neverMade);
     falls = (call) => (call === "cancel" || call === "read" ? "unmade" : "answered");
-    let isRecorded = false;
-    const create = falls;
-    falls = (call) => {
-      if (call === "create") isRecorded = true;
-      return create(call);
-    };
     // The payment is recorded while Razorpay makes the link: the row is paid as the link is kept.
-    const beside = interruptedDb(async () => {
-      if (isRecorded) {
-        isRecorded = false;
-        await byUpi();
-      }
-      return "answered" as const;
-    });
-    await cron(beside);
+    await cron(justAfter("create", recorded));
     expect(links.map(({ status }) => status)).toEqual(["created"]);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM pay_links").first("n")).toBe(0);
     falls = () => "answered";
