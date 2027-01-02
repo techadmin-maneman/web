@@ -335,7 +335,7 @@ describe("Razorpay: payment links", () => {
     await expect(payments.resendPaymentLink("plink_9")).rejects.toThrow();
   });
 
-  it("reads a link by its ID, by a GET: how it stands, our reference, and the order its payment was made on", async () => {
+  it("reads a link by its ID, by a GET: how it stands, our reference, what was paid, and the order it was paid on", async () => {
     const { payments, calls } = razorpay({
       [`${API}/payment_links/plink_9`]: () =>
         json({
@@ -353,6 +353,7 @@ describe("Razorpay: payment links", () => {
       status: "paid",
       reference_id: "MM-2026-0841",
       order_id: "order_7",
+      amount_paid: 4500000,
     });
     expect(calls[0]?.method).toBe("GET");
   });
